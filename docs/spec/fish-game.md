@@ -91,8 +91,8 @@ Pierre, 2026-11-18 (Q396, Q400 D, Q401 A, Q402 A, Q404 A); decision record
 place, `app.js` `UNITS[id].learn`: `{name, line(), when(), self(), k}`, `k` the opt-in set the row switches (in
 `SUBJECTS` `optin`, so the choice syncs and merges). The fish: Common names (`sp`) and
 Scientific names (`sci`: the genera, and through `sciUp` their species); the sea slugs: Species (`ssp`); the corals: none,
-so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, when a row has one. The fish's welcome sets these rows once, in its names step right after the first-launch question
-([cards.md](cards.md#the-names-step-at-the-welcome): `UNITS[id].namesStep`, `namesSet`).
+so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, when a row has one. The fish set these rows once, in the names step asked when their first family reaches Advanced
+([cards.md](cards.md#the-names-step): `UNITS[id].namesStep`, `namesSet`).
 
 - **A row's state** (`rowOn`): on while not turned off on the card (`Q[k + 'O']`) and either turned on (`Q[k]` true) or
   bringing its units by itself (`self()`: the species; an IMR player's scientific genera, "I'm at IMR" meaning both). A

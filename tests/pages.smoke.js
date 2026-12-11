@@ -2899,13 +2899,13 @@ async function noticesAfterSync(base) {
   return fails;
 }
 
-// The first-launch question (core.js CHOICE, tour.js ask, quiz.js startAskShow / startFbShow) and
-// Coral basics in Learn: forced in the tour (no Skip, no Next, no arrow key until answered), stored with how it was
-// given; a skipped tour asks it on a card before the quiz (Escape goes Home, the quiz asks again); "new" offers Coral
-// basics first; an existing player with CHOICE.ASK answers or more is never asked (inferred); the fallback card shows
-// once over a new question when the first answers do not fit, never twice; Coral basics is the first Learn tab and the
-// "0" block of Genera, out of the Lab list with a link kept there; the Home line until it is done; a glossary term
-// links to its step; done = every step seen, with its achievement. Returns the failures.
+// The first-launch question (core.js MEMBER, tour.js ask, quiz.js startAskShow: "Are you in IMR's Research Assistant
+// programme?") and Coral basics in Learn: forced in the tour (no Skip, no Next, no arrow key until answered), stored with
+// how it was given; a skipped tour asks it on a card before the quiz (Escape goes Home, the quiz asks again), whatever the
+// player's answers so far; every new player is then offered Coral basics before the first cards, with its playful skip
+// button; the first cards' Open all box is shown to everyone; Coral basics is the first Learn tab and the "0" block of
+// Genera, out of the Lab list with a link kept there; the Home line until it is done; a glossary term links to its step;
+// done = every step seen, with its achievement. Returns the failures.
 // Fish opens to all: a check about the corals-only onboarding (one subject: the start question first, no subject pick)
 // serves core.js with fish back to open: 'group' (the two-subject tour: subjTour).
 // The corals alone: every other subject back to a group (fish and the sea slugs open to all).
@@ -2927,6 +2927,7 @@ async function startSmoke(b, base) {
       u => !u.href.startsWith(base),
       r => r.abort()
     );
+    await c.addInitScript(() => (window.keepBasicsOffer = true)); // this part is about the offer
     await c.addInitScript(init || (() => {}));
     const p = await c.newPage();
     p.on('pageerror', e => errs.push(e.message));
@@ -2935,44 +2936,42 @@ async function startSmoke(b, base) {
     return [c, p];
   };
   const rec = p => p.evaluate(() => JSON.parse(localStorage.getItem('reefid-sync-coral-start') || 'null'));
-  // 1. The tour: the question first, forced; "new" ends the tour on Coral basics.
+  const SKIP = 'Nah, I know it all already 😎';
+  // 1. The tour: the question first, forced; its last button starts the quiz, which offers Coral basics first.
   {
     const [c, p] = await open(() => localStorage.setItem('reefid-nudge', '1'));
     await p.waitForSelector('#tour [data-start]', {timeout: 10000}).catch(() => {});
     const q = await p.evaluate(() => ({
-      opts: document.querySelectorAll('#tour [data-start]').length,
+      title: document.querySelector('#tour h3')?.textContent,
+      opts: [...document.querySelectorAll('#tour [data-start]')].map(b => b.dataset.start),
       skip: !!document.querySelector('#tour .tskip'),
       next: !!document.querySelector('#tour .tnext')
     }));
     await p.keyboard.press('ArrowRight');
     await p.waitForTimeout(300);
     const still = await p.evaluate(() => !!document.querySelector('#tour [data-start]'));
-    if (q.opts !== 3 || q.skip || q.next || !still) fails.push(`tour question not forced: ${JSON.stringify({...q, still})}`);
-    await p.click('#tour [data-start="new"]');
+    if (q.title !== 'Are you in IMR’s Research Assistant programme?' || q.opts.join() !== 'imr,new' || q.skip || q.next || !still)
+      fails.push(`tour question not forced: ${JSON.stringify({...q, still})}`);
+    await p.click('#tour [data-start="imr"]');
     await p.waitForTimeout(500);
     const r = await rec(p);
-    if (!r || r.c !== 'new' || r.via !== 'tour' || r.at !== 0) fails.push(`tour answer not stored: ${JSON.stringify(r)}`);
-    for (let k = 0; k < 8 && (await p.$('#tour .tnext')) && !/basics/.test(await p.textContent('#tour .tnext')); k++) {
+    if (!r || r.c !== 'imr' || r.via !== 'member' || r.at !== 0) fails.push(`tour answer not stored: ${JSON.stringify(r)}`);
+    for (let k = 0; k < 8 && (await p.$('#tour .tnext')) && !/Start playing/.test(await p.textContent('#tour .tnext')); k++) {
       await p.click('#tour .tnext');
       await p.waitForTimeout(300);
     }
     const last = await p.textContent('#tour .tnext').catch(() => '');
-    if (!/Coral basics/.test(last || '')) fails.push(`tour, new to corals: last button "${last}"`);
+    if (last !== 'Start playing') fails.push(`tour: last button "${last}"`);
+    if (await p.$('#tour [data-names]')) fails.push('tour: a names step at the welcome');
     await p.click('#tour .tnext');
     await p
-      .waitForFunction(() => location.hash.startsWith('#coral/learn/basics') && document.querySelector('.bx'), null, {timeout: 15000})
-      .catch(() => {});
-    const at = await p.evaluate(() => ({
-      h: location.hash,
-      tour: !!document.getElementById('tour'),
-      tab: document.querySelector('#modes [aria-current]')?.textContent
-    }));
-    if (!at.h.startsWith('#coral/learn/basics') || at.tour || !/basics/i.test(at.tab || ''))
-      fails.push(`tour, new to corals: not on Coral basics in Learn: ${JSON.stringify(at)}`);
+      .waitForSelector('.unlock.basicsq', {timeout: 15000})
+      .catch(() => fails.push('tour end: no Coral basics offer before the first cards'));
+    if (await p.$('.unlock.intro')) fails.push('tour end: first cards before the basics offer');
     await c.close();
   }
-  // 2. Tour skipped: a card before the quiz, forced; Escape goes Home and the quiz asks again; "new" offers Coral basics,
-  // "Start the quiz" goes on to the first cards.
+  // 2. Tour skipped: a card before the quiz, forced; Escape goes Home and the quiz asks again; then the offer of Coral basics
+  // for every new player (a "no" too), its skip button's words exact, and the first cards with their Open all box.
   {
     const [c, p] = await open(() => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-nudge', '1')));
     await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
@@ -2983,7 +2982,7 @@ async function startSmoke(b, base) {
       q: !!document.querySelector('#view .q'),
       intro: !!document.querySelector('.unlock.intro')
     }));
-    if (card.opts !== 3 || card.btns || card.q || card.intro) fails.push(`question card before the quiz: ${JSON.stringify(card)}`);
+    if (card.opts !== 2 || card.btns || card.q || card.intro) fails.push(`question card before the quiz: ${JSON.stringify(card)}`);
     await p.keyboard.press('Escape');
     await p.waitForTimeout(400);
     const esc = await p.evaluate(() => ({h: location.hash, card: !!document.querySelector('.unlock')}));
@@ -2991,106 +2990,49 @@ async function startSmoke(b, base) {
     await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
     await p.waitForSelector('.unlock.startq [data-start="new"]', {timeout: 8000}).catch(() => fails.push('question card not asked again'));
     await p.click('.unlock.startq [data-start="new"]');
-    await p.waitForSelector('.unlock.basicsq', {timeout: 5000}).catch(() => fails.push('new to corals: no Coral basics offer'));
-    await p.click('.unlock.basicsq .next.sec');
-    await p.waitForSelector('.unlock.intro', {timeout: 8000}).catch(() => fails.push('after the question card: no first cards'));
-    const r = await rec(p);
-    if (!r || r.c !== 'new' || r.via !== 'card') fails.push(`question card answer: ${JSON.stringify(r)}`);
-    await c.close();
-  }
-  // 3. Existing players: 50 answers or more, inferred and never asked; fewer, asked.
-  for (const [n, th, ask] of [
-    [60, 1.2, false],
-    [30, 0.1, true]
-  ]) {
-    const [c, p] = await open(() => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-nudge', '1')));
-    await p.evaluate(
-      ([n, th]) => {
-        P['~level'] = {ok: n - 10, ko: 10, th, at: Date.now()};
-        stateBump();
-        location.hash = 'coral/practice/quiz';
-      },
-      [n, th]
-    );
-    await p.waitForTimeout(1500);
-    const r = await rec(p),
-      asked = !!(await p.$('.unlock.startq'));
-    if (asked !== ask || (!ask && (!r || r.via !== 'inferred' || r.c !== 'know')))
-      fails.push(`existing player with ${n} answers: asked ${asked}, record ${JSON.stringify(r)}`);
-    await c.close();
-  }
-  // 4. The fallback card: once over a new question when, at the first checkpoint (CHOICE.AT, 40 answers), the global
-  // level is clearly below the answer's band (core.js startCheck); Keep my answer; never again.
-  {
-    const [c, p] = await open(() => {
-      localStorage.setItem('reefid-tour', '"done"');
-      localStorage.setItem('reefid-nudge', '1');
-      localStorage.setItem('reefid-sync-coral-start', JSON.stringify({c: 'know', t: 1, at: 0, via: 'tour', n: 0, s: 0, fb: {}, h: []}));
-    });
-    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
-    await p.waitForSelector('.unlock.intro', {timeout: 8000}).catch(() => {});
-    while (await p.$('.unlock.intro')) await p.click('.unlock.intro .ulbtns .next:not(.sec)');
-    const due = await p.evaluate(() => {
-      // 40 answers, the first on each genus, one in four right on average photos: clearly below "know well".
-      P[LEVEL] = {ok: 10, ko: 30, th: -0.5}; // the global level the window is checked against
-      for (let i = 0; i < CHOICE.AT[0]; i++) startStep(0, 4, i % 4 === 0, true);
-      return startDue();
-    });
-    // The next questions until the card shows (a question that opens a genus shows its card first; the prompt waits). Each
-    // one is answered first (pendDone): a question left on screen is kept, and a kept question comes back with no offer.
-    for (let k = 0; k < 6 && !(await p.$('.unlock.startfb')); k++) {
-      await p.evaluate(() => {
-        document.querySelectorAll('.unlock.intro').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
-        pendDone();
-        quizPhoto();
-      });
-      await p.waitForTimeout(300);
-    }
-    // A gentle offer, never a verdict: Coral basics and "No thanks, I know the basics" as two equal
-    // buttons, no word that labels the player or says the level changed.
-    const fb = await p.evaluate(() => {
-      const d = document.querySelector('.unlock.startfb'),
-        bs = d && [...d.querySelectorAll('.ulbtns .next')];
+    await p.waitForSelector('.unlock.basicsq', {timeout: 5000}).catch(() => fails.push('a new player: no Coral basics offer'));
+    const offer = await p.evaluate(() => {
+      const d = document.querySelector('.unlock.basicsq');
       return (
         d && {
-          dir: d.dataset.dir,
-          title: d.querySelector('h3').textContent,
-          basics: !!d.querySelector('.ulbtns [data-basics]'),
-          keep: (d.querySelector('[data-keep]') || {}).textContent,
-          equal: bs.length === 2 && getComputedStyle(bs[0]).backgroundColor === getComputedStyle(bs[1]).backgroundColor,
-          judged: /beginner|below what|you are new|level|gently/i.test(d.textContent),
-          // No count on the card; "5 minutes" is the length of Coral basics.
-          digits: /\d/.test(d.textContent.replace(/5 minutes/g, ''))
+          skip: (d.querySelector('[data-skip]') || {}).textContent,
+          basics: !!d.querySelector('[data-basics]'),
+          intro: !!document.querySelector('.unlock.intro')
         }
       );
     });
-    if (
-      due !== 'lo' ||
-      !fb ||
-      fb.dir !== 'lo' ||
-      fb.title !== 'The first genera feel hard?' ||
-      !fb.basics ||
-      fb.keep !== 'No thanks, I know the basics' ||
-      !fb.equal ||
-      fb.judged ||
-      fb.digits
-    )
-      fails.push(`fallback card: ${JSON.stringify({due, fb})}`);
-    if (fb) await p.click('.unlock.startfb [data-keep]');
-    const again = await p.evaluate(() => (pendDone(), quizPhoto(), [startDue(), !!document.querySelector('.unlock.startfb'), startOf().c]));
-    if (again[0] || again[1]) fails.push(`fallback card shown twice: ${JSON.stringify(again)}`);
-    if (again[2] !== 'know') fails.push(`"No thanks" changed the answer: ${again[2]}`);
-    // The "higher" card: no number either (it goes stale, or miscounts what is open).
-    const nums = await p.evaluate(() =>
-      [() => startFbShow('hi')].map(f => {
-        document.querySelectorAll('.unlock').forEach(x => x.ulClose());
-        f();
-        const d = document.querySelector('.unlock');
-        return d ? d.textContent.match(/\d+/g) : 'no card';
-      })
+    if (!offer || offer.skip !== SKIP || !offer.basics || offer.intro) fails.push(`Coral basics offer: ${JSON.stringify(offer)}`);
+    await p.click('.unlock.basicsq [data-skip]');
+    await p.waitForSelector('.unlock.intro', {timeout: 8000}).catch(() => fails.push('after the offer: no first cards'));
+    const box = await p.evaluate(() => !!document.querySelector('.unlock.intro .ulall'));
+    if (!box) fails.push('the first cards have no Open all box');
+    const r = await rec(p);
+    if (!r || r.c !== 'new' || r.via !== 'member') fails.push(`question card answer: ${JSON.stringify(r)}`);
+    await c.close();
+  }
+  // 3. An existing player with no answer, whatever their answers so far, is asked (no inferred answer); one with a record
+  // of the former level question is not, and is offered nothing: they have answers.
+  for (const [n, rec0, ask] of [
+    [60, null, true],
+    [30, null, true],
+    [60, {c: 'know', t: 1, at: 0, via: 'tour', h: [['know', 0, 1, 'tour']]}, false]
+  ]) {
+    const [c, p] = await open(() => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-nudge', '1')));
+    await p.evaluate(
+      ([n, rec0]) => {
+        if (rec0) localStorage.setItem('reefid-sync-coral-start', JSON.stringify(rec0));
+        P['~level'] = {ok: n - 10, ko: 10, th: 0.5, at: Date.now()};
+        stateBump();
+        location.hash = 'coral/practice/quiz';
+      },
+      [n, rec0]
     );
-    if (nums.some(Boolean)) fails.push(`numbers on the "higher" card: ${JSON.stringify(nums)}`);
-    await p.evaluate(() => document.querySelectorAll('.unlock').forEach(x => x.ulClose()));
+    await p.waitForTimeout(1500);
+    const r = await rec(p),
+      asked = !!(await p.$('.unlock.startq:not(.basicsq)')),
+      offered = !!(await p.$('.unlock.basicsq'));
+    if (asked !== ask || offered || (!ask && r.c !== 'know') || (ask && r))
+      fails.push(`existing player with ${n} answers: asked ${asked}, offered ${offered}, record ${JSON.stringify(r)}`);
     await c.close();
   }
   // 5. Coral basics in Learn: the first Learn tab, the "0" block of Genera, out of the Lab list with a link kept there;
@@ -3249,9 +3191,8 @@ async function startSmoke(b, base) {
     if (allSeen !== 7) fails.push(`Genera: Coral basics done but ${allSeen} of 7 trail stops seen`);
     await c.close();
   }
-  // What the start answer changes on screen: "new" gets no "Open all" box on the first cards (My
-  // progress keeps it); "imr" and "know" get no Home line to Coral basics; the "lower" card of a player who opened all
-  // the genera speaks of all of them, with no number.
+  // What the stored answer changes on screen: nothing of the first cards, whatever it is (every player gets the Open all
+  // box and the basics offer); the Home line to Coral basics is for a player who is not at IMR and did not say they know.
   for (const c0 of ['new', 'imr', 'know']) {
     const [c, p] = await open(() => {
       localStorage.setItem('reefid-tour', '"done"');
@@ -3263,20 +3204,11 @@ async function startSmoke(b, base) {
     const home = await p.evaluate(() => !!document.querySelector('#view .hdnew, #view .hdnewk'));
     if (home !== (c0 === 'new')) fails.push(`start "${c0}": Home's Coral basics line ${home ? 'shown' : 'missing'}`);
     await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
+    await p.waitForSelector('.unlock.basicsq', {timeout: 15000}).catch(() => fails.push(`start "${c0}": no Coral basics offer`));
+    await p.click('.unlock.basicsq [data-skip]').catch(() => {});
     await p.waitForSelector('.unlock.intro', {timeout: 15000}).catch(() => {});
     const box = await p.evaluate(() => !!document.querySelector('.unlock.intro .ulall'));
-    if (box !== (c0 !== 'new')) fails.push(`start "${c0}": the first cards' Open all box ${box ? 'shown' : 'missing'}`);
-    if (c0 === 'new') {
-      const lo = await p.evaluate(() => {
-        document.querySelectorAll('.unlock').forEach(x => (x.ulClose ? x.ulClose() : x.remove()));
-        introAll('card');
-        startFbShow('lo');
-        const d = document.querySelector('.startfb');
-        return {title: d.querySelector('h3').textContent, text: d.textContent, many: SUBJ.many};
-      });
-      if (lo.title !== `All the ${lo.many} at once is a lot` || /\d/.test(lo.title) || /\d+ genera/.test(lo.text))
-        fails.push(`start "new", all opened: the lower card ${JSON.stringify(lo)}`);
-    }
+    if (!box) fails.push(`start "${c0}": the first cards' Open all box missing`);
     await c.close();
   }
   if (errs.length) fails.push(`first-launch question: ${[...new Set(errs)].slice(0, 3).join(' | ')}`);
@@ -3695,88 +3627,6 @@ async function tipsCheck(b, base) {
           fails.push(`${W} mix-ups tip Show me: ${JSON.stringify({view, st})}`);
       }
       if (errs.length) fails.push(`${W} mix-ups tip: page errors ${errs.slice(0, 3).join(' | ')}`);
-      await c.close();
-    }
-    // The basics tip (d): the corals' default player ("new": the first-launch answer the basics module is offered first
-    // to) with 30 questions who never opened Coral basics gets it at the Next right after a miss in the Quiz; the card
-    // speaks the subject's own words (UNITS basics), fits the screen; Show me opens Coral basics (its page records the step it
-    // opens, which ends the audience); the tip is marked shown and logged.
-    {
-      const [c, p, errs] = await open(w, h, {q: 30, z: 3, c: 1, d: 1, m: 1}, '#coral/practice/quiz', false, {s: {}});
-      let r = {};
-      for (let i = 0; i < 12 && !r.next; i++) r = await play(p);
-      if (!r.next) fails.push(`${W} basics tip: not shown to a "new" player who never opened Coral basics`);
-      else {
-        const k = await p.evaluate(() => {
-          const d = document.querySelector('.tipcard'),
-            card = d.querySelector('.ulcard').getBoundingClientRect();
-          return {
-            kick: d.querySelector('.ulkick').textContent,
-            title: d.querySelector('h3').textContent,
-            body: [...d.querySelectorAll('p')].pop().textContent, // the kicker is a p too
-            btns: [...d.querySelectorAll('[data-b]')].map(x => x.textContent),
-            wide: document.documentElement.scrollWidth > innerWidth || card.left < 0 || card.right > innerWidth
-          };
-        });
-        if (
-          k.kick !== 'Did you know?' ||
-          k.title !== 'New to corals? Try Coral basics' ||
-          !/^Coral basics shows, on real photos, the few words the ID tips use.* It is in Learn, any time\.$/.test(k.body) ||
-          k.btns.join() !== 'Show me,Got it' ||
-          k.wide
-        )
-          fails.push(`${W} basics tip card: ${JSON.stringify(k)}`);
-        await p.waitForFunction(() => [...document.querySelectorAll('.tipcard [data-b]')].every(x => !x.disabled), null, {timeout: 5000});
-        await p.click('.tipcard [data-b="1"]');
-        await p
-          .waitForFunction(() => location.hash.startsWith('#coral/learn/basics') && document.querySelector('.bx-step, .bx'), null, {
-            timeout: 8000
-          })
-          .catch(() => {});
-        const st = await tips(p),
-          at = await p.evaluate(() => ({hash: location.hash, rec: JSON.parse(localStorage.getItem('reefid-basics') || 'null')})),
-          ev = await p.evaluate(() =>
-            JSON.parse(localStorage.getItem('reefid-evq') || '[]')
-              .filter(x => /^tip:/.test(x.src || ''))
-              .map(x => `${x.k}:${x.src}:${x.r}`)
-          );
-        if (!at.hash.startsWith('#coral/learn/basics') || !at.rec || !at.rec.last || (st.s.basics || []).length !== 1)
-          fails.push(`${W} basics tip Show me: ${JSON.stringify({at, st})}`);
-        if (ev.join() !== 'pulse:tip:basics:shown,pulse:tip:basics:show') fails.push(`${W} basics tip events: ${JSON.stringify(ev)}`);
-      }
-      if (errs.length) fails.push(`${W} basics tip: page errors ${errs.slice(0, 3).join(' | ')}`);
-      await c.close();
-    }
-    // Not for these: said "IMR course" or "know well" (the "lower" fallback card's players, who get its offer of the same
-    // module), a "new" player the "higher" card was shown to, one whose Coral basics page was opened (or done on another
-    // device: the synced achievement), 5 questions (still under 30 after 12 misses).
-    for (const [u, x] of [
-      [
-        {q: 60, z: 3, c: 1, d: 1, m: 1},
-        {s: {}, start: '{"c":"imr","t":1}'}
-      ],
-      [
-        {q: 60, z: 3, c: 1, d: 1, m: 1},
-        {s: {}, start: '{"c":"know","t":1}'}
-      ],
-      [
-        {q: 60, z: 3, c: 1, d: 1, m: 1},
-        {s: {}, start: '{"c":"new","t":1,"fb":{"new-hi":[40,1]}}'}
-      ],
-      [
-        {q: 60, z: 3, c: 1, d: 1, m: 1},
-        {s: {}, basics: '{"last":"colony"}'}
-      ],
-      [
-        {q: 60, z: 3, c: 1, d: 1, m: 1},
-        {s: {}, ach: '{"_basics":1}'}
-      ],
-      [{q: 5, z: 3, c: 1, d: 1, m: 1}, {s: {}}]
-    ]) {
-      const [c, p] = await open(w, h, u, '#coral/practice/quiz', false, x);
-      let n = 0;
-      for (let i = 0; i < 12; i++) if ((await play(p)).next) n++;
-      if (n) fails.push(`${W} basics tip shown to ${JSON.stringify({u, x})}`);
       await c.close();
     }
     // The Identify tip (e), outside the games: the corals' player with 200 questions who never opened the Coral ID Key (u.i 0)
@@ -5727,7 +5577,7 @@ async function fishBasicsCheck(b, base) {
     if (errs.length) fails.push(`${W} ${[...new Set(errs)].slice(0, 3).join(' | ')}`);
     await c.close();
   }
-  // The first-launch offer for "new" (and the check of the groups, answered right then wrong).
+  // The first-launch offer of Fish basics, to every new player (and the check of the groups, answered right then wrong).
   {
     const c = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
     await c.route(
@@ -5735,6 +5585,7 @@ async function fishBasicsCheck(b, base) {
       r => r.abort()
     );
     await c.addInitScript(() => {
+      window.keepBasicsOffer = true; // this check is about the offer
       try {
         if (sessionStorage.getItem('fb-init')) return;
         sessionStorage.setItem('fb-init', '1');
@@ -5750,11 +5601,7 @@ async function fishBasicsCheck(b, base) {
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     await p.waitForSelector('.unlock.startq', {timeout: 15000}).catch(() => fails.push('Fish basics: the welcome question is not asked'));
     await p.click('.unlock.startq [data-start="new"]').catch(() => {});
-    // the names step comes first (the species level has no gate left), then the basics offer
-    await p
-      .waitForSelector('.unlock.namesq [data-names="common"]', {timeout: 10000})
-      .catch(() => fails.push('new to reef fish: no names step'));
-    await p.click('.unlock.namesq [data-names="common"]').catch(() => {});
+    // no names step at the welcome: the basics offer comes at once
     await p.waitForSelector('.unlock.basicsq', {timeout: 10000}).catch(() => fails.push('new to reef fish: no Fish basics offer'));
     const offer = await p.evaluate(() => {
       const d = document.querySelector('.unlock.basicsq');
@@ -6892,7 +6739,7 @@ async function subjTour(b, base) {
   {
     const [c, p] = await open('plain');
     const s0 = await bub(p);
-    if (!s0 || s0.n !== '1 / 6' || s0.start !== 3 || s0.pick.length) fails.push(`subject tour, no group: first step ${JSON.stringify(s0)}`);
+    if (!s0 || s0.n !== '1 / 6' || s0.start !== 2 || s0.pick.length) fails.push(`subject tour, no group: first step ${JSON.stringify(s0)}`);
     await tap(p, '#tour [data-start="imr"]', 'step');
     await p.waitForTimeout(400);
     const all = await walk(p);
@@ -6915,7 +6762,7 @@ async function subjTour(b, base) {
       .waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#tour [data-start]'), null, {timeout: 30000})
       .catch(() => {});
     const s1 = await bub(p),
-      q = await p.evaluate(() => [SUBJ.start.q, localStorage.getItem('reefid-sync-subject')]);
+      q = await p.evaluate(() => [MEMBER_Q.q, localStorage.getItem('reefid-sync-subject')]);
     if (!s1 || s1.n !== '2 / 8' || s1.h !== q[0] || s1.subj !== 'fish' || q[1] !== '"fish"')
       fails.push(`subject tour, group: after picking Fish ${JSON.stringify({s1, q})}`);
     await tap(p, '#tour .tback', 'step');
@@ -6996,100 +6843,32 @@ async function subjTour(b, base) {
     await tap(p, '#tour [data-pick="coral"]', 'step');
     await p.waitForSelector('#tour [data-start]', {timeout: 10000}).catch(() => {});
     const s1 = await bub(p),
-      k = await p.evaluate(() => [SUBJ.start.q, localStorage.getItem('reefid-sync-subject')]);
+      k = await p.evaluate(() => [MEMBER_Q.q, localStorage.getItem('reefid-sync-subject')]);
     if (!s1 || s1.h !== k[0] || s1.subj !== 'coral' || k[1] !== '"coral"')
       fails.push(`subject tour, open to all: Corals ${JSON.stringify({s1, k})}`);
     await c.close();
   }
-  // 5. The fish names step (app.js UNITS namesStep; Pierre, 2026-11-04): after "I know reef fish well" a forced step, one more
-  // step in the count, whose answer sets the What I learn rows when the tour closes (held until then); Back shows it marked
-  // and a changed answer replaces it; changed to "I'm at IMR" it goes, nothing written.
-  {
+  // 5. No names step in the tour (the fish names step is asked when the first family reaches Advanced, in the Scientific names
+  // offer's place: tests/fish.smoke.js namesCard): the fish question's answer goes straight on to the next step of the same
+  // tour, nothing is held, and nothing is written to the What I learn rows, whatever the answer, an IMR one included.
+  for (const answer of ['no', 'imr']) {
     const [c, p] = await open('names');
     await tap(p, '#tour [data-pick="fish"]', 'step');
     await p
       .waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#tour [data-start]'), null, {timeout: 30000})
       .catch(() => {});
-    await tap(p, '#tour [data-start="know"]', 'step');
-    await p.waitForSelector('#tour [data-names]', {timeout: 10000}).catch(() => fails.push('names step: not asked after "know"'));
-    await p.waitForTimeout(300);
-    const rows = () => p.evaluate(() => learnRows().map(r => [r.k, rowOn(r)]));
-    const n0 = await p.evaluate(() => {
-      const b = document.querySelector('#tour .tbub');
-      return {
-        n: (b.querySelector('.tstep') || {}).textContent.trim(),
-        h: (b.querySelector('h3') || {}).textContent,
-        opts: [...b.querySelectorAll('[data-names]')].map(x => x.dataset.names),
-        next: !!b.querySelector('.tnext'),
-        skip: !!b.querySelector('.tskip')
-      };
-    });
-    if (n0.n !== '3 / 9' || n0.h !== 'Which names do you want to learn?' || n0.opts.join() !== 'common,sci,both' || n0.next || n0.skip)
-      fails.push(`names step: ${JSON.stringify(n0)}`);
-    await p.keyboard.press('ArrowRight');
-    await p.waitForTimeout(300);
-    if (((await p.evaluate(() => (document.querySelector('#tour .tstep') || {}).textContent)) || '').trim() !== '3 / 9')
-      fails.push('names step: the arrow key passed the forced choice');
-    await tap(p, '#tour [data-names="sci"]', 'names step');
+    await tap(p, `#tour [data-start="${answer === 'no' ? 'new' : 'imr'}"]`, `no names step, ${answer}`);
     await p.waitForTimeout(500);
     const s1 = await bub(p),
-      r1 = await rows(),
-      q1 = await p.evaluate(() => [Q.sci, Q.sp, Q.spO, !!Q.sciH]);
-    if (!s1 || s1.n !== '4 / 9' || !/, any time$/.test(s1.h))
-      fails.push(`names step: after the answer ${JSON.stringify(s1 && [s1.n, s1.h])}`);
-    // held, not written: going back to change it leaves nothing to take back (or to synchronize)
-    if (JSON.stringify(r1) !== '[["sp",true],["sci",false]]' || q1.join() !== ',,,false')
-      fails.push(`names step: the answer is written before the tour closes ${JSON.stringify([r1, q1])}`);
-    await tap(p, '#tour .tback', 'names step back');
-    await p.waitForTimeout(400);
-    const back = await p.evaluate(() => ({
-      pressed: [...document.querySelectorAll('#tour [data-names][aria-pressed="true"]')].map(x => x.dataset.names).join(),
-      next: !!document.querySelector('#tour .tnext')
-    }));
-    if (back.pressed !== 'sci' || !back.next) fails.push(`names step: Back ${JSON.stringify(back)}`);
-    // changed to "Scientific names only" then, the tour closed (Escape): that answer, the last, is written
-    await tap(p, '#tour [data-names="both"]', 'names step changed');
-    await p.waitForTimeout(300);
-    await tap(p, '#tour .tback', 'names step back');
-    await p.waitForTimeout(300);
-    await tap(p, '#tour [data-names="sci"]', 'names step changed again');
-    await p.waitForTimeout(500);
+      names = await p.evaluate(() => !!document.querySelector('#tour [data-names]'));
+    if (!s1 || s1.n !== '3 / 8' || !/, any time$/.test(s1.h) || names)
+      fails.push(`no names step, ${answer}: after the answer ${JSON.stringify(s1 && [s1.n, s1.h])} ${names}`);
     await p.keyboard.press('Escape');
     await p
       .waitForFunction(() => !document.getElementById('tour'), null, {timeout: 5000})
-      .catch(() => fails.push('names step: Escape kept the tour'));
-    const r2 = await rows(),
-      q2 = await p.evaluate(() => [Q.sci, Q.sp, Q.spO, !!Q.sciH]);
-    if (JSON.stringify(r2) !== '[["sp",false],["sci",true]]' || q2.join() !== 'true,false,true,false')
-      fails.push(`names step: scientific names only, at the close ${JSON.stringify([r2, q2])}`);
-    await c.close();
-  }
-  {
-    // Back to the question and "I'm at IMR": the held choice goes with the step (8 steps again), nothing is written
-    const [c, p] = await open('names');
-    await tap(p, '#tour [data-pick="fish"]', 'step');
-    await p
-      .waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#tour [data-start]'), null, {timeout: 30000})
-      .catch(() => {});
-    await tap(p, '#tour [data-start="know"]', 'names step, IMR');
-    await p.waitForSelector('#tour [data-names]', {timeout: 10000}).catch(() => fails.push('names step, IMR: not asked after "know"'));
-    await tap(p, '#tour [data-names="sci"]', 'names step, IMR');
-    await p.waitForTimeout(400);
-    await tap(p, '#tour .tback', 'names step, IMR back');
-    await p.waitForTimeout(300);
-    await tap(p, '#tour .tback', 'names step, IMR back');
-    await p.waitForTimeout(300);
-    await tap(p, '#tour [data-start="imr"]', 'names step, IMR');
-    await p.waitForTimeout(600);
-    const s3 = await bub(p);
-    if (!s3 || s3.n !== '3 / 8' || !/, any time$/.test(s3.h))
-      fails.push(`names step: changed to IMR ${JSON.stringify(s3 && [s3.n, s3.h])}`);
-    await p.keyboard.press('Escape');
-    await p
-      .waitForFunction(() => !document.getElementById('tour'), null, {timeout: 5000})
-      .catch(() => fails.push('names step, IMR: Escape kept the tour'));
-    const q3 = await p.evaluate(() => ['sp', 'spO', 'sci', 'sciO', 'sciT', 'spT'].map(k => (k in Q ? Q[k] : null)));
-    if (q3.some(x => x !== null)) fails.push(`names step: changed to IMR, but written ${JSON.stringify(q3)}`);
+      .catch(() => fails.push(`no names step, ${answer}: Escape kept the tour`));
+    const q = await p.evaluate(() => ['sp', 'spO', 'sci', 'sciO', 'sciT', 'spT'].map(k => (k in Q ? Q[k] : null)));
+    if (q.some(x => x !== null)) fails.push(`no names step, ${answer}: written ${JSON.stringify(q)}`);
     await c.close();
   }
   if (errs.length) fails.push(`subject tour: page errors ${errs.slice(0, 3).join(' | ')}`);

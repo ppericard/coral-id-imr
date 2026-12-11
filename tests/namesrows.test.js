@@ -62,10 +62,11 @@ function run({imr = false, q = {}, sp = true} = {}) {
       block(APP, 'const namesDecl = ', '\n', {through: 1, file: 'app.js'}),
       block(APP, 'const namesKeys = ', '\n', {through: 1, file: 'app.js'}),
       block(APP, 'const namesFresh = ', '\n', {through: 1, file: 'app.js'}),
-      block(APP, 'function namesAsk(c) {', '\n}\n', {through: 1, file: 'app.js'}),
+      block(APP, 'function namesAsk() {', '\n}\n', {through: 1, file: 'app.js'}),
       block(APP, 'function namesSet(id) {', '\n}\n', {through: 1, file: 'app.js'}),
+      block(APP, 'function namesAnswer(id) {', '\n}\n', {through: 1, file: 'app.js'}),
       block(APP, 'const namesOptsHtml = ', '</div>`;\n', {through: 1, file: 'app.js'}),
-      'this.namesAsk = namesAsk; this.namesSet = namesSet; this.namesOptsHtml = namesOptsHtml;',
+      'this.namesAsk = namesAsk; this.namesSet = namesSet; this.namesAnswer = namesAnswer; this.namesOptsHtml = namesOptsHtml;',
       // a set's auto and units, views of the state version (app.js setAuto, setUnits): their computations here
       block(APP, 'const setAuto = ', '\n', {through: 1, file: 'app.js'}),
       block(APP, 'const setUnits = ', '\n', {through: 1, file: 'app.js'}),
@@ -228,13 +229,37 @@ test('mergeUsers: a row turned off stays off only where both accounts have it of
   assert.ok(m(off, {sp: true}).sp === true && m(off, {sp: true}).spO === undefined, 'on on either: on');
 });
 
-// The names step at the welcome (app.js UNITS namesStep, namesAsk, namesSet; tour.js, quiz.js namesAskShow; Pierre, 2026-11-04).
-test('the names step: common names writes nothing, so scientific names are still offered at Advanced', () => {
+// The names step (app.js UNITS namesStep, namesAsk, namesSet, namesAnswer; quiz.js namesAskShow; Pierre, 2026-11-04; asked when the
+// first family reaches Advanced, in the place of the Scientific names offer: REE-475).
+test('the names step: common names sets nothing itself; the card then declines the Scientific names offer, once', () => {
   const X = run();
   X.namesSet('common');
-  assert.deepStrictEqual(X.Q, {}, 'the record as it plays: Q.sci stays unset, the offer (quiz.js bonusOfferDue) comes');
+  assert.deepStrictEqual(X.Q, {}, 'the record as it plays');
   assert.strictEqual(X.saved, 0);
   assert.deepStrictEqual(X.pool(), ['s:one']);
+  // the card's answer: the offer's "Not now" for the row it turns off, so the step is not asked again and no offer comes
+  assert.strictEqual(X.namesAsk(), true);
+  X.namesAnswer('common');
+  assert.strictEqual(X.Q.sci, false, 'the Scientific names offer is answered');
+  assert.strictEqual(X.Q.sp, true, 'the common names are written as the answer says, as they were');
+  assert.deepStrictEqual(X.pool(), ['s:one']);
+  assert.strictEqual(X.namesAsk(), false, 'asked once');
+  // Escape is the default, common names
+  const E = run();
+  E.namesAnswer();
+  assert.strictEqual(E.Q.sci, false);
+  assert.strictEqual(E.namesAsk(), false);
+  // a scientific answer turns the set on: the offer is answered too, and no "Not now" overwrites it
+  const S = run();
+  S.namesAnswer('both');
+  assert.strictEqual(S.Q.sci, true);
+  assert.strictEqual(S.namesAsk(), false);
+  // an IMR player reads as on for the Scientific names by itself: the answer is written all the same, so the step is asked once
+  const I = run({imr: true});
+  assert.strictEqual(I.namesAsk(), true);
+  I.namesAnswer('both');
+  assert.strictEqual(I.Q.sci, true);
+  assert.strictEqual(I.namesAsk(), false);
 });
 
 test('the names step: scientific names only, and both', () => {
@@ -249,29 +274,21 @@ test('the names step: scientific names only, and both', () => {
   assert.deepStrictEqual(B.pool().sort(), ['g:Acanthurus', 's:one']);
 });
 
-test('the names step: written only where a row differs, once (the tour holds the answer until it closes)', () => {
+test('the names step: written only where a row differs, once', () => {
   const X = run();
   X.namesSet('both');
   const once = JSON.stringify(X.Q);
   X.namesSet('both');
   assert.strictEqual(JSON.stringify(X.Q), once, 'the same answer again writes nothing');
-  // the tour (tour.js close) writes only while no row was set since, so what the step set is never replaced there
-  const T = block(read('tour.js'), 'if (OPEN && OPEN.c && OPEN.n === SUBJ.id', '\n', {through: 1, file: 'tour.js'});
-  assert.match(T, /namesFresh\(\)/);
-  assert.match(T, /!imrNow\(\)/);
-  assert.match(T, /namesSet\(OPEN\.c\)/);
 });
 
-test('the names step is asked of a new player only, once, when both rows are on offer (rule D4, Q404 A)', () => {
-  assert.strictEqual(run().namesAsk('new'), true);
-  assert.strictEqual(run().namesAsk('know'), true);
-  assert.strictEqual(run().namesAsk('imr'), false, '"I\'m at IMR" has both');
-  assert.strictEqual(run({imr: true}).namesAsk('new'), false, 'an answer "I\'m at IMR" given earlier counts');
-  assert.strictEqual(run().namesAsk(undefined), false);
-  assert.strictEqual(run({sp: false}).namesAsk('new'), false, 'the species level is not on yet: one row, no choice');
+test('the names step is asked of every player, IMR or not, once, when both rows are on offer (rule D4, Q404 A)', () => {
+  assert.strictEqual(run().namesAsk(), true);
+  assert.strictEqual(run({imr: true}).namesAsk(), true, 'no rule of its own for an IMR player (Pierre, 2026-12-11 09:43)');
+  assert.strictEqual(run({sp: false}).namesAsk(), false, 'the species level is not on yet: one row, no choice');
   ['sp', 'sci'].forEach(k => {
-    assert.strictEqual(run({q: {[k]: false}}).namesAsk('new'), false, 'a player who already chose ' + k + ' keeps it');
-    assert.strictEqual(run({q: {[k + 'O']: true}}).namesAsk('new'), false);
+    assert.strictEqual(run({q: {[k]: false}}).namesAsk(), false, 'a player who already chose ' + k + ' keeps it');
+    assert.strictEqual(run({q: {[k + 'O']: true}}).namesAsk(), false);
   });
 });
 
@@ -280,7 +297,7 @@ test('the names step is declared in one place, in the player words, its answers 
     NAMES.opts.map(o => o.id),
     ['common', 'sci', 'both']
   );
-  assert.deepStrictEqual(NAMES.skip, ['imr']);
+  assert.strictEqual(NAMES.skip, undefined, 'no answer of the first-launch question skips it');
   // `names` is already a UNITS key, a function (the name index of each subject): the step's key is namesStep, never a second
   // `names` that would silently replace it
   assert.ok(!/^ {4}names: \{/m.test(APP), 'no `names: {` in the UNITS objects');
@@ -296,7 +313,7 @@ test('the names step is declared in one place, in the player words, its answers 
   // tour.js and quiz.js read the declaration and name no subject (rule S1)
   const QUIZ = read('quiz.js'),
     TOUR = read('tour.js');
-  const card = block(QUIZ, 'function namesAskShow(c, go) {', '\n}\n', {through: 1, file: 'quiz.js'});
+  const card = block(QUIZ, 'function namesAskShow() {', '\n}\n', {through: 1, file: 'quiz.js'});
   assert.ok(!/'(fish|coral|seaslug)'/.test(card), 'the card names no subject');
-  assert.ok(!/'(fish|coral|seaslug)'/.test(TOUR.slice(TOUR.indexOf('names: {k:'))), 'the tour names no subject');
+  assert.ok(!/namesStep|namesAsk|namesSet|namesDecl|names: true/.test(TOUR), 'the tour no longer asks the names step');
 });

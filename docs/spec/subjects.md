@@ -96,7 +96,7 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   `calibOf`: `ease`, `ref`, `early`, `u`, `pool`, [LEARNING.md › Fish: the starter core and judged
   photos](../LEARNING.md#fish-the-starter-core-and-judged-photos)), `analyses` (its Analyses report), `score` (the
   fish's global score, [fish-game.md › The global score](fish-game.md#the-fish-global-score)), `content` and `structure`
-  (what the content editor may change, [content.md](content.md)), `start` (its first-launch question, [cards.md › One
+  (what the content editor may change, [content.md](content.md)), `start` (it asks the first-launch question, [cards.md › One
   per subject](cards.md#one-per-subject));
 - `progress`, its My progress views, the first shown by default (`progress.js` `quizBoard`; the corals' `slate`,
   `photos`, `groups`; `photos` for the others);
@@ -127,7 +127,7 @@ one comes back. The corals are the one flat subject (`SUBJECTS` `flat`: their un
 
 `UNITS[id]` holds what the engine and the pages read for each subject. The tree subjects' entries start from
 `TREE_UNITS`, the members that read the tree in force the same way for each (`load`, `slate`, `core`, `circles`,
-`gate`, `gen`, `st`, `mystery`, `species`, `photo`, `norm`, `typeOther`, `list`, `sheet`, `sheetParts`, `bar`); each entry adds only
+`gate`, `gen`, `st`, `species`, `photo`, `norm`, `typeOther`, `list`, `sheet`, `sheetParts`, `bar`); each entry adds only
 its words, its files and its own settings and differences. The Look-alikes deck and Compare read `deck` (the pairs of
 the deck), `inGame` (a unit Compare may show) and `cmp` (`src`, `clues`, `tag`, `line`, `more`: what each says of a unit
 beside its tips) from every subject ([front-end.md](front-end.md) › Learn › Look-alikes). Home reads `named` (true where
@@ -179,8 +179,7 @@ from `data.json` `imrg`) instead of reading the corals' data themselves.
   shown only to a player it is open to, `subjMine`; `about.cites`, `{lead, in}`, makes References list the sources its
   data file cites, from the parts `in`, by `home.js` `aboutCites`: the sea slugs; the corals' and the fish's lines are
   written by hand), `door` and `land` (Home's words and tiles), `pick` and `tour` (the
-  welcome tour's words), `basics` (its basics module), `mystery` (who sees the ? tiles), `startFb` (false: no
-  level-change card), `photo(f)` (a photo by its name, for the admin's "Bad photo" flag), `gen`, `vars` and `st` (its
+  welcome tour's words), `basics` (its basics module), `photo(f)` (a photo by its name, for the admin's "Bad photo" flag), `gen`, `vars` and `st` (its
   units, variant table and structure stamp for the sheet's replay).
 
 ## Records

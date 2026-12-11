@@ -6,7 +6,7 @@
 //                          [--workers 4] [--out results.json] [--stats stats.json|live] [--truth truth.json] [--met Acropora,Porites,...]
 //                          [--breaks 10m,30m,1h,3h,8h,3d,1w,1mo] [--after 20] [--openall N] [--back keep|one]
 //                          [--rt off] [--rtlog answers.json]
-//                          [--choice new|imr|know|auto] [--fallback keep|accept] [--vars '{"imr":{"p":0.8}}']
+//                          [--choice new|imr|know|auto] [--vars '{"imr":{"p":0.8}}']
 //                          [--learner item|field] [--tau 0.5] [--custom 8] [--drill 200]
 //                          [--subject coral|fish|seaslug] [--photos fish-photos.json] [--calib '{"u":1,"pool":1e9}'] [--ach]
 //                          [--set calibration-set.json|none] [--rows sp:off,sci:off]
@@ -47,9 +47,9 @@
 // --custom N: plays the Quiz until N genera are unlocked, then --drill questions in the custom quiz on those N (quiz.js
 // quizCustom, model.js customOf), then the Quiz again; adds a row at the end of the drill and the selection's own bars.
 // --choice new|imr|know|auto: the first-launch answer (model.js START; auto: beginner new, lecture RA imr, the others
-// know). --fallback keep|accept: the answer to the card that comes when the answers do not fit the choice (core.js
-// CHOICE.AT, model.js startDue). --vars (calibration only): other values for a choice's variables (core.js CHOICE opts).
-// Per run: the first 20 answers' mean surprise (right - e), right %, the global level then, and the fallback card.
+// know): the answer a stored record can hold (the IMR question stores imr or new, core.js MEMBER; the former level question
+// all three). --vars (calibration only): other values for a choice's variables (core.js CHOICE opts).
+// Per run: the first 20 answers' mean surprise (right - e), right %, and the global level then.
 // --openall N: opens all genera at question N (introAll, as My progress's button; a file run with 'offer' reads the
 // same). --back keep|one answers the back card that may follow (model.js backDue). Per run: when all were opened, when
 // the back card showed, and after Open all each answer's e against the learner's true chance and its answers.
@@ -211,7 +211,6 @@ const SEEDS = Number(arg('seeds', 5)),
     .filter(Boolean)
     .map(x => [x.split(':')[0], x.split(':')[1] !== 'off']),
   CHOICE = arg('choice', 'new'),
-  FALLBACK = arg('fallback', 'keep'),
   VARS = JSON.parse(arg('vars', '{}')),
   BACK = arg('back', 'keep'),
   MET = arg('met', 'Acropora,Porites,Pocillopora,Montipora,Millepora').split(',').filter(Boolean),
@@ -361,7 +360,7 @@ const server = http.createServer((req, res) => {
 // One player, inside the page: the app's globals (P, quizPhoto, photoDiff, pooledConf, ...) are in scope.
 function play(cfg) {
   const clk0 = performance.now(); // the run's clock in the page, for the budget's plan (clock, below)
-  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth: truth0, rton, choice, fallback, vars} = cfg,
+  const {prof, seed, N, cps, dumpAt, L, breaks, after, openall, back, truth: truth0, rton, choice, vars} = cfg,
     ACHT = cfg.ach,
     BEYOND = cfg.beyond;
   // --truth file.json: its genus offsets (gd) are keyed as the file was written (the genus names), the app's units in the form
@@ -701,12 +700,13 @@ function play(cfg) {
   const hs0 = holdStep;
   holdStep = (a, good) => ((lastE = a && typeof a === 'object' ? holdRead(a) : a), hs0(a, good));
   const oa = {at: null, set: [], back: null, ans: []};
-  // The first-launch question (--choice), answered before the first question; the first answers measured, and the
-  // fallback card that may follow them.
+  // The first-launch question (--choice), answered before the first question; the first answers measured. The basics offer
+  // (quiz.js basicsOfferShow) is no part of the simulated player: said already.
   if (typeof startSet === 'function') startSet(choice, 'tour');
+  if (typeof BASICS_OFFERED !== 'undefined') BASICS_OFFERED.add(SUBJ.id);
   // --rows: the What I learn card's names rows switched before the first question (app.js learnSet).
   (cfg.rows || []).forEach(([k, on]) => typeof learnSet === 'function' && learnSet(k, on));
-  const early = {n: 0, s: 0, ok: 0, lvl: null, fb: null, tr: []};
+  const early = {n: 0, s: 0, ok: 0, lvl: null, tr: []};
   const q0 = question;
   question = (...a) => ((window.__q = a), q0(...a));
   // An opening only after a right answer (model.js openRight): the questions where it alone held the path's opening
@@ -769,18 +769,6 @@ function play(cfg) {
         oa.h = (store.get(INTRO.OFFER.KEY, {}) || {}).h;
         document.querySelector(`.unlock.intro [data-${back === 'one' ? 'back' : 'keep'}]`).click();
       }
-    }
-    // The fallback card (model.js startDue, quiz.js startFbShow): kept, or taken: on "higher" its first option; on the
-    // gentle "lower" offer, Coral basics' silent move one band down (model.js startEase; the Coral basics page itself is
-    // not simulated), the card then closed.
-    const fb = document.querySelector('.unlock.startfb');
-    if (fb) {
-      if (!early.fb) early.fb = {at: answersSoFar(), dir: fb.dataset.dir, took: null};
-      const lo = fb.dataset.dir === 'lo',
-        o = fallback === 'accept' && !lo && fb.querySelector('[data-start]');
-      if (fallback === 'accept' && lo) (startEase(), (early.fb.took = 'ease:' + (startOf().ease || [])[0]));
-      (o || fb.querySelector('[data-keep]') || fb.querySelector('.next.sec')).click();
-      if (o) early.fb.took = (startOf() || {}).c;
     }
     planNext(cur);
     const q = SHOWNQ;
@@ -1459,7 +1447,6 @@ async function run(browser, base, name, seed, n = QN) {
     truthGen: TRUTH_GEN,
     judge: JUDGE,
     choice: CHOICE === 'auto' ? choiceOf(name) : CHOICE, // the profile's (tools/learnprof.js choice)
-    fallback: FALLBACK,
     vars: VARS,
     learner: LEARN,
     tau: TAU,
@@ -1977,18 +1964,17 @@ function openTable(runs) {
     );
   }
   if (OPENALL) console.log(openTable(runs));
-  // The first-launch question: the first 20 answers against the app's expectation, and the fallback card.
-  console.log(`\nChoice ${CHOICE} (fallback card ${FALLBACK}); first 20 answers: surprise = mean(right - e), right %, global level at 20; fallback card:`);
+  // The first-launch answer: the first 20 answers against the app's expectation.
+  console.log(`\nChoice ${CHOICE}; first 20 answers: surprise = mean(right - e), right %, global level at 20:`);
   for (const name of NAMES) {
     const R = runs.filter(r => r.profile === name && r.early),
       ms = v => {
         const m = v.reduce((a, x) => a + x, 0) / Math.max(1, v.length),
           sd = Math.sqrt(v.reduce((a, x) => a + (x - m) ** 2, 0) / Math.max(1, v.length - 1));
         return `${m.toFixed(2)}±${sd.toFixed(2)}`;
-      },
-      F = R.filter(r => r.early.fb);
+      };
     console.log(
-      `  ${name} (${R[0] ? R[0].choice : '-'}): surprise ${ms(R.map(r => r.early.s / Math.max(1, r.early.n)))} [${R.map(r => (r.early.s / Math.max(1, r.early.n)).toFixed(2)).join(' ')}], right ${ms(R.map(r => (100 * r.early.ok) / Math.max(1, r.early.n)))}%, level ${ms(R.map(r => r.early.lvl || 0))}; card in ${F.length}/${R.length} runs${F.length ? ' (' + F.map(r => `${r.early.fb.dir}@${r.early.fb.at}${r.early.fb.took ? '->' + r.early.fb.took : ''}`).join(', ') + ')' : ''}`
+      `  ${name} (${R[0] ? R[0].choice : '-'}): surprise ${ms(R.map(r => r.early.s / Math.max(1, r.early.n)))} [${R.map(r => (r.early.s / Math.max(1, r.early.n)).toFixed(2)).join(' ')}], right ${ms(R.map(r => (100 * r.early.ok) / Math.max(1, r.early.n)))}%, level ${ms(R.map(r => r.early.lvl || 0))}`
     );
   }
   if (errs.length) console.log('\nPage errors: ' + errs.slice(0, 5).join(' | '));

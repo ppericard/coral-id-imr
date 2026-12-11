@@ -3176,3 +3176,24 @@ his remarks that answer no question are left out (the report keeps them).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
      Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
      record: docs/decisions/2026-12-10-test-rules-shrink.md.
+
+## 2026-12-11
+
+- **09:11 to 09:27, removing the first-launch level question (REE-475; study #1902, REE-456).** On the study's choices:
+  the fallback check at 40 and 60 answers, «ca on n'a plus besoin du coup»; the first cards' "Had the IMR lecture? Open
+  all" box, «ca c'est independant»; the coral mystery tiles for "new" only, «C'est quoi cette exception a la noix?»;
+  the basics, «ca peut juste devenir une offre pour tout le monde a la place avec un bouton rigolo du genre "pas besoin,
+  je connais deja tout XD"» (the words «Nah, I know it all already 😎» approved 09:23: «parfait!»); the names step, «ca me
+  parait un peu tot non? Est-ce qu'elle ne devrait pas venir une fois qu'on a validé un niveau minimum sur les familles.
+  si le moteur est bon, pour un expert ca devrait arriver assez vite non?». At 09:23, to «On retire la question de
+  niveau dès maintenant, avec ces remplacements, sans attendre REE-474 ?»: «ok». Decides: the level question, the
+  fallback check and the inferred answer go; the IMR question stays on its own (REE-456 option a); the basics become an
+  offer to every new player with that skip button; the Open all box is independent of any answer; one mystery rule for
+  every subject; the fish names step moves out of the welcome. The names step's trigger (first family at Advanced, in
+  the place of the Scientific names offer card) is the integrator's proposal of 2026-12-11, not yet confirmed by
+  Pierre. Applied: rules/learning.md L10; LEARNING.md "The first-launch question"; spec/cards.md; PR for REE-475;
+  record: docs/decisions/2026-12-11-level-question-removed.md.
+- **09:43, the fish names step for IMR RAs too (REE-475).** «il faut homogeneiser le code, pas rajouter une nouvelle voie
+  dans le code»: shown to IMR RAs too, at the same moment as everyone; no exception of its own, no parallel trigger (it
+  is folded into the Scientific names offer's moment). Amends the 09:27 proposal's "skipped for an IMR RA". Applied:
+  docs/spec/cards.md "The names step"; record: docs/decisions/2026-12-11-level-question-removed.md.
