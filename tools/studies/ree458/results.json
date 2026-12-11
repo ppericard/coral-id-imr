@@ -2,16 +2,16 @@
  "extract": {
   "first": 2,
   "last": 16225,
-  "rows": 16208,
+  "rows": 16121,
   "read": {
-   "rows": 16224,
-   "kept": 16208,
+   "rows": 16137,
+   "kept": 16121,
    "dropped": {
     "noname": 0,
     "subject": 0,
     "wink": 16
    },
-   "players": 19,
+   "players": 17,
    "keyed_by": "name",
    "counts": {
     "noname": 0,
@@ -20,12 +20,14 @@
    },
    "extract": {
     "rows": 16224,
-    "kept": 16224,
+    "kept": 16137,
     "dropped": {
-     "noname": 0
+     "noname": 0,
+     "anon": 87,
+     "deleted": 0
     },
-    "players": 19,
-    "devices": 18
+    "players": 17,
+    "devices": 17
    }
   }
  },
@@ -115,17 +117,17 @@
     "rv": 20,
     "model": "mcq3aw4",
     "fresh": 0.571,
-    "rows": 7517,
-    "devices": 19,
+    "rows": 7430,
+    "devices": 17,
     "choices": {
-     "unread": 11,
-     "know": 2,
+     "unread": 10,
+     "know": 1,
      "imr": 5,
      "new": 1
     },
     "q1": {
      "declaredVsNeutral05": {
-      "devices": 8,
+      "devices": 7,
       "median": 0,
       "range": [
        0,
@@ -134,7 +136,7 @@
       "open": 0
      },
      "newVsKnow05": {
-      "devices": 8,
+      "devices": 7,
       "median": 19,
       "range": [
        4,
@@ -147,10 +149,10 @@
      "declaredBeatsNeutral": [
       {
        "win": "1-20",
-       "devices": 8,
-       "better": 3,
-       "median": -0.007,
-       "p": 0.727
+       "devices": 7,
+       "better": 2,
+       "median": -0.01,
+       "p": 0.453
       },
       {
        "win": "21-40",
@@ -167,13 +169,13 @@
        "p": 0.688
       }
      ],
-     "oracleEdge": 6,
+     "oracleEdge": 5,
      "narrow": [
       {
        "win": "1-20",
-       "devices": 8,
+       "devices": 7,
        "better": 3,
-       "median": -0.016
+       "median": -0.03
       },
       {
        "win": "21-40",
@@ -191,11 +193,11 @@
      "oracleGain": [
       {
        "win": "1-20",
-       "devices": 8,
-       "median": 0.056,
+       "devices": 7,
+       "median": 0.053,
        "range": [
         0.003,
-        0.115
+        0.102
        ]
       },
       {
@@ -255,20 +257,12 @@
      "dev": "P2",
      "first": 0,
      "choice": "unread",
-     "answers": 67,
-     "replayed": 67,
-     "days": 1
-    },
-    {
-     "dev": "P3",
-     "first": 0,
-     "choice": "unread",
      "answers": 336,
      "replayed": 200,
      "days": 12
     },
     {
-     "dev": "P4",
+     "dev": "P3",
      "first": 0,
      "choice": "unread",
      "answers": 1072,
@@ -276,7 +270,7 @@
      "days": 4
     },
     {
-     "dev": "P5",
+     "dev": "P4",
      "first": 0,
      "choice": "unread",
      "answers": 112,
@@ -284,7 +278,7 @@
      "days": 2
     },
     {
-     "dev": "P6",
+     "dev": "P5",
      "first": 0,
      "choice": "unread",
      "answers": 691,
@@ -292,7 +286,7 @@
      "days": 5
     },
     {
-     "dev": "P7",
+     "dev": "P6",
      "first": 0,
      "choice": "unread",
      "answers": 645,
@@ -300,7 +294,7 @@
      "days": 9
     },
     {
-     "dev": "P8",
+     "dev": "P7",
      "first": 0,
      "choice": "unread",
      "answers": 578,
@@ -308,7 +302,7 @@
      "days": 6
     },
     {
-     "dev": "P9",
+     "dev": "P8",
      "first": 0,
      "choice": "unread",
      "answers": 136,
@@ -316,7 +310,7 @@
      "days": 2
     },
     {
-     "dev": "P10",
+     "dev": "P9",
      "first": 0,
      "choice": "unread",
      "answers": 197,
@@ -324,7 +318,7 @@
      "days": 3
     },
     {
-     "dev": "P11",
+     "dev": "P10",
      "first": 1,
      "choice": "know",
      "answers": 284,
@@ -382,7 +376,7 @@
      }
     },
     {
-     "dev": "P12",
+     "dev": "P11",
      "first": 0.4,
      "choice": "imr",
      "answers": 131,
@@ -440,7 +434,7 @@
      }
     },
     {
-     "dev": "P13",
+     "dev": "P12",
      "first": 0.4,
      "choice": "imr",
      "answers": 22,
@@ -498,7 +492,7 @@
      }
     },
     {
-     "dev": "P14",
+     "dev": "P13",
      "first": 0,
      "choice": "unread",
      "answers": 447,
@@ -506,65 +500,7 @@
      "days": 4
     },
     {
-     "dev": "P15",
-     "first": 1,
-     "choice": "know",
-     "answers": 20,
-     "replayed": 20,
-     "days": 1,
-     "q1Extremes": {
-      "0.05": 19,
-      "0.02": ">20"
-     },
-     "llNeutral": [
-      0.198,
-      null,
-      null
-     ],
-     "oracle": {
-      "mean": 2.606,
-      "level": 2.274,
-      "edge": true,
-      "gain": [
-       0.115,
-       null,
-       null
-      ],
-      "band": "know"
-     },
-     "levels": [
-      1.744,
-      null,
-      null
-     ],
-     "declaredMean": 1.11,
-     "q1": {
-      "0.05": 3,
-      "0.02": 19
-     },
-     "gainDeclared": [
-      0.036,
-      null,
-      null
-     ],
-     "narrow": {
-      "q1": {
-       "0.05": 1,
-       "0.02": ">20"
-      },
-      "gain": [
-       -0.002,
-       null,
-       null
-      ]
-     },
-     "q3": {
-      "40": "short",
-      "60": "short"
-     }
-    },
-    {
-     "dev": "P16",
+     "dev": "P14",
      "first": 0.4,
      "choice": "imr",
      "answers": 1587,
@@ -622,7 +558,7 @@
      }
     },
     {
-     "dev": "P17",
+     "dev": "P15",
      "first": 0.4,
      "choice": "imr",
      "answers": 791,
@@ -680,7 +616,7 @@
      }
     },
     {
-     "dev": "P18",
+     "dev": "P16",
      "first": 0,
      "choice": "new",
      "answers": 214,
@@ -738,7 +674,7 @@
      }
     },
     {
-     "dev": "P19",
+     "dev": "P17",
      "first": 0.4,
      "choice": "imr",
      "answers": 164,
@@ -932,7 +868,7 @@
    },
    "devices": [
     {
-     "dev": "P3",
+     "dev": "P2",
      "first": 0,
      "choice": "new",
      "answers": 688,
@@ -990,7 +926,7 @@
      }
     },
     {
-     "dev": "P4",
+     "dev": "P3",
      "first": 0.4,
      "choice": "imr",
      "answers": 1234,
@@ -1048,7 +984,7 @@
      }
     },
     {
-     "dev": "P7",
+     "dev": "P6",
      "first": 1.57,
      "choice": "unread",
      "answers": 770,
@@ -1056,7 +992,7 @@
      "days": 6
     },
     {
-     "dev": "P8",
+     "dev": "P7",
      "first": 0.4,
      "choice": "imr",
      "answers": 259,
@@ -1114,7 +1050,7 @@
      }
     },
     {
-     "dev": "P9",
+     "dev": "P8",
      "first": 0.4,
      "choice": "imr",
      "answers": 242,
@@ -1172,7 +1108,7 @@
      }
     },
     {
-     "dev": "P10",
+     "dev": "P9",
      "first": 0.4,
      "choice": "imr",
      "answers": 423,
@@ -1230,7 +1166,7 @@
      }
     },
     {
-     "dev": "P11",
+     "dev": "P10",
      "first": 0.4,
      "choice": "imr",
      "answers": 103,
@@ -1288,7 +1224,7 @@
      }
     },
     {
-     "dev": "P13",
+     "dev": "P12",
      "first": 0.4,
      "choice": "imr",
      "answers": 97,
@@ -1346,7 +1282,7 @@
      }
     },
     {
-     "dev": "P14",
+     "dev": "P13",
      "first": 1,
      "choice": "know",
      "answers": 559,
@@ -1404,7 +1340,7 @@
      }
     },
     {
-     "dev": "P16",
+     "dev": "P14",
      "first": 0,
      "choice": "new",
      "answers": 1730,
@@ -1462,7 +1398,7 @@
      }
     },
     {
-     "dev": "P17",
+     "dev": "P15",
      "first": 0,
      "choice": "new",
      "answers": 188,
@@ -1520,7 +1456,7 @@
      }
     },
     {
-     "dev": "P18",
+     "dev": "P16",
      "first": 1.591,
      "choice": "fresh",
      "answers": 1736,
@@ -1567,7 +1503,7 @@
      }
     },
     {
-     "dev": "P19",
+     "dev": "P17",
      "first": 0.4,
      "choice": "imr",
      "answers": 494,
@@ -1757,7 +1693,7 @@
    },
    "devices": [
     {
-     "dev": "P3",
+     "dev": "P2",
      "first": 0,
      "choice": "new",
      "answers": 3,
@@ -1804,7 +1740,7 @@
      }
     },
     {
-     "dev": "P7",
+     "dev": "P6",
      "first": 0,
      "choice": "new",
      "answers": 165,

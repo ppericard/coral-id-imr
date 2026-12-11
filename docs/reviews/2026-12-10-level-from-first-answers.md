@@ -315,18 +315,20 @@ not take either.
 REE-481 found that the study tools linked answers by device only and left out every row before the Device column (sheet
 row 4268), which rule D2 never asked for. The script ran again, unchanged but for one guard below, on the Answers tab
 read on 2026-12-11 at about 10:10 Manila (rows 2 to 16225, newest row 2026-12-10 23:38) through the canonical extract
-(`tools/sheetdata/`): the player is the unit, a player's devices joined, every row kept. `results.json` now holds this
-run; sections 2 to 7 keep the device run's figures and labels [measured].
+(`tools/sheetdata/`): the player is the unit, a player's devices joined, every row kept but those of a device never
+signed in ("~anon", 87 coral rows of two devices) or of a deleted account (none), which the sheet's `readlog.gs` keeps
+for the pooled photo statistics only. `results.json` now holds this run; sections 2 to 7 keep the device run's figures
+and labels [measured].
 
 **One guard added, found while reading the re-run's counts, before its reading**: with the whole log, a player's first
 row can predate the first-launch question (it shipped on 2026-11-04 for the corals, #428, and 2026-11-05 for the
 other subjects, #538); the Elo then started everyone at 0, which the plan's rule would read as `new`. Such a first row
-now reads as unread (`RULE.ASKED`). Without the guard, 12 coral players read as `new`.
+now reads as unread (`RULE.ASKED`). Without the guard, 11 coral players read as `new`.
 
 | | Device run (sections 2 to 7) | Device run on today's rows | Player run |
 | --- | --- | --- | --- |
-| Rows read, kept, dropped | 15,952; 11,671; 4,266 without a device, 15 winks | 16,224; 11,943; 4,266, 15 | 16,224; 16,208; 16 winks |
-| Corals: units, answer read | 16 devices; 7 (`know` 3, `imr` 3, `new` 1) | the same | 19 players; 8 (`know` 2, `imr` 5, `new` 1), 11 unread |
+| Rows read, kept, dropped | 15,952; 11,671; 4,266 without a device, 15 winks | 16,224; 11,943; 4,266, 15 | 16,224; 16,121; 87 never signed in, 16 winks |
+| Corals: units, answer read | 16 devices; 7 (`know` 3, `imr` 3, `new` 1) | the same | 17 players; 7 (`know` 1, `imr` 5, `new` 1), 10 unread |
 | Fish | 15 devices; 3 (`new` 2, `imr` 1), 3 fresh, 9 unread | the same (two devices longer) | 13 players; 11 (`new` 3, `imr` 7, `know` 1), 1 fresh, 1 unread |
 | Sea slugs | 2 devices; 2 (`new`) | the same | 2 players; the same |
 
@@ -336,7 +338,7 @@ The device run on today's rows gives every summary figure of section 3 again: th
 | --- | --- | --- |
 | Q1, n\*(0.05) declared against neutral, median (range) | 0 (0–11) → 0 (0–11): **the same** | 13 (5–19) → 13 (2–27): **the same** |
 | Q1, `new` against `know` | 21 (14–53) → 19 (4–34) | 11 (2–14) → 10.5 (2–14) |
-| Q2, declared better than neutral, answers 1–20 | 3 of 7, median −0.003 → 3 of 8, −0.007 | 2 of 3, +0.067 → **4 of 11, −0.036** |
+| Q2, declared better than neutral, answers 1–20 | 3 of 7, median −0.003 → 2 of 7, −0.010 | 2 of 3, +0.067 → **4 of 11, −0.036** |
 | answers 21–40 | 5 of 6, +0.009 → 5 of 6, +0.004 | 1 of 3, 0.000 → 3 of 11, −0.009 |
 | answers 41–60 | 5 of 6, +0.001 → 4 of 6, +0.001 | 0 of 3, −0.015 → 5 of 11, −0.007 |
 | The fitted start's gain on 21–40, median | −0.002 → −0.002 | +0.003 → +0.005 (12 players) |
@@ -356,4 +358,5 @@ The device run on today's rows gives every summary figure of section 3 again: th
 - **For Pierre's decision (section 6)**: the recommendation stands and is firmer for the fish. As a prior for the
   level, the answer does not help on the corals and costs on the fish; the IMR question is the part worth keeping.
 - **Limits**: the answer is still read from the first logged Ability, so a player whose first row in a subject
-  predates the question, or carried a level, is unread (11 corals, 1 fish).
+  predates the question, or carried a level, is unread (10 corals, 1 fish). The coral `know` device of 20 answers (D4) was a device never signed in: it is no
+player here.

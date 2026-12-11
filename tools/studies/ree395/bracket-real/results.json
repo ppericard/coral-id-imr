@@ -1,25 +1,27 @@
 {
  "extract": {
-  "rows": 16224,
+  "rows": 16137,
   "first": 2,
   "last": 16225,
   "newest": "2026-12-10 23:38",
   "read": {
-   "rows": 16224,
+   "rows": 16137,
    "dropped": {
     "noname": 0
    },
-   "kept": 16224,
-   "players": 19,
+   "kept": 16137,
+   "players": 17,
    "keyed_by": "name",
    "extract": {
     "rows": 16224,
-    "kept": 16224,
+    "kept": 16137,
     "dropped": {
-     "noname": 0
+     "noname": 0,
+     "anon": 87,
+     "deleted": 0
     },
-    "players": 19,
-    "devices": 18
+    "players": 17,
+    "devices": 17
    }
   },
   "bySelV": {
@@ -108,27 +110,27 @@
   },
   "byDevice": [
    {
-    "dev": "P3",
+    "dev": "P2",
     "one": 26,
     "bracket": 7
    },
    {
-    "dev": "P4",
+    "dev": "P3",
     "bracket": 81,
     "one": 245
    },
    {
-    "dev": "P16",
+    "dev": "P14",
     "one": 778,
     "bracket": 228
    },
    {
-    "dev": "P18",
+    "dev": "P16",
     "one": 907,
     "bracket": 229
    },
    {
-    "dev": "P19",
+    "dev": "P17",
     "one": 31,
     "bracket": 5
    }
@@ -141,7 +143,7 @@
  },
  "q1": [
   {
-   "dev": "P3",
+   "dev": "P2",
    "subjects": "fish 61",
    "rows": 61,
    "inBand": 33,
@@ -192,7 +194,7 @@
    "s0ServedPpMinusTgt": null
   },
   {
-   "dev": "P4",
+   "dev": "P3",
    "subjects": "fish 482",
    "rows": 482,
    "inBand": 326,
@@ -243,7 +245,7 @@
    "s0ServedPpMinusTgt": 0.01
   },
   {
-   "dev": "P16",
+   "dev": "P14",
    "subjects": "fish 1444",
    "rows": 1444,
    "inBand": 1006,
@@ -294,7 +296,7 @@
    "s0ServedPpMinusTgt": -0.086
   },
   {
-   "dev": "P18",
+   "dev": "P16",
    "subjects": "fish 1602",
    "rows": 1602,
    "inBand": 1136,
@@ -345,7 +347,7 @@
    "s0ServedPpMinusTgt": -0.085
   },
   {
-   "dev": "P19",
+   "dev": "P17",
    "subjects": "fish 211",
    "rows": 211,
    "inBand": 36,
@@ -399,7 +401,7 @@
  "q1BySubject": [],
  "v3": [
   {
-   "dev": "P3",
+   "dev": "P2",
    "rows": 36,
    "pdMinusT": 0.019,
    "rightMinusT": 0.144,
@@ -408,7 +410,7 @@
    "v4rightMinusT": 0.081
   },
   {
-   "dev": "P17",
+   "dev": "P15",
    "rows": 159,
    "pdMinusT": -0.103,
    "rightMinusT": -0.077,
@@ -419,42 +421,42 @@
  ],
  "afterMiss": [
   {
-   "dev": "P3",
+   "dev": "P2",
    "subject": "fish",
    "selV": 4,
    "next": 32,
    "share": 0.5
   },
   {
-   "dev": "P4",
+   "dev": "P3",
    "subject": "fish",
    "selV": 4,
    "next": 188,
    "share": 0.431
   },
   {
-   "dev": "P16",
+   "dev": "P14",
    "subject": "fish",
    "selV": 4,
    "next": 698,
    "share": 0.437
   },
   {
-   "dev": "P17",
+   "dev": "P15",
    "subject": "fish",
    "selV": 3,
    "next": 83,
    "share": 0.434
   },
   {
-   "dev": "P18",
+   "dev": "P16",
    "subject": "fish",
    "selV": 4,
    "next": 726,
    "share": 0.46
   },
   {
-   "dev": "P19",
+   "dev": "P17",
    "subject": "fish",
    "selV": 4,
    "next": 58,
@@ -925,7 +927,7 @@
   },
   "byDevice": [
    {
-    "dev": "P3",
+    "dev": "P2",
     "subjects": "fish 104",
     "n": 104,
     "devices": 1,
@@ -948,7 +950,7 @@
     "llPd": 0.439
    },
    {
-    "dev": "P4",
+    "dev": "P3",
     "subjects": "fish 582",
     "n": 582,
     "devices": 1,
@@ -971,7 +973,7 @@
     "llPd": 0.452
    },
    {
-    "dev": "P8",
+    "dev": "P7",
     "subjects": "coral 60, fish 26",
     "n": 86,
     "devices": 1,
@@ -994,7 +996,7 @@
     "llPd": 0.299
    },
    {
-    "dev": "P16",
+    "dev": "P14",
     "subjects": "fish 1573",
     "n": 1573,
     "devices": 1,
@@ -1017,7 +1019,7 @@
     "llPd": 0.511
    },
    {
-    "dev": "P18",
+    "dev": "P16",
     "subjects": "fish 1736",
     "n": 1736,
     "devices": 1,
@@ -1040,7 +1042,7 @@
     "llPd": 0.493
    },
    {
-    "dev": "P19",
+    "dev": "P17",
     "subjects": "fish 322",
     "n": 322,
     "devices": 1,
@@ -1578,7 +1580,7 @@
   },
   "hardByDevice": [
    {
-    "dev": "P3",
+    "dev": "P2",
     "draw": 41,
     "drawHard": 3,
     "share": 0.073,
@@ -1586,7 +1588,7 @@
     "hardRight": 0.333
    },
    {
-    "dev": "P4",
+    "dev": "P3",
     "draw": 380,
     "drawHard": 70,
     "share": 0.184,
@@ -1594,7 +1596,7 @@
     "hardRight": 0.829
    },
    {
-    "dev": "P16",
+    "dev": "P14",
     "draw": 1063,
     "drawHard": 415,
     "share": 0.39,
@@ -1602,7 +1604,7 @@
     "hardRight": 0.735
    },
    {
-    "dev": "P18",
+    "dev": "P16",
     "draw": 1184,
     "drawHard": 372,
     "share": 0.314,
@@ -1610,7 +1612,7 @@
     "hardRight": 0.702
    },
    {
-    "dev": "P19",
+    "dev": "P17",
     "draw": 169,
     "drawHard": 3,
     "share": 0.018,

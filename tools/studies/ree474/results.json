@@ -2,8 +2,8 @@
  "v": 1,
  "subjects": {
   "coral": {
-   "answers": 7517,
-   "players": 19,
+   "answers": 7430,
+   "players": 17,
    "tested_players": 15,
    "base": [
     "unit",
@@ -12,29 +12,29 @@
    "verdict": null,
    "long_from": 500,
    "long_players": 6,
-   "no_scoring_record": 2054,
+   "no_scoring_record": 1987,
    "base_fit": {
-    "c": 0.9239,
+    "c": 0.8635,
     "sd": {
-     "player": 0.7444,
-     "pu": 0.4246,
-     "fmt": 0.319,
-     "unit": 0.6234,
-     "species": 0.6821
+     "player": 0.7158,
+     "pu": 0.4323,
+     "fmt": 0.324,
+     "unit": 0.6095,
+     "species": 0.6851
     }
    },
    "r0": [
     {
      "answers": 1587,
      "fifths_points": [
-      -7.6,
+      -7.5,
       0.6,
-      -3.4,
+      -3.3,
       -0.2,
-      6.4
+      6.3
      ],
-     "rise_points": 14.0,
-     "rise_logits": 1.146
+     "rise_points": 13.8,
+     "rise_logits": 1.132
     },
     {
      "answers": 1072,
@@ -42,35 +42,35 @@
       -2.4,
       0.5,
       -2.9,
-      1.9,
+      2.0,
       1.1
      ],
      "rise_points": 3.5,
-     "rise_logits": 0.318
+     "rise_logits": 0.319
     },
     {
      "answers": 791,
      "fifths_points": [
       -0.0,
-      -4.5,
+      -4.4,
       -2.8,
       -3.0,
-      4.8
+      4.7
      ],
-     "rise_points": 4.8,
-     "rise_logits": 0.336
+     "rise_points": 4.7,
+     "rise_logits": 0.329
     },
     {
      "answers": 691,
      "fifths_points": [
-      -2.1,
+      -2.2,
       -4.7,
       4.2,
       5.4,
-      -7.5
+      -7.4
      ],
-     "rise_points": -5.3,
-     "rise_logits": -0.388
+     "rise_points": -5.2,
+     "rise_logits": -0.377
     },
     {
      "answers": 645,
@@ -89,12 +89,12 @@
      "fifths_points": [
       8.0,
       -3.6,
-      -4.7,
-      -9.5,
-      10.1
+      -4.8,
+      -9.4,
+      10.2
      ],
-     "rise_points": 2.1,
-     "rise_logits": 0.33
+     "rise_points": 2.2,
+     "rise_logits": 0.339
     }
    ],
    "gate": {
@@ -107,23 +107,23 @@
        "on_top_of": "base",
        "tau": null,
        "slopes": {
-        "prac_s": -0.2307,
-        "prac_u": 0.3513
+        "prac_s": -0.2358,
+        "prac_u": 0.3565
        },
        "test": {
         "players": 15,
-        "gain": 0.00082,
+        "gain": 0.00076,
         "gain_ci95": [
-         -0.00274,
-         0.00437
+         -0.00287,
+         0.00439
         ],
-        "better": 9,
-        "worse": 6,
-        "p": 0.3116,
-        "p_maxt": 0.4265,
+        "better": 8,
+        "worse": 7,
+        "p": 0.3278,
+        "p_maxt": 0.4443,
         "logloss": [
-         0.4627,
-         0.4618
+         0.4628,
+         0.4621
         ]
        },
        "leans": false
@@ -133,24 +133,24 @@
        "on": false,
        "why": "held-out gain within chance",
        "on_top_of": "base",
-       "tau": 0.1143,
+       "tau": 0.1118,
        "slopes": {
-        "g_u": 0.1976
+        "g_u": 0.1974
        },
        "test": {
         "players": 15,
-        "gain": 0.0016,
+        "gain": 0.00152,
         "gain_ci95": [
-         -0.00031,
-         0.00352
+         -0.0004,
+         0.00345
         ],
         "better": 12,
         "worse": 3,
-        "p": 0.0473,
-        "p_maxt": 0.1045,
+        "p": 0.056,
+        "p_maxt": 0.1231,
         "logloss": [
-         0.4627,
-         0.4611
+         0.4628,
+         0.4613
         ]
        },
        "leans": true
@@ -160,24 +160,24 @@
        "on": false,
        "why": "held-out gain within chance",
        "on_top_of": "base",
-       "tau": 0.0407,
+       "tau": 0.039,
        "slopes": {
-        "g_s": -0.0347
+        "g_s": -0.0343
        },
        "test": {
         "players": 15,
-        "gain": -3e-05,
+        "gain": -5e-05,
         "gain_ci95": [
-         -0.00082,
-         0.00075
+         -0.00079,
+         0.00069
         ],
         "better": 5,
         "worse": 10,
-        "p": 0.5345,
-        "p_maxt": 0.5345,
+        "p": 0.5543,
+        "p_maxt": 0.5543,
         "logloss": [
-         0.4627,
-         0.4627
+         0.4628,
+         0.4629
         ]
        },
        "leans": false
@@ -192,65 +192,65 @@
          "prac",
          null,
          [
-          0.001334931794806704,
-          0.001581906615638451,
-          -0.004204185140663674,
-          0.00738422846563791,
-          0.004239709020560034,
-          0.010460741834205478,
-          0.0024638625815505133,
-          -0.009350473564496253,
-          -0.0013988589516781835,
-          -0.0009852385302270283,
-          0.008008783254351615,
-          -0.01043331984984791,
-          0.008844130584907184,
-          -0.00593855553002709,
-          0.00024055556392960087
+          0.0015944193322712241,
+          0.0015501857694638632,
+          -0.004317881828787118,
+          0.007223169396848805,
+          0.004188198600963311,
+          0.010576851050051572,
+          0.0026598408971813536,
+          -0.00964162255827683,
+          -0.0007066947683330715,
+          -0.0010761485144425986,
+          0.007909500813658987,
+          -0.011005212429706535,
+          0.00901359912189148,
+          -0.0062367427406471165,
+          -0.00035582610309303764
          ],
          false
         ],
         [
          "grow_u",
-         0.11433244847701887,
+         0.11182438613816369,
          [
-          0.0038204910278056836,
-          0.0010988477964709031,
-          0.0001029689297147307,
-          0.0059183810316149055,
-          0.0006266707391814341,
-          0.0069257191266317575,
-          0.0017417121082616838,
-          -0.003926980497164556,
-          0.002193211830408659,
-          -0.002676124712872985,
-          0.0030279637554417316,
-          -0.005404690050699323,
-          0.0038131472805021938,
-          0.002803838850528928,
-          0.00397136957298122
+          0.0037132009051215054,
+          0.0011140537709644072,
+          0.00010841792391946825,
+          0.005913615014610074,
+          0.000574558824845528,
+          0.00682133948449426,
+          0.0018038059348597368,
+          -0.003994977379333742,
+          0.001753950462418219,
+          -0.002742737255591654,
+          0.002894940748732977,
+          -0.005632601444221286,
+          0.003674595857631746,
+          0.002967548886454785,
+          0.0038900358320960726
          ],
          false
         ],
         [
          "grow_s",
-         0.04073928413733524,
+         0.039043786772097876,
          [
-          0.0016684256952803622,
-          -0.000693940621537048,
-          -0.0010041332617032328,
-          -0.00034617754846316684,
-          0.00016958466791672233,
-          0.0034797347937126077,
-          -0.0008196598584843118,
-          -0.0005278753579808226,
-          -0.0004243396679823874,
-          -0.00013912534316606884,
-          0.0014216699201624605,
-          -0.0013088626412799398,
-          0.000875507433321987,
-          -0.002444881782355135,
-          -0.00040234266264760343
+          0.001592478722367563,
+          -0.0006626124212368301,
+          -0.0010329365087095033,
+          -0.00038126081825728964,
+          0.00013279904922219865,
+          0.0031463722115396275,
+          -0.0007326985042021006,
+          -0.0005216338703400991,
+          -0.0001380471580743614,
+          -0.00012780891884034418,
+          0.0011716449850077137,
+          -0.0012083294338510187,
+          0.0008840667755362075,
+          -0.00250610888477254,
+          -0.00034305279016694223
          ],
          false
         ]
@@ -271,16 +271,16 @@
         "players": 15,
         "gain": 0.00105,
         "gain_ci95": [
-         -0.00093,
-         0.00303
+         -0.00094,
+         0.00305
         ],
         "better": 7,
         "worse": 8,
-        "p": 0.1414,
-        "p_maxt": 0.1414,
+        "p": 0.1434,
+        "p_maxt": 0.1434,
         "logloss": [
-         0.4627,
-         0.4616
+         0.4628,
+         0.4618
         ]
        },
        "leans": false,
@@ -295,7 +295,15 @@
         ],
         [
          0.001,
-         0.0001
+         0.0
+        ],
+        [
+         0.001,
+         0.0
+        ],
+        [
+         0.001,
+         0.0
         ],
         [
          0.001,
@@ -304,14 +312,6 @@
         [
          0.001,
          0.0001
-        ],
-        [
-         0.001,
-         0.0003
-        ],
-        [
-         0.001,
-         0.0003
         ],
         [
          0.001,
@@ -357,21 +357,21 @@
          "noise",
          null,
          [
-          0.0054163242758507035,
-          -0.0035127960976963357,
-          -0.0009693223153319774,
-          0.004786641398148661,
-          -0.0009062705964497653,
-          0.004308138760968638,
-          -0.0031161387099515325,
-          -0.0007720770008160516,
-          0.0012014792802199081,
-          -0.000721259419550313,
-          0.0014563525313081027,
-          -0.001191277092379317,
-          0.009723519700411631,
-          -0.00035214819174467227,
-          0.0004133288384450262
+          0.005154666998732127,
+          -0.0035211373834911353,
+          -0.0011002220826060727,
+          0.004793422401856207,
+          -0.0010809857130711364,
+          0.004325374046965369,
+          -0.003122634629103116,
+          -0.000775803016645038,
+          0.001701237018834456,
+          -0.0007899398485644027,
+          0.0014213641478104666,
+          -0.0012179746679275016,
+          0.009859592806580775,
+          -0.00034441992791922615,
+          0.0004827999856690246
          ],
          false
         ]
@@ -390,18 +390,18 @@
        "slopes": {},
        "test": {
         "players": 15,
-        "gain": 0.00138,
+        "gain": 0.00139,
         "gain_ci95": [
          -0.00118,
-         0.00393
+         0.00396
         ],
         "better": 7,
         "worse": 8,
-        "p": 0.1348,
-        "p_maxt": 0.1348,
+        "p": 0.1338,
+        "p_maxt": 0.1338,
         "logloss": [
-         0.4627,
-         0.4613
+         0.4628,
+         0.4615
         ]
        },
        "leans": false,
@@ -478,21 +478,21 @@
          "noise_p",
          null,
          [
-          0.006008891931198579,
-          -0.0035127960976963357,
-          -0.0007976918523524557,
-          0.006584304913518857,
-          -0.0009062705964497653,
-          0.01000749518974614,
-          -0.0031161387099515325,
-          -0.002005723684723959,
-          0.0011668805762253265,
-          -0.002233339322698258,
-          0.0028367097518561812,
-          -0.0030344287870257003,
-          0.009699031613160658,
-          -0.0009116492622545103,
-          0.0008408784001879277
+          0.005735001770872161,
+          -0.0035211373834911353,
+          -0.0009309890223572204,
+          0.0065768081075922025,
+          -0.0010809857130711364,
+          0.010049221021752708,
+          -0.003122634629103116,
+          -0.0020039628575166946,
+          0.001988683727968732,
+          -0.002367358226440297,
+          0.002720890621633887,
+          -0.0031005110883690623,
+          0.00983467980307473,
+          -0.0008975342520198826,
+          0.0009973044977561463
          ],
          false
         ]
@@ -509,22 +509,22 @@
        "on_top_of": "base",
        "tau": null,
        "slopes": {
-        "sv_d": -0.5469
+        "sv_d": -0.5979
        },
        "test": {
         "players": 15,
-        "gain": 0.00017,
+        "gain": 4e-05,
         "gain_ci95": [
-         -0.00285,
-         0.00319
+         -0.00327,
+         0.00336
         ],
         "better": 9,
         "worse": 6,
-        "p": 0.4511,
-        "p_maxt": 0.4511,
+        "p": 0.4886,
+        "p_maxt": 0.4886,
         "logloss": [
-         0.4627,
-         0.4625
+         0.4628,
+         0.4628
         ]
        },
        "leans": false
@@ -539,21 +539,21 @@
          "served",
          null,
          [
-          0.0011234224825392713,
-          -0.006189650627010546,
-          0.0012878388793288176,
-          -0.009512495593424597,
-          -0.00032378099973962016,
-          0.0004878075768836032,
-          0.0027415579772236964,
-          0.002197709258431546,
-          0.0015133925125423997,
-          0.008389054748574487,
-          -0.000481545210525014,
-          0.007624934543194795,
-          -0.010526179993883944,
-          -0.0012511384494192646,
-          0.005437961388265189
+          0.0013414079458603512,
+          -0.006729028843117102,
+          0.0014083945396514697,
+          -0.010165033024304881,
+          -0.0006782999504320042,
+          0.000518847032013825,
+          0.0026978391319359973,
+          0.0023006157949595485,
+          0.0015147159614816719,
+          0.009308445144276312,
+          -0.000720124588268034,
+          0.0079784812568095,
+          -0.01199514688157266,
+          -0.0020893606430344436,
+          0.005960660546681262
          ],
          false
         ]
@@ -572,413 +572,413 @@
        "points": [
         {
          "at": 200,
-         "root": -284,
-         "units": -7,
+         "root": -268,
+         "units": -8,
          "growth": 0,
-         "level": -291,
+         "level": -276,
          "half_root": 80,
-         "half": 83
+         "half": 82
         },
         {
          "at": 500,
-         "root": -249,
+         "root": -235,
          "units": -3,
          "growth": 0,
-         "level": -251,
+         "level": -238,
          "half_root": 53,
          "half": 56
         },
         {
          "at": 1000,
-         "root": -254,
-         "units": -4,
+         "root": -242,
+         "units": -5,
          "growth": 0,
-         "level": -259,
+         "level": -246,
          "half_root": 39,
          "half": 43
         },
         {
          "at": 1500,
-         "root": -212,
-         "units": 6,
+         "root": -200,
+         "units": 5,
          "growth": 0,
-         "level": -207,
-         "half_root": 32,
+         "level": -195,
+         "half_root": 31,
          "half": 36
         },
         {
          "at": 1587,
-         "root": -206,
-         "units": 8,
+         "root": -194,
+         "units": 7,
          "growth": 0,
-         "level": -198,
+         "level": -187,
          "half_root": 31,
          "half": 35
         }
        ],
-       "rise_root": 78,
-       "rise_level": 93,
+       "rise_root": 74,
+       "rise_level": 89,
        "half_last": 35,
        "half_root_last": 31,
        "windows": {
         "early": {
-         "root": -300,
-         "level": -308,
+         "root": -285,
+         "level": -293,
          "half_root": 73,
-         "half": 76
+         "half": 75
         },
         "late": {
-         "root": -209,
-         "level": -202,
+         "root": -197,
+         "level": -190,
          "half_root": 31,
-         "half": 35
+         "half": 36
         },
-        "rise_root": 91,
-        "rise_level": 106
+        "rise_root": 88,
+        "rise_level": 103
        }
       },
       "noise": {
        "points": [
         {
          "at": 200,
-         "root": -336,
-         "units": -6,
+         "root": -321,
+         "units": -7,
          "growth": 0,
-         "level": -342,
+         "level": -328,
          "half_root": 116,
          "half": 118
         },
         {
          "at": 500,
-         "root": -149,
+         "root": -137,
          "units": -2,
          "growth": 0,
-         "level": -150,
+         "level": -139,
          "half_root": 111,
          "half": 113
         },
         {
          "at": 1000,
-         "root": -251,
+         "root": -240,
          "units": -5,
          "growth": 0,
-         "level": -256,
+         "level": -245,
          "half_root": 119,
          "half": 121
         },
         {
          "at": 1500,
-         "root": -116,
-         "units": -2,
+         "root": -106,
+         "units": -3,
          "growth": 0,
-         "level": -118,
+         "level": -109,
          "half_root": 109,
          "half": 111
         },
         {
          "at": 1587,
-         "root": -106,
-         "units": -2,
+         "root": -97,
+         "units": -3,
          "growth": 0,
-         "level": -108,
+         "level": -99,
          "half_root": 110,
          "half": 111
         }
        ],
-       "rise_root": 230,
-       "rise_level": 234,
+       "rise_root": 224,
+       "rise_level": 229,
        "half_last": 111,
        "half_root_last": 110,
        "windows": {
         "early": {
-         "root": -344,
-         "level": -351,
+         "root": -330,
+         "level": -337,
          "half_root": 117,
          "half": 118
         },
         "late": {
-         "root": -98,
-         "level": -100,
+         "root": -89,
+         "level": -91,
          "half_root": 110,
          "half": 112
         },
-        "rise_root": 246,
-        "rise_level": 251
+        "rise_root": 241,
+        "rise_level": 246
        }
       },
       "noise_p": {
        "points": [
         {
          "at": 200,
-         "root": -386,
-         "units": -5,
+         "root": -373,
+         "units": -6,
          "growth": 0,
-         "level": -391,
+         "level": -378,
          "half_root": 152,
          "half": 154
         },
         {
          "at": 500,
-         "root": -91,
+         "root": -81,
          "units": -1,
          "growth": 0,
-         "level": -92,
-         "half_root": 146,
+         "level": -82,
+         "half_root": 145,
          "half": 147
         },
         {
          "at": 1000,
-         "root": -234,
+         "root": -224,
          "units": -4,
          "growth": 0,
-         "level": -238,
+         "level": -228,
          "half_root": 158,
          "half": 159
         },
         {
          "at": 1500,
-         "root": -139,
-         "units": -3,
+         "root": -130,
+         "units": -4,
          "growth": 0,
-         "level": -143,
+         "level": -134,
          "half_root": 144,
          "half": 145
         },
         {
          "at": 1587,
-         "root": -113,
+         "root": -104,
          "units": -3,
          "growth": 0,
-         "level": -116,
+         "level": -107,
          "half_root": 144,
          "half": 145
         }
        ],
-       "rise_root": 273,
-       "rise_level": 275,
+       "rise_root": 269,
+       "rise_level": 271,
        "half_last": 145,
        "half_root_last": 144,
        "windows": {
         "early": {
-         "root": -373,
-         "level": -378,
+         "root": -359,
+         "level": -364,
          "half_root": 157,
          "half": 158
         },
         "late": {
-         "root": -105,
-         "level": -108,
+         "root": -96,
+         "level": -99,
          "half_root": 145,
          "half": 146
         },
-        "rise_root": 268,
-        "rise_level": 270
+        "rise_root": 263,
+        "rise_level": 265
        }
       },
       "prac": {
        "points": [
         {
          "at": 200,
-         "root": -307,
+         "root": -297,
          "units": -8,
-         "growth": -189,
-         "level": -504,
+         "growth": -193,
+         "level": -499,
          "half_root": 82,
          "half": 84
         },
         {
          "at": 500,
-         "root": -265,
+         "root": -255,
          "units": -2,
-         "growth": -187,
-         "level": -454,
+         "growth": -191,
+         "level": -449,
          "half_root": 54,
-         "half": 57
+         "half": 58
         },
         {
          "at": 1000,
-         "root": -256,
+         "root": -246,
          "units": -1,
-         "growth": -175,
-         "level": -432,
+         "growth": -180,
+         "level": -427,
          "half_root": 40,
          "half": 44
         },
         {
          "at": 1500,
-         "root": -212,
+         "root": -203,
          "units": 10,
-         "growth": -135,
-         "level": -337,
+         "growth": -140,
+         "level": -332,
          "half_root": 32,
          "half": 37
         },
         {
          "at": 1587,
-         "root": -205,
-         "units": 12,
-         "growth": -132,
-         "level": -325,
+         "root": -196,
+         "units": 13,
+         "growth": -137,
+         "level": -320,
          "half_root": 31,
          "half": 36
         }
        ],
-       "rise_root": 102,
+       "rise_root": 101,
        "rise_level": 179,
        "half_last": 36,
        "half_root_last": 31,
        "windows": {
         "early": {
-         "root": -322,
-         "level": -522,
+         "root": -312,
+         "level": -517,
          "half_root": 74,
          "half": 77
         },
         "late": {
-         "root": -208,
-         "level": -330,
+         "root": -199,
+         "level": -326,
          "half_root": 32,
-         "half": 36
+         "half": 37
         },
-        "rise_root": 114,
-        "rise_level": 192
+        "rise_root": 113,
+        "rise_level": 191
        }
       },
       "grow_u": {
        "points": [
         {
          "at": 200,
-         "root": -240,
+         "root": -223,
          "units": -6,
-         "growth": -22,
-         "level": -268,
+         "growth": -21,
+         "level": -251,
          "half_root": 81,
          "half": 88
         },
         {
          "at": 500,
-         "root": -180,
+         "root": -166,
          "units": 0,
          "growth": 0,
-         "level": -181,
+         "level": -166,
          "half_root": 54,
-         "half": 66
+         "half": 65
         },
         {
          "at": 1000,
-         "root": -190,
+         "root": -176,
          "units": -2,
-         "growth": -6,
-         "level": -197,
+         "growth": -5,
+         "level": -183,
          "half_root": 39,
          "half": 53
         },
         {
          "at": 1500,
-         "root": -159,
+         "root": -145,
          "units": 5,
          "growth": 35,
-         "level": -119,
-         "half_root": 32,
+         "level": -106,
+         "half_root": 31,
          "half": 49
         },
         {
          "at": 1587,
-         "root": -155,
+         "root": -141,
          "units": 6,
-         "growth": 41,
-         "level": -108,
-         "half_root": 31,
+         "growth": 40,
+         "level": -95,
+         "half_root": 30,
          "half": 48
         }
        ],
-       "rise_root": 85,
-       "rise_level": 160,
+       "rise_root": 82,
+       "rise_level": 156,
        "half_last": 48,
-       "half_root_last": 31,
+       "half_root_last": 30,
        "windows": {
         "early": {
-         "root": -245,
-         "level": -276,
+         "root": -229,
+         "level": -260,
          "half_root": 74,
          "half": 82
         },
         "late": {
-         "root": -156,
-         "level": -112,
+         "root": -143,
+         "level": -99,
          "half_root": 31,
          "half": 49
         },
-        "rise_root": 89,
-        "rise_level": 164
+        "rise_root": 86,
+        "rise_level": 161
        }
       },
       "grow_s": {
        "points": [
         {
          "at": 200,
-         "root": -209,
+         "root": -190,
          "units": -5,
-         "growth": -221,
-         "level": -435,
+         "growth": -234,
+         "level": -429,
          "half_root": 81,
-         "half": 117
+         "half": 119
         },
         {
          "at": 500,
-         "root": -135,
+         "root": -116,
          "units": 2,
-         "growth": -165,
-         "level": -298,
-         "half_root": 55,
+         "growth": -177,
+         "level": -290,
+         "half_root": 54,
          "half": 84
         },
         {
          "at": 1000,
-         "root": -144,
-         "units": 0,
-         "growth": -196,
-         "level": -339,
-         "half_root": 40,
-         "half": 62
+         "root": -125,
+         "units": 1,
+         "growth": -209,
+         "level": -333,
+         "half_root": 39,
+         "half": 63
         },
         {
          "at": 1500,
-         "root": -102,
-         "units": 9,
-         "growth": -151,
-         "level": -244,
+         "root": -83,
+         "units": 10,
+         "growth": -165,
+         "level": -238,
          "half_root": 32,
          "half": 51
         },
         {
          "at": 1587,
-         "root": -97,
-         "units": 11,
-         "growth": -146,
-         "level": -231,
+         "root": -78,
+         "units": 12,
+         "growth": -159,
+         "level": -226,
          "half_root": 31,
-         "half": 49
+         "half": 50
         }
        ],
        "rise_root": 112,
-       "rise_level": 204,
-       "half_last": 49,
+       "rise_level": 203,
+       "half_last": 50,
        "half_root_last": 31,
        "windows": {
         "early": {
-         "root": -211,
-         "level": -447,
-         "half_root": 75,
-         "half": 110
+         "root": -191,
+         "level": -441,
+         "half_root": 74,
+         "half": 111
         },
         "late": {
-         "root": -99,
-         "level": -236,
-         "half_root": 32,
-         "half": 50
+         "root": -80,
+         "level": -230,
+         "half_root": 31,
+         "half": 51
         },
-        "rise_root": 112,
+        "rise_root": 111,
         "rise_level": 211
        }
       }
@@ -992,97 +992,97 @@
        "points": [
         {
          "at": 200,
-         "root": -26,
+         "root": -14,
          "units": -3,
          "growth": 0,
-         "level": -29,
-         "half_root": 77,
-         "half": 80
+         "level": -17,
+         "half_root": 76,
+         "half": 79
         },
         {
          "at": 500,
-         "root": -11,
+         "root": 1,
          "units": -1,
          "growth": 0,
-         "level": -12,
+         "level": 0,
          "half_root": 48,
          "half": 52
         },
         {
          "at": 1000,
-         "root": -2,
+         "root": 10,
          "units": 1,
          "growth": 0,
-         "level": -1,
+         "level": 11,
          "half_root": 33,
          "half": 38
         },
         {
          "at": 1072,
-         "root": 3,
+         "root": 14,
          "units": 2,
          "growth": 0,
-         "level": 5,
+         "level": 17,
          "half_root": 32,
          "half": 37
         }
        ],
-       "rise_root": 29,
+       "rise_root": 28,
        "rise_level": 34,
        "half_last": 37,
        "half_root_last": 32,
        "windows": {
         "early": {
-         "root": -30,
-         "level": -33,
-         "half_root": 70,
-         "half": 73
+         "root": -18,
+         "level": -22,
+         "half_root": 69,
+         "half": 72
         },
         "late": {
-         "root": -1,
-         "level": 0,
+         "root": 11,
+         "level": 12,
          "half_root": 33,
          "half": 38
         },
         "rise_root": 29,
-        "rise_level": 33
+        "rise_level": 34
        }
       },
       "noise": {
        "points": [
         {
          "at": 200,
-         "root": -49,
+         "root": -37,
          "units": -2,
          "growth": 0,
-         "level": -51,
+         "level": -39,
          "half_root": 145,
          "half": 147
         },
         {
          "at": 500,
-         "root": -43,
-         "units": -2,
+         "root": -31,
+         "units": -1,
          "growth": 0,
-         "level": -45,
+         "level": -33,
          "half_root": 140,
          "half": 142
         },
         {
          "at": 1000,
-         "root": -20,
+         "root": -7,
          "units": -2,
          "growth": 0,
-         "level": -22,
+         "level": -8,
          "half_root": 139,
          "half": 140
         },
         {
          "at": 1072,
-         "root": 63,
+         "root": 75,
          "units": 0,
          "growth": 0,
-         "level": 63,
+         "level": 75,
          "half_root": 140,
          "half": 141
         }
@@ -1093,18 +1093,18 @@
        "half_root_last": 140,
        "windows": {
         "early": {
-         "root": -50,
-         "level": -52,
+         "root": -39,
+         "level": -40,
          "half_root": 145,
          "half": 147
         },
         "late": {
-         "root": 5,
-         "level": 4,
+         "root": 17,
+         "level": 16,
          "half_root": 138,
-         "half": 139
+         "half": 140
         },
-        "rise_root": 55,
+        "rise_root": 56,
         "rise_level": 56
        }
       },
@@ -1112,37 +1112,37 @@
        "points": [
         {
          "at": 200,
-         "root": -49,
+         "root": -37,
          "units": -2,
          "growth": 0,
-         "level": -51,
+         "level": -39,
          "half_root": 145,
          "half": 147
         },
         {
          "at": 500,
-         "root": -43,
-         "units": -2,
+         "root": -31,
+         "units": -1,
          "growth": 0,
-         "level": -45,
+         "level": -33,
          "half_root": 140,
          "half": 142
         },
         {
          "at": 1000,
-         "root": -20,
+         "root": -7,
          "units": -2,
          "growth": 0,
-         "level": -22,
+         "level": -8,
          "half_root": 139,
          "half": 140
         },
         {
          "at": 1072,
-         "root": 63,
+         "root": 75,
          "units": 0,
          "growth": 0,
-         "level": 63,
+         "level": 75,
          "half_root": 140,
          "half": 141
         }
@@ -1153,18 +1153,18 @@
        "half_root_last": 140,
        "windows": {
         "early": {
-         "root": -50,
-         "level": -52,
+         "root": -39,
+         "level": -40,
          "half_root": 145,
          "half": 147
         },
         "late": {
-         "root": 5,
-         "level": 4,
+         "root": 17,
+         "level": 16,
          "half_root": 138,
-         "half": 139
+         "half": 140
         },
-        "rise_root": 55,
+        "rise_root": 56,
         "rise_level": 56
        }
       },
@@ -1172,97 +1172,97 @@
        "points": [
         {
          "at": 200,
-         "root": -22,
+         "root": -14,
          "units": -2,
-         "growth": -142,
-         "level": -166,
-         "half_root": 76,
+         "growth": -147,
+         "level": -163,
+         "half_root": 75,
          "half": 79
         },
         {
          "at": 500,
-         "root": -2,
-         "units": 0,
-         "growth": -120,
-         "level": -122,
+         "root": 6,
+         "units": 1,
+         "growth": -125,
+         "level": -118,
          "half_root": 48,
-         "half": 52
+         "half": 53
         },
         {
          "at": 1000,
-         "root": 0,
+         "root": 8,
          "units": 1,
-         "growth": -109,
-         "level": -109,
+         "growth": -114,
+         "level": -104,
          "half_root": 33,
          "half": 38
         },
         {
          "at": 1072,
-         "root": 3,
+         "root": 12,
          "units": 2,
-         "growth": -108,
-         "level": -103,
+         "growth": -112,
+         "level": -98,
          "half_root": 32,
          "half": 37
         }
        ],
-       "rise_root": 25,
-       "rise_level": 63,
+       "rise_root": 26,
+       "rise_level": 65,
        "half_last": 37,
        "half_root_last": 32,
        "windows": {
         "early": {
-         "root": -24,
-         "level": -165,
+         "root": -16,
+         "level": -162,
          "half_root": 69,
          "half": 72
         },
         "late": {
-         "root": 0,
-         "level": -108,
+         "root": 9,
+         "level": -103,
          "half_root": 33,
          "half": 38
         },
-        "rise_root": 24,
-        "rise_level": 57
+        "rise_root": 25,
+        "rise_level": 59
        }
       },
       "grow_u": {
        "points": [
         {
          "at": 200,
-         "root": -25,
+         "root": -11,
          "units": -3,
-         "growth": 48,
-         "level": 20,
+         "growth": 49,
+         "level": 35,
          "half_root": 77,
-         "half": 95
+         "half": 94
         },
         {
          "at": 500,
-         "root": -23,
+         "root": -9,
          "units": -3,
-         "growth": 74,
-         "level": 49,
+         "growth": 76,
+         "level": 64,
          "half_root": 49,
-         "half": 78
+         "half": 77
         },
         {
          "at": 1000,
-         "root": -28,
+         "root": -14,
          "units": -4,
-         "growth": 94,
-         "level": 63,
+         "growth": 96,
+         "level": 78,
          "half_root": 34,
          "half": 57
         },
         {
          "at": 1072,
-         "root": -25,
+         "root": -11,
          "units": -3,
-         "growth": 102,
-         "level": 74,
+         "growth": 104,
+         "level": 89,
          "half_root": 33,
          "half": 55
         }
@@ -1273,18 +1273,18 @@
        "half_root_last": 33,
        "windows": {
         "early": {
-         "root": -31,
-         "level": 14,
+         "root": -17,
+         "level": 29,
          "half_root": 70,
-         "half": 91
+         "half": 90
         },
         "late": {
-         "root": -27,
-         "level": 65,
+         "root": -14,
+         "level": 80,
          "half_root": 33,
          "half": 56
         },
-        "rise_root": 4,
+        "rise_root": 3,
         "rise_level": 51
        }
       },
@@ -1292,60 +1292,60 @@
        "points": [
         {
          "at": 200,
-         "root": -23,
+         "root": -14,
          "units": -2,
-         "growth": -71,
-         "level": -96,
+         "growth": -69,
+         "level": -85,
          "half_root": 76,
-         "half": 95
+         "half": 93
         },
         {
          "at": 500,
-         "root": 0,
+         "root": 8,
          "units": 0,
-         "growth": -67,
-         "level": -67,
+         "growth": -65,
+         "level": -57,
          "half_root": 48,
-         "half": 69
+         "half": 68
         },
         {
          "at": 1000,
-         "root": 11,
-         "units": 2,
-         "growth": -62,
-         "level": -48,
+         "root": 20,
+         "units": 3,
+         "growth": -61,
+         "level": -38,
          "half_root": 33,
-         "half": 52
+         "half": 51
         },
         {
          "at": 1072,
-         "root": 15,
+         "root": 24,
          "units": 4,
-         "growth": -58,
-         "level": -39,
+         "growth": -57,
+         "level": -29,
          "half_root": 32,
          "half": 50
         }
        ],
        "rise_root": 38,
-       "rise_level": 57,
+       "rise_level": 56,
        "half_last": 50,
        "half_root_last": 32,
        "windows": {
         "early": {
-         "root": -23,
-         "level": -100,
+         "root": -15,
+         "level": -89,
          "half_root": 69,
-         "half": 89
+         "half": 88
         },
         "late": {
-         "root": 12,
-         "level": -46,
+         "root": 21,
+         "level": -36,
          "half_root": 33,
          "half": 51
         },
-        "rise_root": 35,
-        "rise_level": 54
+        "rise_root": 36,
+        "rise_level": 53
        }
       }
      }
@@ -1358,28 +1358,28 @@
        "points": [
         {
          "at": 200,
-         "root": -149,
+         "root": -138,
          "units": -5,
          "growth": 0,
-         "level": -154,
-         "half_root": 70,
+         "level": -143,
+         "half_root": 69,
          "half": 73
         },
         {
          "at": 500,
-         "root": -163,
+         "root": -151,
          "units": -9,
          "growth": 0,
-         "level": -172,
+         "level": -160,
          "half_root": 46,
          "half": 51
         },
         {
          "at": 791,
-         "root": -139,
+         "root": -128,
          "units": -2,
          "growth": 0,
-         "level": -141,
+         "level": -130,
          "half_root": 37,
          "half": 42
         }
@@ -1390,14 +1390,14 @@
        "half_root_last": 37,
        "windows": {
         "early": {
-         "root": -142,
-         "level": -147,
+         "root": -131,
+         "level": -136,
          "half_root": 62,
          "half": 66
         },
         "late": {
-         "root": -140,
-         "level": -143,
+         "root": -129,
+         "level": -132,
          "half_root": 39,
          "half": 44
         },
@@ -1409,203 +1409,203 @@
        "points": [
         {
          "at": 200,
-         "root": -199,
+         "root": -187,
          "units": -4,
          "growth": 0,
-         "level": -203,
+         "level": -191,
          "half_root": 134,
          "half": 136
         },
         {
          "at": 500,
-         "root": -219,
+         "root": -208,
          "units": -5,
          "growth": 0,
-         "level": -224,
+         "level": -213,
          "half_root": 145,
          "half": 147
         },
         {
          "at": 791,
-         "root": -105,
+         "root": -94,
          "units": -2,
          "growth": 0,
-         "level": -107,
+         "level": -96,
          "half_root": 138,
          "half": 140
         }
        ],
-       "rise_root": 94,
-       "rise_level": 96,
+       "rise_root": 93,
+       "rise_level": 95,
        "half_last": 140,
        "half_root_last": 138,
        "windows": {
         "early": {
-         "root": -159,
-         "level": -162,
+         "root": -147,
+         "level": -150,
          "half_root": 134,
          "half": 136
         },
         "late": {
-         "root": -61,
-         "level": -63,
+         "root": -52,
+         "level": -54,
          "half_root": 138,
          "half": 140
         },
-        "rise_root": 98,
-        "rise_level": 99
+        "rise_root": 95,
+        "rise_level": 96
        }
       },
       "noise_p": {
        "points": [
         {
          "at": 200,
-         "root": -199,
+         "root": -187,
          "units": -4,
          "growth": 0,
-         "level": -203,
+         "level": -191,
          "half_root": 134,
          "half": 135
         },
         {
          "at": 500,
-         "root": -219,
+         "root": -208,
          "units": -5,
          "growth": 0,
-         "level": -224,
+         "level": -213,
          "half_root": 145,
          "half": 147
         },
         {
          "at": 791,
-         "root": -105,
+         "root": -94,
          "units": -2,
          "growth": 0,
-         "level": -107,
+         "level": -96,
          "half_root": 138,
          "half": 140
         }
        ],
-       "rise_root": 94,
-       "rise_level": 96,
+       "rise_root": 93,
+       "rise_level": 95,
        "half_last": 140,
        "half_root_last": 138,
        "windows": {
         "early": {
-         "root": -159,
-         "level": -163,
+         "root": -147,
+         "level": -151,
          "half_root": 134,
-         "half": 135
+         "half": 136
         },
         "late": {
-         "root": -61,
-         "level": -63,
+         "root": -52,
+         "level": -54,
          "half_root": 138,
          "half": 139
         },
-        "rise_root": 98,
-        "rise_level": 100
+        "rise_root": 95,
+        "rise_level": 97
        }
       },
       "prac": {
        "points": [
         {
          "at": 200,
-         "root": -174,
+         "root": -166,
          "units": -6,
-         "growth": -175,
-         "level": -355,
+         "growth": -180,
+         "level": -352,
          "half_root": 70,
          "half": 74
         },
         {
          "at": 500,
-         "root": -184,
+         "root": -176,
          "units": -7,
-         "growth": -154,
-         "level": -345,
+         "growth": -159,
+         "level": -341,
          "half_root": 47,
-         "half": 51
+         "half": 52
         },
         {
          "at": 791,
-         "root": -152,
+         "root": -144,
          "units": 3,
-         "growth": -111,
-         "level": -261,
+         "growth": -116,
+         "level": -257,
          "half_root": 38,
          "half": 43
         }
        ],
        "rise_root": 22,
-       "rise_level": 94,
+       "rise_level": 95,
        "half_last": 43,
        "half_root_last": 38,
        "windows": {
         "early": {
-         "root": -176,
-         "level": -363,
+         "root": -168,
+         "level": -360,
          "half_root": 63,
          "half": 67
         },
         "late": {
-         "root": -153,
-         "level": -264,
+         "root": -145,
+         "level": -260,
          "half_root": 40,
          "half": 45
         },
         "rise_root": 23,
-        "rise_level": 99
+        "rise_level": 100
        }
       },
       "grow_u": {
        "points": [
         {
          "at": 200,
-         "root": -154,
+         "root": -140,
          "units": -6,
-         "growth": 24,
-         "level": -136,
+         "growth": 25,
+         "level": -121,
          "half_root": 70,
          "half": 77
         },
         {
          "at": 500,
-         "root": -168,
+         "root": -155,
          "units": -8,
-         "growth": 40,
-         "level": -136,
+         "growth": 42,
+         "level": -121,
          "half_root": 46,
          "half": 59
         },
         {
          "at": 791,
-         "root": -145,
-         "units": -1,
-         "growth": 72,
-         "level": -74,
+         "root": -132,
+         "units": -2,
+         "growth": 74,
+         "level": -59,
          "half_root": 38,
-         "half": 57
+         "half": 56
         }
        ],
-       "rise_root": 9,
+       "rise_root": 8,
        "rise_level": 62,
-       "half_last": 57,
+       "half_last": 56,
        "half_root_last": 38,
        "windows": {
         "early": {
-         "root": -150,
-         "level": -129,
+         "root": -136,
+         "level": -114,
          "half_root": 63,
          "half": 70
         },
         "late": {
-         "root": -145,
-         "level": -75,
+         "root": -132,
+         "level": -60,
          "half_root": 39,
          "half": 58
         },
-        "rise_root": 5,
+        "rise_root": 4,
         "rise_level": 54
        }
       },
@@ -1613,51 +1613,51 @@
        "points": [
         {
          "at": 200,
-         "root": -132,
+         "root": -122,
          "units": -4,
-         "growth": -94,
-         "level": -230,
-         "half_root": 70,
+         "growth": -95,
+         "level": -220,
+         "half_root": 69,
          "half": 102
         },
         {
          "at": 500,
-         "root": -127,
+         "root": -117,
          "units": -5,
-         "growth": -105,
-         "level": -237,
+         "growth": -106,
+         "level": -228,
          "half_root": 46,
          "half": 72
         },
         {
          "at": 791,
-         "root": -99,
+         "root": -90,
          "units": 3,
-         "growth": -76,
-         "level": -172,
+         "growth": -77,
+         "level": -163,
          "half_root": 37,
          "half": 60
         }
        ],
-       "rise_root": 33,
-       "rise_level": 58,
+       "rise_root": 32,
+       "rise_level": 57,
        "half_last": 60,
        "half_root_last": 37,
        "windows": {
         "early": {
-         "root": -121,
-         "level": -210,
+         "root": -111,
+         "level": -200,
          "half_root": 62,
          "half": 93
         },
         "late": {
-         "root": -100,
-         "level": -173,
+         "root": -90,
+         "level": -165,
          "half_root": 39,
          "half": 62
         },
         "rise_root": 21,
-        "rise_level": 37
+        "rise_level": 35
        }
       }
      }
@@ -1670,48 +1670,48 @@
        "points": [
         {
          "at": 200,
-         "root": -126,
+         "root": -116,
          "units": -4,
          "growth": 0,
-         "level": -130,
+         "level": -120,
          "half_root": 74,
-         "half": 78
+         "half": 77
         },
         {
          "at": 500,
-         "root": -35,
-         "units": 8,
+         "root": -24,
+         "units": 9,
          "growth": 0,
-         "level": -27,
+         "level": -16,
          "half_root": 45,
          "half": 49
         },
         {
          "at": 691,
-         "root": -66,
+         "root": -55,
          "units": -1,
          "growth": 0,
-         "level": -67,
+         "level": -56,
          "half_root": 38,
          "half": 43
         }
        ],
-       "rise_root": 60,
-       "rise_level": 63,
+       "rise_root": 61,
+       "rise_level": 64,
        "half_last": 43,
        "half_root_last": 38,
        "windows": {
         "early": {
-         "root": -107,
-         "level": -109,
+         "root": -96,
+         "level": -98,
          "half_root": 66,
          "half": 69
         },
         "late": {
-         "root": -54,
-         "level": -52,
+         "root": -43,
+         "level": -41,
          "half_root": 40,
-         "half": 44
+         "half": 45
         },
         "rise_root": 53,
         "rise_level": 57
@@ -1721,46 +1721,46 @@
        "points": [
         {
          "at": 200,
-         "root": -139,
+         "root": -129,
          "units": -3,
          "growth": 0,
-         "level": -142,
+         "level": -132,
          "half_root": 108,
          "half": 110
         },
         {
          "at": 500,
-         "root": 64,
+         "root": 76,
          "units": 5,
          "growth": 0,
-         "level": 69,
+         "level": 81,
          "half_root": 105,
          "half": 107
         },
         {
          "at": 691,
-         "root": -154,
+         "root": -143,
          "units": -5,
          "growth": 0,
-         "level": -159,
+         "level": -147,
          "half_root": 108,
          "half": 110
         }
        ],
-       "rise_root": -15,
-       "rise_level": -17,
+       "rise_root": -14,
+       "rise_level": -15,
        "half_last": 110,
        "half_root_last": 108,
        "windows": {
         "early": {
-         "root": -98,
-         "level": -99,
+         "root": -87,
+         "level": -88,
          "half_root": 105,
          "half": 107
         },
         "late": {
-         "root": -96,
-         "level": -98,
+         "root": -85,
+         "level": -87,
          "half_root": 106,
          "half": 108
         },
@@ -1772,46 +1772,46 @@
        "points": [
         {
          "at": 200,
-         "root": -144,
+         "root": -134,
          "units": -2,
          "growth": 0,
-         "level": -146,
+         "level": -136,
          "half_root": 139,
          "half": 141
         },
         {
          "at": 500,
-         "root": 106,
+         "root": 118,
          "units": 3,
          "growth": 0,
-         "level": 109,
+         "level": 121,
          "half_root": 142,
          "half": 144
         },
         {
          "at": 691,
-         "root": -204,
+         "root": -192,
          "units": -5,
          "growth": 0,
-         "level": -208,
+         "level": -196,
          "half_root": 144,
          "half": 145
         }
        ],
-       "rise_root": -60,
-       "rise_level": -62,
+       "rise_root": -58,
+       "rise_level": -60,
        "half_last": 145,
        "half_root_last": 144,
        "windows": {
         "early": {
-         "root": -86,
-         "level": -87,
+         "root": -75,
+         "level": -76,
          "half_root": 136,
          "half": 138
         },
         "late": {
-         "root": -131,
-         "level": -134,
+         "root": -120,
+         "level": -123,
          "half_root": 140,
          "half": 141
         },
@@ -1823,153 +1823,153 @@
        "points": [
         {
          "at": 200,
-         "root": -121,
+         "root": -115,
          "units": -3,
-         "growth": -122,
-         "level": -246,
+         "growth": -127,
+         "level": -244,
          "half_root": 74,
          "half": 78
         },
         {
          "at": 500,
-         "root": -40,
+         "root": -32,
          "units": 9,
-         "growth": -130,
-         "level": -160,
+         "growth": -135,
+         "level": -157,
          "half_root": 45,
          "half": 50
         },
         {
          "at": 691,
-         "root": -67,
+         "root": -58,
          "units": 0,
-         "growth": -114,
-         "level": -180,
+         "growth": -119,
+         "level": -177,
          "half_root": 39,
          "half": 44
         }
        ],
-       "rise_root": 54,
-       "rise_level": 66,
+       "rise_root": 57,
+       "rise_level": 67,
        "half_last": 44,
        "half_root_last": 39,
        "windows": {
         "early": {
-         "root": -103,
-         "level": -227,
+         "root": -96,
+         "level": -224,
          "half_root": 66,
          "half": 70
         },
         "late": {
-         "root": -56,
-         "level": -171,
+         "root": -48,
+         "level": -167,
          "half_root": 40,
          "half": 45
         },
-        "rise_root": 47,
-        "rise_level": 56
+        "rise_root": 48,
+        "rise_level": 57
        }
       },
       "grow_u": {
        "points": [
         {
          "at": 200,
-         "root": -123,
+         "root": -110,
          "units": -4,
-         "growth": 44,
-         "level": -82,
+         "growth": 45,
+         "level": -69,
          "half_root": 75,
          "half": 78
         },
         {
          "at": 500,
-         "root": -51,
+         "root": -38,
          "units": 6,
-         "growth": 59,
-         "level": 14,
+         "growth": 60,
+         "level": 27,
          "half_root": 45,
          "half": 50
         },
         {
          "at": 691,
-         "root": -86,
+         "root": -73,
          "units": -4,
-         "growth": 73,
-         "level": -17,
+         "growth": 74,
+         "level": -3,
          "half_root": 39,
          "half": 44
         }
        ],
        "rise_root": 37,
-       "rise_level": 65,
+       "rise_level": 66,
        "half_last": 44,
        "half_root_last": 39,
        "windows": {
         "early": {
-         "root": -108,
-         "level": -62,
+         "root": -95,
+         "level": -49,
          "half_root": 66,
          "half": 70
         },
         "late": {
-         "root": -74,
-         "level": -5,
+         "root": -61,
+         "level": 9,
          "half_root": 40,
          "half": 45
         },
         "rise_root": 34,
-        "rise_level": 57
+        "rise_level": 58
        }
       },
       "grow_s": {
        "points": [
         {
          "at": 200,
-         "root": -119,
-         "units": -2,
-         "growth": -90,
-         "level": -211,
+         "root": -110,
+         "units": -3,
+         "growth": -91,
+         "level": -204,
          "half_root": 74,
          "half": 105
         },
         {
          "at": 500,
-         "root": -36,
+         "root": -27,
          "units": 8,
-         "growth": -12,
-         "level": -40,
+         "growth": -13,
+         "level": -32,
          "half_root": 45,
          "half": 69
         },
         {
          "at": 691,
-         "root": -74,
+         "root": -65,
          "units": -3,
-         "growth": -59,
-         "level": -136,
+         "growth": -60,
+         "level": -128,
          "half_root": 39,
          "half": 61
         }
        ],
        "rise_root": 45,
-       "rise_level": 75,
+       "rise_level": 76,
        "half_last": 61,
        "half_root_last": 39,
        "windows": {
         "early": {
-         "root": -97,
-         "level": -170,
+         "root": -88,
+         "level": -163,
          "half_root": 66,
          "half": 95
         },
         "late": {
-         "root": -62,
-         "level": -106,
+         "root": -53,
+         "level": -98,
          "half_root": 40,
          "half": 63
         },
         "rise_root": 35,
-        "rise_level": 64
+        "rise_level": 65
        }
       }
      }
@@ -1982,303 +1982,303 @@
        "points": [
         {
          "at": 200,
-         "root": 13,
-         "units": -5,
+         "root": 23,
+         "units": -4,
          "growth": 0,
-         "level": 8,
-         "half_root": 76,
+         "level": 19,
+         "half_root": 75,
          "half": 79
         },
         {
          "at": 500,
-         "root": -26,
+         "root": -15,
          "units": -9,
          "growth": 0,
-         "level": -35,
+         "level": -24,
          "half_root": 48,
          "half": 52
         },
         {
          "at": 645,
-         "root": -27,
+         "root": -16,
          "units": -9,
          "growth": 0,
-         "level": -37,
+         "level": -26,
          "half_root": 42,
          "half": 47
         }
        ],
-       "rise_root": -40,
+       "rise_root": -39,
        "rise_level": -45,
        "half_last": 47,
        "half_root_last": 42,
        "windows": {
         "early": {
-         "root": -6,
-         "level": -12,
+         "root": 5,
+         "level": -2,
          "half_root": 68,
          "half": 72
         },
         "late": {
-         "root": -29,
-         "level": -39,
+         "root": -18,
+         "level": -28,
          "half_root": 44,
          "half": 48
         },
         "rise_root": -23,
-        "rise_level": -27
+        "rise_level": -26
        }
       },
       "noise": {
        "points": [
         {
          "at": 200,
-         "root": -77,
+         "root": -65,
          "units": -3,
          "growth": 0,
-         "level": -80,
+         "level": -68,
          "half_root": 140,
          "half": 142
         },
         {
          "at": 500,
-         "root": -7,
+         "root": 4,
          "units": -2,
          "growth": 0,
-         "level": -9,
+         "level": 2,
          "half_root": 142,
          "half": 143
         },
         {
          "at": 645,
-         "root": -24,
+         "root": -14,
          "units": -2,
          "growth": 0,
-         "level": -27,
+         "level": -17,
          "half_root": 141,
          "half": 142
         }
        ],
-       "rise_root": 53,
-       "rise_level": 53,
+       "rise_root": 51,
+       "rise_level": 51,
        "half_last": 142,
        "half_root_last": 141,
        "windows": {
         "early": {
-         "root": -85,
-         "level": -89,
+         "root": -74,
+         "level": -77,
          "half_root": 139,
          "half": 141
         },
         "late": {
-         "root": -37,
-         "level": -40,
+         "root": -27,
+         "level": -29,
          "half_root": 140,
          "half": 141
         },
-        "rise_root": 48,
-        "rise_level": 49
+        "rise_root": 47,
+        "rise_level": 48
        }
       },
       "noise_p": {
        "points": [
         {
          "at": 200,
-         "root": -77,
+         "root": -65,
          "units": -3,
          "growth": 0,
-         "level": -80,
+         "level": -68,
          "half_root": 140,
          "half": 142
         },
         {
          "at": 500,
-         "root": -7,
+         "root": 4,
          "units": -2,
          "growth": 0,
-         "level": -9,
+         "level": 2,
          "half_root": 142,
          "half": 143
         },
         {
          "at": 645,
-         "root": -24,
+         "root": -14,
          "units": -2,
          "growth": 0,
-         "level": -27,
+         "level": -17,
          "half_root": 141,
          "half": 142
         }
        ],
-       "rise_root": 53,
-       "rise_level": 53,
+       "rise_root": 51,
+       "rise_level": 51,
        "half_last": 142,
        "half_root_last": 141,
        "windows": {
         "early": {
-         "root": -85,
-         "level": -89,
+         "root": -74,
+         "level": -77,
          "half_root": 139,
          "half": 141
         },
         "late": {
-         "root": -37,
-         "level": -40,
+         "root": -27,
+         "level": -29,
          "half_root": 140,
          "half": 141
         },
-        "rise_root": 48,
-        "rise_level": 49
+        "rise_root": 47,
+        "rise_level": 48
        }
       },
       "prac": {
        "points": [
         {
          "at": 200,
-         "root": 18,
-         "units": -4,
-         "growth": -101,
-         "level": -86,
+         "root": 27,
+         "units": -3,
+         "growth": -105,
+         "level": -82,
          "half_root": 75,
          "half": 79
         },
         {
          "at": 500,
-         "root": -21,
+         "root": -12,
          "units": -9,
-         "growth": -70,
-         "level": -100,
+         "growth": -74,
+         "level": -95,
          "half_root": 48,
          "half": 53
         },
         {
          "at": 645,
-         "root": -26,
+         "root": -17,
          "units": -9,
-         "growth": -61,
-         "level": -96,
+         "growth": -64,
+         "level": -91,
          "half_root": 42,
          "half": 47
         }
        ],
        "rise_root": -44,
-       "rise_level": -10,
+       "rise_level": -9,
        "half_last": 47,
        "half_root_last": 42,
        "windows": {
         "early": {
-         "root": 0,
-         "level": -100,
-         "half_root": 68,
+         "root": 9,
+         "level": -95,
+         "half_root": 67,
          "half": 72
         },
         "late": {
-         "root": -27,
-         "level": -100,
+         "root": -17,
+         "level": -94,
          "half_root": 44,
          "half": 49
         },
-        "rise_root": -27,
-        "rise_level": 0
+        "rise_root": -26,
+        "rise_level": 1
        }
       },
       "grow_u": {
        "points": [
         {
          "at": 200,
-         "root": 17,
+         "root": 30,
          "units": -4,
-         "growth": 38,
-         "level": 51,
-         "half_root": 77,
-         "half": 94
+         "growth": 40,
+         "level": 65,
+         "half_root": 76,
+         "half": 93
         },
         {
          "at": 500,
-         "root": -15,
+         "root": -2,
          "units": -8,
-         "growth": 48,
-         "level": 25,
+         "growth": 51,
+         "level": 40,
          "half_root": 48,
          "half": 75
         },
         {
          "at": 645,
-         "root": -17,
+         "root": -5,
          "units": -8,
-         "growth": 47,
-         "level": 21,
+         "growth": 50,
+         "level": 36,
          "half_root": 42,
          "half": 69
         }
        ],
-       "rise_root": -34,
-       "rise_level": -30,
+       "rise_root": -35,
+       "rise_level": -29,
        "half_last": 69,
        "half_root_last": 42,
        "windows": {
         "early": {
-         "root": 0,
-         "level": 26,
-         "half_root": 69,
-         "half": 89
+         "root": 12,
+         "level": 41,
+         "half_root": 68,
+         "half": 88
         },
         "late": {
-         "root": -19,
-         "level": 16,
+         "root": -6,
+         "level": 32,
          "half_root": 44,
          "half": 71
         },
-        "rise_root": -19,
-        "rise_level": -10
+        "rise_root": -18,
+        "rise_level": -9
        }
       },
       "grow_s": {
        "points": [
         {
          "at": 200,
-         "root": 13,
+         "root": 23,
          "units": -4,
-         "growth": -7,
-         "level": 1,
-         "half_root": 76,
-         "half": 81
+         "growth": -6,
+         "level": 13,
+         "half_root": 75,
+         "half": 80
         },
         {
          "at": 500,
-         "root": -22,
+         "root": -12,
          "units": -9,
-         "growth": -10,
-         "level": -42,
+         "growth": -8,
+         "level": -30,
          "half_root": 48,
-         "half": 55
+         "half": 54
         },
         {
          "at": 645,
-         "root": -23,
+         "root": -13,
          "units": -9,
-         "growth": -11,
-         "level": -43,
+         "growth": -9,
+         "level": -31,
          "half_root": 42,
-         "half": 50
+         "half": 49
         }
        ],
        "rise_root": -36,
        "rise_level": -44,
-       "half_last": 50,
+       "half_last": 49,
        "half_root_last": 42,
        "windows": {
         "early": {
-         "root": -5,
-         "level": -20,
+         "root": 5,
+         "level": -8,
          "half_root": 68,
-         "half": 74
+         "half": 73
         },
         "late": {
-         "root": -25,
-         "level": -46,
+         "root": -15,
+         "level": -34,
          "half_root": 44,
-         "half": 52
+         "half": 51
         },
         "rise_root": -20,
         "rise_level": -26
@@ -2294,203 +2294,203 @@
        "points": [
         {
          "at": 200,
-         "root": 120,
+         "root": 130,
          "units": 0,
          "growth": 0,
-         "level": 120,
-         "half_root": 81,
+         "level": 130,
+         "half_root": 80,
          "half": 84
         },
         {
          "at": 500,
-         "root": 0,
+         "root": 13,
          "units": -14,
          "growth": 0,
-         "level": -14,
+         "level": -1,
          "half_root": 52,
          "half": 57
         },
         {
          "at": 578,
-         "root": 32,
-         "units": -8,
+         "root": 45,
+         "units": -7,
          "growth": 0,
-         "level": 24,
-         "half_root": 49,
+         "level": 37,
+         "half_root": 48,
          "half": 54
         }
        ],
-       "rise_root": -88,
-       "rise_level": -96,
+       "rise_root": -85,
+       "rise_level": -93,
        "half_last": 54,
-       "half_root_last": 49,
+       "half_root_last": 48,
        "windows": {
         "early": {
-         "root": 39,
-         "level": 31,
-         "half_root": 73,
-         "half": 77
+         "root": 51,
+         "level": 42,
+         "half_root": 72,
+         "half": 76
         },
         "late": {
-         "root": 10,
-         "level": -2,
+         "root": 23,
+         "level": 11,
          "half_root": 51,
          "half": 56
         },
-        "rise_root": -29,
-        "rise_level": -33
+        "rise_root": -28,
+        "rise_level": -31
        }
       },
       "noise": {
        "points": [
         {
          "at": 200,
-         "root": 112,
+         "root": 122,
          "units": 0,
          "growth": 0,
-         "level": 112,
-         "half_root": 94,
-         "half": 97
+         "level": 122,
+         "half_root": 93,
+         "half": 96
         },
         {
          "at": 500,
-         "root": -16,
+         "root": -3,
          "units": -10,
          "growth": 0,
-         "level": -27,
+         "level": -14,
          "half_root": 83,
          "half": 87
         },
         {
          "at": 578,
-         "root": 70,
-         "units": -4,
+         "root": 84,
+         "units": -3,
          "growth": 0,
-         "level": 66,
+         "level": 80,
          "half_root": 83,
          "half": 87
         }
        ],
-       "rise_root": -42,
-       "rise_level": -46,
+       "rise_root": -38,
+       "rise_level": -42,
        "half_last": 87,
        "half_root_last": 83,
        "windows": {
         "early": {
-         "root": 6,
-         "level": -2,
-         "half_root": 90,
+         "root": 18,
+         "level": 10,
+         "half_root": 89,
          "half": 93
         },
         "late": {
-         "root": 12,
-         "level": 4,
+         "root": 25,
+         "level": 17,
          "half_root": 83,
          "half": 87
         },
-        "rise_root": 6,
-        "rise_level": 6
+        "rise_root": 7,
+        "rise_level": 7
        }
       },
       "noise_p": {
        "points": [
         {
          "at": 200,
-         "root": 100,
+         "root": 110,
          "units": 0,
          "growth": 0,
-         "level": 100,
+         "level": 111,
          "half_root": 114,
-         "half": 117
+         "half": 116
         },
         {
          "at": 500,
-         "root": -14,
+         "root": -1,
          "units": -7,
          "growth": 0,
-         "level": -21,
+         "level": -8,
          "half_root": 112,
          "half": 114
         },
         {
          "at": 578,
-         "root": 127,
-         "units": -2,
+         "root": 141,
+         "units": -1,
          "growth": 0,
-         "level": 126,
+         "level": 140,
          "half_root": 113,
          "half": 116
         }
        ],
-       "rise_root": 27,
-       "rise_level": 26,
+       "rise_root": 31,
+       "rise_level": 29,
        "half_last": 116,
        "half_root_last": 113,
        "windows": {
         "early": {
-         "root": -40,
-         "level": -47,
-         "half_root": 113,
+         "root": -29,
+         "level": -35,
+         "half_root": 112,
          "half": 115
         },
         "late": {
-         "root": 32,
-         "level": 27,
+         "root": 46,
+         "level": 41,
          "half_root": 112,
-         "half": 114
+         "half": 115
         },
-        "rise_root": 72,
-        "rise_level": 74
+        "rise_root": 75,
+        "rise_level": 76
        }
       },
       "prac": {
        "points": [
         {
          "at": 200,
-         "root": 102,
-         "units": 0,
-         "growth": -95,
-         "level": 7,
-         "half_root": 81,
-         "half": 85
+         "root": 111,
+         "units": 1,
+         "growth": -99,
+         "level": 13,
+         "half_root": 80,
+         "half": 84
         },
         {
          "at": 500,
-         "root": -11,
+         "root": 0,
          "units": -14,
-         "growth": -66,
-         "level": -91,
+         "growth": -69,
+         "level": -83,
          "half_root": 52,
          "half": 57
         },
         {
          "at": 578,
-         "root": 19,
+         "root": 30,
          "units": -7,
-         "growth": -64,
-         "level": -53,
+         "growth": -67,
+         "level": -44,
          "half_root": 48,
          "half": 54
         }
        ],
-       "rise_root": -83,
-       "rise_level": -60,
+       "rise_root": -81,
+       "rise_level": -57,
        "half_last": 54,
        "half_root_last": 48,
        "windows": {
         "early": {
-         "root": 32,
-         "level": -58,
+         "root": 42,
+         "level": -50,
          "half_root": 72,
          "half": 77
         },
         "late": {
-         "root": -2,
-         "level": -79,
-         "half_root": 51,
+         "root": 9,
+         "level": -71,
+         "half_root": 50,
          "half": 56
         },
-        "rise_root": -34,
+        "rise_root": -33,
         "rise_level": -21
        }
       },
@@ -2498,50 +2498,50 @@
        "points": [
         {
          "at": 200,
-         "root": 94,
+         "root": 107,
          "units": -1,
-         "growth": 56,
-         "level": 148,
-         "half_root": 84,
-         "half": 98
+         "growth": 57,
+         "level": 163,
+         "half_root": 82,
+         "half": 97
         },
         {
          "at": 500,
-         "root": -10,
+         "root": 5,
          "units": -12,
-         "growth": 44,
-         "level": 23,
-         "half_root": 53,
-         "half": 76
+         "growth": 47,
+         "level": 40,
+         "half_root": 52,
+         "half": 75
         },
         {
          "at": 578,
-         "root": 22,
+         "root": 36,
          "units": -6,
-         "growth": 81,
-         "level": 97,
+         "growth": 84,
+         "level": 114,
          "half_root": 49,
-         "half": 72
+         "half": 71
         }
        ],
-       "rise_root": -72,
-       "rise_level": -51,
-       "half_last": 72,
+       "rise_root": -71,
+       "rise_level": -49,
+       "half_last": 71,
        "half_root_last": 49,
        "windows": {
         "early": {
-         "root": 17,
-         "level": 47,
-         "half_root": 75,
-         "half": 96
+         "root": 32,
+         "level": 64,
+         "half_root": 74,
+         "half": 95
         },
         "late": {
-         "root": 1,
-         "level": 47,
+         "root": 15,
+         "level": 64,
          "half_root": 51,
          "half": 74
         },
-        "rise_root": -16,
+        "rise_root": -17,
         "rise_level": 0
        }
       },
@@ -2549,76 +2549,76 @@
        "points": [
         {
          "at": 200,
-         "root": 113,
-         "units": -1,
-         "growth": -9,
-         "level": 103,
-         "half_root": 81,
-         "half": 107
+         "root": 122,
+         "units": 0,
+         "growth": -6,
+         "level": 116,
+         "half_root": 80,
+         "half": 104
         },
         {
          "at": 500,
-         "root": 33,
+         "root": 41,
          "units": -9,
-         "growth": -72,
-         "level": -49,
+         "growth": -65,
+         "level": -33,
          "half_root": 52,
-         "half": 77
+         "half": 76
         },
         {
          "at": 578,
-         "root": 66,
-         "units": -2,
-         "growth": -39,
-         "level": 25,
-         "half_root": 49,
-         "half": 73
+         "root": 74,
+         "units": -3,
+         "growth": -32,
+         "level": 40,
+         "half_root": 48,
+         "half": 72
         }
        ],
-       "rise_root": -47,
-       "rise_level": -78,
-       "half_last": 73,
-       "half_root_last": 49,
+       "rise_root": -48,
+       "rise_level": -76,
+       "half_last": 72,
+       "half_root_last": 48,
        "windows": {
         "early": {
-         "root": 42,
-         "level": -25,
-         "half_root": 73,
-         "half": 99
+         "root": 52,
+         "level": -7,
+         "half_root": 72,
+         "half": 97
         },
         "late": {
-         "root": 44,
-         "level": -25,
+         "root": 52,
+         "level": -9,
          "half_root": 51,
-         "half": 76
+         "half": 75
         },
-        "rise_root": 2,
-        "rise_level": 0
+        "rise_root": 0,
+        "rise_level": -2
        }
       }
      }
     }
    ],
    "r4a": {
-    "photos": 233,
+    "photos": 230,
     "units": 37,
     "mean_photo": -0.059,
-    "photos_falling": 147,
-    "photos_rising": 86,
-    "mean_unit": -0.048,
+    "photos_falling": 145,
+    "photos_rising": 85,
+    "mean_unit": -0.046,
     "median_unit": -0.091,
-    "units_falling": 24,
-    "units_rising": 13
+    "units_falling": 23,
+    "units_rising": 14
    },
    "r4b": {
-    "warm_up_last_row": 7285,
+    "warm_up_last_row": 7328,
     "players": [
      {
       "answers": 1587,
       "in_warm_up": 0,
       "from": 200,
-      "rise_all": 230,
-      "rise_frozen": 217,
+      "rise_all": 225,
+      "rise_frozen": 213,
       "half_all": 110,
       "half_frozen": 109
      },
@@ -2627,7 +2627,7 @@
       "in_warm_up": 656,
       "from": 656,
       "rise_all": 61,
-      "rise_frozen": 69,
+      "rise_frozen": 68,
       "half_all": 140,
       "half_frozen": 141
      },
@@ -2636,7 +2636,7 @@
       "in_warm_up": 0,
       "from": 200,
       "rise_all": 93,
-      "rise_frozen": 70,
+      "rise_frozen": 68,
       "half_all": 138,
       "half_frozen": 138
      },
@@ -2645,7 +2645,7 @@
       "in_warm_up": 691,
       "from": 690,
       "rise_all": -4,
-      "rise_frozen": -4,
+      "rise_frozen": -5,
       "half_all": 108,
       "half_frozen": 107
      },
@@ -2653,7 +2653,7 @@
       "answers": 645,
       "in_warm_up": 450,
       "from": 450,
-      "rise_all": 52,
+      "rise_all": 51,
       "rise_frozen": 56,
       "half_all": 141,
       "half_frozen": 141
@@ -2662,40 +2662,40 @@
       "answers": 578,
       "in_warm_up": 447,
       "from": 447,
-      "rise_all": 121,
-      "rise_frozen": 115,
+      "rise_all": 122,
+      "rise_frozen": 119,
       "half_all": 83,
       "half_frozen": 83
      }
     ],
     "gains": [
-     -0.0013251098244574377,
-     -0.007657907404639841,
-     -0.004554705281578086,
-     -0.0012410394209518283,
-     0.017564275463749168,
-     0.0067478375287376435,
-     0.007794666715768006,
-     -0.003245961852317125,
-     -0.004291123627842508,
-     0.0014905141127079524
+     -0.001496999228935314,
+     -0.007623934458057147,
+     -0.004457264910119996,
+     -0.000662502625406014,
+     0.014115810738720425,
+     0.00756754497083495,
+     0.007104225265317954,
+     -0.0024321553553441344,
+     -0.005267154674677088,
+     0.0005516679858259543
     ],
     "later_answers": {
      "players": 10,
-     "gain_frozen": 0.00113,
+     "gain_frozen": 0.00074,
      "better": 4,
      "worse": 6,
-     "p_better": 0.3418,
-     "p_worse": 0.6592
+     "p_better": 0.3711,
+     "p_worse": 0.6299
     }
    },
    "r4c": {
     "against": "grow_u",
     "units": 45,
-    "slope": 0.0718,
-    "correlation": 0.598,
-    "root_base": 0.9239,
-    "root_growth": 0.6089
+    "slope": 0.0779,
+    "correlation": 0.631,
+    "root_base": 0.8635,
+    "root_growth": 0.5302
    },
    "r5": [
     {
@@ -2928,19 +2928,19 @@
    "r6": [
     {
      "answers": 1587,
-     "sd_under_half_at": 35,
+     "sd_under_half_at": 32,
      "sd_at": {
-      "10": 0.622,
-      "20": 0.564,
-      "30": 0.523,
-      "50": 0.427,
-      "100": 0.321
+      "10": 0.602,
+      "20": 0.546,
+      "30": 0.507,
+      "50": 0.418,
+      "100": 0.317
      },
      "info": [
-      0.0653,
-      0.0795,
-      0.0853,
-      0.0773
+      0.0692,
+      0.0802,
+      0.0852,
+      0.0778
      ],
      "right_20": 1.0,
      "right_50": 0.8,
@@ -2950,19 +2950,19 @@
     },
     {
      "answers": 1072,
-     "sd_under_half_at": 27,
+     "sd_under_half_at": 24,
      "sd_at": {
-      "10": 0.631,
-      "20": 0.544,
-      "30": 0.48,
-      "50": 0.401,
-      "100": 0.303
+      "10": 0.607,
+      "20": 0.527,
+      "30": 0.468,
+      "50": 0.394,
+      "100": 0.299
      },
      "info": [
-      0.0869,
-      0.096,
-      0.0951,
-      0.1049
+      0.0892,
+      0.097,
+      0.0959,
+      0.1051
      ],
      "right_20": 0.95,
      "right_50": 0.84,
@@ -2972,19 +2972,19 @@
     },
     {
      "answers": 791,
-     "sd_under_half_at": 23,
+     "sd_under_half_at": 22,
      "sd_at": {
-      "10": 0.6,
-      "20": 0.517,
-      "30": 0.459,
-      "50": 0.374,
-      "100": 0.282
+      "10": 0.584,
+      "20": 0.506,
+      "30": 0.451,
+      "50": 0.37,
+      "100": 0.28
      },
      "info": [
-      0.0973,
-      0.1158,
-      0.1107,
-      0.1041
+      0.0992,
+      0.1163,
+      0.1111,
+      0.1043
      ],
      "right_20": 0.85,
      "right_50": 0.76,
@@ -2994,19 +2994,19 @@
     },
     {
      "answers": 691,
-     "sd_under_half_at": 26,
+     "sd_under_half_at": 25,
      "sd_at": {
-      "10": 0.624,
-      "20": 0.537,
-      "30": 0.48,
-      "50": 0.402,
-      "100": 0.302
+      "10": 0.606,
+      "20": 0.526,
+      "30": 0.472,
+      "50": 0.397,
+      "100": 0.3
      },
      "info": [
-      0.0866,
-      0.0921,
-      0.097,
-      0.1156
+      0.0871,
+      0.0922,
+      0.0971,
+      0.1158
      ],
      "right_20": 0.75,
      "right_50": 0.86,
@@ -3016,19 +3016,19 @@
     },
     {
      "answers": 645,
-     "sd_under_half_at": 28,
+     "sd_under_half_at": 25,
      "sd_at": {
-      "10": 0.635,
-      "20": 0.546,
-      "30": 0.489,
-      "50": 0.413,
-      "100": 0.306
+      "10": 0.617,
+      "20": 0.533,
+      "30": 0.478,
+      "50": 0.406,
+      "100": 0.302
      },
      "info": [
-      0.085,
-      0.0847,
-      0.0986,
-      0.1031
+      0.0873,
+      0.086,
+      0.1,
+      0.1035
      ],
      "right_20": 0.95,
      "right_50": 0.9,
@@ -3038,19 +3038,19 @@
     },
     {
      "answers": 578,
-     "sd_under_half_at": 29,
+     "sd_under_half_at": 26,
      "sd_at": {
-      "10": 0.636,
-      "20": 0.548,
-      "30": 0.491,
-      "50": 0.425,
-      "100": 0.326
+      "10": 0.612,
+      "20": 0.53,
+      "30": 0.477,
+      "50": 0.415,
+      "100": 0.32
      },
      "info": [
-      0.086,
-      0.0742,
-      0.0789,
-      0.0842
+      0.089,
+      0.076,
+      0.0809,
+      0.0844
      ],
      "right_20": 0.9,
      "right_50": 0.96,
@@ -3060,19 +3060,19 @@
     },
     {
      "answers": 447,
-     "sd_under_half_at": 24,
+     "sd_under_half_at": 21,
      "sd_at": {
-      "10": 0.598,
-      "20": 0.519,
-      "30": 0.471,
-      "50": 0.408,
-      "100": 0.326
+      "10": 0.574,
+      "20": 0.502,
+      "30": 0.456,
+      "50": 0.396,
+      "100": 0.318
      },
      "info": [
-      0.0854,
-      0.0772,
-      0.0694,
-      0.0897
+      0.0877,
+      0.0811,
+      0.0718,
+      0.0903
      ],
      "right_20": 0.95,
      "right_50": 0.98,
@@ -3082,19 +3082,19 @@
     },
     {
      "answers": 336,
-     "sd_under_half_at": 21,
+     "sd_under_half_at": 19,
      "sd_at": {
-      "10": 0.61,
-      "20": 0.501,
-      "30": 0.436,
-      "50": 0.369,
-      "100": 0.274
+      "10": 0.594,
+      "20": 0.492,
+      "30": 0.43,
+      "50": 0.365,
+      "100": 0.273
      },
      "info": [
-      0.1176,
-      0.1145,
-      0.1213,
-      0.1105
+      0.1186,
+      0.1151,
+      0.1216,
+      0.1107
      ],
      "right_20": 0.85,
      "right_50": 0.84,
@@ -3104,19 +3104,19 @@
     },
     {
      "answers": 284,
-     "sd_under_half_at": 12,
+     "sd_under_half_at": 9,
      "sd_at": {
-      "10": 0.51,
-      "20": 0.464,
-      "30": 0.434,
-      "50": 0.383,
-      "100": 0.299
+      "10": 0.489,
+      "20": 0.446,
+      "30": 0.418,
+      "50": 0.37,
+      "100": 0.291
      },
      "info": [
-      0.0946,
-      0.074,
-      0.0887,
-      0.0811
+      0.0988,
+      0.0776,
+      0.0917,
+      0.0827
      ],
      "right_20": 1.0,
      "right_50": 0.98,
@@ -3126,19 +3126,19 @@
     },
     {
      "answers": 214,
-     "sd_under_half_at": 30,
+     "sd_under_half_at": 28,
      "sd_at": {
-      "10": 0.656,
-      "20": 0.564,
-      "30": 0.496,
-      "50": 0.407,
-      "100": 0.297
+      "10": 0.632,
+      "20": 0.546,
+      "30": 0.483,
+      "50": 0.399,
+      "100": 0.294
      },
      "info": [
-      0.0758,
-      0.0979,
-      0.1075,
-      0.1114
+      0.0789,
+      0.0992,
+      0.1084,
+      0.1118
      ],
      "right_20": 0.95,
      "right_50": 0.86,
@@ -3148,19 +3148,19 @@
     },
     {
      "answers": 197,
-     "sd_under_half_at": 21,
+     "sd_under_half_at": 18,
      "sd_at": {
-      "10": 0.578,
-      "20": 0.501,
-      "30": 0.45,
-      "50": 0.395,
-      "100": 0.302
+      "10": 0.563,
+      "20": 0.489,
+      "30": 0.441,
+      "50": 0.388,
+      "100": 0.299
      },
      "info": [
-      0.117,
-      0.0816,
-      0.0921,
-      0.0874
+      0.1197,
+      0.0836,
+      0.0926,
+      0.0875
      ],
      "right_20": 0.85,
      "right_50": 0.92,
@@ -3170,19 +3170,19 @@
     },
     {
      "answers": 164,
-     "sd_under_half_at": 30,
+     "sd_under_half_at": 27,
      "sd_at": {
-      "10": 0.63,
-      "20": 0.547,
-      "30": 0.499,
-      "50": 0.413,
-      "100": 0.311
+      "10": 0.606,
+      "20": 0.529,
+      "30": 0.483,
+      "50": 0.403,
+      "100": 0.306
      },
      "info": [
-      0.0825,
-      0.0851,
-      0.0908,
-      0.0986
+      0.0865,
+      0.0877,
+      0.0917,
+      0.0995
      ],
      "right_20": 0.95,
      "right_50": 0.88,
@@ -3192,19 +3192,19 @@
     },
     {
      "answers": 136,
-     "sd_under_half_at": 28,
+     "sd_under_half_at": 25,
      "sd_at": {
-      "10": 0.61,
-      "20": 0.537,
-      "30": 0.486,
-      "50": 0.411,
-      "100": 0.308
+      "10": 0.594,
+      "20": 0.524,
+      "30": 0.475,
+      "50": 0.403,
+      "100": 0.305
      },
      "info": [
-      0.0807,
-      0.083,
-      0.0939,
-      0.0814
+      0.0824,
+      0.0846,
+      0.0941,
+      0.0815
      ],
      "right_20": 0.95,
      "right_50": 0.9,
@@ -3214,19 +3214,19 @@
     },
     {
      "answers": 131,
-     "sd_under_half_at": 25,
+     "sd_under_half_at": 23,
      "sd_at": {
-      "10": 0.593,
-      "20": 0.524,
-      "30": 0.467,
-      "50": 0.404,
-      "100": 0.304
+      "10": 0.577,
+      "20": 0.513,
+      "30": 0.459,
+      "50": 0.399,
+      "100": 0.302
      },
      "info": [
-      0.0854,
+      0.0858,
       0.0842,
-      0.0958,
-      0.0741
+      0.0959,
+      0.0744
      ],
      "right_20": 0.7,
      "right_50": 0.74,
@@ -3236,19 +3236,19 @@
     },
     {
      "answers": 112,
-     "sd_under_half_at": 27,
+     "sd_under_half_at": 26,
      "sd_at": {
-      "10": 0.644,
-      "20": 0.551,
-      "30": 0.483,
-      "50": 0.414,
-      "100": 0.313
+      "10": 0.623,
+      "20": 0.538,
+      "30": 0.474,
+      "50": 0.408,
+      "100": 0.309
      },
      "info": [
-      0.0812,
-      0.0863,
-      0.0896,
-      0.1009
+      0.0819,
+      0.0869,
+      0.0905,
+      0.102
      ],
      "right_20": 0.85,
      "right_50": 0.84,
@@ -3257,7 +3257,7 @@
      "typed_50": 0
     }
    ],
-   "seconds": 231
+   "seconds": 236
   },
   "fish": {
    "answers": 8523,
@@ -6257,8 +6257,8 @@
   "subjects": {
    "coral": {
     "sd": [
-     0.7444,
-     0.4246
+     0.7158,
+     0.4323
     ],
     "typical": {
      "level": 0.0,
@@ -6266,23 +6266,23 @@
       "found": [
        10,
        10,
-       29
+       27
       ],
-      "never_found": 3,
+      "never_found": 4,
       "known": [
-       17,
-       17,
-       17
+       16,
+       16,
+       16
       ],
       "bias": {
        "25": -0.009,
-       "50": -0.013,
-       "100": -0.008
+       "50": -0.011,
+       "100": -0.006
       },
       "sd": {
-       "25": 0.443,
-       "50": 0.346,
-       "100": 0.259
+       "25": 0.437,
+       "50": 0.343,
+       "100": 0.257
       },
       "units": {
        "25": -0.002,
@@ -6295,23 +6295,23 @@
       "found": [
        10,
        10,
-       34
+       32
       ],
-      "never_found": 4,
+      "never_found": 3,
       "known": [
+       16,
        17,
-       18,
-       19
+       18
       ],
       "bias": {
-       "25": 0.001,
-       "50": -0.005,
-       "100": 0.003
+       "25": 0.002,
+       "50": -0.004,
+       "100": 0.005
       },
       "sd": {
-       "25": 0.453,
-       "50": 0.355,
-       "100": 0.266
+       "25": 0.446,
+       "50": 0.351,
+       "100": 0.264
       },
       "units": {
        "25": -0.0,
@@ -6324,23 +6324,23 @@
       "found": [
        10,
        10,
-       35
+       31
       ],
-      "never_found": 3,
+      "never_found": 4,
       "known": [
-       17,
-       17,
-       17
+       16,
+       16,
+       16
       ],
       "bias": {
-       "25": -0.009,
-       "50": -0.014,
-       "100": -0.006
+       "25": -0.006,
+       "50": -0.012,
+       "100": -0.004
       },
       "sd": {
-       "25": 0.44,
-       "50": 0.342,
-       "100": 0.256
+       "25": 0.434,
+       "50": 0.34,
+       "100": 0.255
       },
       "units": {
        "25": 0.0,
@@ -6351,93 +6351,93 @@
      }
     },
     "expert": {
-     "level": 1.489,
+     "level": 1.432,
      "aim": {
       "found": [
        34,
        58,
        98
       ],
-      "never_found": 22,
+      "never_found": 19,
       "known": [
-       17,
-       17,
-       17
+       16,
+       16,
+       16
       ],
       "bias": {
-       "25": -0.705,
-       "50": -0.484,
-       "100": -0.304
+       "25": -0.699,
+       "50": -0.485,
+       "100": -0.305
       },
       "sd": {
-       "25": 0.443,
-       "50": 0.346,
-       "100": 0.259
+       "25": 0.437,
+       "50": 0.343,
+       "100": 0.257
       },
       "units": {
-       "25": 0.064,
-       "50": 0.06,
-       "100": 0.051
+       "25": 0.065,
+       "50": 0.062,
+       "100": 0.053
       },
-      "right_50": 0.886
+      "right_50": 0.885
      },
      "capped": {
       "found": [
-       53,
-       88,
-       150
+       51,
+       85,
+       149
       ],
-      "never_found": 56,
+      "never_found": 48,
       "known": [
-       20,
-       21,
-       23
+       18,
+       19,
+       21
       ],
       "bias": {
-       "25": -0.804,
-       "50": -0.608,
-       "100": -0.412
+       "25": -0.784,
+       "50": -0.595,
+       "100": -0.402
       },
       "sd": {
-       "25": 0.476,
-       "50": 0.392,
-       "100": 0.314
+       "25": 0.466,
+       "50": 0.385,
+       "100": 0.309
       },
       "units": {
-       "25": 0.053,
-       "50": 0.048,
-       "100": 0.042
+       "25": 0.055,
+       "50": 0.05,
+       "100": 0.044
       },
-      "right_50": 0.943
+      "right_50": 0.94
      },
      "aim_no_unit": {
       "found": [
        31,
-       51,
+       52,
        90
       ],
       "never_found": 16,
       "known": [
-       17,
-       17,
-       17
+       16,
+       16,
+       16
       ],
       "bias": {
-       "25": -0.678,
-       "50": -0.446,
-       "100": -0.262
+       "25": -0.672,
+       "50": -0.447,
+       "100": -0.265
       },
       "sd": {
-       "25": 0.44,
-       "50": 0.342,
-       "100": 0.256
+       "25": 0.434,
+       "50": 0.34,
+       "100": 0.255
       },
       "units": {
        "25": 0.0,
        "50": 0.0,
        "100": 0.0
       },
-      "right_50": 0.888
+      "right_50": 0.887
      }
     }
    },

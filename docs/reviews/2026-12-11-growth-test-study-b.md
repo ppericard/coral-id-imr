@@ -84,15 +84,18 @@ growth is a new input of `levelfit.py` `predict` (`side.grow`), not a second fil
 ## 2. Results
 
 The Answers tab read on 2026-12-11 at about 10:10 Manila, rows 2 to 16225 (newest row 2026-12-10 23:38): 16,224 rows
-read, 16 winks dropped, 16,208 answers the fit reads from 19 players; corals 7,517 (19 players), fish 8,523 (13), sea
-slugs 168 (2). The run took 126 s (corals) and 89 s (fish) under the machine slot; the extract was deleted after. The
-record: `tools/studies/ree474/results-b.json` (`studyb.py --check`: ok). All [measured].
+read through the canonical extract of `tools/sheetdata/`, 87 coral rows of two devices never signed in ("~anon", no
+player, as the sheet's `readlog.gs` reads them) and 16 winks dropped: 16,121 answers the fit reads from 17 players;
+corals 7,430 (17 players), fish 8,523 (13), sea slugs 168 (2). The run took 117 s (corals) and 89 s (fish) under the
+machine slot; the extract was deleted after. The record: `tools/studies/ree474/results-b.json` (`studyb.py --check`:
+ok). All [measured]. (A first run kept the two never-signed-in devices as players: corals +0.0005, 9 / 6, p 0.35, the
+same verdict.)
 
 ### 2.1 The gate, per subject
 
 | Subject | Held-out players | Mean gain dᵢ (nats per answer) | Better / worse | One-sided sign-flip p | Verdict |
 | --- | --- | --- | --- | --- | --- |
-| Corals | 15 | +0.00051 | 9 / 6 | 0.347 | **leave the current recipe** |
+| Corals | 15 | +0.00130 | 9 / 6 | 0.095 | **leave the current recipe** |
 | Fish | 12 | +0.00057 | 8 / 4 | 0.326 | **leave the current recipe** |
 | Sea slugs | 1 | – | – | – | **the measure cannot tell** |
 
@@ -103,31 +106,30 @@ Every sign pattern was enumerated (15 and 12 players). Each player's pair (compa
 - **The comparator** (no growth) took the root noise × 1, 2 or 4 (corals 5, 4 and 6 folds; fish 4, 7 and 1) and the
   unit spread × 1 in every fold of both subjects: a wider unit spread never predicted the training players better.
   The fold's root noise was 0.0003 to 0.003 per answer for the corals (median 0.001) and 0.0001 to 0.0003 for the fish.
-- **The challenger** took the same unit spread (× 1 everywhere), a root noise × 2 or 4 (× 1 in one fish fold), and
-  slopes in every fold: the corals βs 0.1 (0.05 in one fold) and βu 0.4 (0.2 in three); the fish βs 0.02 to 0.05 (0 in one) and βu 0.2 in all 12.
-  So the training players are fitted better with growth, mostly at the unit: over a player's first 20 answers on a
-  unit, βu × log 21 is 1.2 logits for the corals at 0.4 and 0.6 for the fish [arithmetic].
-- The corals' βu sits on the declared grid's top (0.4) in 12 folds of 15. **Exploratory**, after the declared run: the
-  same run with the grid widened to 0.8 and 1.6 chose the same slopes in every fold and gave the same gains, so the
-  edge did not bind.
+- **The challenger** took the same unit spread (× 1 everywhere), a root noise × 1 to 4 (corals × 1 in 5 folds and × 4
+  in 10; fish × 1 to 4), and slopes in every fold: the corals βs 0.02 to 0.05 and βu 0.2 (0.4 in one fold); the fish
+  βs 0.02 to 0.05 (0 in one) and βu 0.2 in all 12. So the training players are fitted better with growth, mostly at
+  the unit: over a player's first 20 answers on a unit, βu × log 21 is 0.6 logits at 0.2 [arithmetic].
+- **Exploratory**, on the first run (the never-signed-in devices still in, the corals' βu then at the grid's top, 0.4,
+  in 12 folds of 15): the grid widened to 0.8 and 1.6 chose the same slopes in every fold, so that edge did not bind.
 
 ### 2.3 Beside the gate (descriptive, study B's interpretation)
 
 | | Corals: mean, median, better | Fish |
 | --- | --- | --- |
-| First answer on a unit | +0.0034, +0.0007, 8 of 15 | +0.0023, −0.0037, 5 of 12 |
-| Returns to a unit | −0.0002, −0.0002, 6 of 15 | +0.0005, +0.0002, 6 of 12 |
-| First half of the player's answers | +0.0006, +0.0026, 9 of 15 | +0.0006, +0.0010, 8 of 12 |
-| Second half | +0.0004, +0.0001, 9 of 15 | +0.0006, −0.0007, 5 of 12 |
-| Long-playing beginners (first logged ability 0, 1,000 answers or more) | one, 1,072 answers: +0.0005 | one, 1,730 answers: +0.0011 |
+| First answer on a unit | +0.0023, +0.0012, 9 of 15 | +0.0023, −0.0037, 5 of 12 |
+| Returns to a unit | +0.0012, +0.0013, 10 of 15 | +0.0005, +0.0002, 6 of 12 |
+| First half of the player's answers | +0.0019, +0.0026, 10 of 15 | +0.0006, +0.0010, 8 of 12 |
+| Second half | +0.0007, +0.0013, 9 of 15 | +0.0006, −0.0007, 5 of 12 |
+| Long-playing beginners (first logged ability 0, 1,000 answers or more) | one, 1,072 answers: +0.0015 | one, 1,730 answers: +0.0011 |
 
 ## 3. Reading [inferred]
 
 - **Study B's growth model does not pass its own gate on the whole log, in either subject.** Growth predicts held-out
-  players better by about half a thousandth of a nat per answer, for 9 of 15 coral and 8 of 12 fish players: within
-  chance. The current recipe stays, as study B's rule says on failure.
+  players better by about one thousandth of a nat per answer (corals +0.0013, fish +0.0006), for 9 of 15 coral and 8
+  of 12 fish players: within chance (p 0.095 and 0.33). The current recipe stays, as study B's rule says on failure.
 - **The training players ask for growth, the held-out ones do not gain from it.** Every fold chose a positive slope,
-  mostly at the unit, and a larger root noise. The noise already lets the filter follow a player who improves (REE-474
+  mostly at the unit, and most a larger root noise. The noise already lets the filter follow a player who improves (REE-474
   section 10.3); the unit part follows a unit answer by answer. What the slopes add to the next answer is small.
 - **It agrees with REE-474's re-run** (section 10.2: each player's own unit rate leans, 12 of 15 and 8 of 12, without
   passing): two forms of growth, one direction, neither beyond chance.

@@ -390,29 +390,31 @@ identical) [measured].
 ## 9. Re-run linked by player (REE-481, 2026-12-11)
 
 REE-481 found that the study tools linked answers by device only, which rule D2 never asked for (it lets agents read
-the names; only what is committed is anonymous). The script now keys each row to its player through the shared prep's
-`playerKey` (the name turned into P1, P2... in memory, a player's devices joined), reads every row from the tab's first
-answer and records the rows read and dropped. The Answers tab was read again read-only on 2026-12-11 at about 10:10
-Manila (rows 2 to 16225, newest row 2026-12-10 23:38), the script run, the private extract deleted after. `results.json`
+the names; only what is committed is anonymous). The script now reads the canonical extract of `tools/sheetdata/`: each row
+keyed to its player (the name turned into a pseudonym P1, P2..., a player's devices joined), every row from the tab's
+first answer, the rows of a device never signed in ("~anon") or of a deleted account dropped as the sheet's
+`readlog.gs` reads them (pooled photo statistics only), and the rows read and dropped recorded. The Answers tab was read
+read-only on 2026-12-11 (rows 2 to 16225, newest row 2026-12-10 23:38), the script run, the private extract deleted
+after. `results.json`
 now holds this run (players as P labels). Sections 2 to 8 keep the device run's figures and labels [measured].
 
 | | Rows read | Kept | Dropped | Units | `SEL_V` 4 rows | Bracket rows |
 | --- | --- | --- | --- | --- | --- | --- |
 | Published (rows 11000–15912, by device) | 4,913 | 4,913 | 0 (rows without a device kept, unlabelled) | 6 devices under `SEL_V` 4 | 4,157 | 3,542 |
 | Rows 2–16225, by device | 16,224 | 11,958 | 4,266 without a device | 18 devices (7 under `SEL_V` 4) | 4,470 | 3,800 |
-| Rows 2–16225, by player | 16,224 | 16,224 | 0 | 19 players (6 under `SEL_V` 4) | 4,470 | 3,800 |
+| Rows 2–16225, by player | 16,224 | 16,137 | 87 of two devices never signed in | 17 players (6 under `SEL_V` 4) | 4,470 | 3,800 |
 
 - **The fix alone changes nothing here: the same.** On the published rows (up to row 15912) linked by player, every
   figure of sections 2 to 5 comes back to the last digit: each of the 6 devices under `SEL_V` 4 was one player there
-  (D2, D4, D6, D7 and D8 are P19, P3, P18, P16 and P4). The bracket is younger than the Device column, so no bracket row
+  (D2, D4, D6, D7 and D8 are P17, P2, P16, P14 and P3). The bracket is younger than the Device column, so no bracket row
   was ever dropped; only the labels change.
-- **On the newer rows** (313 more `SEL_V` 4 answers, to 2026-12-10 23:38), one player (P16, D7 before) played on a
+- **On the newer rows** (313 more `SEL_V` 4 answers, to 2026-12-10 23:38), one player (P14, D7 before) played on a
   second device, joined to the first: 1,444 bracket questions, `pd` − target −0.046 [−0.050, −0.041], unchanged.
   Device-linked, the same rows would have shown two devices (−0.043 and −0.058).
-- **Question 1 with the newer rows**: 5 players read, 1 hits (P18, −0.021); P19 (D2) now has 36 in-band rows and is
+- **Question 1 with the newer rows**: 5 players read, 1 hits (P16, −0.021); P17 (D2) now has 36 in-band rows and is
   read, +0.052 [+0.029, +0.075]. By the declared rule (one hit of five), the verdict is **"no"**, where the published
-  one was "partly" with four devices read. This moves because P19 crossed the 30-row line on 2026-12-10, not because of
+  one was "partly" with four devices read. This moves because P17 crossed the 30-row line on 2026-12-10, not because of
   the linking: the device-linked run on the same rows reads 6 devices with 1 hit.
 - **Question 2** (4,403 answers scored by the state, 6 players): `pd` − `pp` mean +0.014 [+0.013, +0.016], mean size
   0.059, 46% over 5 points; by format 4 names +0.037, 2 choices −0.024, an Again −0.024. The same.
-- **Question 3 and D2**: 30.4% of the ordinary draws out of reach (863 of 2,837), P16 39%, P18 31%, P4 18%. The same.
+- **Question 3 and D2**: 30.4% of the ordinary draws out of reach (863 of 2,837), P14 39%, P16 31%, P3 18%. The same.
