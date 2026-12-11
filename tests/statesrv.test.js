@@ -81,24 +81,20 @@ const rvElo = s =>
     .pop().v;
 
 test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
-  // the rules versions that switched it on, those of the refit of REE-478 (docs/decisions/2026-12-11-engine-refit.md: a
-  // refit is a rules version naming its model), and those in force
+  // the rules versions that switched it on, and those in force (the corals' 20: a photo read down to its confirmed taxon,
+  // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md). The refit of REE-478 is prepared
+  // and off (core.js STATE_REFIT: tests/staterefit.test.js), so it is in no list.
   const planned = {coral: 19, fish: 12, seaslug: 9},
-    refit = {coral: 21, fish: 13, seaslug: 10},
-    inForce = refit;
+    inForce = {coral: 20, fish: 12, seaslug: 9};
+  assert.strictEqual(C.STATE_REFIT, false, 'the refit is switched off');
   SUBJ.forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
     const on = C.rvsOf(s).filter(e => e.state === true);
     assert.deepStrictEqual(
-      on.map(e => [e.v, e.msg]),
-      [
-        [planned[s], null],
-        [refit[s], null]
-      ],
-      s + ': the switch-on and the refit, no card (rules D5, D6)'
+      on.map(e => [e.v, e.sv, e.msg]),
+      [[planned[s], STM[s].v, null]],
+      s + ': one entry, the planned one, naming the served model, no card (rules D5, D6)'
     );
-    assert.strictEqual(on[1].sv, STM[s].v, s + ': the refit names the served model');
-    assert.ok(/^m[0-9a-z]+$/.test(on[0].sv) && on[0].sv !== STM[s].v, s + ': the switch-on named the fit of before');
     assert.strictEqual(C.rvOf(s), inForce[s], s + ': the last of its list');
     assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules in force name the served model');
     assert.strictEqual(rvElo(s), planned[s] - 1, s + ': the Elo up to the version before');
@@ -428,7 +424,8 @@ test('the computed guess served: the corals’ class rates alone, only while the
   );
   assert.strictEqual(SRV.guessOf(G(false), 'coral'), null, 'its acceptance does not pass: none');
   assert.strictEqual(SRV.guessOf(G(true), 'fish'), null, 'a subject the decision does not name: none, whatever its figures');
-  // the refit of 2026-12-11: the corals' class rates did not pass, so no served model carries the block
+  // the models served today carry no block (the refit that carries the corals' is built switched off:
+  // tests/staterefit.test.js)
   SUBJ.forEach(s => assert.ok(!('gs' in STM[s]), s));
 });
 

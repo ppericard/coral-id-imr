@@ -324,9 +324,10 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
   block yet, and switching it on is a rules version per subject whose acceptance passes. Pierre decided the corals' at
   the next refit, class rates only (2026-12-10, REE-438): `tools/studies/ree395/switchon/served.js` `GUESS_SERVED`
-  serves the class rates and the units' descriptors, no pair of its own, only while that form's acceptance passes. At
-  the refit of 2026-12-11 it did not (+0.0007, 11 coral players better and 3 worse, p 0.49;
-  [the note](reviews/2026-12-11-engine-refit.md)).
+  serves the class rates and the units' descriptors, no pair of its own, only where that form passes its test. At the
+  refit of 2026-12-11, judged on the players with 100 judged answers, it passes for the corals (+0.0061, 10 players
+  better and 3 worse, p 0.002) and is in their refitted model, switched off (below); the fish's was read and does not
+  pass (p 0.14).
 - **The photo node and its descriptor prior, switched off** (REE-494; the
   [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
   (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
@@ -339,7 +340,25 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
   logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
   predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
-  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
+  the refit of 2026-12-11 carries it, switched off (next). A replay under a model that reads descriptors takes its
+  photo records from the subject's game file too (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs`
+  `statePm_`), so the sheet reads what the game's own question reads; under any other model a replay reads the files
+  it read before.
+- **The refit of 2026-12-11, built switched off** (REE-478; the
+  [decision](decisions/2026-12-11-engine-refit.md), the [note](reviews/2026-12-11-engine-refit.md),
+  `tools/studies/ree395/refit/`). The models of every subject estimated again on the whole log by player, with the
+  recipe Pierre decided: one pair of process noises for every subject, estimated with each answer weighing the same
+  (the level's 0.000125 an answer, where the corals serve 0.000347 and the fish 0.00158: the band's floor goes from
+  ±70 to ±60 and from ±122 to ±65 points); the corals' photo memory kept (spread 0.643); a part per photo for the
+  corals and the fish, with the fish's descriptor prior; the corals' computed guess. Each part passed its test on
+  players left out, judged on those with 100 judged answers. The sheet holds these models in a second table
+  (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`) and
+  serves `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`: it puts each subject's prepared
+  rules version (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, each naming its refitted model) at the
+  end of its list, and the sheet then serves and replays with the model each subject's rules name (`stateServing`,
+  `Code.gs` `stmNow_`). While it is false every rules version, replay and reply is what it was
+  (`tests/staterefit.test.js`). The first-launch priors are read from the model being built
+  (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own pooled mean.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the

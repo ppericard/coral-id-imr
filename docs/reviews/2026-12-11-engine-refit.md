@@ -1,8 +1,42 @@
-# Engine refit: the coral specimen, the coral computed guess, the served noise estimated again (REE-478, 2026-12-11)
+# Engine refit: one shared drift, the photo parts and the corals' guess, built switched off (REE-478, 2026-12-11)
 
-**Status: a second recipe is declared (section 7) and not run yet.** Sections 0 to 6 are the first run of this refit
-(the morning of 2026-12-11), kept as they were written. Pierre answered its open question the same evening (section
-7.1), so the refit is run again with the recipe he decided. Nothing of the first run is served.
+**Status: the refit is built and switched off. One question goes to Pierre: switch it on? (section 13).** The note
+has two parts. Sections 7 to 13 are the second run, by the recipe Pierre decided on the evening of 2026-12-11; its
+plan (section 7) was committed before the log was read for it (`5181d2dc`). Sections 0 to 6 are the first run, of the
+morning, kept as they were written: nothing of it is served.
+
+## The second run, in plain words
+
+**Five words, by what they do for a player.** The *drift* is how far the engine lets a level move between two
+answers. The *photo memory* is what a player holds of a colony they were shown before. The *part per photo* is how
+hard each photo is for everyone, learned from the answers. The *descriptor prior* is where that part starts before
+any answer: what the photo's judged ease, judged tags and crop say. The *computed guess* is the chance of a right
+answer by luck, worked out from which wrong names were offered.
+
+**What was read.** The whole answer log on 2026-12-11: 16,239 answers of 17 players. A part is judged on the players
+with 100 judged answers or more (13 for the corals, 12 for the fish), each predicted by numbers that never saw their
+answers. Sea slugs have one such player: nothing can be told for them.
+
+| | Corals | Fish |
+| --- | --- | --- |
+| The drift, one value for every subject, each answer weighing the same | 0.000347 → **0.000125** | 0.00158 → **0.000125** |
+| The margin a long player's level settles at | ±70 → **±60** | ±122 → **±65** |
+| The photo memory | **kept**, its size estimated again (0.98 → 0.64) | none (read: it does not help) |
+| The part per photo | **passes** (11 players better, 2 worse) | **passes** (9 / 3, on top of the prior) |
+| The descriptor prior | not tested: no judged ease yet (REE-386) | **passes** (10 / 2) |
+| The computed guess, class rates only | **passes** (10 / 3) | read: does not pass (8 / 4) |
+| The refit against today's numbers | better for 11 players of 13 | better for 10 of 12 |
+| Is the margin honest? (95 forecasts in 100 should fall inside) | **87**, too sure (today 90) | **98**, honest |
+| Levels shown at the switch | **all lower, by 44 to 119 points** (median 67) | median unchanged (−40 to +97) |
+
+- **Everything that was to be tested passed.** Nothing stayed off for failing its test.
+- **The shared drift is not carried by one player**: leaving out any player keeps it between 0.00006 and 0.0002.
+- **The corals' margin is still too sure of itself**, a little more than today. The refit does not repair it.
+- **Every coral level would read lower at the switch.** This comes from where the scale is pinned, not from the
+  players (section 9.5).
+- **What the sheet serves grows from 17 KB to 398 KB** (section 9.6).
+- **Nothing is on.** One constant switches it on (section 10). Five agreed parts of the engine are still missing,
+  each with its issue (section 12).
 
 **The first run.** Section 1 is its plan, committed
 before any row of the log was read for this refit (rule L11, `f970373d`), and amended before any fit (section 1.9,
@@ -467,3 +501,330 @@ player, reported.
   inside a block of 50.
 - One clock per run, rule L11's 40-minute cap, each under the machine slot (rule W24). A run stopped by the clock
   reads "the measure cannot tell". A run is repeated only for a fault in the tools, named in section 11.
+
+## 8. The rows of the second run [measured]
+
+The Answers tab, rows 2 to 16,343 (its last row at 18:43 Manila on 2026-12-11, the same as at 15:10), by the plan of
+`tools/sheetdata/extract.js`. Columns A, B to O, R to W and Y were read; P, Q and X never.
+
+- The extract: 16,342 rows read, 16,255 kept. 87 are rows of devices that never signed in, dropped. 17 players.
+- The export: 16,239 quiz answers (16 winks left out).
+
+| | Answers | Players | Test players (100 answers the fit reads) | Judged players (100 judged answers) | Their judged answers |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 7,430 | 17 | 15 | 13 | 5,370 |
+| Fish | 8,641 | 13 | 12 | 12 | 8,544 |
+| Sea slugs | 168 | 2 | 1 | the measure cannot tell | |
+
+The first run read 19 coral players: two were devices that never signed in (87 rows), which the extract now drops.
+
+## 9. The results [measured]
+
+Gains are nats per answer: a judged player's mean next-answer log-loss without the part minus with it, then the mean
+over the judged players. "Better / worse" counts players. p is the one-sided exact sign-flip p over them. The
+intervals are 95%, Student's t. Every player is predicted by numbers that never saw their answers (section 7.5).
+
+### 9.1 The numbers
+
+| | Served today | This run, on every player (**in the refit's models**) | Without each judged player in turn |
+| --- | --- | --- | --- |
+| The level's noise, every subject | corals 0.000347, fish 0.00158 | **0.000125** | 0.000064 to 0.000198 |
+| The unit's noise, every subject | corals 0, fish 0.0000097 | **0.000206** | 0 to 0.00128 |
+| The corals' photo memory: spread, rate | 0.984, 0 | **0.643, 0.000378** | under the base: 0.73 to 1.06, 0 to 0.0005 |
+
+- **The shared value is not carried by one player.** Leaving out any judged player keeps the level's noise between
+  0.00006 and 0.0002. Each subject alone gives 0.00013 (corals) and 0.00012 (fish).
+- **The memory's spread is smaller beside the part per photo.** Under the base it is 0.894. With each photo's own
+  difficulty in the model it is 0.643: part of what the memory held was the photo being easy for everyone.
+- **The noise is a value, and predicts as well as none.** Shared against none: corals −0.00024 (6 better, 7 worse,
+  p 0.68), fish +0.00019 (9 / 3, p 0.029). Shared against each subject's own: corals +0.00027 (8 / 5, p 0.058), fish
+  +0.00003 (8 / 4, p 0.068). No difference a player would feel.
+
+### 9.2 The gates
+
+**Corals** (base: the fit without a practice curve, the shared noises, the photo memory; 13 judged players).
+
+| Part | Tested on top of | Gain [95%] | Better / worse | p | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| The part per photo | the base | +0.00291 [+0.00076, +0.00506] | 11 / 2 | 0.0018 | **passes** |
+| The computed guess, class rates only | the base with the part per photo | +0.00609 [+0.00276, +0.00943] | 10 / 3 | 0.0020 | **passes** |
+
+- **The guess passes under the 100-answer rule**, as REE-485's study expected (it read +0.0062, 11 / 2 under today's
+  served state). Its class rates on every player: a look-alike is never ruled out (1), a name of the same growth form
+  0.69, a far name 0.23.
+- **The photo memory, kept by decision** (its figures; no gate switches it). Overall the base with the memory
+  against without: −0.00047 [−0.00395, +0.00301], 8 better and 5 worse, p 0.59. On the returns alone: −0.0021, 6 / 4
+  among the 10 players with 10 returns. On the 427 answers that show a photo the player missed the last time: the
+  players are 5.4 points under the estimate without the memory and 1.3 points under with it (the Expected the game
+  logged: 0.2 over). So it still does what it was approved for on 2026-12-08, repairing the return of a missed
+  photo, and it still does not improve the overall prediction.
+
+**Fish** (base: the same fit, the shared noises; 12 judged players). The two parts were tested on the base together
+(Holm), then the second on top of the first.
+
+| Part | Tested on top of | Gain [95%] | Better / worse | p (Holm) | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| The descriptor prior | the base | +0.00037 [+0.00009, +0.00065] | 10 / 2 | 0.0039 (0.0078) | **passes**, on first |
+| The part per photo | the base | +0.00035 [+0.00008, +0.00062] | 9 / 3 | 0.0098 (0.0098) | passes |
+| The part per photo | the base with the prior | +0.00030 [+0.00005, +0.00056] | 9 / 3 | 0.0149 | **passes** |
+
+- **Both parts are small**: together 0.0007 nats, a sixth of one percent of the prediction error. They pass because
+  most players go the same way.
+- The judged ease weighs 0.044 logit a point beside the tags (the Elo engine used 0.3).
+- **Read the same way, not served** (no decision covers them):
+  - the fish's computed guess, class rates, on top of the build: +0.00242 [−0.00216, +0.00700], 8 / 4, p 0.14. It
+    does not pass.
+  - the fish's photo memory: −0.00085, 3 better and 8 worse, p 0.97. No.
+
+**Sea slugs**: one test player. Nothing can be told. Their model stays the two others pooled.
+
+### 9.3 The builds against today's scorer and today's numbers
+
+| | Corals (13 players) | Fish (12 players) |
+| --- | --- | --- |
+| Mean log-loss: today's scorer, the Expected logged, the refit | 0.4715, 0.4707, **0.4567** | 0.4269, 0.4211, **0.4020** |
+| Today's scorer minus the refit | +0.0148 [+0.0075, +0.0221], 11 / 2, p 0.0009 | +0.0249 [+0.0145, +0.0353], 11 / 1, p 0.0005 |
+| The Expected logged minus the refit | +0.0139, 11 / 2, p 0.0022 | +0.0191, 11 / 1, p 0.0010 |
+| Today's served numbers on the same pooled side, minus the refit | +0.0087 [+0.0043, +0.0130], 11 / 2, p 0.0009 | +0.0010 [+0.0003, +0.0017], 10 / 2, p 0.007 |
+
+### 9.4 The band
+
+**Its floor** (section 7.7; the mean information of an answer past a player's 500th: corals 0.099, fish 0.094, six
+players each), in points shown:
+
+| | Today's served noise | The first run | This run |
+| --- | --- | --- | --- |
+| Corals | ±70 | ±156 | **±60** |
+| Fish | ±122 | ±66 | **±65** |
+
+**Is it honest?** Forecasts of the next 50 scored answers, the state frozen. An honest band has 95% of them inside
+and a mean squared z of 1.
+
+| | Corals: inside, z² (108 forecasts) | Fish: inside, z² (140 forecasts) |
+| --- | --- | --- |
+| Today's served numbers on the same pooled side | 97 = 89.8%, 1.47 | 137 = 97.9%, 0.71 |
+| The base with the shared noises | 96 = 88.9%, 1.56 | 136 = 97.1%, 0.92 |
+| The refit's build | **94 = 87.0%, 1.60** | **137 = 97.9%, 0.95** |
+
+- **The fish's band is honest and no longer wider than it needs.** z² goes from 0.71 to 0.95.
+- **The corals' band stays too sure, a little more than today**: 87% of the forecasts inside where it says 95%
+  (today's numbers: 90%). The part per photo does not repair it; the computed guess takes two forecasts out. REE-485
+  found the same with every drift it tried. What is missing for the corals is not found yet [inferred]. With 108
+  forecasts, 87% is about 4 standard errors under 95% [arithmetic; a player's forecasts are not independent].
+
+### 9.5 The levels players would see at the switch
+
+Each player with 200 answers in a subject (a level shows from 200), replayed under today's served model and under
+the refit's, as the sheet replays them. Neither replay reads the first-launch answers.
+
+| | Players shown a level | Median level: today, refit | Change: median, lowest, highest | Moving by 50 points or more | Mean band: today, refit |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 10 | 1135, 1068 | **−67**, −119, −44 | 9 | ±76, ±68 |
+| Fish | 10 | 1278, 1279 | +5, −40, +97 | 3 | ±127, ±72 |
+| Sea slugs | 0 | | | | |
+
+- **Every coral player's level reads lower**, by 44 to 119 points. This is where the scale is pinned, not ten
+  players getting worse [inferred]. The level shown is counted from the model's pooled mean, which reads as the
+  typical level of 2026-12-08 (section 1.2: kept). The refit's pooled mean is fitted on whole histories, first weeks
+  included, and sits about 0.3 logit higher against the long players' present levels than the fit of rows 4268 to
+  11748 did. Taking one part out at a time [measured with a throwaway script, the same reading]: the refit without the
+  guess and the photo level moves the corals' median by −51; the guess adds −25 (it gives more of a right answer to
+  luck, and the pooled side was fitted with the old guess); the part per photo gives back 10; the memory 6.
+- **The fish's median does not move**; their band is nearly halved.
+- **What follows for play** [inferred, not measured]: the draw aims a photo with the level on this scale. A level
+  that reads lower gets slightly easier photos at first, and rises again as the player answers them.
+- **The other way to pin the scale** would keep the long players' levels where they are, and start a new player
+  0.4 logit higher against the photos, which makes a beginner's first questions harder. It was not built: section 13.
+
+### 9.6 The size of what the sheet serves
+
+| | Today | The refit |
+| --- | --- | --- |
+| Corals' model | 10 KB | 102 KB (1,772 photo nodes, the guess's units) |
+| Fish's model | 7 KB | 295 KB (5,954 photo nodes, 25 weights, a centre for each of 1,623 units) |
+| The `?stm=1` reply, the three models | 17 KB | 398 KB |
+| The sheet script (`Code.gs`) | 1.13 MB | 1.53 MB (it holds both tables) |
+
+The app asks for the models at each load and keeps them on the device. Only 57 of the fish's nodes stood 0.1 logit
+from their prior in REE-494's run; serving the fish's prior without its nodes would be about 60 KB, and was not
+tested as a build of its own here.
+
+## 10. What is built, and the one switch
+
+**Nothing is switched on.** As merged, every rules version, every replay, every reply and every score is what it was:
+`tools/sync/src/statemodel.gs` is today's, byte for byte, and `tests/staterefit.test.js` holds it.
+
+- **The refit's models** are a second table in the sheet script, `STATE_REFIT_` (`tools/sync/src/staterefit.gs`),
+  built by `switchon/served.js` `servedRefit` from the record `tools/studies/ree395/refit/state.json`, by the same
+  functions that build today's. Corals `mbk1fe2`, fish `mtn3rpc`, sea slugs `mjd7i9l`.
+- **What each carries.**
+
+  | | Corals | Fish | Sea slugs |
+  | --- | --- | --- | --- |
+  | The pooled side, refitted on whole histories | formats, 45 units, 131 species | formats (new: below), 93 units | the two others pooled, no node |
+  | The shared noises | yes | yes | yes |
+  | Photo memory | kept (0.643, fading at 0.00038 an answer) | none | none |
+  | The part per photo | 1,772 nodes | 5,954 nodes | none |
+  | The descriptor prior | none (no judged ease yet) | the ease, the seven tags, the crop: 25 weights | none |
+  | The computed guess, class rates | yes | no (read: does not pass) | no |
+  | First-launch priors, the readers' typical level, the time block | each answer at the model's own mean; the level and the block as today | the same | the same |
+
+- **The fish's format level is new in their model.** The formats are a part of every fit (PR 5), served when their
+  spread is above the boundary (PR 6's rule). On rows 4268 to 11748 the fish's was 0.006; on whole histories it is
+  0.23, so the refit's fish model carries it, as the corals' does. It is on both sides of every gate above and was
+  not gated by itself.
+- **The switch is one constant**, `core.js` `STATE_REFIT` (`core/rules.js`), false. The refit's three rules versions
+  are written beside it (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, `msg: null`, each naming its
+  model, rule D5) and are in no list. Set to true, each becomes the last entry of its subject's list. The sheet then
+  serves, subject by subject, the model its rules in force name (`stateServing`, `Code.gs` `stmNow_`), and replays
+  every player under it at their next sign-in, load or save; its 15-minute trigger warms the boards (rules D6, D8).
+  This is the existing switch of the served model, a rules version that names its model. The constant only decides
+  whether the prepared entries are in the lists.
+- **To switch on**: set the constant, run `python3 tools/sync_core.py --fix`, add the sheet changes file, set each
+  entry's `at` to the day. The integrator assigns the sheet's `VERSION`.
+- **No gate** (rule D4): no new reply field. A device reads a model only when its rules version names it (`core.js`
+  `stateModelOf`). Between the merge of the switch and the script's own update (rule D3's delay), a device on the
+  new rules is served today's model, scores with the Elo, and the next replay of its log replaces those steps (rule
+  D9). An app whose copy of the core is older has no such rules version and keeps today's model.
+- **The photo records a replay reads** (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs` `statePm_`). The
+  sheet's replay of a tree subject read its units file, which holds no photo record. Under a model that starts a
+  photo from its descriptors it now reads the subject's game file too, so the sheet reads the judged ease and tags
+  that the game's own question reads. Under any other model it reads and caches what it did.
+
+## 11. Departures from the declaration, and faults
+
+- **Two test players were run alone before the run**, to find faults in the new tool: one fish history of 103
+  answers and one coral history of 578. Their figures were seen. Nothing of the recipe, the rule or the parts was
+  changed after them. Two things in the tool were changed after them, neither for a figure: the next two items.
+- **The honesty reading counts a unit's drift between two answers on that unit.** Codex's finding on the same
+  reading in `drift.py` (#1922) was applied to this run's reading before the run.
+- **A fish photo's observation is read as every reader of the game file reads it** (`core.js` `treeGameRead`). It
+  changes a memory's key only; the fish carry no memory.
+- **Two readings were added after the run, descriptive**: the levels players would see (section 9.5), with one part
+  taken out at a time, and the sizes (section 9.6, declared in 7.7 only as "the size of the reply").
+- **A fault in the first run, found here: the first-launch priors.** The first run's models kept the earlier fit's
+  two numbers (the pooled mean and the root's spread of 2026-12-08) as each first-launch answer's start, under a model
+  whose own mean and spread had moved. A coral player who had answered the first-launch question would have started
+  0.32 logit under the pooled mean, with twice the variance. `served.js` `prOf` now reads the two numbers from the
+  model being built while the recorded answers' means keep nothing (every run so far). Today's models are unchanged
+  by it.
+- **A fault in #1925's build, found here: a level's centres were not renamed with its units** (`core.js`
+  `stateModelsAsk`). A replay whose rows spell a unit another way would have read every centre as 0. No served model
+  carried a centre.
+- **The sheet's replay of a fish read no photo record** (section 10). No served model read one for the fish.
+- **The corals' judged ease** (the coordinator's word during the run, after the rows were read): REE-386's pass has
+  judged 390 coral photos so far (#1929). They cover 1,691 of the 7,430 coral answers (314 of the 1,668 coral photos
+  of the log); 6 players have 100 such answers. Counted only: no answer was read against an ease. The corals'
+  descriptor prior is tested once the pass is complete.
+- **The runs.** The folds once (15 coral and 12 fish test players, four fits at most each). The refit once: 27 test
+  players over three workers, then the numbers on every player, under the machine slot and inside rule L11's cap. No
+  run was repeated.
+
+## 12. The agreed engine, element by element
+
+The agreed engine is the reference model's synthesis of 2026-12-05
+([2026-12-05-engine-reference-model-synthesis.md](2026-12-05-engine-reference-model-synthesis.md)): its section 6.3
+(the chance of each step), its section 6.4 (the response) and the choices its section 6.9 marks "Taken". Each element
+has one state:
+
+- **on**: built and in play today;
+- **off, in the refit**: built, passed its gate, and in the refit's models, which wait for the switch (section 10);
+- **off**: built or tested, and not in the refit, with why;
+- **deferred**: not built, by a decision named;
+- **missing**: agreed, not built, with its issue.
+
+Read in the code of this branch and in the audit of REE-495 (#1919). Pierre's words for a deferral are quoted where
+this run read them; elsewhere the decision is named as the audit records it, and his words were not read again here.
+
+### 12.1 Section 6.3, the chance of each step
+
+| Element of the synthesis | State | Where, and why |
+| --- | --- | --- |
+| Θ_p: what the player knows, a part per node of the lineage, each around its parent | **on** for the level, the unit a unit starts from and the unit asked | `core.js` `stateParts`, since 2026-12-08 |
+| The player's own part below the node asked (a species unlike its genus, for this player) | **missing** | REE-498 |
+| β_n: how hard a unit is | **on** (corals 45 nodes, fish 76); refitted values **off, in the refit** | `M.b` `unit` |
+| β_n for the sea slugs' units | **missing** | REE-497. Their model is the corals' and the fish's pooled, no node |
+| β_n: the species under the unit | **on** for the corals; **off** for the fish | The fish's did not pass PR 5's gate (p 0.16) nor step 3's (0.22) |
+| β_n: the ranks above the unit, the hand-made groups | **off** | Tested by PR 5 and step 3: no level passed. Read again at a refit of the levels |
+| β_o: the specimen | **off** | It passed on rows 4268 to 11748 (#1891). On the later cohort it cannot tell yet (section 3.1). This refit carries the part per photo instead (Pierre, 2026-12-11 15:06 to 15:08; REE-494) |
+| β_x: the part per photo, learned from the answers (ε_x) | **off, in the refit** for the corals and the fish; sea slugs cannot tell | `M.b` `photo`, one node per photo or set of photos shown. Section 9.2 |
+| ω·z̃(x): the photo's descriptors as the prior of that part | **off, in the refit** for the fish | `statePrior`: the judged ease, the seven judged tags, the crop, centred on the unit. Section 9.2 |
+| The same for the corals | **deferred** to their judged ease | Their view, quality and crop did not pass REE-494's gate. Their ease is being judged (REE-386; section 11). The test runs once the pass is complete |
+| The same for the sea slugs | **off**: cannot tell | One test player. Their photos carry every descriptor |
+| ω hung from the tree (a weight per node, Δω) | **missing**, no issue found | One set of weights per subject (REE-494's form) |
+| Several photos: the most legible one (the least difficult of the photos shown) | **off**, built another way | A set shown together is one node of its own (step 3, after Codex on #1820) |
+| κ(c): how close a node is to its siblings, as a difficulty of the step | **deferred** with the steps | REE-362 |
+| μ_p(o): the memory of a specimen, its lasting part | **on** for the corals, kept in the refit; **off** for the fish | `M.p.photo`. Pierre, 2026-12-08 07:39, «Ok pour b». The fish's was read here and does not pass |
+| μ_p(o): its short-lived part | **deferred** | The record of 2026-12-08: almost no return of the log comes within 10 answers |
+| φ_f: the residual of the response procedure | **on** for the corals; **off, in the refit** for the fish | `M.b` `fmt` (section 10) |
+| R: the recall after a break | **on**, with set constants | Its numbers are FSRS's, not estimated: REE-499 |
+| ι: the ceiling of a photo | **deferred** | The synthesis, section 11: it must earn its place before it is built. 1 by structure |
+
+### 12.2 Section 6.4, the response
+
+| Element of the synthesis | State | Where, and why |
+| --- | --- | --- |
+| One step: P = g + (1 − g) · R · σ(η) | **on** | `stateChance` |
+| The steps along the tree (a question's forks multiplied) | **deferred** | Sums first, the steps with the first format that has several (the synthesis's fork B (a), as the audit records it). REE-362 |
+| G: the guess computed from the alternatives shown | **off, in the refit** for the corals; **off** for the fish | `stateGuess`, `M.gs`. Pierre, 2026-12-10 06:46, «ok pour ta recommandation»: the corals', class rates only. The fish's was read here and does not pass |
+| The pair's own pooled part ς(a, b) | **off** | Built (`M.gs.q`, #1851). The decision of 2026-12-10 serves the class rates only |
+| The player's own part of a pair ς_p(a, b): their mix-ups | **missing** | REE-496 |
+| One pooled part per fork, read on both sides | **deferred** with the steps | REE-362 |
+| t: the chance of being taken in | **deferred** | 0 by structure; a hypothesis of the synthesis |
+| Several stimuli (the compound formats) | **deferred** | REE-362 |
+| A kind (life stage, sex, phase) as a node (sections 5 and 6.1) | **missing** | REE-500 |
+
+### 12.3 The choices marked "Taken" (section 6.9)
+
+| Choice | State | Where, and why |
+| --- | --- | --- |
+| The blend with the parent | **on** | Every part is a deviation from its parent and takes its share of one surprise (`stateStep`). Not checked here against the synthesis's finding 4 |
+| Descriptors as item covariates | **off, in the refit** for the fish | The rows of ω·z̃(x) above |
+| The value as expected information | **off**: in shadow | `stateValue`; the value draw runs in shadow (#1907, REE-479) |
+| Reference questions by design | **missing**, no issue of its own found | Not built. REE-479 and REE-492 carry the draw; neither names them |
+
+### 12.4 What the checklist says
+
+- **Brought back by this refit, waiting for the switch**: the photo's own difficulty (corals, fish), its descriptor
+  prior (fish), the computed guess (corals), the format level (fish).
+- **Missing, each with its issue**: the player's own mix-ups (REE-496), the sea slugs' units (REE-497), the part
+  below the node asked (REE-498), the recall from the data (REE-499), a kind as a node (REE-500). Another agent tests
+  these five on the log tonight. They are missing today too: the refit neither adds nor removes them.
+- **Missing, with no issue found**: the descriptors' weights hung from the tree, and the reference questions by
+  design. For the integrator.
+- **Waiting on content**: the corals' descriptor prior, on their judged ease (REE-386).
+
+## 13. For Pierre: switch the refit on?
+
+**The question.** The refit is built and switched off. One change switches it on for the corals, the fish and the
+sea slugs together.
+
+**What it changes for players, in plain words.**
+
+- **A few misses no longer sink a settled level.** What the engine allows a level to move between two answers is
+  about a third of today's for the corals, and a thirteenth for the fish. For the players who see a level, the
+  fish's margin goes from ±127 points to ±72 on average, the corals' from ±76 to ±68.
+- **The engine knows again that some photos are harder than others**: each photo's own difficulty for the corals
+  and the fish, and for the fish where it starts from before any answer (the judged ease and tags).
+- **Corals: a right answer counts for less when the wrong names offered were easy to rule out.**
+- **Every coral level shown falls at the switch**, by 44 to 119 points (median 67), for the ten players who see
+  one. Nobody got worse: the scale is pinned to the average player of the whole log, and today's long players now sit
+  under that average. Fish levels stay where they are in the median (from −40 to +97).
+- Levels are recalculated silently (Pierre, 2026-12-10).
+
+**What it does not fix.** The corals' margin stays too sure of itself (87 forecasts in 100 inside, where it says 95;
+today 90). Five agreed parts of the engine are still missing (section 12.4).
+
+**What could not be checked from here.** Whether Google's script accepts a file a third larger, how long a fish
+replay takes when it reads the fish's photo records (2.3 MB, cached in parts), and how the app behaves with models
+of 398 KB kept on a phone (17 KB today).
+
+**Recommendation: yes, switch it on**, after the integrator has seen one replay of a coral account and one of a
+fish account complete on the live sheet under it. The engine predicts players better than today's numbers for 11
+coral players of 13 and 10 fish players of 12, and it is the first refit that carries the photo knowledge agreed on
+2026-12-05. **Fallback: it stays off**, and nothing changes for anyone.
+
+**A second question, only if the coral drop is not wanted.** The scale could be pinned on today's long players
+instead, so that their levels do not move at the switch. A new player would then start 0.4 logit higher against the
+photos, so a beginner's first questions would be harder. Not built. Recommendation: keep the scale as it is, since
+beginners matter more than a one-time drop that the next answers take back [inferred]. Fallback: as built.

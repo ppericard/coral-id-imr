@@ -67,9 +67,7 @@ test('the band is the state variance: 1.96 times its root over the readers scale
       cur = jLevelCurve(rows, o, read),
       G = C.replayProgress(rows, o).p.P[C.LEVEL];
     assert.ok(Math.abs(cur.m[299] - (1.96 * Math.sqrt(G.st[1])) / sc[2]) < 1e-12, s + ': the margin from the variance');
-    // how far it narrows in 300 answers follows the served process noise (its floor): by a third at least under the
-    // refit of 2026-12-11, whose corals' noise is 0.004 (docs/reviews/2026-12-11-engine-refit.md section 3.3)
-    assert.ok(cur.m[299] < (cur.m[0] * 2) / 3, `${s}: the band narrows (${cur.m[0]} then ${cur.m[299]})`);
+    assert.ok(cur.m[299] < cur.m[0] / 3, `${s}: the band narrows (${cur.m[0]} then ${cur.m[299]})`);
     const B = jLevelBand(cur, lv => C.eloShow(lv, sc));
     B.y.forEach((y, i) => {
       assert.ok(B.lo[i] <= y && y <= B.hi[i], `${s} ${i}: the level is inside its band`);

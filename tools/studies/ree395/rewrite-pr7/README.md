@@ -35,7 +35,9 @@ Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only),
 - `guess.json` (`--guess`): the shared block estimated on every device under the served models, per subject, in the
   scheme's ids, with the acceptance figures (the guess's, the class rates' with their rates on every device, `classes`,
   and each format part's). Aggregates only, no player data. `../switchon/served.js` serves the corals' class rates from
-  it only while `classes` passes (`GUESS_SERVED`); on the log of 2026-12-11 it did not.
+  it only while `classes` passes (`GUESS_SERVED`). The committed record is the run of 2026-12-09, which holds no
+  `classes`: today's models carry no guess. The refit of REE-478 judges the class rates in its own tool
+  (`../refit/refit.js`) and keeps them in `../refit/state.json`.
 
 Tests: `tests/guess.test.js` (the core's arithmetic, a pair's class, the switch off, the served ids, the estimate on
 simulated answers, the judge's helpers).

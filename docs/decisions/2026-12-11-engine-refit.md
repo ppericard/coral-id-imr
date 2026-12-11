@@ -1,42 +1,57 @@
-# The player state refitted on the whole log by player: the noise estimated again, the specimen and the guess left off
+# The player state refitted with one shared drift and the photo parts, built switched off behind one switch
 
-Date: 2026-12-11. PR: #1911. Rules or docs touched: L11, L12, D3, D4, D5; LEARNING.md "The player state"; the note
-[2026-12-11-engine-refit.md](../reviews/2026-12-11-engine-refit.md); REE-478, REE-437, REE-438, REE-474, REE-481.
+Date: 2026-12-11. PR: #1911. Rules or docs touched: L11, L12, S1, D3, D4, D5; LEARNING.md "The player state"; the note
+[2026-12-11-engine-refit.md](../reviews/2026-12-11-engine-refit.md); REE-478, REE-485, REE-494, REE-438, REE-481.
 
 ## Context
 
-Three items were waiting for the next refit of the served model:
-- the corals' specimen level, which passed on rows 4268 to 11748 (#1891);
-- the corals' computed guess, class rates only (#1851);
-- the process noise, which REE-474's study (#1905) found 5 to 16 times too high for the fish.
+A first run of this refit, on the morning of 2026-12-11, estimated the drift (the state's process noise: how far a
+level may move between two answers) with each player weighing the same. For the corals two players of 15 carried a
+value ten times today's, and the photo memory fell to nothing (the note, sections 0 to 6). Pierre asked why, and
+three things followed the same day:
 
-During the refit, the study tools were found to link answers by device and to drop the rows before the Device column.
-That was never Pierre's rule (REE-481). They now read one extract, linked by player (REE-482, #1908).
+- REE-485's study (#1922): the difference between corals and fish is the weighting. With each answer weighing the
+  same, both subjects give about 0.0001.
+- REE-494's study (#1925): the photo's prior knowledge, dropped when the state was switched on, was built switched
+  off and passed in the offline fit.
+- The study tools now read one extract, linked by player (REE-481, #1908).
 
 ## Decision
 
-Pierre, 2026-12-11 09:51 Manila: «ok» to «Je lance les deux ?» (REE-478: this refit and PR 9 in shadow). For the
-guess, 2026-12-10 06:46: «ok pour ta recommandation» (REE-438). Each part is switched on only through its declared
-test, and a part that fails stays off.
+Pierre, 2026-12-11, Manila time:
 
-- **The refit is served.** The pooled side and the player's spreads are fitted on every row from the first, each
-  answer linked to its player. The process noises and the corals' photo memory are estimated with each player
-  weighing the same, at the integrator's word relaying the independent cross-check of REE-474. There is one rules
-  version per subject naming its model (`RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, `msg: null`). Every player is
-  replayed silently (rules D5, D6, D8). The levels are recalculated silently while the app is in alpha (Pierre,
-  2026-12-10).
-- **The specimen stays off.** It is judged again on the coral rows after 11748 only, as a later cohort: 128 answers from
-  one player, so it cannot tell yet.
-- **The computed guess stays off.** The class rates against the state: +0.0007 nats per answer, 11 coral players
-  better and 3 worse, one-sided p 0.49. `switchon/served.js` serves the corals' class rates by themselves, and only
-  at a refit where that test passes (`GUESS_SERVED`).
+- 18:21, on one drift shared by every subject, each answer weighing the same, after the integrator explained that
+  the drift says how fast a person's level changes: «Aaaaah. Ok alors».
+- 18:17, «oui» to «Pour juger le guess et les éléments suivants, on ne compte que les joueurs ayant au moins 100
+  réponses ?».
+- 15:06 to 15:08, on the photo's prior knowledge: «Je croyais qu'on avait gardé notre a priori dans notre nouveau
+  moteur bayesien???» … «oui!».
+- 13:36: «Le moteur doit fonctionner pareil partout».
+
+And before: the corals' photo memory, 2026-12-08 07:39, «Ok pour b»; the corals' computed guess, class rates only,
+2026-12-10 06:46, «ok pour ta recommandation»; levels recalculated silently while the app is in alpha (2026-12-10).
+
+What is built:
+
+- **The refit**, on the whole log by player: one pair of process noises for every subject (0.000125 for the level),
+  the corals' photo memory kept and estimated again, a difficulty per photo for the corals and the fish, the fish's
+  descriptor prior, the corals' computed guess. Each part passed the fit's gate on players left out, judged on the
+  players with 100 judged answers.
+- **Switched off.** The sheet serves today's models. The refit's models are held beside them (`STATE_REFIT_`), and one
+  constant, `core.js` `STATE_REFIT`, appends the three rules versions that name them (`RVS` 21, `FISH_RVS` 13,
+  `SEASLUG_RVS` 10, `msg: null`). Switching it on is Pierre's decision, asked on the PR.
+- **Read and not served**, since no decision covers them: the fish's photo memory and computed guess. Neither passes.
 
 ## Consequences
 
-- The fish's root noise falls from 0.00158 to 0.000148 per answer, so the floor of their level's band goes from ±119
-  to ±66 points.
-- **The corals' result goes to Pierre** (rule L11: a real-log reading against the change). Each player weighing the
-  same, two of the 15 coral players carry a root noise of 0.004, the band's floor doubles (±72 → ±156), and the photo
-  memory's spread falls to the floor (0.98 → 0.02). Held out, that noise predicts 9 players of 14 worse than no noise.
-  The PR is built as declared; the note's section 6 gives the alternative.
-- No new reply field, so no gate. A device reads a model only when its rules version names it.
+- Nothing changes for players until the switch.
+- At the switch (the note's sections 9 and 13): the fish's band goes from about ±127 points to ±72 and a miss moves
+  a settled level far less; every coral level shown reads 44 to 119 points lower, from where the scale is pinned; the
+  corals' band stays too sure (87 forecasts in 100 inside); the `?stm=1` reply grows from 17 KB to 398 KB.
+- Under a model that starts a photo from its descriptors, the sheet's replay reads the subject's game file for the
+  photo records (`core.js` `statePmFiles`); under any other it reads what it did.
+- The first-launch priors are read from the model being built (`served.js` `prOf`): a refit moves the pooled mean,
+  and the priors with it.
+- No new reply field, so no gate (rule D4). A device reads a model only when its rules version names it.
+- The checklist of the agreed engine is the note's section 12: five agreed parts are still missing, each with its
+  issue (REE-496 to REE-500).

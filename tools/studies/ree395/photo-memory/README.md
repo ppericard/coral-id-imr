@@ -19,7 +19,7 @@ and PR 6's tools.
          [--baseline v1|live] [--weigh answers|players]
 
 `--weigh` (PR 6's `meanLoss`): how the search weighs the others' answers, pooled (`answers`, the default) or each
-player's mean then the mean over the players (`players`, REE-478's refit, the served value). `state.json`'s `unshrunk`
+player's mean then the mean over the players (`players`, the first run of REE-478's refit, never served). `state.json`'s `unshrunk`
 records the weighting (`weigh`) and the other weighting's four numbers on every player (`other`).
 
 - `prep.js`: what each answer's memory is of. A photo's record names its observation (a colony, an iNaturalist

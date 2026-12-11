@@ -53,7 +53,8 @@ const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 // the file is required.
 let TODAY = C;
 // How the search weighs the others' answers (PR 6's meanLoss): --weigh, 'answers' by default (the runs of 2026-12-08);
-// the refit of REE-478 serves 'players', the other weighting estimated on every player beside it for the record.
+// 'players' is the weighting the first run of REE-478's refit tried, which nothing serves; the other weighting is
+// estimated on every player beside it for the record.
 let WEIGH = 'answers';
 
 const BAR = {back: 30, alpha: 0.05};
@@ -128,6 +129,34 @@ function replays(rows, gen, T = C, genT = gen) {
 // T: the scorer whose holdE reads it (today's). PR 6's.
 const full = T6.full;
 
+// The search on one number: a golden section of f over [lo, hi], twelve steps (PR 6's, with its bounds given). Returns
+// [the point, f there]. The refit's joint search (../refit/refit.js) uses it too.
+const GOLD = (Math.sqrt(5) - 1) / 2;
+function golden(f, [lo, hi]) {
+  let a = lo,
+    b = hi,
+    c = b - GOLD * (b - a),
+    d = a + GOLD * (b - a),
+    fc = f(c),
+    fd = f(d);
+  for (let i = 0; i < 12; i++) {
+    if (fc < fd) {
+      b = d;
+      d = c;
+      fd = fc;
+      c = b - GOLD * (b - a);
+      fc = f(c);
+    } else {
+      a = c;
+      c = d;
+      fc = fd;
+      d = a + GOLD * (b - a);
+      fd = f(d);
+    }
+  }
+  return fc < fd ? [c, fc] : [d, fd];
+}
+
 // ---- The memory's spread and rate, estimated with the two process noises: the four numbers that give the others'
 // answers the lowest next-answer log-loss, the pooled side held (those players' answers are already in it). PR 6's
 // search with two more coordinates: a golden section on log10 of each in turn, ESTIMATE.rounds times, 0 tried for each;
@@ -160,31 +189,6 @@ function estimate(R, train, fold, judged, unshrunk = false, weigh = WEIGH) {
         .filter(p => a[p][1] >= ESTIMATE.min)
         .map(p => (a[p][0] - b[p][0]) / a[p][1]);
     return {...shrink(g), players: g.length};
-  };
-  const G = (Math.sqrt(5) - 1) / 2;
-  const golden = (f, [lo, hi]) => {
-    let a = lo,
-      b = hi,
-      c = b - G * (b - a),
-      d = a + G * (b - a),
-      fc = f(c),
-      fd = f(d);
-    for (let i = 0; i < 12; i++) {
-      if (fc < fd) {
-        b = d;
-        d = c;
-        fd = fc;
-        c = b - G * (b - a);
-        fc = f(c);
-      } else {
-        a = c;
-        c = d;
-        fc = fd;
-        d = a + G * (b - a);
-        fd = f(d);
-      }
-    }
-    return fc < fd ? [c, fc] : [d, fd];
   };
   let q = [1e-3, 1e-3, 0, 0],
     raw = 0,
@@ -419,7 +423,7 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {modelOf, stateModel, estimate, shrink, replays, cell, surprise, bar, hasPhoto, BAR, ESTIMATE, SD_FLOOR, signFlip};
+  module.exports = {modelOf, stateModel, estimate, golden, shrink, replays, cell, surprise, bar, hasPhoto, BAR, ESTIMATE, SD_FLOOR, signFlip};
   return;
 }
 const argv = process.argv.slice(2);

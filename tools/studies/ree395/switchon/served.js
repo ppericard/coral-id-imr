@@ -9,7 +9,8 @@
 //       builds the served models from the committed study files (PR 6's state.json, the photo memory's state.json,
 //       priors.json, the time block of rewrite-pr5's params.json, the guess of rewrite-pr7's guess.json where it is
 //       served: GUESS_SERVED) and writes (or checks) tools/sync/src/statemodel.gs,
-//       the sheet's copy.
+//       the sheet's copy; and, from ../refit/state.json, the refit's models built switched off (servedRefit),
+//       tools/sync/src/staterefit.gs.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -22,6 +23,8 @@ const PARAMS = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5', 'par
 const PRIORS = path.join(HERE, 'priors.json');
 const GUESSF = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr7', 'guess.json');
 const GS = path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs');
+const REFIT = path.join(ROOT, 'tools', 'studies', 'ree395', 'refit', 'state.json');
+const GS_REFIT = path.join(ROOT, 'tools', 'sync', 'src', 'staterefit.gs');
 
 // The rules of the estimate, declared before the real run.
 // CHOICE: the first-launch answers, by the ability the app logs on a device's first answer in a subject (core.js
@@ -256,6 +259,36 @@ function photoOf(B, k = 1, X = {}) {
     ...(d.on ? {w: each(d.weights_joint, ([x]) => round(x * k, 4)), c: each(X.c, x => round(x * k, 4))} : {})
   };
 }
+// ---- The first-launch priors on the model's own scale. priors.json records, per answer, the mean of the devices that
+// gave it and what the shrinkage keeps of it (by: {answer: {shrink}}). While it keeps nothing (shrink 0 for every answer:
+// every run so far), each answer starts at the pooled mean with the root's spread as its variance (priorsOf), and those
+// are the model's own c and spread: a refit moves them, so the priors are read from the model being built. The first
+// run of REE-478 served the earlier fit's two numbers under the refitted model, so a player who had answered the
+// first-launch question started away from the pooled mean (docs/reviews/2026-12-11-engine-refit.md, section 11). A kept
+// difference between the answers was estimated on one model's scale: it is served as recorded, and --priors is run
+// again at a refit.
+function prOf(P, M) {
+  const ids = Object.keys((P && P.pr) || {}),
+    by = (P && P.by) || {};
+  if (!ids.length || !ids.every(a => by[a] && by[a].shrink === 0)) return (P && P.pr) || {};
+  return Object.fromEntries(ids.map(a => [a, [M.c, r4(M.p.root[0] * M.p.root[0])]]));
+}
+// One subject's served model from its base (M and k: baseOf, or pooledOf with k 1) and what it carries beside: P its
+// block of priors.json (the first-launch priors, the readers' typical level), T the offline fit's time block, gs its
+// computed guess (null: none), photo its photo level (null: none). Its version covers every part.
+function assemble(M, k, {P = {}, T = null, gs = null, photo = null} = {}) {
+  const t = timeOf(T, k);
+  const X = {
+    ...M,
+    ...(photo ? {b: [...M.b, photo]} : {}),
+    pr: prOf(P, M),
+    sc: {t0: P.t0 === undefined ? 0 : P.t0, k},
+    ...(t ? {t} : {}),
+    ...(gs ? {gs} : {})
+  };
+  return {v: fp(X), ...X};
+}
+// photo: {subject: its photo level, or a function of the subject's scale k that gives it (photoOf)}.
 function served(pr6, mem, priors, params, guess, photo = {}) {
   const coral = baseOf(pr6, mem, 'coral'),
     fish = baseOf(pr6, mem, 'fish'),
@@ -266,20 +299,40 @@ function served(pr6, mem, priors, params, guess, photo = {}) {
     ['fish', fish],
     ['seaslug', slug]
   ].forEach(([s, {M, k}]) => {
-    const P = (priors.subjects || {})[s] || {},
-      t = timeOf((((params || {}).subjects || {})[s] || {}).time, k),
-      gs = guessOf(guess, s);
-    const X = {
-      ...M,
-      ...(photo[s] ? {b: [...M.b, photo[s]]} : {}),
-      pr: P.pr || {},
-      sc: {t0: P.t0 === undefined ? 0 : P.t0, k},
-      ...(t ? {t} : {}),
-      ...(gs ? {gs} : {})
-    };
-    out[s] = {v: fp(X), ...X};
+    out[s] = assemble(M, k, {
+      P: (priors.subjects || {})[s] || {},
+      T: (((params || {}).subjects || {})[s] || {}).time,
+      gs: guessOf(guess, s),
+      photo: typeof photo[s] === 'function' ? photo[s](k) : photo[s] || null
+    });
   });
   return out;
+}
+// ---- The refit built switched off (REE-478; ../refit/README.md; docs/reviews/2026-12-11-engine-refit.md). The models
+// of ../refit/state.json, the record of the parts each subject's refitted model carries, assembled by the functions
+// above: per subject its fit (model, levels: PR 6's shape), its photo memory (mem: the estimate and its factor k, or
+// null), its photo level (photo: the fit's two levels with each node's prior and each unit's centre, or null) and its
+// computed guess (gs: the class rates and the units' descriptors, or null; served for the subjects of GUESS_SERVED).
+// The first-launch priors, the readers' scale and the time block are today's (priors.json, params.json). Served only
+// once a subject's rules in force name its model (core.js STATE_REFIT, stateServing): until then the sheet holds them
+// in STATE_REFIT_ and reads STATE_MODEL_.
+function servedRefit(R, priors, params) {
+  const S = (R && R.subjects) || {},
+    ids = Object.keys(S),
+    pick = f => ({subjects: Object.fromEntries(ids.map(s => [s, f(S[s])]).filter(([, x]) => x))});
+  const photo = {};
+  ids.forEach(s => {
+    const P = S[s].photo;
+    if (P) photo[s] = k => photoOf(P, k, {c: P.c || {}, prior: key => (P.prior || {})[key] || 0});
+  });
+  return served(
+    pick(x => ({model: x.model, levels: x.levels})),
+    pick(x => (x.mem ? {unshrunk: x.mem} : null)),
+    priors,
+    params,
+    pick(x => (x.gs ? {classes: {passes: true, q0: x.gs.q0}, gs: {u: x.gs.u}} : null)),
+    photo
+  );
 }
 const GS_HEAD = [
   "// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md \"The player state\"),",
@@ -289,9 +342,9 @@ const GS_HEAD = [
 ];
 // The subjects' ids as bare keys (a subject's id is a name, never a quoted literal in the script's own code: rule S1's
 // test), each model as JSON.
-const gsText = models =>
-  GS_HEAD.join('\n') +
-  '\nconst STATE_MODEL_ = {' +
+const table = (head, name, models) =>
+  head.join('\n') +
+  `\nconst ${name} = {` +
   Object.keys(models)
     .map(s => {
       if (!/^[a-z][a-z0-9]*$/.test(s)) throw new Error('a subject id the script cannot hold as a bare key: ' + s);
@@ -299,25 +352,46 @@ const gsText = models =>
     })
     .join(', ') +
   '};\n';
+const gsText = models => table(GS_HEAD, 'STATE_MODEL_', models);
+// The refit's models as the sheet holds them beside the served ones (tools/sync/src/staterefit.gs, STATE_REFIT_).
+const REFIT_HEAD = [
+  "// The player state's refitted models per subject, built switched off (REE-478; docs/reviews/2026-12-11-engine-refit.md):",
+  '// held beside STATE_MODEL_ and served in its place, subject by subject, once that subject\'s rules in force name its',
+  '// model (core.js STATE_REFIT, stateServing; stmNow_). Generated: node tools/studies/ree395/switchon/served.js --fix (from',
+  '// tools/studies/ree395/refit/state.json; tests/staterefit.test.js checks it). Aggregates only.'
+];
+const refitText = models => table(REFIT_HEAD, 'STATE_REFIT_', models);
 const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS), readJ(PARAMS), fs.existsSync(GUESSF) ? readJ(GUESSF) : null);
+const buildRefit = () => servedRefit(readJ(REFIT), readJ(PRIORS), readJ(PARAMS));
 
 if (require.main !== module) {
-  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, photoOf, JUDGED, GUESS_SERVED, guessOf, served, gsText, build, fp, GS, PARAMS};
+  module.exports = {
+    ...{RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, photoOf, JUDGED, GUESS_SERVED, guessOf},
+    ...{prOf, assemble, served, servedRefit, gsText, refitText, build, buildRefit, fp, GS, GS_REFIT, REFIT, PARAMS, PRIORS}
+  };
   return;
 }
 
 const argv = process.argv.slice(2);
 if (argv[0] === '--fix' || argv[0] === '--check') {
-  const want = gsText(build()),
-    have = fs.existsSync(GS) ? fs.readFileSync(GS, 'utf8') : '';
-  if (argv[0] === '--fix') {
-    if (want !== have) fs.writeFileSync(GS, want);
-    console.log('statemodel.gs ' + (want === have ? 'up to date' : 'written'));
-  } else if (want !== have) {
-    console.error('✗ tools/sync/src/statemodel.gs is not what served.js builds: node tools/studies/ree395/switchon/served.js --fix');
-    process.exit(1);
-  } else console.log('✓ statemodel.gs');
+  let bad = false;
+  [
+    [GS, () => gsText(build())],
+    [GS_REFIT, () => refitText(buildRefit())]
+  ].forEach(([file, make]) => {
+    const want = make(),
+      have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '',
+      name = path.basename(file);
+    if (argv[0] === '--fix') {
+      if (want !== have) fs.writeFileSync(file, want);
+      console.log(name + ' ' + (want === have ? 'up to date' : 'written'));
+    } else if (want !== have) {
+      console.error(`✗ tools/sync/src/${name} is not what served.js builds: node tools/studies/ree395/switchon/served.js --fix`);
+      bad = true;
+    } else console.log('✓ ' + name);
+  });
+  if (bad) process.exit(1);
 } else if (argv[0] === '--priors') {
   const raw = path.resolve(argv[1] || '');
   if (!argv[1] || raw.startsWith(path.resolve(ROOT) + path.sep)) throw new Error('usage: --priors <raw dir outside the repository>');

@@ -39,7 +39,8 @@ const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 // the file is required.
 let TODAY = C;
 // How the noise search weighs the others' answers (meanLoss): --weigh, 'answers' by default (the runs of 2026-12-08);
-// the refit of REE-478 serves 'players'. The other weighting is estimated on every player beside it, for the record.
+// 'players' is the weighting the first run of REE-478's refit tried, which nothing serves (docs/reviews/2026-12-11-
+// engine-refit.md). The other weighting is estimated on every player beside it, for the record.
 let WEIGH = 'answers';
 
 const RULE = {alpha: 0.05, steps: [['prac', 'pure'], ['mem', 'prac']]}; // PR 5's level (levelfit.py RULE), its Holm
@@ -103,8 +104,8 @@ const genOf = (T, s) => {
 
 // ---- The mean next-answer log-loss of a replay's chances (out: {export row: chance}) on the rows keep(x) accepts.
 // weigh 'answers': pooled over the answers, so a device weighs by its answers; 'players': each device's own mean, then
-// the mean over the devices, so a device of 1,700 answers weighs as one of 100 (REE-478, the independent cross-check of
-// REE-474's study: the served noise is estimated with the players as the unit, rule L12).
+// the mean over the devices, so a device of 1,700 answers weighs as one of 100 (the first run of REE-478's refit; with
+// it two short histories carried the corals' noise, REE-485, so the refit weighs the answers).
 const WEIGHS = ['answers', 'players'];
 function meanLoss(out, keep, weigh = 'answers') {
   if (!WEIGHS.includes(weigh)) throw new Error('weigh: ' + WEIGHS.join(' or '));
