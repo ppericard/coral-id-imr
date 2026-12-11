@@ -407,9 +407,8 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   unprefixed `rv` and `replay`, the plain `?stats=1`, which now names the subjects the app holds in the scheme too) and a
   blank Subject cell, which is theirs.
   The device's side is in [storage.md](storage.md).
-- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`,
-  `tests/idswitchfishsheet.test.js` and `tests/idswitchcoralsheet.test.js` (the sea slugs', the fish's and the corals' switch,
-  the script run with the switch off and on),
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`
+  (the sea slugs', the fish's and the corals' switch, one suite run for each subject: the script with the switch off and on),
   `tests/idswitch.test.js` (the engine, the routes), `tests/idswitchfish.test.js` and `tests/idswitchcoral.test.js` (the
   closing scan of the device's stores, the content and the copies).
 

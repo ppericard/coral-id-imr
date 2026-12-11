@@ -155,7 +155,7 @@ switch: the same with the switch off and on.
 - **No answer from a switched app is in the log.** No fish row since v256 and no sea slug row since v253 (845 rows
   since 6a's deploy at 19:05, all corals), so the real
   log still holds no row in the scheme's form; the corals' rows after 6c will be the first. The synthetic tests of #1737
-  (`tests/idswitchcoralsheet.test.js`) and §4 A cover those rows.
+  (`tests/idswitchsheet.test.js`, then `idswitchcoralsheet`) and §4 A cover those rows.
 - The second run (#1737 alone) turns the switch off by `SUBJECTS` only; #1737 also keys the corals' caches by the form,
   reads the summary's genera and writes the `By genus` header. The first run, `main` against the head, is the one that
   compares the script before and after as a whole.
