@@ -6,7 +6,8 @@ which Pierre placed before PR 9 on 2026-12-10 at 06:46 Manila, on the review's q
 recommandation de les insérer avant la pull request numéro 9». It is the bracket's real-log reading (the review's
 section 4.1, row 2; docs/LEARNING.md "The bracket", "The reading") and the size of the review's drift D1. Written against
 `origin/main` at `fffcff36`. No player is named (rule D2): devices stand in for players and appear as local labels D1,
-D2..., in order of first appearance in this extract.
+D2..., in order of first appearance in this extract. **Section 9 re-runs it linked by player (REE-481): the fix alone
+changes no figure; with the newer rows, question 1's verdict becomes "no" (1 hit of 5 players read).**
 
 **Pierre's question.** On 2026-12-07 at 14:09 Manila (chat, as the decision record
 [2026-12-07-bracket-served.md](../decisions/2026-12-07-bracket-served.md) quotes it; it is not in `docs/ANSWERS.md`):
@@ -385,3 +386,33 @@ identical) [measured].
    `of[0]`. **What moved:** D6 −0.068 → −0.071, D7 −0.105 → −0.112, D8 +0.009 → +0.008 (D2 and D4 have no such row); the
    bracket now moves the planned chance 1 to 3 points toward the target (was "1 to 2"), and on the rows with `s0` about
    9 points (the proposal held back at −0.18, the question served at −0.09).
+
+## 9. Re-run linked by player (REE-481, 2026-12-11)
+
+REE-481 found that the study tools linked answers by device only, which rule D2 never asked for (it lets agents read
+the names; only what is committed is anonymous). The script now keys each row to its player through the shared prep's
+`playerKey` (the name turned into P1, P2... in memory, a player's devices joined), reads every row from the tab's first
+answer and records the rows read and dropped. The Answers tab was read again read-only on 2026-12-11 at about 10:10
+Manila (rows 2 to 16225, newest row 2026-12-10 23:38), the script run, the private extract deleted after. `results.json`
+now holds this run (players as P labels). Sections 2 to 8 keep the device run's figures and labels [measured].
+
+| | Rows read | Kept | Dropped | Units | `SEL_V` 4 rows | Bracket rows |
+| --- | --- | --- | --- | --- | --- | --- |
+| Published (rows 11000–15912, by device) | 4,913 | 4,913 | 0 (rows without a device kept, unlabelled) | 6 devices under `SEL_V` 4 | 4,157 | 3,542 |
+| Rows 2–16225, by device | 16,224 | 11,958 | 4,266 without a device | 18 devices (7 under `SEL_V` 4) | 4,470 | 3,800 |
+| Rows 2–16225, by player | 16,224 | 16,224 | 0 | 19 players (6 under `SEL_V` 4) | 4,470 | 3,800 |
+
+- **The fix alone changes nothing here: the same.** On the published rows (up to row 15912) linked by player, every
+  figure of sections 2 to 5 comes back to the last digit: each of the 6 devices under `SEL_V` 4 was one player there
+  (D2, D4, D6, D7 and D8 are P19, P3, P18, P16 and P4). The bracket is younger than the Device column, so no bracket row
+  was ever dropped; only the labels change.
+- **On the newer rows** (313 more `SEL_V` 4 answers, to 2026-12-10 23:38), one player (P16, D7 before) played on a
+  second device, joined to the first: 1,444 bracket questions, `pd` − target −0.046 [−0.050, −0.041], unchanged.
+  Device-linked, the same rows would have shown two devices (−0.043 and −0.058).
+- **Question 1 with the newer rows**: 5 players read, 1 hits (P18, −0.021); P19 (D2) now has 36 in-band rows and is
+  read, +0.052 [+0.029, +0.075]. By the declared rule (one hit of five), the verdict is **"no"**, where the published
+  one was "partly" with four devices read. This moves because P19 crossed the 30-row line on 2026-12-10, not because of
+  the linking: the device-linked run on the same rows reads 6 devices with 1 hit.
+- **Question 2** (4,403 answers scored by the state, 6 players): `pd` − `pp` mean +0.014 [+0.013, +0.016], mean size
+  0.059, 46% over 5 points; by format 4 names +0.037, 2 choices −0.024, an Again −0.024. The same.
+- **Question 3 and D2**: 30.4% of the ordinary draws out of reach (863 of 2,837), P16 39%, P18 31%, P4 18%. The same.

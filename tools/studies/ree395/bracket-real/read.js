@@ -2,17 +2,21 @@
 // run): the bracket served since SEL_V 4, read on the real answer log, and the gap between the planned prediction pp
 // (model.js plannedP, what the bracket picks on) and the scored one pd (core.js holdE, the state's since the switch-on).
 // Read-only and offline: it reads the Sheets connector's saved replies of the Answers tab, kept in a private folder
-// outside the repository, and prints aggregates only, devices as local labels D1, D2... (rules D1, D2, L12).
+// outside the repository, and prints aggregates only, players as local labels P1, P2... (rules D1, D2, L12).
 //
 //   node tools/studies/ree395/bracket-real/read.js <raw dir> [--json <out.json>]
 //
-// The replies, any row chunks, each aligned by the first row of its range: bi-*.json (columns B to I: Time, Genus shown,
-// Answered, Right, Mode, Photos, Id, Expected), l-*.json (L, Choices), qw-*.json (Q to W; R is the Subject), y-*.json
-// (Y, Device), ab-*.json (AB, Context). Never read: column A (Name), P (Typed), X (Rejected tries), the Activity tab.
+// The replies, any row chunks, each aligned by the first row of its range, the files the shared prep reads
+// (../rewrite-pr6/prep.js): bo-*.json (columns B to O: Time, Genus shown, Answered, Right, Mode, ..., Choices),
+// rw-*.json (R to W; R is the Subject), y-*.json (Y, Device), a-*.json (A, Name) and ab-*.json (AB, Context). Never
+// read: P (Typed), Q (Retyped right), X (Rejected tries), the Activity tab. The player is the unit (REE-481): PR 5's
+// prep.js playerKey turns each name into P1, P2... in memory, a player's devices joined; without a-*.json each device
+// stands in as D1, D2... The field `dev` of the output holds that label.
 'use strict';
 const fs = require('fs'),
   path = require('path');
 const C = require(path.join(__dirname, '..', '..', '..', '..', 'core.js'));
+const P5 = require(path.join(__dirname, '..', 'rewrite-pr5', 'prep.js'));
 
 const BAND = 0.1, // model.js SHADOW_BAND
   HIT = 0.03, // question 1's tolerance (docs/LEARNING.md "The bracket", "The reading")
@@ -24,18 +28,6 @@ const BAND = 0.1, // model.js SHADOW_BAND
   STATE_RV = {coral: 19, fish: 12, seaslug: 9}, // core/rules.js: the first rules version with the state (sv)
   BRACKET_ROUTES = ['draw', 'again', 'duel'];
 
-const rowOf = range => Number(/![A-Z]+(\d+):/.exec(range)[1]);
-function block(raw, pre) {
-  const out = new Map();
-  fs.readdirSync(raw)
-    .filter(f => f.startsWith(pre) && f.endsWith('.json'))
-    .forEach(f => {
-      const R = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8')),
-        r0 = rowOf(R.range);
-      (R.values || []).forEach((v, i) => out.set(r0 + i, v || []));
-    });
-  return out;
-}
 const json = x => {
   if (!x || typeof x !== 'string' || x[0] !== '{') return null;
   try {
@@ -135,30 +127,30 @@ function bandKind(s, Ts) {
 }
 
 function load(raw) {
-  const BI = block(raw, 'bi-'),
-    L = block(raw, 'l-'),
-    QW = block(raw, 'qw-'),
-    Y = block(raw, 'y-'),
-    AB = block(raw, 'ab-');
-  const dmap = new Map(),
-    dev = id => {
-      if (!id) return '';
-      if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
-      return dmap.get(id);
-    };
-  const rows = [];
-  [...BI.keys()]
+  const BO = P5.block(raw, 'bo-'),
+    RW = P5.block(raw, 'rw-'),
+    AB = P5.block(raw, 'ab-'),
+    K = P5.playerKey({a: P5.block(raw, 'a-'), y: P5.block(raw, 'y-')});
+  const rows = [],
+    read = {rows: 0, dropped: {[K.miss]: 0}};
+  [...BO.keys()]
     .sort((a, b) => a - b)
     .forEach(r => {
-      const b = BI.get(r),
+      const b = BO.get(r),
         cx = json((AB.get(r) || [])[0]);
-      if (!b[0]) return;
+      if (!b[0] || b[1] === 'Genus shown') return;
+      read.rows++;
+      const dev = K.of(r);
+      if (!dev) {
+        read.dropped[K.miss]++;
+        return;
+      }
       const s = cx && cx.s ? cx.s : null,
         mode = b[4] || '',
-        nch = String((L.get(r) || [])[0] || '')
+        nch = String(b[10] || '')
           .split(/\s+/)
           .filter(Boolean).length,
-        subject = (QW.get(r) || [])[1] || 'coral';
+        subject = (RW.get(r) || [])[0] || 'coral';
       rows.push({
         row: r,
         time: b[0],
@@ -168,11 +160,13 @@ function load(raw) {
         nch,
         fmt: C.fmtOf(mode, nch),
         subject,
-        dev: dev((Y.get(r) || [])[0] || ''),
+        dev,
         rv: cx ? num(cx.r) : null,
         s
       });
     });
+  // what was read, kept and dropped, by reason (REE-481)
+  rows.read = {...read, kept: rows.length, players: K.size(), keyed_by: K.byName ? 'name' : 'device'};
   return rows;
 }
 
@@ -194,7 +188,7 @@ const devOrder = a => [...a].sort((x, y) => Number(x[0].slice(1)) - Number(y[0].
 function run(raw) {
   const rows = load(raw);
   const withS = rows.filter(r => r.s && isQuiz(r));
-  const out = {extract: {rows: rows.length, first: rows[0] && rows[0].row, last: rows[rows.length - 1].row, newest: rows[rows.length - 1].time}};
+  const out = {extract: {rows: rows.length, first: rows[0] && rows[0].row, last: rows[rows.length - 1].row, newest: rows[rows.length - 1].time, read: rows.read}};
   const sv = byKey(withS, r => r.s.v);
   out.extract.bySelV = Object.fromEntries([...sv].map(([k, a]) => [k, {rows: a.length, devices: new Set(a.map(r => r.dev)).size, from: a[0].time, to: a[a.length - 1].time}]));
 

@@ -8,10 +8,12 @@ was declared and committed before the run. Nothing here changes the app, writes 
 
 **Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector,
 the replies saved in a folder outside the repository and deleted after the run, in any row chunks (each reply's range
-gives its first row): columns B to I (`bi-*.json`), L (`l-*.json`), Q to W (`qw-*.json`; R is the Subject), Y
-(`y-*.json`) and AB (`ab-*.json`). Never read: column A (Name), P (Typed), X (Rejected tries), the Activity tab or any
-other column holding names. Each device id becomes D1, D2... in memory, in order of first appearance; the labels are
-local to one extract.
+gives its first row), the files the shared prep reads (`../rewrite-pr6/prep.js`): columns B to O (`bo-*.json`), R to W
+(`rw-*.json`; R is the Subject), Y (`y-*.json`), A (`a-*.json`) and AB (`ab-*.json`), from the tab's first answer.
+Never read: P (Typed), Q (Retyped right), X (Rejected tries), the Activity tab. **The player is the unit** (REE-481):
+`../rewrite-pr5/prep.js` `playerKey` turns each name into P1, P2... in memory, in order of first appearance, a
+player's devices joined; no name reaches a file. Without `a-*.json` each device stands in as D1, D2.... The labels are
+local to one extract; the output's `dev` holds them, and `extract.read` the rows read, kept and dropped by reason.
 
     node tools/studies/ree395/bracket-real/read.js <raw dir> [--json <out.json>]
 
@@ -27,5 +29,5 @@ local to one extract.
   read on `pp` and on `pd`.
 - **Question 3**, by format and by unit over the bracket's rows, and the share of `bf` `hard` by route, device and unit.
 
-`results.json` holds the aggregates of the run the note reads (devices as local labels only). Tests:
+`results.json` holds the aggregates of the run the note's section 9 reads (players as local labels only). Tests:
 `tests/bracketreal.test.js` (the kind read from the offers, the intervals).

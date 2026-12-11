@@ -7,10 +7,11 @@ D1, L11, L12).
 
 **Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector,
 the replies saved in a folder outside the repository and deleted after the run: columns B to O (`bo-*.json`), R to W
-(`rw-*.json`) and Y (`y-*.json`). Never read: column A (Name), P (Typed), Q (Retyped right), X (Rejected tries), the
-Activity tab or any other column holding names. The rows are built by
-[../ree395/rewrite-pr6/prep.js](../ree395/rewrite-pr6/README.md), which relabels each device D1, D2... at once (the labels
-are local to one extract); its export stays outside the repository.
+(`rw-*.json`), Y (`y-*.json`) and A (`a-*.json`), from the tab's first answer. Never read: P (Typed), Q (Retyped
+right), X (Rejected tries), the Activity tab. The rows are built by
+[../ree395/rewrite-pr6/prep.js](../ree395/rewrite-pr6/README.md): **the player is the unit** (REE-481), each name
+relabelled P1, P2... in memory at once, a player's devices joined, the rows before the Device column kept (the labels
+are local to one extract; without `a-*.json`, devices stand in as D1, D2...); its export stays outside the repository.
 
     node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
     node tools/studies/ree458/read.js <export.json> [--json <out.json>]
