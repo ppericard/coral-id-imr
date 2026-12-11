@@ -301,12 +301,12 @@ is code. The Python tools reach it through `tools/core_cli.js` (REE-421's door),
 | The admin's memory, its draft | Old | The scheme | R4 |
 | The JS tools that read the log | Old | The scheme | R5 |
 | `data.json`, the instance's coral layer, `picks.json`, `BENTHIC` and `BONUS` in code | Bare names | The scheme; each genus record carries its `name` | F2 |
-| `fish.json`, `seaslug.json`, `seaslug-game.json`, `fish-phases.json` | Prefixed; species by Key | The scheme | F1 |
-| `fish-game.json`, `fish-photos.json` | Keyed by the IMR entries `t01`… | Keyed by the family unit | F1 |
+| `fish.json`, `seaslug.json`, `seaslug-game.json`, `fish-phases.json` | Prefixed; species by Key | The scheme | F1a (units), F1b (species, after K2) |
+| `fish-game.json`, `fish-photos.json` | Keyed by the IMR entries `t01`… | Keyed by the family unit | F1b (after K2) |
 | `data/cand.json`, `data/fish-cand.json`, `data/seaslug-cand.json`, `data/suggest.json` `by`, `judging/` | Names, Keys, bare taxon numbers | The scheme; `judging/<subject>/<rank>/<Key>.json` | F3 |
 | `curation.json`, all three subjects (65 coral genera, 8 pairs, 28 fish families, 4 flags, 6,841 `fish.add` values) | Names; prefixed; species by Key | The scheme | F4 |
 | `calibration-set.json`, `data/units.json` | The scheme | The scheme | done |
-| Every Python tool | Hand-made prefixes and names | The scheme, minted by `idOf` | F1, F2, F3, F5 |
+| Every Python tool | Hand-made prefixes and names | The scheme, minted by `idOf` | F1a, F1b, F2, F3, F5 |
 | Answers rows, saved copies and summaries | Mixed by date | The scheme | S3 |
 | Reports and Cards rows, the live question, the Pages summary's genus map | Old | The scheme | S2 (new rows), S3 (old rows) |
 | `By genus` | Bare names in its header | Retired (2026-11-26, «Oui»); respelt until then | S3, then REE-28 |
@@ -461,18 +461,47 @@ through `idRowIn` with `idUp` comes back unchanged, where `idRowKept` translates
 | Card rows (`admin-cards.js:56` `cardsParse`) | The row's Detail, `s` |
 | Report rows (`idReportRowsIn`) | The Reports tab has no Subject column: the row's Where or its photos, as `reports.js:119`-`127` does; else the registry (no old id is listed by two entries: 2,029 checked); else left as it is and listed |
 
-**Then the files and their writers.** Each PR is "the file, its writer, and every tool that reads it". No player's
-record changes; each is reversible by a revert that rebuilds the files. Each needs K1, and R3 for the admin.
+**The core's readers, before the files that need them** (Codex on this plan, fourth round).
 
 | PR | What | Files | Sheet version | Players' records | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| F1 | **The tree subjects' content and game files, fish and sea slugs in one change.** Units and species in the scheme; the game files keyed by family (a split entry's photos go to their family by their species); each IMR entry names its family in the data | `fish.json`, `seaslug.json`, `fish-game.json`, `fish-photos.json`, `seaslug-game.json`, `fish-phases.json`, `tools/instances/imr/fish.json`; `tools/build_fish.py`, `fish_game.py`, `fish_photos.py`, `fish_refs.py`, `fish_short.py`, `fish_phases_site.py`, `fish_common.py`, `fish_commonness.py`, `fish_facts.py`, `fish_names.py`, `seaslug_game.py`, `seaslug_cues.py`, `seaslug_lookalikes.py`, `tree_section.py` | No (the live script reads both since v245) | None | The app's units, photos and pools equal from the old files and the new; the sheet's replay on both; `tests/fish.smoke.js` | 5 to 13 h, as #1722 (5.8 h) and #1737 (12.8 h) |
+| K2 | **The shared core reads a species named in full and the game files keyed by family, beside today's forms.** `spUnitId` and `treeSpUnits` take a species record's id as `fish:species:s091` or as `s091`; `treePhotos`, `POOLS` and `unitPool` take a game file keyed by family unit or by IMR entry; `treeCur` and the readers of `fish.add` take a species value in either form; the sheet's `photoCheck_` the same. The app and the sheet run this one code, and the sheet reads the files straight from `main` (`replay.gs:278` `mainJson_`), so **its script must be confirmed live before F1b or F4 merges** | `core/tree.js`, `core/photos.js`, `pools.gs` | Yes | None | Each file in both forms gives deep-equal units, species units at both levels, photos and pools, in the app's reading and the sheet's; the sheet's replay of a fixture on both; every existing test unchanged | 1 to 4 h, as #1671 (44 min: the sheet reads both forms) and #1760 (4.2 h) |
+
+What today's readers can and cannot read, checked with a script on `main` (the file respelt in memory, then read
+through `core.js` `idsOfFile` as the app does and as the sheet does, and compared with the reading of today's file):
+
+| File respelt | Read by today's app and sheet? |
+| --- | --- |
+| `data.json`, every genus key and reference in the scheme, each record with its `name` | **Yes**: deep-equal readings, and `slateOf` and `gameOf` equal |
+| `curation.json`, every unit key of the three subjects in the scheme | **Yes**: deep-equal readings |
+| `fish.json`, `seaslug.json`: families, genera and the references to them in the scheme, species by Key | **Yes**: deep-equal readings |
+| The same with species records in full (`fish:species:s091`) | **No.** `spUnitId` puts the old prefix in front of whatever id the record holds (`core/tree.js:485`): it gives `s:fish:species:s091` and `fish:sciname:fishspeciess091`; `treeSpUnits` finds no species unit by common name, and wrong ones by scientific name |
+| `fish.add` values in full; the game files keyed by family | Not run; read from the code as **no** (`treePhotos` takes `{teaching id: [photo]}`, `core/tree.js:848`) |
+
+So only the species and the game files wait for K2. F1a and F2 do not: the readers that are live today read them.
+Not checked for F2: the instance's course file and `picks.json` through their own readers; F2's proof runs them, and
+the sheet's replay, on both files before it merges.
+
+**K2 and rule W27.** `core/tree.js` is in #1918 and #1923 tonight. K2 does not start beside them: it starts from
+`main` when both have merged, as the rule says for a second PR on a core part, and while it is open no other PR of
+this plan touches `core/tree.js` (A2 holds `core/routes.js`, `core/visits.js` and `core/pages.js`; Z1 comes at the
+end). `core/photos.js` and `pools.gs` are in no open PR. It adds no export. Like every reader of two forms, K2's
+is deleted in Z1.
+
+**Then the files and their writers.** Each PR is "the file, its writer, and every tool that reads it". No player's
+record changes; each is reversible by a revert that rebuilds the files. Each needs K1, and R3 for the admin; F1b
+and F4 need K2 live.
+
+| PR | What | Files | Sheet version | Players' records | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1a | **The tree subjects' units, fish and sea slugs in one change.** Every family and genus id, and every reference to one (a species' `family` and `genus`, the look-alikes, the keys of `seaslug-game.json`), in the scheme. Species records and the fish's game files as they are. Today's readers already read this (checked, below) | `fish.json`, `seaslug.json`, `seaslug-game.json`, `tools/instances/imr/fish.json`; `tools/build_fish.py`, `fish_refs.py`, `fish_common.py`, `fish_commonness.py`, `fish_facts.py`, `fish_names.py`, `seaslug_game.py`, `seaslug_cues.py`, `seaslug_lookalikes.py`, `tree_section.py` | No (the live script reads both since v245) | None | The app's and the sheet's reading of each file deep-equal from the old file and the new (`idsOfFile`); the sheet's replay on both; `tests/fish.smoke.js` | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| F1b | **The species in full, and the fish's game files by family.** `species[].id`, a photo's `sp`, `fish-phases.json`'s keys say `fish:species:s091`; `fish-game.json` and `fish-photos.json` are keyed by the family unit (a split entry's photos go to their family by their species); each IMR entry names its family in the data. **Merges only when K2 is confirmed live** | `fish.json`, `seaslug.json`, `fish-game.json`, `fish-photos.json`, `seaslug-game.json`, `fish-phases.json`; `tools/build_fish.py`, `fish_game.py`, `fish_photos.py`, `fish_short.py`, `fish_phases_site.py`, `seaslug_game.py` | No (K2 carried it) | None | The app's units, photos and pools equal from the old files and the new; the sheet's replay on both, run with K2's script; `tests/fish.smoke.js` | 5 to 13 h, as #1722 (5.8 h) and #1737 (12.8 h) |
 | F2 | **The corals' content.** `data.json` keyed by `coral:genus:…`, every cross-reference with it (`look`, `lsrc`, `ap`, `apsrc`, `course`, `cand`, `cmp`, the key's leaves, the extra groups), each record carrying its `name`; `picks.json` `feat`; the instance's layer; the Candidate photos workflow, which writes `data.json` on `main` | `data.json`, `tools/instances/imr/coral.json`, `instances/imr/course.json`, `picks.json`; `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, the `apply_*.py` scripts still run; `tests/idswitchcoral.test.js` | No | None | The app's coral units, slate, look-alikes and photo lists equal from both files; the sheet's replay on both; `tools/datajson.py --check`; `tests/draw.smoke.js` | 6 to 13 h, as #1722 (5.8 h) and #1737 (12.8 h) |
 | F3 | **Candidates and judging, every subject.** Keys and file paths by the unit or the species in full | `data/cand.json`, `data/fish-cand.json`, `data/seaslug-cand.json`, `data/suggest.json`, `judging/`; `tools/fetch_local.py`, `fetch_fish.py`, `fetch_fishbase.py`, `fetch_seaslugs.py`, `fetch_approved.py`, `judging_cand.py`, `judging_fish.py`, `judging_import.py`, `judging_manifest.py`, `fish_judge.py`, `excluded.py`, `cand_gaps.py`, `find_dups.py`, `tag_origin.py`, `photo_quality.py`; `.github/workflows/approved-photos.yml` | No | None (admin and tools only) | The admin's Candidates and the game files identical before and after; a dry run of the fetch and the judging pass | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
-| F4 | **`curation.json` respelt, all three subjects.** One script (`tools/curation_respell.js`) run on `main`'s copy: every unit key, pair, transfer value, flag unit and species value; nothing else. Rule A1: §5 question 1. **Labelled `needs-pierre` for that alone, small and separate** | `curation.json`, `tools/curation_respell.js`, `tests/` | No | None. Every curation choice kept | The test maps each new key back and finds the old file byte for byte; every unit's photo lists after `applyCuration` identical before and after, all three subjects | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+| F4 | **`curation.json` respelt, all three subjects.** One script (`tools/curation_respell.js`) run on `main`'s copy: every unit key, pair, transfer value, flag unit and species value; nothing else. Rule A1: §5 question 1. **Labelled `needs-pierre` for that alone, small and separate.** Today's readers read the unit keys in the scheme (checked, below), not the species values of `fish.add` in full: so it **merges only when K2 is confirmed live**, in one rewrite of the file, not two | `curation.json`, `tools/curation_respell.js`, `tests/` | No | None. Every curation choice kept | The test maps each new key back and finds the old file byte for byte; every unit's photo lists after `applyCuration` identical before and after, all three subjects | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
 | F5 | **The tools that read several subjects' files hold the scheme** | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_measure.py`, `photo_recheck.py`, `photo_metrics.py`, `r2_move.py`, `r2_unused.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `learnsim.js`, `units.js` | No | None | Each tool's output identical on files in either spelling | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
 
-A builder of F1, F2, F3 or F5 starts by listing the tools that read a unit key of its files (the lists above come
+A builder of F1a, F1b, F2, F3 or F5 starts by listing the tools that read a unit key of its files (the lists above come
 from a grep of file names, not from reading each tool). A tool that turns out to belong to two lists goes to F5.
 
 **The sheet.** Each PR takes a sheet version at merge (rule D3), one at a time.
@@ -505,17 +534,21 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 R1 (#1933) ─┬─ R2 ─┬─ R4 ──────────────┐
             │      └─ R5               │
             └─ R3 ──┐                  │
-K1 ─────────────────┼─ F1, F2, F3, F5 ─┼─ Z1 ── Z2
-  └─ K1b (exports)  └─ F4 (needs R2)   │
+K1 ─────────────────┼─ F1a, F2, F3, F5 ┼─ Z1 ── Z2
+  └─ K1b (exports)  │                  │
+K2 (live) ──────────┴─ F1b, F4 (+ R2) ─┤
 A1 ── S2 ── S3 ── S4 (live) ───────────┤
 S1 (#1932) ─┘        A2 ───────────────┘
 ```
+
+- **K2 confirmed live before F1b and F4 merge**: the sheet reads the files from `main` with the script that is
+  deployed, and today's cannot read a species named in full or a game file keyed by family (§4.2).
 
 - R2 before F4: the out door must follow the published file's spelling before the file changes.
 - S2 live before S3 runs: after the gate nothing in an old spelling can be stored, so the rewrite is final.
 - A1 live before S2 is deployed: a phone with an old report or card event in its queue must be able to move it
   before the sheet refuses it.
-- S4 after S3 and after F1 to F4: the sheet reads the files from `main`.
+- S4 after S3 and after F1a, F1b, F2, F3 and F4: the sheet reads the files from `main`.
 - S4 confirmed live before Z1 merges (below).
 - Z1 last but one: only when the guard's list shows no door in use.
 - K1b when the exports lane is free (§4.2, "K1 and the exports lane").
@@ -636,12 +669,14 @@ version (1, 5, 9) and a fourth later (4); the queue assigns them one at a time.
 | 3 | R3, the admin's file reads through the door | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js` | No | When #1933 has merged; not the lines #1932 changes (`infraRows`) |
 | 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | **Yes** | Built when #1932 has merged; merged when A1 is live |
 | 5 | S3, the one-shot, built and held | `once.gs`, `tools/studies/ree256/`, its test | **Yes** | Now. It merges only after S2 is live and the backup is checked |
-| 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3 |
+| 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3. It does not wait for K2: today's app and sheet read `data.json` in the scheme (checked, §4.2); its own proof adds the course file, `picks.json` and the sheet's replay |
 | 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1 |
-| 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Now. Labelled `needs-pierre`; it merges after R2, and the script is run again on `main`'s copy right before |
+| 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Built now. Labelled `needs-pierre`; it merges after R2 **and after K2 is confirmed live**, and the script is run again on `main`'s copy right before |
 | 9 | A1, the queues' own move | `core/content.js` | **Yes** | Now: `core/content.js` is in no open PR. It must be live before S2 is deployed |
 
-**Next, as lanes free:** R4 and R5 after R2 and R3. F1 and F3 after #1923, #1926 and #1927. A3 after #1924
+**Next, as lanes free:** R4 and R5 after R2 and R3. **K2 as soon as #1918 and #1923 have merged** (`core/tree.js`):
+it is the first thing to launch on that lane, since F1b and F4 wait for it to be live. F1a and F3 after #1923,
+#1926 and #1927; F1b after F1a and K2. A3 after #1924
 (`sync.js`). A2 after K1 (`core/routes.js` is free tonight). K1b when `core/exports.js` is free. S4, Z1 and Z2 at
 the end.
 
@@ -679,6 +714,10 @@ None of the nine touches the engine refit (#1911), the Home work (#1931) or the 
   on a phone whose marker lists every subject; `core/exports.js` ends by handing over the one object `CORE`, and
   `tests/coreparts.test.js:49` holds it as the last part, so a new part cannot export from elsewhere;
   `core/tree.js:1519` builds `idform` in the app, which is live before the script (rule D4).
+- Codex's fourth finding on this version, with a script (scratchpad, not committed): each content file respelt in
+  memory and read through `core.js` `idsOfFile` as the app and as the sheet do. `data.json`, `curation.json`'s unit
+  keys and the tree files' families and genera read the same in the scheme; species records in full do not
+  (`spUnitId` gives `s:fish:species:s091`). The table is in §4.2.
 
 **Not checked.**
 
@@ -686,7 +725,7 @@ None of the nine touches the engine refit (#1911), the Home work (#1931) or the 
   how many Reports rows no source can attribute to a subject, need the tabs.
 - **The shells of before the switches were not run.** That an old shell keeps its queue on a refused request is
   read from today's `sync.js`, not from the code of those builds: S2's proof runs three of them.
-- Each tool. The lists of F1, F2, F3 and F5 come from which tool names which file; a tool may read a file without
+- Each tool. The lists of F1a, F1b, F2, F3 and F5 come from which tool names which file; a tool may read a file without
   reading a unit key in it, or the reverse. Each builder lists its own first.
 - Whether `licences.py`, `photos.py` and the other shared tools hold any unit key at all: F5 may turn out small.
 - The 19 `apply_*.py` scripts: which are still run and which are records of a past change.
@@ -696,7 +735,7 @@ None of the nine touches the engine refit (#1911), the Home work (#1931) or the 
 
 **Guesses (labelled).**
 
-- The sizes of R4, F1, F2 and S3: their ranges are wide because the closest measured PRs are (#1737 took 13 Codex
+- The sizes of R4, F1b, F2 and S3: their ranges are wide because the closest measured PRs are (#1737 took 13 Codex
   rounds).
 - That an address can spell every unit from its three parts with no table: true for the sheets
   (`#fish/learn/family/Damselfishes`); the species sheets, which today join two prefixes (`s:sci:…`), are the case
