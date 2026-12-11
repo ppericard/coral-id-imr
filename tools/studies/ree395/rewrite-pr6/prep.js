@@ -1,21 +1,13 @@
 // REE-395 rewrite, PR 6: the answer log as the replay's rows (tools/studies/ree395/rewrite-pr6/README.md).
-// Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private directory outside the
-// repository, and the public content files of a checkout; it writes one export, outside the repository too. Never read:
-// P (Typed), Q (Retyped right), X (Rejected tries): the players' typed text stays out. Column A (Name), when given, keys
-// each row to its player (PR 5's playerKey; REE-481): each name becomes P1, P2... at once, in order of first appearance,
-// and the name is dropped; without it, each device id becomes D1, D2... The labels are local to one extract.
+// Read-only. It reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside the repository:
+// every row from the first, each linked to its player as P1, P2..., a player's devices joined, never P, Q or X) and the
+// public content files of a checkout; it writes one export, outside the repository too. Of the extract it reads columns
+// B to O (Time, Genus shown, Answered, Right, Mode, Photos, Id, Expected, Ability, New photos, Choices, Seconds,
+// Enlarged, UTC offset), R to W (Subject, Rank, Taxon shown, Taxon answered, Species shown, Scoring) and the player.
 //
-//   node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json> [--repo <checkout>]
 //   node tools/studies/ree395/rewrite-pr6/prep.js --check <export.json>   the record of the rows read adds up (PR 5's)
 //
-// The raw directory holds the connector's {range, values} replies, by file name (any number of each, any row chunks; a
-// reply's range gives its first row, so chunks are aligned by sheet row):
-//   bo-*.json  Answers columns B to O (Time, Genus shown, Answered, Right, Mode, Photos, Id, Expected, Ability, New
-//              photos, Choices, Seconds, Enlarged, UTC offset)
-//   rw-*.json  Answers columns R to W (Subject, Rank, Taxon shown, Taxon answered, Species shown, Scoring)
-//   y-*.json   Answers column Y (Device)
-//   a-*.json   Answers column A (Name), optional: the player. With it every row with a name counts, those logged
-//              before the Device column included; without it, rows without a device are left out.
 // Each row of the export: {r: its sheet row, p (the player's label), s, u (the unit, in the scheme's spelling), fmt, g
 // (the guess rate the game logged), y, sp (the species of the photo), np, nu (the player's earlier answers in the subject
 // and on the unit), mem (the player's history with the most familiar photo shown, core.js memBucket: 0 never shown to 3 right twice), e (the
@@ -137,17 +129,17 @@ const argv = process.argv.slice(2);
 if (P5.checkCli(argv)) return; // prep.js --check <export.json>: PR 5's, the record of the rows read
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, OUT] = argv;
-if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
-if (P5.inside(REPO, OUT) || P5.inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const [SRC, OUT] = argv;
+if (!SRC || !OUT) throw new Error('usage: prep.js <extract.json> <export.json> [--repo <checkout>]');
+if (P5.inside(REPO, OUT) || P5.inside(REPO, SRC)) throw new Error('the extract and the export stay outside the repository (rule D2)');
 const S = {
   C: require(path.join(REPO, 'core.js')),
   idRowsIn: require(path.join(REPO, 'idin.js')).idRowsIn,
   rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))
 };
-const B = {bo: P5.block(RAW, 'bo-'), rw: P5.block(RAW, 'rw-'), y: P5.block(RAW, 'y-'), a: P5.block(RAW, 'a-')};
-const X = rowsOf(B, S);
-fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, read: X.read, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys())}));
+const E = P5.blocksOf(SRC);
+const X = rowsOf(E.B, S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, read: {...X.read, extract: E.extract}, first: E.first, last: E.last}));
 const by = {};
 X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
 console.log(`rows read ${X.read.rows}, kept ${X.rows.length} ${JSON.stringify(by)}, dropped ${JSON.stringify(X.read.dropped)}; players ${X.players} (by ${X.keyedBy})`);

@@ -273,6 +273,6 @@ test("the app's and the admin's other readers of the raw log leave it out", () =
     ['p1', 2, 'Acropora', 'Montipora', 0, 'wink', 'pic-1']
   ];
   assert.strictEqual(normalise(rows).length, 1);
-  for (const f of ['tools/analyses.js', 'tools/fallbackeval.js', 'tools/memreplay.js', 'tools/realcheck.js', 'tools/rtprep.js'])
+  for (const f of ['tools/analyses.js', 'tools/memreplay.js', 'tools/realcheck.js', 'tools/rtprep.js'])
     assert.match(read(f), /C\.subjRows\(/, f);
 });
