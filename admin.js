@@ -651,8 +651,9 @@ function partEdit(C, S, fn) {
   else Object.assign(C, fn(C));
 }
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
+// The flags go into the draft through the out door (idin.js doorOut): a flag's unit is kept in the form curation.json holds.
 function flagsSet(C, S, F) {
-  partEdit(C, S, P => ({...P, flag: F}));
+  partEdit(C, S, P => ({...P, flag: doorOut(F, S.id)}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -685,6 +686,9 @@ function sweepFlags() {
   }
 }
 function importFlags() {
+  // The app records the unit as it spells it (the scheme's, for a switched subject: app.js treePhoto); the admin holds the
+  // old ids and curation.json keeps them, so the list comes in through the in door (idin.js doorIn) and goes into the draft
+  // through the out door (flagsSet), each with its flag's subject.
   const L = store.get('reefid-photo-flags', []);
   if (!L || !L.length) return 0;
   let n = 0;
@@ -694,7 +698,7 @@ function importFlags() {
       F = flagsOf(DRAFT, S);
     if (F[x.f]) return;
     const {f, s, ...rest} = x;
-    flagsSet(DRAFT, S, {...F, [f]: rest});
+    flagsSet(DRAFT, S, {...F, [f]: doorIn(rest, S.id)});
     n++;
   });
   store.set('reefid-photo-flags', null);
@@ -6389,6 +6393,25 @@ function bindAlerts() {
 // tools/infra.json, R2's figure measured by hand).
 const INFRA = {WARN: 0.7, SLOW: 5000, BACKUP_DAYS: 8};
 const infraFmt = (u, n) => (u === 'ms' ? (n / 1000).toFixed(1) + ' s' : n >= 1e5 ? (n / 1e6).toFixed(2) + ' M' : String(n));
+// The row of old app shells (Code.gs idformSeen_): the requests per Manila day that lack a switched subject in their idform,
+// of all those that carry units, today and over the last 14 days, since the day the count began. Not a limit: no share, and
+// no warning (any old request in the 14 days is what the waiting window of the unit-id switches waits on).
+function infraOldApps(I, now) {
+  const day = ms => new Date(ms + 288e5).toISOString().slice(0, 10),
+    today = day(now),
+    first = I.since ? day(I.since) : null,
+    from = day(now - 13 * 864e5),
+    sum = rows => rows.reduce((a, d) => [a[0] + d.old, a[1] + d.new], [0, 0]),
+    t = sum(I.days.filter(d => d.day === today)),
+    w = sum(I.days.filter(d => d.day >= from)),
+    n = x => `${x[0]} old of ${x[0] + x[1]}`;
+  return {
+    label: 'Old apps',
+    text: first ? `${n(t)} today · ${n(w)} in 14 days · counting since ${first}` : 'no request counted yet',
+    share: null,
+    warn: false
+  };
+}
 // Rows of the card from a readInfra reply: {label, text, share (of the limit, null when there is none), warn}.
 function infraRows(j, now) {
   const C = j.cells || {},
@@ -6402,6 +6425,8 @@ function infraRows(j, now) {
   ((j.tim || {}).ops || [])
     .slice(0, 3)
     .forEach(o => out.push(row('p90 ' + o.op, `${infraFmt('ms', o.p90)} · ${o.n} calls, ${(j.tim || {}).days} days`, o.p90 / INFRA.SLOW)));
+  const I = j.idform;
+  if (I && Array.isArray(I.days)) out.push(infraOldApps(I, now));
   const B = j.backup || {},
     days = B.saved ? (now - B.saved) / 864e5 : null;
   out.push(
@@ -8695,7 +8720,18 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-const output = (C = DRAFT) => {
+// The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
+// unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
+// draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below. Each part goes out with its
+// subject: a tree subject's own part (TREES, by its curation key), and every other key the corals' (ADM0).
+const draftOut = D =>
+  Object.keys(D || {}).reduce((out, k) => {
+    const S = TREES.find(x => curKey(x) === k) || ADM0,
+      v = doorOut(D[k], S && S.id);
+    return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
+  }, D);
+const output = (C0 = DRAFT) => {
+  const C = draftOut(C0);
   const genera = {};
   Object.keys(DATA.gen)
     .filter(n => C.genera[n])
@@ -11236,6 +11272,15 @@ let USERS = null,
   // {name, sid, c: the answer picked, waiting for Change; busy while sent}, and the last result {name, sid, ok, text}.
   uStart = null,
   uStartMsg = null;
+// The player list's reply with each player's mix-ups ([shown, answered, times], units as the sheet logged them) brought in
+// through the in door; the reply itself when none moves. A name or a code is never mapped.
+const usersIn = j => {
+  const L = j.users.map(u => {
+    const m = u && Array.isArray(u.mix) ? doorIn(u.mix, replaySubject()) : null; // the log's replayed subject (the corals')
+    return m && m !== u.mix ? {...u, mix: m} : u;
+  });
+  return L.every((u, i) => u === j.users[i]) ? j : {...j, users: L};
+};
 function loadUsers(force) {
   if (!force && USERS && Date.now() - usersAt < 120000) return Promise.resolve(USERS);
   if (!TOKEN) {
@@ -11250,8 +11295,8 @@ function loadUsers(force) {
         if (!fresh()) return USERS;
         usersAt = Date.now();
         USERS =
-          j && j.ok && j.users
-            ? j
+          j && j.ok && Array.isArray(j.users)
+            ? usersIn(j)
             : {
                 err:
                   !j || !j.v || j.v < 11
@@ -11800,10 +11845,10 @@ function startBlock(u) {
   const how = via => (typeof JSTART === 'object' && JSTART[via]) || via || '?',
     rows = SUBJECTS.filter(S => S.start).map(S => {
       const rec = (X.by[S.id] || {}).start,
-        said = c => (startText(S.id, c) || [c])[0];
+        said = (c, via) => (startText(S.id, c, via) || [c])[0];
       if (!rec || !startOpt(rec.c)) return '';
       const h = startEvents(rec).filter(x => x[3] !== 'ease'),
-        hist = h.map(([c, , t, via]) => `${t ? esc(dateText(t, 'dm')) : '?'} · ${esc(said(c))} · ${esc(how(via))}`).join('<br>'),
+        hist = h.map(([c, , t, via]) => `${t ? esc(dateText(t, 'dm')) : '?'} · ${esc(said(c, via))} · ${esc(how(via))}`).join('<br>'),
         on = uStart && uStart.name === u.name && uStart.sid === S.id ? uStart : null,
         msg = uStartMsg && uStartMsg.name === u.name && uStartMsg.sid === S.id ? uStartMsg : null,
         d = `data-sname="${esc(u.name)}" data-sid="${esc(S.id)}"`,
@@ -11819,7 +11864,7 @@ function startBlock(u) {
                       `<button type="button" data-ustart-c="${esc(c)}" ${d} aria-pressed="${c === rec.c}"${c === rec.c ? ' disabled' : ''}>${esc(said(c))}</button>`
                   )
                   .join('')}</span> <button type="button" class="adm-fchip plain" data-ustart-no>Cancel</button>`;
-      return `<div class="adm-ustart-s"><div><b>${esc(S.name)} starting answer:</b> ${esc(said(rec.c))} ${ctl}${msg ? ` <span class="adm-ustart-msg${msg.ok ? '' : ' bad'}" role="status">${esc(msg.text)}</span>` : ''}</div><div class="adm-ustart-h">${hist}</div></div>`;
+      return `<div class="adm-ustart-s"><div><b>${esc(S.name)} starting answer:</b> ${esc(said(rec.c, rec.via))} ${ctl}${msg ? ` <span class="adm-ustart-msg${msg.ok ? '' : ' bad'}" role="status">${esc(msg.text)}</span>` : ''}</div><div class="adm-ustart-h">${hist}</div></div>`;
     });
   return rows.some(Boolean) ? `<div class="adm-ustart">${rows.join('')}</div>` : '';
 }

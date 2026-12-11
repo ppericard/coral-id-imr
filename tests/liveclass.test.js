@@ -718,7 +718,6 @@ function recApp(P, calls, extra = {}) {
     unitName: () => '',
     HOLDS: 0,
     holdStep: () => calls.push('holdStep'),
-    startStep: () => calls.push('startStep'),
     comebackStep: () => calls.push('comebackStep'),
     answeredAt: () => calls.push('answeredAt'),
     logAnswer: a => calls.push(a),

@@ -1,8 +1,7 @@
 require('./slot.js').testGuard();
 // "Mystery" tiles on My progress (docs/ROADMAP.md): a unit the player has never
-// met is a masked tile. Who sees them is the subject's (app.js UNITS mystery, from the first-launch answer: every fish
-// player, the corals for "I'm new to corals" only); which units, progress.js mysteryOf: never answered and never in the
-// intro map (a card, Open all, closed again by "One at a time" all count as met). progress.js runs here on stubs, as
+// met is a masked tile, for every player of every subject (one rule, whatever they said at the first launch); which
+// units, progress.js mysteryOf: never answered and never in the intro map (a card, Open all, closed again by "One at a time" all count as met). progress.js runs here on stubs, as
 // tests/unlockcount.test.js; the tiles themselves are checked in the pages smoke (corals) and the fish smoke.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -12,55 +11,26 @@ const test = require('node:test'),
   block = require('./block.js');
 
 const ROOT = path.join(__dirname, '..'),
-  SRC = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8'),
-  APP = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
+  SRC = fs.readFileSync(path.join(ROOT, 'progress.js'), 'utf8');
 
-// The subject's rule, read from app.js UNITS: its mystery function, run on an answer.
-const rule = (from, to) => {
-  const part = block(APP, from, to, {file: 'app.js'}),
-    m = part.match(/\n {2,4}mystery: ([^\n]+),\n/);
-  assert.ok(m, `no mystery in ${from.trim()}`);
-  return vm.runInNewContext(`(${m[1]})`);
-};
-
-test('UNITS: the corals mask for "new" only, the fish for everyone', () => {
-  // the fish's from the tree subjects' shared members (TREE_UNITS), spread into their entry
-  const coral = rule('const UNITS = {\n  coral: {', '\n  fish: {'),
-    fish = rule('const TREE_UNITS = {', '\n};\n');
-  assert.match(block(APP, '\n  fish: {', '\n  },\n', {file: 'app.js'}), /^\n {2}fish: \{\n {4}\.\.\.TREE_UNITS,\n/);
-  assert.strictEqual(coral('new'), true, 'a player new to corals sees them');
-  for (const c of ['imr', 'know', null]) assert.strictEqual(coral(c), false, `${c}: the genera as before`);
-  for (const c of ['new', 'imr', 'know', null]) assert.strictEqual(fish(c), true, `${c}: every fish player`);
-});
-
-function run({mystery, start = null, answers = {}, intro = {}}) {
+// A decoy of the old per-subject rule (masking for the answer "new" only) and a stored starting answer are put in reach of
+// the code: whatever it reads, an unmet unit is masked for every subject and every answer, and a met one never is.
+function run({answers = {}, intro = {}, subject = 'coral', start = null}) {
   const code = block(SRC, '// "Mystery" tiles (Pierre, 2026-11-04', '// Header progress pill', {file: 'progress.js'}),
     ctx = {
-      SUBJ: {id: 's'},
-      UNITS: {s: mystery === undefined ? {} : {mystery}},
+      SUBJ: {id: subject},
+      UNITS: {[subject]: {mystery: c => c === 'new'}},
       startOf: () => start,
       asked: n => !!answers[n],
       introMap: () => intro
     };
   vm.createContext(ctx);
-  vm.runInContext(code + '\nthis.T = {mysteryOn, mysteryOf};', ctx);
+  vm.runInContext(code + '\nthis.T = {mysteryOf};', ctx);
   return ctx.T;
 }
 
-test('mysteryOn: the subject decides from the answer given', () => {
-  const said = [];
-  const T = run({mystery: c => (said.push(c), c === 'new'), start: {c: 'new', t: 1}});
-  assert.strictEqual(T.mysteryOn(), true);
-  assert.deepStrictEqual(said, ['new'], 'the answer given (c), not the eased band');
-  assert.strictEqual(run({mystery: c => c === 'new', start: {c: 'imr', t: 1, ease: ['new', 3, 1]}}).mysteryOn(), false, 'eased: still imr');
-  assert.strictEqual(run({mystery: c => c === 'new'}).mysteryOn(), false, 'no answer yet: as before');
-  assert.strictEqual(run({mystery: () => true}).mysteryOn(), true, 'every player, an answer or not');
-  assert.strictEqual(run({}).mysteryOn(), false, 'a subject without the field: never');
-});
-
 test('mysteryOf: only the units never met', () => {
   const T = run({
-      mystery: () => true,
       answers: {A: 1, B: 1},
       intro: {B: [5, 0, 1, 'b'], C: [3, 1, 1, 'c'], D: [0, 1, 1, 'a']}
     }),
@@ -70,5 +40,15 @@ test('mysteryOf: only the units never met', () => {
   assert.strictEqual(m('C'), false, 'met on a card, not asked yet');
   assert.strictEqual(m('D'), false, 'opened by Open all');
   assert.strictEqual(m('E'), true, 'never met: a mystery tile');
-  assert.strictEqual(T.mysteryOf(false)('E'), false, 'off for this player: every unit shown');
+});
+
+test('mysteryOf: the same for every subject and every stored starting answer', () => {
+  for (const subject of ['coral', 'fish', 'seaslug'])
+    for (const start of [null, {c: 'new', t: 1}, {c: 'imr', t: 1}, {c: 'know', t: 1}, {c: 'imr', t: 1, ease: ['new', 3, 1]}]) {
+      const m = run({subject, start, answers: {A: 1}, intro: {C: [3, 1, 1, 'c']}}).mysteryOf(),
+        what = `${subject} ${JSON.stringify(start)}`;
+      assert.strictEqual(m('E'), true, `${what}: an unmet unit is masked`);
+      assert.strictEqual(m('A'), false, `${what}: an answered unit shows`);
+      assert.strictEqual(m('C'), false, `${what}: a unit met on a card shows`);
+    }
 });

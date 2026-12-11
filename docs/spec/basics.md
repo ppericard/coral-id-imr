@@ -118,8 +118,8 @@ Per subject:
   player; it and `basicsDue()` read the subject on screen's own record and feat, so finishing one never hides the
   other's offers. For the corals the feat also earns the achievement "Coral basics" ([achievements.md](achievements.md));
 - `SUBJECTS` `pages` 'basics': the first Learn tab ("Basics" on phones), which `subjPage` never lands on;
-- `UNITS` `basics: {mod, name, ask, kick, offer, lo, all, card, trail}`: the words of the Home line (`home.js`), the
-  offer card and the "lower" card (`quiz.js` `startBasicsOffer`, `startFbShow`), the tour's last button (`tour.js`), the
+- `UNITS` `basics: {mod, name, ask, kick, offer, card, trail}`: the words of the Home line (`home.js`), the
+  offer card shown to every new player before the first cards (`quiz.js` `basicsOfferShow`), the
   tab (`subjWords`) and the Learn card (below).
 
 **Done** = every step seen (a step with views once each view is; the checks stay optional). Nothing is forced: the
