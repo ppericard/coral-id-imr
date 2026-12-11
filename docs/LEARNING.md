@@ -1088,7 +1088,9 @@ method).
 - **No Again: one 2-choice format, the duel** (Pierre, 2026-12-10 16:40 and 2026-12-11 14:51). A pair the player mixed up
   is a duel offer from the mix-up on, beside the look-alike pairs (`model.js` `offerCells`, `OFFER_V` 3): no post-miss
   trigger, no fixed delay, no queue. A miss queues nothing (`quiz.js` `answer`: `rematchAdd` is not called, so the
-  feedback no longer says the pair comes back) and the queue is never read; the custom quiz has no Again either. What
+  feedback no longer says the pair comes back) and the queue is never read. This holds where the draw serves
+  (`quiz.js` `valueServes`): the custom quiz is a mode of its own, with its own unit draw and choices, and keeps its
+  Again as it is. What
   the Again did and where it goes: its trigger after a miss and its spacing (`CONTRAST.GAP`, `Q`), its reach coin, its
   waiting age `wa`, its pending kind: gone; its prompt "Again: A or B?": the duel's "Look-alikes: A or B?"; its mode
   `quiz|k2` (the state's `again` format part): the duel's `quiz|d|k2` (`qduel`); a mimicry pair's Again on the pair's
@@ -1126,6 +1128,20 @@ method).
     thinks the 4-name questions are too easy. Corals: 6% of a new player's answers on the served models, 11% on the
     refit's. Fish: 20%, and 47% on the refit's. Sea slugs: 13% and 18%, up to 42% in a run. The bracket: 8% at most.
     With the share of 2-choice questions, it is what Pierre sees before the switch-on (REE-492).
+  - **The model's typed chance on a unit just met rests on almost no answer** (the real log to 2026-12-11, 16,239
+    answers, 17 players; the refit's model replayed on each player's history, rule L12). Today's schedule asks a typed
+    question only on a unit at half progress, so the log's 696 typed answers sit on units already known: 16 earlier
+    answers on the unit at the median, against 7 for a 4-name answer. Only 11 are on a unit the player had answered
+    fewer than 3 times (fish, 2 players): 6 right, where the model expects 9.7. With 3 to 5 earlier answers on the
+    fish (52 answers, 5 players) it expects 0.04 too much; from 6 on it is within 0.04. The 4-name answers on a unit answered
+    fewer than 3 times (2,849) are predicted well (fish: 0.86 right, 0.86 expected). Too few answers and players to
+    conclude; the direction is that typing a name just met is harder than the model says. The cause is in the model's
+    shape: one difficulty for the typed format (the fish's, new in the refit: −0.19), estimated where typed answers
+    exist, and applied unchanged to a unit just met. The draw then reads a typed question there as a little harder
+    than a 4-name one, and the most informative, since it has no guess. What would fix it is a part of the model, not
+    a cap: the typed format's difficulty read against what the player holds of the unit (its earlier answers on it),
+    estimated by the fit and switched on by its test. That needs typed answers on units barely met, which today's
+    schedule never asks.
 - **The question and the checks** (rule L11). Regression: with `SERVE` 1, the questions planned and their records are
   `main`'s on a seeded run (`tests/valueserve.test.js`, pinned on `main`). Mechanics: with `SERVE` 2, every question is
   the offer `vd` names (its unit, observation, format, the duel's other unit), its chance the offer's, the record kept
@@ -1348,7 +1364,8 @@ the band around the aim. An Again not served waits in its place, as a pair out o
 place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
 
 **Where the value draw serves** (`SERVE` 2, built switched off: "The value draw served") there is no Again and no
-queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read.
+queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read. The custom quiz, which the
+draw does not serve, keeps this section as it is.
 
 ### Look-alike duels slipped into the photo quiz
 

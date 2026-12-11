@@ -31,9 +31,10 @@ const MODEL = {
 };
 // The game: six units met of 8 observations each (one photo each, the Colony view), photos from easy to hard; A and B a
 // declared look-alike pair; C mixed up with D before this session (C's record: conf), and E with F. serve: model.js
-// SERVE; stm: the state model served (none: today's full prediction, the value draw's fallback nv).
+// SERVE; stm: the state model served (none: today's full prediction, the value draw's fallback nv); custom: the units the
+// player chose for the custom quiz (none: no custom quiz).
 const UNITS6 = ['A', 'B', 'C', 'D', 'E', 'F'];
-function game({serve = 1, seed = 1, stm = MODEL} = {}) {
+function game({serve = 1, seed = 1, stm = MODEL, custom = null} = {}) {
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
     M = Object.create(Math);
@@ -75,7 +76,7 @@ function game({serve = 1, seed = 1, stm = MODEL} = {}) {
     document: {...fakeDocument(), querySelector: () => null},
     $v: {...element(), querySelector: () => ({})},
     CUSTOM_H: 'practice/custom/play',
-    customSel: () => null,
+    customSel: () => custom,
     pool: () => UNITS6,
     unlocked: () => UNITS6,
     holdEase: () => 0,
@@ -136,13 +137,14 @@ function game({serve = 1, seed = 1, stm = MODEL} = {}) {
   return {app, ctx: pg.page.ctx};
 }
 // n questions planned one after the other, each shown (its photos join the session's window); due: a pair queued as a
-// miss would queue it (quiz.js rematchAdd), due from the first question. Each: the question as shown and its record.
-function play(G, n = 40, due = null) {
+// miss would queue it (quiz.js rematchAdd), due from the first question; cur: the quiz played (the photo quiz; the
+// custom quiz, CUSTOM_H). Each: the question as shown and its record.
+function play(G, n = 40, due = null, cur = 'quiz') {
   const out = [];
   if (due) G.app.rematch = [{pair: due, at: -5}];
   for (let at = 0; at < n; at++) {
     G.app.n = at;
-    const q = G.app.planPhoto('quiz', at);
+    const q = G.app.planPhoto(cur, at);
     G.app.seenAdd(q);
     out.push({
       q: JSON.stringify([q[0], q[1], q[2], q[3], (q[4].shown || []).map(p => p.f), q[5] || 0]),
@@ -235,6 +237,34 @@ test('switched on: a pair mixed up before is served as a duel with no miss to tr
   assert.deepStrictEqual(
     a.map(x => x.q + x.f),
     b.map(x => x.q + x.f)
+  );
+});
+
+// The custom quiz (the player's chosen units) is a mode of its own: its unit draw and its choices are its own, the value
+// draw never serves it (quiz.js valueServes), and Pierre's words on the Again were about the draw's two 2-choice formats.
+// So the switch leaves it as it is, its Again included.
+test('switched on: the custom quiz is not the draw’s: its questions and its Again are the same with the switch on or off', () => {
+  const run = serve => {
+    const G = game({serve, custom: UNITS6}),
+      cur = G.app.CUSTOM_H;
+    assert.strictEqual(G.app.valueServes(cur), false, 'never the custom quiz, SERVE ' + serve);
+    assert.strictEqual(G.app.valueServes('quiz'), serve === 2, 'the photo quiz, SERVE ' + serve);
+    return play(G, 30, ['C', 'D'], cur);
+  };
+  const on = run(2),
+    off = run(1);
+  assert.ok(
+    off.some(x => x.raw.again),
+    'switch off: the Again queued is served'
+  );
+  assert.deepStrictEqual(
+    on.map(x => x.q + x.f),
+    off.map(x => x.q + x.f),
+    'the same questions, the Again among them'
+  );
+  assert.ok(
+    on.every(x => !x.sl || (!x.sl.o && !x.sl.vd)),
+    'no question of it is drawn from the offers'
   );
 });
 
