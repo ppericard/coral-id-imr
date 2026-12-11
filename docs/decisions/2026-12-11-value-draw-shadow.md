@@ -46,7 +46,10 @@ logged and the answer costs nothing more.
 ## Consequences
 
 - Players see nothing; nothing is logged or written; the served sequence is untouched (the draw reads no number of the
-  game's: `tests/offers.test.js`). No rules version (rule D5), no sheet change.
+  game's: `tests/offers.test.js`). No rules version (rule D5).
+- The value's state arithmetic lives in the state's home, `core.js` `stateValue` and `stateFall` (the game reaches the
+  state only through the core: `tests/state.test.js`); the draw stays in `model.js`. The sheet script's copy of the core
+  gains the two functions and never calls them (a changes file, rule D3; nothing the script does changes).
 - `tests/offers.test.js` holds the formulas' mechanics (rule L11): the value the same when a part is written as two, the
   mean chance at the aim when offers lie on both sides, the division by the sampling chance, the two fallbacks, the
   information equal to `stateStep`'s, the repeat discount. No effect is claimed.

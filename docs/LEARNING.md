@@ -1016,20 +1016,21 @@ A's draw with its value corrected and a fallback, the third selector the compari
 - **The value** (stage 0, the state served). How much the offer's answer would narrow the predictions the objective is
   made of, the player naming a fresh specimen of each unit in play unaided (typed, no photo memory), covariance kept:
   U_a = λ_a · ι_a · h_a / (1 + h_a · V_a) · Σ_n w_n · (Σ_k s_k(a) · s_k(n) · v_k)², the fall a rank-one step of the
-  state (`core.js` `stateStep`) brings to the variance of each target's logit (`valueGain`). k runs over the parts both
-  questions read that an answer moves (the player's root, unit and the unit it starts from; the pooled parts are fixed on
-  the device; the photo memory is left out), s their loadings, v their variances with the step's noise; h_a the
-  information of the answer and V_a the variance of its logit, as `stateStep` weighs them (`valueInfo`, held to it by
-  the tests). This is the comparison's correction (section 4.4, objection 1): a sum of each part's own fall changes when
+  state (`core.js` `stateStep`) brings to the variance of each target's logit: the state's own arithmetic, in its home
+  (`core.js` `stateValue`, `stateFall`; the game reaches the state through it, never by its parts). k runs over the
+  parts both questions read that an answer moves (the player's root, unit and the unit it starts from; the pooled parts
+  are fixed on the device; the photo memory is left out), s their loadings, v their variances with the step's noise; h_a
+  the information of the answer and V_a the variance of its logit, as `stateStep` weighs them (held to it by the
+  tests). This is the comparison's correction (section 4.4, objection 1): a sum of each part's own fall changes when
   a skill is written as two parts; this does not, and it counts a pair's part only as far as it changes the naming.
 - **Each term's source.** λ_a = min(1, P_a with the specimen taken as new / P_a), the discount of a repeat (the
   synthesis's section 6.7, from S4): the state's prediction with the specimen's observations read as never seen, so 1
   while the served model has no photo memory part (today's: "The player state"), and the value draw never reads the
-  memory itself; ι_a = 1, the photos' ceiling, which nothing
-  builds yet (section 6.3: 1 structurally); w_n equal over the units in play, no
-  edition weights being declared (section 4: "equally otherwise"; a common factor, which the draw does not read); one
-  band, no condition descriptor being built. Its parts are read through copies of the records (`valueRecs`), so a part
-  no record holds yet is made once and shared by every question that reads it, and nothing is written.
+  memory itself; ι_a = 1, the photos' ceiling, which nothing builds yet (section 6.3: 1 structurally); w_n equal over
+  the units in play, no edition weights being declared (section 4: "equally otherwise"; a common factor, which the draw
+  does not read); one band, no condition descriptor being built. Each question's parts are read on fresh copies of the
+  records, so it reads the parts its own prediction reads and nothing is written; two questions share a part by the
+  record and field that hold it.
 - **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer). With offers of value
   on one side of the aim only, no y exists: the draw is its own limit, the offers of value nearest the aim, each by U /
   prop (`fb` `one`). With no offer of value (no state served, so no variance; or nothing left to narrow), the offers
