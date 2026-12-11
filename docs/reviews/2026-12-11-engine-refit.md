@@ -834,3 +834,113 @@ coral players of 13 and 10 fish players of 12, and it is the first refit that ca
 instead, so that their levels do not move at the switch. A new player would then start 0.4 logit higher against the
 photos, so a beginner's first questions would be harder. Not built. Recommendation: keep the scale as it is, since
 beginners matter more than a one-time drop that the next answers take back [inferred]. Fallback: as built.
+
+## 14. Two follow-ups, declared before their rows are read (rule L11)
+
+Written on 2026-12-11 at about 20:55 Manila, at the integrator's word after section 13 was read. Pierre's words of the
+same day apply to the corals' drop of section 9.5: on his own fish level's fall, 14:22, «hyper punitif (et faux)»,
+and 14:24, «La seule raison qui ferait tomber un niveau réel, c'est le temps entre les moments de pratique». A drop
+that comes from where the scale is pinned is of that kind. Nothing below is changed after its rows are read; a
+departure is named in section 16. The 100-answer rule holds wherever a gate is read.
+
+**What this run has already seen** [measured, sections 9.4 and 9.5]: the levels shown under today's models and under
+the refit's, per subject; the corals' and the fish's band coverage per arm. No reading below has been made.
+
+### 14.1 Where the scale is pinned
+
+**The scale** (`core.js` `stateLv`): a level shown is t0 + (x − c) / k, with x the player's root in the model, c the
+model's pooled mean, which is also where a new player's root starts, t0 the subject's typical level, kept from
+2026-12-08, and k the model's factor. So a new player shows t0, and the draw aims their photos from t0.
+
+**Two aims**, from the integrator:
+
+1. A player with a long history keeps their level at the switch, to within their own band.
+2. A new player starts against the photos where the model's own start puts them, and not further from real
+   beginners than today.
+
+**Four ways to pin it**, each a pair (where the root starts, the typical level):
+
+| | The root's start | The typical level t0 |
+| --- | --- | --- |
+| A, as built | the fit's pooled mean | kept |
+| B, pinned on the present levels | the fit's pooled mean | moved so that the median change of the levels shown is 0 |
+| C, B with the start from the data | the start that predicts best the answers of the players whose first answer the replay scores (one number a subject, a golden section on its distance to the pooled mean, 0 tried) | moved as in B |
+| D, the long players' levels kept and today's start kept | moved so that the median change of the levels shown is 0 with t0 kept: a new player still shows t0 | kept |
+
+B is the integrator's first proposal: the scale on the players' present levels, the first-launch start from the
+model. D keeps both ends by moving the model's start instead of the typical level. No number is set by hand: each is
+solved from the replays by the rule in its cell. A subject with no player shown a level keeps its scale (the sea
+slugs).
+
+**The readings**, per subject, for each way:
+
+- **The levels shown**, per player shown one (200 answers): today's, the way's, the change; how many stay within
+  their own band (the 95% half-width they are shown under the way); the median, the lowest and the highest change.
+- **Where a new player starts against the photos**: the level S a new player has on the photos' scale (the scale the
+  draw aims with).
+  - Against **today's start** (t0 of 2026-12-08).
+  - Against **real beginners**. For each player whose first answer in the subject the replay scores, the level that
+    fits their first 30 scored answers best on the photos' scale: the difficulty each answer was scored with (its
+    photo's, its memory term and its mix-up term as today's frozen scorer replays them, `tools/baseline` v1), its
+    guess and its outcome; one number a player, the maximum of the likelihood, between −4 and 6. Ā is the median over
+    these players. Under 5 such players the reading cannot tell.
+  - In plain terms: the success a beginner at Ā would have on a four-choice question aimed for a player at S at the
+    game's aim (80%).
+- **What the start costs the prediction** (C and D move it): each of those beginners left out, their mean
+  next-answer log-loss over their first 50 scored answers with the fit's start minus with the way's, the way's number
+  estimated without them; the mean over the players and the one-sided exact sign-flip p, both directions.
+
+**The choice**, fixed now. A way is kept when:
+
+1. every player shown a level stays within their own band;
+2. its start S is not further from Ā than today's start is (when Ā cannot tell: not above today's start);
+3. its start does not predict the beginners' first answers worse than the fit's beyond chance (5%, one-sided; when
+   this cannot tell, it does not exclude).
+
+Among the ways kept, the first in the order B, D, C is built (the fewest numbers moved first). If none is kept, the
+build stays A, and each way's cost goes to Pierre.
+
+**Limits known now.** The draw's own response is not simulated: a level that reads higher gets harder photos and the
+state then moves (section 9.5's inference stays an inference). The beginners of the log began under the Elo engine,
+whose draw chose their first photos. The 30 and the 50 are this note's (the first answers; a block of section 7.7).
+
+### 14.2 Why the corals' band is too sure
+
+Section 9.4: 87.0% of the corals' forecasts fall inside their 95% interval under the refit's build (89.8% under
+today's numbers; the fish 97.9%). The reading counted, between two answers, only what the player's own parts hold
+(section 7.9 says what it left out).
+
+**Step 1, the reading completed.** The forecast's variance is computed four ways, each adding one source to the one
+before, for every arm already read:
+
+1. each answer's own chance alone;
+2. the player's parts both answers read (the level, the units), with their drift: section 9.4's reading;
+3. the pooled nodes both answers read (the unit's, the species', the format's, the photo's), each with the variance
+   the model serves for it, or its level's spread for a node the model does not hold;
+4. the memory of an observation both answers show, with the variance the player's record holds.
+
+Reported for each: the forecasts inside, the mean squared z, the mean z (a forecast that is off in one direction is
+a bias, not a width).
+
+**Step 2, the sources.** Under the completed reading, the corals' build with one thing taken out at a time: the
+unit's drift (set to 0), the memory, the part per photo, the guess; and the level's drift (none). Each with the
+numbers the fold estimated; nothing is searched again.
+
+**What counts as a fix**, fixed now:
+
+- a source the engine's own variances already hold and the reading left out: the reading is completed, and the
+  coverage is reported under it;
+- a number that the diagnosis shows was estimated under another model than the one served: it is estimated again by
+  the recipe of section 7, and every gate that reads it is read again.
+
+**What does not**: a number chosen to bring the coverage to 95%, a variance multiplied by hand, or a drift estimated
+by another rule than Pierre's (one value for every subject, each answer weighing the same). If the cause is the
+level's own variance, it is reported with its size and goes to Pierre.
+
+**Limits known now.** A memory still moves inside a block: the forecast holds its variance, not the answer that moves
+it. The forecast of a count is a linear approximation.
+
+### 14.3 The fish's part per photo against its size
+
+Read from section 9.2 and from the models built, no new row: what the fish lose with the descriptor prior alone
+instead of the prior and the nodes, in nats and in players, and the size of each.
