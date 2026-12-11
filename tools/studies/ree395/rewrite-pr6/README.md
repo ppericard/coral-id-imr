@@ -16,7 +16,14 @@ the rows read, kept and dropped by reason (`read`); `prep.js --check <export.jso
     node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]
-         [--baseline v1|live]
+         [--baseline v1|live] [--weigh answers|players]
+
+**How the noise search weighs the others' answers** (`--weigh`, `replay.js` `meanLoss`): `answers`, the default, pools
+the loss over the answers, so a player weighs by their answers (the runs of 2026-12-08); `players` takes each player's
+mean loss, then the mean over the players (REE-478's refit, the served value: the players are the unit, rule L12).
+The build's noises under the other weighting are estimated on every player beside it and kept in `state.json`
+(`noises.other`). A test player with no judged answer (every answer before the logged Expected) is in the folds and the
+training, never judged.
 
 **Today's scorer is a frozen baseline** ([tools/baseline/](../../../baseline/README.md)): the today arms of `replay.js`,
 `timereplay.js` and `../photo-memory/replay.js` run the version `--baseline` names, `v1` by default (the engine of

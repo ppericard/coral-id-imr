@@ -166,6 +166,15 @@
       why: "A photo counts down to the deepest taxon confirmed on its observation, at every rank (REE-395; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the player state reads a photo's taxon only down to its ct (Research Grade at it, two people at or below it, or the trusted expert with nobody disagreeing; core.js stateTaxon), so a coral photo confirmed only at its genus reads its genus alone. The state stays on with the same served model (RVS 19's state and sv: no refit). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
+    },
+    {
+      v: 21,
+      at: '2026-12-11',
+      why: "The player state's model refitted on the whole answer log, each answer linked to its player (REE-478, REE-481; Pierre, 2026-12-11 09:51 Manila, «ok»; docs/decisions/2026-12-11-engine-refit.md): the pooled side and the player's spreads estimated again on every row from the first, the process noises and the photo memory's spread estimated with each player weighing the same (sv, Code.gs STATE_MODEL_). The specimen's level and the computed guess stay off (the later coral rows cannot tell; the class rates do not pass). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mr2o830'
     }
   ];
   const RV = RVS[RVS.length - 1].v;
@@ -260,6 +269,15 @@
       msg: null,
       state: true,
       sv: 'm13pdeql'
+    },
+    {
+      v: 13,
+      at: '2026-12-11',
+      why: "The player state's model refitted, as the corals' rules version 21 (REE-478, REE-481; Pierre, 2026-12-11 09:51 Manila, «ok»; docs/decisions/2026-12-11-engine-refit.md): the pooled side and the player's spreads estimated again on every row from the first, each answer linked to its player, the process noises with each player weighing the same: the root's from 0.00158 to 0.000148 per answer, so the level's band narrows (sv). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'm1dhxng1'
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
@@ -320,6 +338,14 @@
       msg: null,
       state: true,
       sv: 'm1f46p06'
+    },
+    {
+      v: 10,
+      at: '2026-12-11',
+      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 13 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled (sv; their own answers still cannot tell). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null,
+      state: true,
+      sv: 'mc5ew9s'
     }
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
@@ -336,8 +362,9 @@
   // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
   // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
   // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). Switched on by RVS 19, FISH_RVS 12
-  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md); switched off again by a further entry of
-  // the subject's list that says state: false (the last entry that says either wins).
+  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md), each refit a further entry naming its model
+  // (RVS 21, FISH_RVS 13, SEASLUG_RVS 10: docs/decisions/2026-12-11-engine-refit.md); switched off again by a further
+  // entry of the subject's list that says state: false (the last entry that says either wins).
   const rvState = (id, rv) =>
     (L => !!L.length && L[L.length - 1].state === true)(rvsOf(id).filter(e => e && typeof e.state === 'boolean' && e.v <= rv));
   const stateOn = id => rvState(id, rvOf(id));

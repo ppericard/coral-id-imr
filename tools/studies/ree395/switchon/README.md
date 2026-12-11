@@ -14,12 +14,17 @@ connector from row 2: column J (Ability), R (Subject) and Y (Device), one reply 
 folder outside the repository, deleted after the run. Never column A (Name). The device is the unit; no device id is
 written. **Public inputs**: PR 6's `../rewrite-pr6/state.json`, the photo memory's `../photo-memory/state.json`.
 
-- **The models** (`served.js` `served`). Corals: PR 6's fit times the photo memory's factor k = 1.1748, every node's
-  variance times k², with the memory's unshrunk spread and rate (Pierre, 2026-12-08 07:39, «Ok pour b»; the photo
-  memory README, "To take the arm without the shrinkage"). Fish: PR 6's fit, no memory (k = 1). Sea slugs: nothing of
-  their own is measured, so every part comes from the coarser level above, the corals' and the fish's pooled with equal
-  weight (the mean of the two means, the root of the mean of the two variances): root 1.088, root spread 1.152, unit
-  spread 0.599, no pooled level. Each model carries `v`, its numbers' fingerprint.
+- **The models** (`served.js` `served`). Corals: PR 6's fit times the photo memory's factor k (1.0001 since the refit
+  of 2026-12-11; 1.1748 before), every node's variance times k², with the memory's unshrunk spread and rate and the two
+  noises it was estimated with (Pierre, 2026-12-08 07:39, «Ok pour b»; the photo memory README, "To take the arm
+  without the shrinkage"). Fish: PR 6's fit, no memory (k = 1). Sea slugs: nothing of their own is measured, so every
+  part comes from the coarser level above, the corals' and the fish's pooled with equal weight (the mean of the two
+  means, the root of the mean of the two variances), no pooled level. Each model carries `v`, its numbers' fingerprint.
+  The refit of 2026-12-11 (REE-478, `docs/reviews/2026-12-11-engine-refit.md`) fitted all three on every row by player.
+- **The computed guess** (`served.js` `GUESS_SERVED`, `guessOf`; REE-438). The corals' class rates and the units'
+  descriptors, no pair of its own (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»), from
+  `../rewrite-pr7/guess.json` `classes`, served only while that form's acceptance passes. It did not pass at the refit of
+  2026-12-11, so no model carries `gs`.
 - **The time block** (`t`; REE-406, lane T4; `served.js` `timeOf`), from the offline fit's block in
   `../rewrite-pr5/params.json` (its README, "The time block"), in the form `core.js` `stateObs` and `stateTime` read.
   Only what the fit judged is served (Pierre, 2026-12-08, REE-406 Q1: «ok», the time observed from day one, its links at

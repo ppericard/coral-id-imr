@@ -7,7 +7,8 @@
 //       first-launch priors (priors.json). Never reads column A (Name). The device is the unit; no device id is written.
 //   node tools/studies/ree395/switchon/served.js --fix | --check
 //       builds the served models from the committed study files (PR 6's state.json, the photo memory's state.json,
-//       priors.json, the time block of rewrite-pr5's params.json) and writes (or checks) tools/sync/src/statemodel.gs,
+//       priors.json, the time block of rewrite-pr5's params.json, the guess of rewrite-pr7's guess.json where it is
+//       served: GUESS_SERVED) and writes (or checks) tools/sync/src/statemodel.gs,
 //       the sheet's copy.
 'use strict';
 const fs = require('fs'),
@@ -19,6 +20,7 @@ const PR6 = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr6', 'state.
 const MEMF = path.join(ROOT, 'tools', 'studies', 'ree395', 'photo-memory', 'state.json');
 const PARAMS = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5', 'params.json');
 const PRIORS = path.join(HERE, 'priors.json');
+const GUESSF = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr7', 'guess.json');
 const GS = path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs');
 
 // The rules of the estimate, declared before the real run.
@@ -213,7 +215,19 @@ function timeOf(T, k = 1) {
   if (Object.keys(dec).length) out.decided = dec;
   return out;
 }
-function served(pr6, mem, priors, params) {
+// ---- The computed guess served (core.js stateGuess, M.gs; REE-438, docs/reviews/2026-12-11-engine-refit.md).
+// GUESS_SERVED: the form served per subject, as decided: the corals' class rates alone (Pierre, 2026-12-10 06:46 Manila,
+// «ok pour ta recommandation»: the status review's Q3 (a), class rates only), no pair of its own. A subject's block is
+// served only while its form's acceptance in rewrite-pr7's guess.json passes (the fit's rule, judged at each refit);
+// otherwise none, and the state keeps 1 / k. The block: the class rates estimated on every device (q0) and the units'
+// descriptors the class of a pair is read from (u: each unit's look-alikes and forms), in the scheme's ids.
+const GUESS_SERVED = {coral: 'classes'};
+function guessOf(G, s) {
+  const S = ((G || {}).subjects || {})[s];
+  if (GUESS_SERVED[s] !== 'classes' || !S || !S.classes || S.classes.passes !== true || !S.gs || !S.classes.q0) return null;
+  return {q0: S.classes.q0, u: S.gs.u};
+}
+function served(pr6, mem, priors, params, guess) {
   const coral = baseOf(pr6, mem, 'coral'),
     fish = baseOf(pr6, mem, 'fish'),
     slug = {M: pooledOf(coral.M, fish.M), k: 1};
@@ -224,8 +238,9 @@ function served(pr6, mem, priors, params) {
     ['seaslug', slug]
   ].forEach(([s, {M, k}]) => {
     const P = (priors.subjects || {})[s] || {},
-      t = timeOf((((params || {}).subjects || {})[s] || {}).time, k);
-    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}, ...(t ? {t} : {})};
+      t = timeOf((((params || {}).subjects || {})[s] || {}).time, k),
+      gs = guessOf(guess, s);
+    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}, ...(t ? {t} : {}), ...(gs ? {gs} : {})};
     out[s] = {v: fp(X), ...X};
   });
   return out;
@@ -249,10 +264,10 @@ const gsText = models =>
     .join(', ') +
   '};\n';
 const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS), readJ(PARAMS));
+const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS), readJ(PARAMS), fs.existsSync(GUESSF) ? readJ(GUESSF) : null);
 
 if (require.main !== module) {
-  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, JUDGED, served, gsText, build, fp, GS, PARAMS};
+  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, JUDGED, GUESS_SERVED, guessOf, served, gsText, build, fp, GS, PARAMS};
   return;
 }
 

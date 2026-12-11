@@ -1,9 +1,28 @@
 # Engine refit: the coral specimen, the coral computed guess, the served noise estimated again (REE-478, 2026-12-11)
 
-**Status: section 1 is the plan, committed before any row of the log was read for this refit (rule L11).** The later
-sections hold the results and what the PR switches on. Part of REE-395; REE-437, REE-438 and REE-474 bring the three
-items together. Written against `origin/main` at `2de12aa1`. No player is named (rule D2): devices stand in for
-players and appear only as local labels D1, D2..., never committed.
+**Status: the refit is done; one of its three parts goes to Pierre (section 0).** Section 1 is the plan, committed
+before any row of the log was read for this refit (rule L11, `f970373d`), and amended before any fit (section 1.9,
+`1e7e8c05`). Part of REE-395; REE-437, REE-438 and REE-474 bring the three items together. Written against
+`origin/main` at `2de12aa1`. No player is named (rule D2): players appear only as local labels P1, P2... (since
+section 1.9), the name map in a private file outside the repository.
+
+## 0. Summary [measured unless marked]
+
+| Part | Verdict | Figures |
+| --- | --- | --- |
+| A. The corals' specimen, on the later cohort | **Cannot tell yet: stays off** | Coral rows after 11748: 128 answers from 1 player, all on the Duel tab. The gate needs 5 players with 100. Nothing was fitted, and the earlier rows were not used in its place |
+| B. The corals' computed guess, class rates only | **Does not pass: stays off** | Classes against the state, 14 judged players: +0.0007 nats per answer [−0.0105, +0.0119], 11 better and 3 worse, one-sided p 0.49 |
+| C. The process noise, estimated again (players weighing the same) | **Estimated and served; the corals' figure goes to Pierre** | Fish: root 0.00158 → **0.000148** per answer, unit 0.0000097 → 0.00076; the band's floor ±119 → **±66** points. Corals: root 0.000347 → **0.00408**, memory spread 0.98 → **0.02**; the band's floor ±72 → **±156**. Held out, that corals' noise predicts players worse than no noise: 5 better and 9 worse, p 0.035 |
+
+- **The refit itself**: the pooled side and the player's spreads are fitted again on every row from the first. Each
+  answer is linked to its player (REE-481): corals 7,517 answers by 19 players (2,729 of them before the Device column),
+  fish 8,523 by 13 players. The state beats today's scorer replayed for 11 coral players of 14 (+0.0062, p 0.017) and
+  11 fish players of 12 (+0.0254, p 0.001).
+- **The two weightings disagree on the corals** (section 3.3). Answers pooled, the corals keep a small noise (0.000235)
+  and their memory (0.90), as in the 2026-12-08 run. Each player weighing the same, two players of 15 pull the root's
+  noise to 0.004. Without either of the two in the training, the noise is near 0. With each player weighing the same,
+  the memory's spread is under 0.15 in every fold (0.98 served today). The declared rule (section 1.5) serves this value. The
+  held-out reading goes against its noise, so per rule L11 it goes to Pierre (section 6).
 
 **Pierre's words this refit carries out.**
 
@@ -153,3 +172,144 @@ the rows was part A's gate count (section 2).
 - **Part A's later cohort** stays the coral rows after 11748, counted by player. The earlier rows are still never used
   for it.
 - Nothing else of sections 1.2 to 1.8 changes.
+
+## 2. The rows [measured]
+
+The Answers tab, rows 2 to 16,225 (the tab's last row at 09:56 Manila on 2026-12-11), fetched by `tools/sheetdata/`'s
+plan. Columns A, B to O, R to W and Y were read; P, Q and X never. 16,224 rows were read and every one has a name. 16 winks are
+not quiz questions. There are 19 players on 18 devices.
+
+| | Answers the fit reads | Before the Device column (row 4268) | Players | Test players (100+) | Judged (a logged Expected and a scoring record) |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 7,517 | 2,729 | 19 | 15 | 5,421 answers of 14 players |
+| Fish | 8,523 | 1,536 | 13 | 12 | 8,426 answers of 12 players |
+| Sea slugs | 168 | 0 | 2 | 1: the measure cannot tell | |
+
+Linked by device as before (rows from 4268), the same tab gave 11,943 answers from 18 devices: the player link adds
+4,265 rows. One coral test player's answers all predate the logged Expected. That player is in every fold and every
+training set, and is never judged.
+
+## 3. The parts [measured]
+
+### 3.1 Part A: the specimen, on the later cohort
+
+The coral rows after 11748 hold 128 answers, from 1 player, all on the Duel tab (read first by device, then by player
+after section 1.9: the same count). The gate needs 5 players with 100 such answers. **Cannot tell yet**: nothing was
+fitted, the item bank was not built, and the specimen stays off. The earlier rows were not used in its place.
+
+### 3.2 Part B: the corals' computed guess, class rates only
+
+`rewrite-pr7/replay.js` on the refit's export and folds. Its held-out models come from the refit's state files. Each
+arm is against `state` (1 / k), over the 14 judged test players.
+
+| Arm | Corals: gain [95%], better / worse, one-sided p | Fish (reported, not switched on) |
+| --- | --- | --- |
+| **classes** (the declared arm) | +0.0007 [−0.0105, +0.0119], 11 / 3, 0.49: **does not pass** | +0.0024 [−0.0022, +0.0070], 7 / 5, 0.14 |
+| guess (pairs shrunk toward their class, #1851's arm) | +0.0050 [−0.0049, +0.0150], 12 / 2, 0.16 | +0.0032, 9 / 3, 0.14 |
+| pooled (one prior) | +0.0059 [−0.0008, +0.0126], 10 / 4, 0.024 | −0.0009, 8 / 4, 0.53 |
+
+- The class rates on every device: corals look 1, form 0.684, far 0.223 (#1851: 1, 0.62, 0.23); fish look 1, form 1,
+  far 0.435.
+- **Reading** [inferred]. Most coral players are better with the class rates (11 of 14). But three are worse by more
+  than the others gain, so the mean is near 0 and the sign-flip test cannot tell it from chance. On #1851's rows
+  (10 players) the same arm gave +0.0058, 7 of 10, p 0.008. The two runs differ in the noise the state carries and in
+  the 5 players and 2,729 early rows added. Which of these turns the result was not tested.
+- `rewrite-pr7/guess.json` now records this run: the class arm's acceptance and rates (`classes`) beside #1851's
+  fields. `switchon/served.js` serves the block only for a subject the decision names (`GUESS_SERVED`: the corals,
+  class rates only) and only while that acceptance passes. None does, so no model carries `gs`.
+
+### 3.3 Part C: the process noise
+
+Each subject's noise is estimated on every player and, for the held-out judge, on the others in each fold. Corals:
+the photo memory's search, `photo-memory/replay.js`, unshrunk arm. Fish: the same search, which keeps no memory. In
+[root noise, unit noise, memory spread, memory rate]:
+
+| | Served today | The refit: each player weighing the same (**served**) | The same search, answers pooled (for the record) |
+| --- | --- | --- | --- |
+| Corals | 0.000347, 0, 0.984, 0 | **0.00408, 0, 0.0208, 0** | 0.000235, 0, 0.901, 0.000196 |
+| Fish | 0.00158, 0.0000097, none | **0.000148, 0.000761, none** | 0.000128, 0.0000123, 0.845, 0 |
+
+PR 6's search without a memory gives corals 0.00397 and 0 by players, and 0.000163 and 0.000816 by answers. For the
+fish it gives 0.000148 and 0.000761 by players, and 0.000128 and 0.000608 by answers.
+
+- **The corals' folds**: the root's noise is 0.0036 to 0.0049 in 13 folds of 15. It is 0.000002 and 0 in the two
+  folds that leave out P8 and P9. With each player weighing the same, these two players carry the estimate. Answers
+  pooled, the long players carry it, and they want almost no noise. P8's right share, in windows fixed in section 1.6:
+  92% on answers 1 to 100, 86% on 101 to 200, 78% on 201 to 500, 96% on 501 on (78 answers). P9 has 136 answers.
+  That right share is descriptive only: the draw aims every player at the same success (rule L12).
+- **The noise's own gate** (PR 6's reading, beside: section 1.5). Each held-out player under their fold's noise,
+  against no noise:
+  - corals: −0.0019 nats per answer, 5 better and 9 worse, two-sided p 0.035. **The served noise predicts held-out
+    players worse.**
+  - fish: +0.0001, 8 and 4, p 0.53.
+- **The corals' memory.** Each player weighing the same, its spread falls to 0.0208, just over Q316's floor of 0.02:
+  k = 1.0001, almost no memory. The shrunk arm keeps nothing (t 0.89). The return of a missed photo is predicted
+  4.4 points too high, where the logged Expected is +0.4. The memory's bar (PR 6's note, section 8.3) is missed.
+  Answers pooled, the spread is 0.90, as on 2026-12-08.
+- **The band's floor** (section 1.6): the root's 95% half-width the state's own step settles at, for the mean
+  information per answer of the test players past their 500th answer (corals h 0.094, 6 players; fish 0.106, 6), in
+  points shown:
+
+  | | Served today | Refit, players (served) | Answers pooled |
+  | --- | --- | --- | --- |
+  | Corals | ±72 | **±156** | ±66 |
+  | Fish | ±119 | **±66** | ±56 |
+
+### 3.4 The refit's state against today's scorer (PR 6's judge)
+
+| | Players | Log-loss: state, today, logged | Today − state [95%], better / worse, p | Logged − state, p |
+| --- | --- | --- | --- | --- |
+| Corals (pure build) | 14 | 0.4811, 0.4872, 0.4863 | +0.0062 [+0.0011, +0.0112], 11 / 3, 0.017 | +0.0052, 11 / 3, 0.038 |
+| Fish (pure build) | 12 | 0.4006, 0.4260, 0.4199 | +0.0254 [+0.0152, +0.0355], 11 / 1, 0.001 | +0.0193, 11 / 1, 0.002 |
+
+PR 6's build rule keeps `pure` in both subjects:
+- corals: the practice curve 0.0000, 7 / 7, p 0.51; the memory level on it +0.0017, 12 / 2, Holm 0.080;
+- fish: the practice curve +0.0007, 8 / 4, Holm 0.16.
+
+### 3.5 The model's numbers, old → new
+
+| | c (state scale) | Root spread | Unit spread | k | Noise: root, unit | Memory spread |
+| --- | --- | --- | --- | --- | --- | --- |
+| Corals | 0.606 → 0.924 | 1.099 → 0.745 | 0.530 → 0.425 | 1.175 → 1.000 | 0.000347, 0 → 0.00408, 0 | 0.984 → 0.021 |
+| Fish | 1.570 → 1.402 | 1.204 → 0.831 | 0.660 → 0.464 | 1 → 1 | 0.00158, 0.0000097 → 0.000148, 0.000761 | none |
+| Sea slugs (the two pooled) | 1.088 → 1.163 | 1.152 → 0.789 | 0.599 → 0.445 | 1 → 1 | 0.000964 → 0.00211, 0.00038 | none |
+
+The readers' scale (`sc.t0`) and the first-launch priors are kept (section 1.2): a typical player still shows today's
+typical level.
+
+## 4. What this PR switches on
+
+- **The refitted models** of the three subjects, `tools/sync/src/statemodel.gs` through `switchon/served.js`, with one
+  rules version each, `msg: null`, naming the model (`sv`): `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10 (rule D5).
+- **Not switched on**: the specimen (part A), the computed guess (part B).
+- **No gate** (rule D4): no new reply field. A device reads a model only when its rules version names it (`core.js`
+  `stateModelOf`), and adopts a replay only with that model (`sync.js` `replayAdopt`). From the merge until the script
+  updates itself (rule D3), a device on the new rules holds the earlier model. It scores with the Elo, as a
+  device without a model does, and the next replay of its log replaces those answers' steps (rule D9).
+
+## 5. Departures and faults
+
+- **Section 1.9 came after the rows were read**, before any fit: the integrator's word (REE-481), relayed at about
+  10:20 Manila. Part A's gate had been counted by device. It was counted again by player, with the same result.
+- **A fault in the tools, fixed, the run repeated.** PR 6's judge (`rewrite-pr6/replay.js`) took each test player's
+  mean over their judged answers. The coral test player whose answers all predate the logged Expected had none, so a
+  NaN entered the build's steps and the noise's gate. The judge now reads the test players with a judged answer
+  (`judgedPlayers`), and the replay was run again. The first run's noises were the same to the last digit.
+- **The weighting is new to the tools.** `rewrite-pr6/replay.js` `meanLoss` and `--weigh`, used by `noises` and by
+  `photo-memory/replay.js` `estimate`. The default stays `answers`, so the earlier runs reproduce.
+- One run each, under the machine slot (rule W24) and well inside rule L11's cap: `folds.py`, PR 6's judge (twice:
+  the fault above), the memory's judge, the guess's judge.
+
+## 6. For Pierre: the corals' noise and memory [inferred, from section 3.3]
+
+The declared rule serves the corals' noise estimated with each player weighing the same. Two of the 15 coral players
+carry that estimate. Held out, it predicts 9 coral players of 14 worse than no noise (p 0.035). It doubles the corals'
+band (±72 → ±156), and it removes the photo memory decided on 2026-12-08 («Ok pour b»).
+
+The PR is built as declared. Two other readings are possible:
+- (a) serve the declared value, as built;
+- (b) keep today's corals' noise and memory, refitting the rest. The answers-pooled search gives almost today's values
+  (0.000235, memory 0.90), but that is the weighting the declared rule set aside.
+
+The fish are not in question: both weightings agree there (0.000148 or 0.000128), and their band narrows from ±119 to
+±66.

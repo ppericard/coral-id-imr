@@ -81,18 +81,24 @@ const rvElo = s =>
     .pop().v;
 
 test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
-  // the rules versions that switched it on, and those in force (the corals' 20: a photo read down to its confirmed taxon,
-  // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)
+  // the rules versions that switched it on, those of the refit of REE-478 (docs/decisions/2026-12-11-engine-refit.md: a
+  // refit is a rules version naming its model), and those in force
   const planned = {coral: 19, fish: 12, seaslug: 9},
-    inForce = {coral: 20, fish: 12, seaslug: 9};
+    refit = {coral: 21, fish: 13, seaslug: 10},
+    inForce = refit;
   SUBJ.forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
     const on = C.rvsOf(s).filter(e => e.state === true);
     assert.deepStrictEqual(
-      on.map(e => [e.v, e.sv, e.msg]),
-      [[planned[s], STM[s].v, null]],
-      s + ': one entry, the planned one, naming the served model, no card (rules D5, D6)'
+      on.map(e => [e.v, e.msg]),
+      [
+        [planned[s], null],
+        [refit[s], null]
+      ],
+      s + ': the switch-on and the refit, no card (rules D5, D6)'
     );
+    assert.strictEqual(on[1].sv, STM[s].v, s + ': the refit names the served model');
+    assert.ok(/^m[0-9a-z]+$/.test(on[0].sv) && on[0].sv !== STM[s].v, s + ': the switch-on named the fit of before');
     assert.strictEqual(C.rvOf(s), inForce[s], s + ': the last of its list');
     assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules in force name the served model');
     assert.strictEqual(rvElo(s), planned[s] - 1, s + ': the Elo up to the version before');
@@ -190,8 +196,14 @@ test('the scale: Elo-type, 174 points per logit around the typical level, the co
     close(C.eloShow(t0 + 1, sc) - C.eloShow(t0, sc), 174, 1, s);
     close(C.stateLv(sc, c + 1) - C.stateLv(sc, c), 1 / k, 1e-4, s);
   });
-  close(STM.coral.sc.k, 1.1748, 1e-4, 'the corals: the photo memory factor');
-  close(C.eloShow(STM.coral.sc.t0 + 1 / STM.coral.sc.k, C.stateSc(STM.coral)) - C.eloShow(STM.coral.sc.t0, C.stateSc(STM.coral)), 148, 1);
+  const mem = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/photo-memory/state.json'), 'utf8'));
+  close(STM.coral.sc.k, mem.subjects.coral.unshrunk.k, 1e-4, 'the corals: the photo memory factor');
+  close(
+    C.eloShow(STM.coral.sc.t0 + 1 / STM.coral.sc.k, C.stateSc(STM.coral)) - C.eloShow(STM.coral.sc.t0, C.stateSc(STM.coral)),
+    174 / STM.coral.sc.k,
+    1,
+    'a logit of the corals state is 174 / k points'
+  );
   assert.strictEqual(STM.fish.sc.k, 1);
   // no scale, or a broken one: the identity
   assert.strictEqual(C.stateLv(undefined, 0.42), 0.42);
@@ -397,6 +409,27 @@ test('the served models: built from the committed studies, the corals with their
   assert.ok(!/"dev"|kj7|"name"/i.test(txt));
 });
 
+test('the computed guess served: the corals’ class rates alone, only while their acceptance passes (REE-438)', () => {
+  const G = pass => ({
+    subjects: {
+      coral: {
+        classes: {passes: pass, q0: {all: 0.7, look: 1, form: 0.68, far: 0.22}},
+        gs: {q0: {all: 0.66}, q: {a: {b: 0.5}}, u: {a: [['b'], ['f']]}}
+      },
+      fish: {classes: {passes: true, q0: {all: 0.7}}, gs: {q0: {}, q: {}, u: {}}}
+    }
+  });
+  assert.deepStrictEqual(
+    SRV.guessOf(G(true), 'coral'),
+    {q0: {all: 0.7, look: 1, form: 0.68, far: 0.22}, u: {a: [['b'], ['f']]}},
+    'the class rates and the descriptors, no pair of its own'
+  );
+  assert.strictEqual(SRV.guessOf(G(false), 'coral'), null, 'its acceptance does not pass: none');
+  assert.strictEqual(SRV.guessOf(G(true), 'fish'), null, 'a subject the decision does not name: none, whatever its figures');
+  // the refit of 2026-12-11: the corals' class rates did not pass, so no served model carries the block
+  SUBJ.forEach(s => assert.ok(!('gs' in STM[s]), s));
+});
+
 test("a rules version's model: the one its sv names, never an earlier fit's (stateModelOf, stateFor)", () => {
   const L = C.rvsOf('fish'),
     e1 = {v: C.rvOf('fish') + 1, at: '2026-12-08', why: 'test', msg: null, state: true, sv: 'mfirst'},
@@ -419,12 +452,12 @@ test("a rules version's model: the one its sv names, never an earlier fit's (sta
 });
 
 test('a refit is a rules version: a version that switches the state on names the model it was made with', () => {
-  // While off this holds by having no such entry; the switch-on entry carries sv: STATE_MODEL_'s v, and a refit appends a
-  // new one (rule D5), so every player is replayed with the model the sheet serves.
+  // The switch-on entry named the model served then; a refit appends a new one naming the refit's (rule D5), so every
+  // player is replayed with the model the sheet serves, and each earlier entry keeps the fit it was made with.
   SUBJ.forEach(s =>
     C.rvsOf(s)
       .filter(e => e.state)
-      .forEach(e => assert.strictEqual(e.sv, STM[s].v, s + ' rules version ' + e.v))
+      .forEach(e => assert.ok(/^m[0-9a-z]+$/.test(e.sv), s + ' rules version ' + e.v + ' names a model'))
   );
   const last = s =>
     C.rvsOf(s)

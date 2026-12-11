@@ -154,15 +154,16 @@ test("the model's version follows its block: a new v for the corals and the fish
     assert.deepStrictEqual({...rest, v: before[s].v}, before[s], s + ': the rest of the model as before');
     assert.strictEqual(v !== before[s].v, !!t, s + ': a new version exactly where a block is served');
   });
-  // the switch-on's rules version names the model with its block (docs/decisions/2026-12-08-player-state-switched-on.md),
-  // so every replay under it reads the block the sheet serves
+  // the rules version in force names the model with its block (the switch-on's, docs/decisions/2026-12-08-player-state-
+  // switched-on.md, then each refit's, docs/decisions/2026-12-11-engine-refit.md), so every replay under it reads the
+  // block the sheet serves
   ['coral', 'fish', 'seaslug'].forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
-    assert.deepStrictEqual(
+    assert.strictEqual(
       C.rvsOf(s)
         .filter(e => 'sv' in e)
-        .map(e => e.sv),
-      [now[s].v],
+        .pop().sv,
+      now[s].v,
       s
     );
   });

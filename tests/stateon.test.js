@@ -104,7 +104,13 @@ test('levels.js: the level each device sees before and after, aggregates only, o
   );
   const o = L.subject('fish', xs);
   assert.strictEqual(o.rv, C.rvOf('fish'));
-  assert.strictEqual(o.rvElo, C.rvOf('fish') - 1);
+  assert.strictEqual(
+    o.rvElo,
+    C.rvsOf('fish')
+      .filter(e => !C.rvState('fish', e.v))
+      .pop().v,
+    'the last rules version before the state'
+  );
   assert.strictEqual(o.shown.devices, 2, 'from 200 answers');
   assert.strictEqual(o.some.devices, 3);
   assert.strictEqual(o.changes.length, 2);

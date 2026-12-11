@@ -38,6 +38,9 @@ const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 // (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
 // the file is required.
 let TODAY = C;
+// How the noise search weighs the others' answers (meanLoss): --weigh, 'answers' by default (the runs of 2026-12-08);
+// the refit of REE-478 serves 'players'. The other weighting is estimated on every player beside it, for the record.
+let WEIGH = 'answers';
 
 const RULE = {alpha: 0.05, steps: [['prac', 'pure'], ['mem', 'prac']]}; // PR 5's level (levelfit.py RULE), its Holm
 const SD_FLOOR = 0.02; // Q316's boundary, PR 5's RULE.sd_floor: a level whose spread is under it is not a level
@@ -98,21 +101,40 @@ const genOf = (T, s) => {
   return S.replayed.gen(JSON.parse(fs.readFileSync(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json')), 'utf8')));
 };
 
+// ---- The mean next-answer log-loss of a replay's chances (out: {export row: chance}) on the rows keep(x) accepts.
+// weigh 'answers': pooled over the answers, so a device weighs by its answers; 'players': each device's own mean, then
+// the mean over the devices, so a device of 1,700 answers weighs as one of 100 (REE-478, the independent cross-check of
+// REE-474's study: the served noise is estimated with the players as the unit, rule L12).
+const WEIGHS = ['answers', 'players'];
+function meanLoss(out, keep, weigh = 'answers') {
+  if (!WEIGHS.includes(weigh)) throw new Error('weigh: ' + WEIGHS.join(' or '));
+  const by = new Map();
+  let s = 0,
+    n = 0;
+  out.forEach((e, x) => {
+    if (typeof e !== 'number' || !keep(x)) return;
+    const l = logloss(e, x.y),
+      t = by.get(x.p) || [0, 0];
+    t[0] += l;
+    t[1]++;
+    by.set(x.p, t);
+    s += l;
+    n++;
+  });
+  if (weigh === 'answers') return s / Math.max(1, n);
+  const per = [...by.values()].map(([a, m]) => a / m);
+  return per.length ? mean(per) : 0;
+}
+
 // ---- The two process noises, estimated: the pair that gives the others' answers the lowest next-answer log-loss (the
-// pooled side held: those players' answers are already in it). A golden-section search on log10 q, each in turn, twice;
-// 0 is tried too. Bounds: 1e-6 (no noise within the log's length) to 1 (a part forgotten at every answer).
-function noises(R, train, fold, judged) {
+// pooled side held: those players' answers are already in it), the loss weighed as weigh says (meanLoss). A
+// golden-section search on log10 q, each in turn, twice; 0 is tried too. Bounds: 1e-6 (no noise within the log's
+// length) to 1 (a part forgotten at every answer).
+function noises(R, train, fold, judged, weigh = 'answers') {
   const loss = q => {
     const out = new Map();
     train.forEach(p => R.state(p, modelOf(fold, q), true, out));
-    let s = 0,
-      n = 0;
-    out.forEach((e, x) => {
-      if (!judged(x) || typeof e !== 'number') return;
-      s += logloss(e, x.y);
-      n++;
-    });
-    return s / Math.max(1, n);
+    return meanLoss(out, judged, weigh);
   };
   const G = (Math.sqrt(5) - 1) / 2;
   const golden = f => {
@@ -279,19 +301,27 @@ function subject(s, rows, F) {
       state0 = (pred0[v] = new Map()),
       o = (out.variants[v] = {noise: {}, c: V.full.c, prac: V.full.prac || null, sd: V.full.sd});
     F.test.forEach(p => {
-      const N = noises(R, R.players.filter(x => x !== p), V.folds[p], judgedRow);
+      const N = noises(R, R.players.filter(x => x !== p), V.folds[p], judgedRow, WEIGH);
       o.noise[p] = N.q;
       R.state(p, modelOf(V.folds[p], N.q), false, state);
       R.state(p, modelOf(V.folds[p], [0, 0]), false, state0);
     });
-    o.noiseAll = noises(R, R.players, V.full, judgedRow).q;
+    o.noiseAll = noises(R, R.players, V.full, judgedRow, WEIGH).q;
+    o.weigh = WEIGH;
   });
   const xs = rows.filter(x => F.test.includes(x.p) && judgedRow(x) && typeof today.get(x) === 'number' && names.every(v => typeof preds[v].get(x) === 'number'));
   out.judged = xs.length;
-  const per = f => F.test.map(p => mean(xs.filter(x => x.p === p).map(f)));
+  // the test players with a judged answer: a player whose answers the fit reads all predate the logged Expected and the
+  // scoring record (rows before 2026-11, kept since REE-481) is in the folds and the training, never judged here
+  const judgedP = F.test.filter(p => xs.some(x => x.p === p));
+  out.judgedPlayers = judgedP.length;
+  const per = f => judgedP.map(p => mean(xs.filter(x => x.p === p).map(f)));
   const ll = v => per(x => logloss(preds[v].get(x), x.y));
   out.selection = select(RULE.steps.map(([w, base]) => ll(base).map((b, i) => b - ll(w)[i])));
   out.build = out.selection.build;
+  // the build's noises on every player under the other weighting, for the record (not served)
+  const other = WEIGHS.find(w => w !== WEIGH);
+  out.noiseOther = {weigh: other, q: noises(R, R.players, F.variants[out.build].full, judgedRow, other).q};
   const ab = xs.map(x => x.row[8]).filter(v => typeof v === 'number').sort((a, b) => a - b),
     cut = [ab[Math.floor(ab.length / 3)], ab[Math.floor((2 * ab.length) / 3)]];
   out.cuts = cut;
@@ -303,7 +333,7 @@ function subject(s, rows, F) {
     o.warm = cell(xs.filter(x => x.nth > BURST.skip), 1);
     // the state without process noise, against the state (positive: the noise helps)
     o.noNoise = paired(per(x => logloss(pred0[v].get(x), x.y) - logloss(preds[v].get(x), x.y)));
-    o.perPlayer = F.test.map(p => {
+    o.perPlayer = judgedP.map(p => {
       const mine = xs.filter(x => x.p === p);
       return [p, mine.length, ...ARMS.map(a => mean(mine.map(x => logloss(x.pred[a], x.y))))];
     });
@@ -346,7 +376,10 @@ function show(s, o) {
   Object.keys(o.variants).forEach(v => {
     const V = o.variants[v];
     console.log(`  -- ${v}${v === o.build ? ' (the build)' : ''}: c ${V.c} prac ${JSON.stringify(V.prac)} sd ${JSON.stringify(V.sd)}`);
-    console.log(`   process noise (root, unit) on every player: ${JSON.stringify(V.noiseAll)}; per fold: ${Object.values(V.noise).map(n => JSON.stringify(n)).join(' ')}`);
+    console.log(
+      `   process noise (root, unit) on every player, weighed by ${V.weigh}: ${JSON.stringify(V.noiseAll)}; per fold: ${Object.values(V.noise).map(n => JSON.stringify(n)).join(' ')}` +
+        (v === o.build ? `; weighed by ${o.noiseOther.weigh}: ${JSON.stringify(o.noiseOther.q)}` : '')
+    );
     line('all', V.all);
     line('past 100', V.warm);
     console.log(`   without process noise minus with: ${f4(V.noNoise.mean)} p ${f4(V.noNoise.p)} ${V.noNoise.better}/${V.noNoise.worse}`);
@@ -364,15 +397,17 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {modelOf, stateModel, noises, replays, full, genOf, signFlip, paired, gap, select, RULE, SD_FLOOR};
+  module.exports = {modelOf, stateModel, noises, meanLoss, WEIGHS, replays, full, genOf, signFlip, paired, gap, select, RULE, SD_FLOOR};
   return;
 }
 const argv = process.argv.slice(2);
 const opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null);
 const [EXPORT, FOLDS] = argv;
 if (!EXPORT || !FOLDS)
-  throw new Error('usage: replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live]');
+  throw new Error('usage: replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live] [--weigh answers|players]');
 const BASE = opt('--baseline') || 'v1';
+WEIGH = opt('--weigh') || 'answers';
+if (!WEIGHS.includes(WEIGH)) throw new Error('--weigh: ' + WEIGHS.join(' or '));
 TODAY = BL.scorer(BASE, C);
 const inside = f => {
   const rel = path.relative(REPO, path.resolve(f));
@@ -400,6 +435,7 @@ if (opt('--state')) {
     st.subjects[s] = {
       build: o.build,
       selection: o.selection.steps.map(t => ({part: t.part, on: t.on, players: t.players, gain: Number(t.mean.toFixed(5)), better: t.better, worse: t.worse, p: r4(t.p1), holm: r4(t.holm), passes: t.passes})),
+      noises: {weigh: o.variants[o.build].weigh, other: o.noiseOther},
       model: modelOf(F[s].variants[o.build].full, o.variants[o.build].noiseAll)
     };
   });
@@ -412,7 +448,7 @@ if (opt('--state')) {
         const {nodes, ...meta} = L;
         return `    {"meta": ${JSON.stringify(meta)}, "nodes": {\n${Object.entries(nodes).map(([k, v]) => `     ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n    }}`;
       };
-      return ` ${JSON.stringify(s)}: {\n  "build": ${JSON.stringify(o.build)},\n  "selection": ${JSON.stringify(o.selection)},\n  "model": ${JSON.stringify(head)},\n  "levels": [\n${b.map(lv).join(',\n')}\n  ]\n }`;
+      return ` ${JSON.stringify(s)}: {\n  "build": ${JSON.stringify(o.build)},\n  "selection": ${JSON.stringify(o.selection)},\n  "noises": ${JSON.stringify(o.noises)},\n  "model": ${JSON.stringify(head)},\n  "levels": [\n${b.map(lv).join(',\n')}\n  ]\n }`;
     })
     .join(',\n');
   fs.writeFileSync(opt('--state'), `{"v": 1, "log": ${JSON.stringify(st.log)}, "rule": ${JSON.stringify(RULE)}, "subjects": {\n${body}\n}}\n`);

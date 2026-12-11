@@ -322,8 +322,11 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated parts, served only when the acceptance switches them on; none did on the log of 2026-12-09. Without the
   block, without a wrong alternative offered, or for a name typed, g is as before (1 / k, 0 typed). The rates are
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
-  block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
-  the fish's not yet).
+  block yet, and switching it on is a rules version per subject whose acceptance passes. Pierre decided the corals' at
+  the next refit, class rates only (2026-12-10, REE-438): `tools/studies/ree395/switchon/served.js` `GUESS_SERVED`
+  serves the class rates and the units' descriptors, no pair of its own, only while that form's acceptance passes. At
+  the refit of 2026-12-11 it did not (+0.0007, 11 coral players better and 3 worse, p 0.49;
+  [the note](reviews/2026-12-11-engine-refit.md)).
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
@@ -363,7 +366,12 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   curve when the fit has one. Every number is estimated from the pooled answers by the offline fits
   (`tools/studies/ree395/rewrite-pr5/params.json`, `tools/studies/ree395/rewrite-pr6/state.json`,
   `tools/studies/ree395/photo-memory/state.json`, `tools/studies/ree395/switchon/priors.json`); the sheet serves them
-  (above).
+  (above). **A refit** estimates them again and is a rules version per subject naming its model (rule D5). That of
+  2026-12-11 ([decision](decisions/2026-12-11-engine-refit.md)) read every row from the first, each answer linked to its
+  player (`tools/sheetdata/`). It estimated the two noises and the memory with each player weighing the same
+  (`tools/studies/ree395/rewrite-pr6/replay.js` `--weigh players`). The fish's root noise went from 0.00158 to 0.000148 per answer. The
+  corals' result, a noise of 0.004 that two players carry and no memory, waits on Pierre (the note's section 6). The time
+  block and the readers' scale were kept as fitted on rows 4268 to 11748.
 - **What it leaves aside, on purpose**: a smaller fault's size weighs no state step (a step size set by hand; it still
   weighs the bar). Parts keep no covariance between them.
 
