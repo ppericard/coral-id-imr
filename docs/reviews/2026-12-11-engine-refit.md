@@ -716,6 +716,12 @@ tested as a build of its own here.
   judged 390 coral photos so far (#1929). They cover 1,691 of the 7,430 coral answers (314 of the 1,668 coral photos
   of the log); 6 players have 100 such answers. Counted only: no answer was read against an ease. The corals'
   descriptor prior is tested once the pass is complete.
+- **A player left out of one subject and not of the other** (Codex on #1911, after the run). The shared noises are
+  estimated for a test player on both subjects. A test player of one subject with fewer than 100 answers in the other
+  had no fit of that other subject without them, so their few answers there would have stayed in it. On this log no
+  player is in that case (counted: none of the 15 coral and 12 fish test players has 1 to 99 answers in the other
+  subject), so every figure here is held out as section 7.5 declares. The tools now close the case: `folds.py
+  --cross` fits it, and `refit.js` refuses a player with answers in a fit and no fold of it.
 - **The runs.** The folds once (15 coral and 12 fish test players, four fits at most each). The refit once: 27 test
   players over three workers, then the numbers on every player, under the machine slot and inside rule L11's cap. No
   run was repeated.

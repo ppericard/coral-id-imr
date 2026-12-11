@@ -341,6 +341,20 @@ test('the gates: forward selection among a step’s parts, Holm on one base, a p
   assert.ok(Math.abs(RF.floorPts(0.0001, 0.1) - 60) <= 3, 'a noise of 0.0001 at an information of 0.1: a floor near 60 points');
 });
 
+test('a player is predicted only from fits that never saw them: no fold where they have answers is refused', () => {
+  const fit = name => ({c: 0, sd: {}, nodes: {}, name}),
+    F = {fish: {test: ['P1'], variants: {pure: {full: fit('every player'), folds: {P1: fit('without P1')}}}}};
+  assert.strictEqual(RF.fitsWithout(F, 'fish', 'P1', true).pure.name, 'without P1');
+  assert.strictEqual(RF.fitsWithout(F, 'fish', null).pure.name, 'every player', 'the served numbers: every player');
+  assert.strictEqual(RF.fitsWithout(F, 'fish', 'P2', false).pure.name, 'every player', 'no answer there: in no fit of it');
+  assert.throws(() => RF.fitsWithout(F, 'fish', 'P2', true), /no fit without a player who has answers there/);
+  // folds.py --cross names those players per subject (its own check, the list alone: no fit runs)
+  const out = require('child_process').execFileSync('python3', [path.join(ROOT, 'tools/studies/ree395/rewrite-pr6/test_cross.py')], {
+    encoding: 'utf8'
+  });
+  assert.strictEqual(out.trim(), 'ok');
+});
+
 test('the honesty reading asks a row’s question as the replay does, and counts its forecasts', () => {
   const K = RF.content(),
     gen = require('../tools/studies/ree395/rewrite-pr6/replay.js').genOf(C, 'coral'),

@@ -11,9 +11,10 @@ today's models until `core.js` `STATE_REFIT` is set.
     node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
     node tools/studies/ree395/refit/prep.js <export-ob.json> <export-refit.json>
-    python3 tools/studies/ree395/rewrite-pr6/folds.py <export-refit.json> <folds.json> --variants pure,photo,fish:desc,fish:photod [--jobs n]
+    python3 tools/studies/ree395/rewrite-pr6/folds.py <export-refit.json> <folds.json> --variants pure,photo,fish:desc,fish:photod --cross [--jobs n]
     node tools/studies/ree395/refit/refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--record]
     node tools/studies/ree395/switchon/served.js --fix
+    node tools/studies/ree395/refit/refit.js shown <export-refit.json> [--record]
     node tools/studies/ree395/refit/refit.js --check
 
 **Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab
@@ -27,7 +28,9 @@ The extract, the exports, the folds and the report stay outside the repository a
 - `prep.js` adds to each row of the replay's export what the photo parts read, each by its own study's code: the
   photos that describe the question, their node, their centred descriptors.
 - `../rewrite-pr6/folds.py` fits PR 5's model on every player and without each test player, in up to four fits: the
-  base (`pure`), with the part per photo (`photo`), with the descriptor prior (`desc`), with both (`photod`).
+  base (`pure`), with the part per photo (`photo`), with the descriptor prior (`desc`), with both (`photod`). With
+  `--cross` a subject is also fitted without each test player of another subject who has answers in it, since the
+  noises are shared: `refit.js` refuses to predict a player from a fit that saw them (`fitsWithout`).
 - `refit.js` is the recipe. Every replay is `core.js` `replayProgress` with `stateOpt`, as the sheet replays a
   player. Every model is assembled by `../switchon/served.js`, the functions that write the served copy. It adds only
   what is new: the numbers searched over the subjects together, the order of the gates, the honesty reading and the

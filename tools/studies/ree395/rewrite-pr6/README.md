@@ -36,7 +36,8 @@ which (`baseline`).
   the practice curve; PR 5's fit as it is; with a photo-memory level). It takes the machine slot (rule W24). Asked by
   name (`--variants`, the refit of REE-478: [../refit/README.md](../refit/README.md)), it fits the base with the levels
   of the photo part beside, on rows that carry them: `photo` (the part per photo shown), `desc` (the descriptor prior),
-  `photod` (both). `--subject` fits one subject, `--jobs` several fits at once.
+  `photod` (both). `--subject` fits one subject, `--jobs` several fits at once, and `--cross` also fits each subject
+  without the test players of another subject who have answers in it (`also_of`; `test_cross.py`).
 - `replay.js`: the judge. Today's scorer and each variant of the state replay every device from its first row, through
   `replayProgress`; the build is chosen by PR 5's acceptance rule; then the build against today's scorer and the logged
   Expected: log-loss, calibration, by ability band and by format, PR 1's burst and photo-return readings. Its header

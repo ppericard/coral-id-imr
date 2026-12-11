@@ -742,7 +742,7 @@ const DOC_MARKS = {
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
   'tools/studies/ree474/README.md': [7, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds
   'tools/studies/ree485/README.md': [8, 130], // new, 2026-12-11: REE-485, the level's drift: the filter's two new keys, the parts of the run and what --check holds
-  'tools/studies/ree395/refit/README.md': [6, 160], // new, 2026-12-11: REE-478, the refit built switched off: its commands, the recipe, the record, the switch
+  'tools/studies/ree395/refit/README.md': [7, 160], // new, 2026-12-11: REE-478, the refit built switched off: its commands, the recipe, the record, the switch
   'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them
   'tools/sync/changes/README.md': [2, 130]
 };

@@ -397,20 +397,31 @@ function honesty(ctx, p, M) {
 // ---- One test player of a subject, left out (a worker's task): the numbers estimated on the others, then every arm.
 // ctxs: {subject: context}; F: the folds' subjects; N0: today's served numbers per subject ({q, mem}).
 // Returns {s, n: its judged answers, N, own, arms: {arm: sums}, cover: {arm: honesty}, h: [sum, count], fishMem...}.
-function fitsWithout(F, s, p) {
+// The fits of subject s that never saw player p (null: every player's): p's own fold of each variant. A player with no
+// answer the fit reads in s is in no fit of s, so the fit of every player is theirs too. One who has such answers and no
+// fold (answered: whether they have) would be predicted, or have their numbers estimated, from a fit that saw them:
+// refused, the folds are to be made with --cross (../rewrite-pr6/folds.py: a fold in every subject for each test player
+// of any).
+function fitsWithout(F, s, p, answered = false) {
   const V = F[s].variants,
     out = {};
-  Object.keys(V).forEach(v => (out[v] = (p !== null && V[v].folds[p]) || V[v].full));
+  Object.keys(V).forEach(v => {
+    const fold = p !== null && V[v].folds[p];
+    if (!fold && p !== null && answered) throw new Error(`${s} ${v}: no fit without a player who has answers there (folds.py --cross)`);
+    out[v] = fold || V[v].full;
+  });
   return out;
 }
-const SUBJ = F => Object.keys(F).filter(s => PARTS[s] && Object.keys(((F[s].variants || {}).pure || {}).folds || {}).length >= RULE.min_players);
+const SUBJ = F =>
+  Object.keys(F).filter(s => PARTS[s] && (F[s].test || []).filter(p => ((F[s].variants || {}).pure || {folds: {}}).folds[p]).length >= RULE.min_players);
 const MEMORY = subs => subs.filter(s => PARTS[s].memory);
 function foldOf(ctxs, F, s, p, N0) {
   const subs = SUBJ(F),
     ctx = ctxs[s],
-    fits = fitsWithout(F, s, p),
+    answered = sub => (ctxs[sub].mine[p] || []).some(x => x.fit),
+    fits = fitsWithout(F, s, p, true),
     others = sub => ctxs[sub].players.filter(x => x !== p),
-    sets = subs.map(sub => ({ctx: ctxs[sub], players: others(sub), fit: fitsWithout(F, sub, p).pure}));
+    sets = subs.map(sub => ({ctx: ctxs[sub], players: others(sub), fit: fitsWithout(F, sub, p, answered(sub)).pure}));
   const Nall = estimate(sets, {memory: MEMORY(subs)}),
     N = {q: Nall.q, mem: Nall.mem[s] || null},
     // the noises of this subject alone, the same search on its own players
