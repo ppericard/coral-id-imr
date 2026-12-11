@@ -214,6 +214,36 @@ opening's fixed pace (`model.js` `openPace`, `OPEN.MAX`) should follow the state
   the others, and meet no more units, the fault is in what they are asked (H5's family: the draw and the opening),
   not in the state's update.
 
+### 1.10 Added after the first review of the PR, before its own run: a level known against a level found
+
+Not part of the declaration of 1.1 to 1.8. Written after the review of #1905 and before R7 below ran.
+
+The review's finding: R6 reads when the filter is sure of a level (its own standard deviation), not when it is right
+about it. A filter can be sure and still off, pulled toward where it started. The real log holds no true level to
+check against, and its rows are deleted. So R7 is a **simulation of the filter's own rule** (a mechanics question in
+rule L11's sense: what follows from the update alone). Its player does not learn, so it says nothing of how people
+learn, and it sets no value.
+
+- **The filter**: `levelfit.py` `predict`, the base's, without noise, with each subject's spreads on today's log (the
+  player's level and the unit part: corals 0.95 and 0.46, fish 0.85 and 0.37), the root at 0.
+- **The players**: a typical one (true level at the pooled mean) and an expert (two player spreads above it). A
+  constant level, the same on every unit. Four choices.
+- **The units open as the game paces them**: 4 at the start, 3 more every 15 answers (`model.js` `OPEN.MAX`, `OPEN.WIN`
+  [code]); each question is on one open unit, drawn at random.
+- **Two arms that differ in one thing.** "At the aim": each question has the difficulty that puts the filter's own
+  estimate of the player at a chance of 0.80. "Capped": the same, but never harder than the difficulty that puts a
+  typical player at 0.80, which is what open units too easy for an expert do.
+- **200 answers, 400 seeds** for each player, arm and subject.
+- **Measures.** The error is the filter's level minus the true one, after each answer. **Found** (as #1902 reads it):
+  the first answer, from the 10th, from which the mean absolute error over the last 10 answers stays at or under 0.5
+  logits up to answer 200. **Known** (R6's measure): the first answer at which the filter's own standard deviation is
+  under 0.5. Medians and quartiles over the seeds; the mean error at answers 25, 50 and 100; the share right in the
+  first 50 answers.
+- **The reading, declared now.** "Sure is not right" shows as found later than known. **The update is fast enough at
+  the aim** when the expert's median found, at the aim, is 50 or less (Pierre's bound, REE-456, 2026-12-11 05:55:
+  «une vingtaine et peut-être au maximum une cinquantaine de questions»). **What the expert is asked is the cause**
+  when the capped arm's median found is at least twice the arm at the aim's. Otherwise the note says which fails.
+
 ## 2. The runs
 
 ### 2.1 The rows
