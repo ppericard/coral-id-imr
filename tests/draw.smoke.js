@@ -88,6 +88,9 @@ const server = http.createServer((req, res) => {
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(base);
   await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
+  // The player state's served models (tests/stm.stub.js), as a device that read ?stm=1 holds them: the selection record's
+  // run under the state reads them (below, play's stm).
+  await p.evaluate(m => (window.SMOKE_STM = m), {v: require('../core.js').STATE_TIME_SHEET, m: require('./stm.stub.js').STM});
   // Runs inside the page: app.js globals (P, photoSet, distractors, BONUS...) are in scope.
   const out = await p.evaluate(() => {
     // Answers the question on screen with genus g: its choice, or typed on a typed question (model.js TYPED; '' = I
@@ -386,9 +389,12 @@ const server = http.createServer((req, res) => {
             last = L0;
             SELQ = null;
           };
-        // offers: the offers over the whole tree in shadow (model.js offerTag) on, with the record (on by default).
-        const play = (on, offers = on) => {
+        // offers: the offers over the whole tree in shadow (model.js offerTag) on, with the record (on by default). stm: the
+        // state's served models held for this run (model.js PSTM: the answers scored by the state, the bracket reading it).
+        const play = (on, offers = on, stm = null) => {
           reset();
+          const pstm0 = PSTM;
+          if (stm) PSTM = pstmOf(stm);
           Math.random = seeded(2027);
           let dt = D0,
             pt = T0;
@@ -422,11 +428,15 @@ const server = http.createServer((req, res) => {
           Math.random = mr0;
           Date.now = dn0;
           performance.now = pn0;
+          PSTM = pstm0;
           return {log, qs, P: noTime(P)};
         };
         const on = play(true),
           off = play(false),
           again = play(true),
+          // the same with the state's models served (REE-436, SEL_V 5): the answers scored by the state, and the bracket
+          // picking on the chance it scores with
+          stateRun = play(true, true, window.SMOKE_STM),
           noOffers = play(true, false);
         // The Duel tab (planDuel): route duel, its mode quiz-duel; on its own seed too.
         const dlog = [];
@@ -547,6 +557,26 @@ const server = http.createServer((req, res) => {
           fails.push(`selection record: ${on.log.length} answers logged, routes ${JSON.stringify(routes)} (draw and again expected)`);
         if (bracketOn() && !(routes.brk >= 80 && routes.brkAgain && routes.gen >= 0.8 * routes.brk))
           fails.push(`the bracket: ${JSON.stringify(routes)} (most answers served by it, an Again among them)`);
+        // Under the state (REE-436, SEL_V 5; the status review's drift D1): every answer is still planned, served and logged
+        // with its record, the state's model read (md), and the chance the record planned is the chance the state scored
+        // (within 0.02, as above: no format offset is served here, so pd is the state's own chance), the bracket's offers
+        // among them; an Again or a duel never served under the band. Reading plannedP, as SEL_V 4 did, misses it.
+        const stRoutes = {};
+        stateRun.log.forEach((a, i) => {
+          const r = a.sl;
+          if (!r || JSON.stringify(selCheck(r)) !== JSON.stringify(r) || r.v !== SEL_V || !r.md)
+            return fails.push(`under the state, the record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
+          stRoutes[r.r] = (stRoutes[r.r] || 0) + 1;
+          if (typeof r.pp !== 'number' || typeof r.pd !== 'number' || Math.abs(r.pp - r.pd) > 0.02)
+            fails.push(`under the state, answer ${i} (${a.m}): planned ${r.pp}, scored ${r.pd}`);
+          if (
+            r.of &&
+            (!r.of.includes(r.pp) || ((r.r === 'again' || r.r === 'duel') && (r.pp < r.t - SHADOW_BAND - 0.011 || r.bf === 'hard')))
+          )
+            fails.push(`under the state, the bracket's record of answer ${i} (${a.m}): ${JSON.stringify(r)}`);
+        });
+        if (stateRun.log.length !== 160 || !stRoutes.draw)
+          fails.push(`under the state: ${stateRun.log.length} answers logged, routes ${JSON.stringify(stRoutes)}`);
       }
       // One typed question on screen, answered with a typo, a word that is no genus, then another genus, then I don't know.
       const typedQ = () => {
