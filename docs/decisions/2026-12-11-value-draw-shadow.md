@@ -1,6 +1,6 @@
 # The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, not logged until its field is decided
 
-Date: 2026-12-11. PR: #0000. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw, in shadow"; REE-479,
+Date: 2026-12-11. PR: #1907. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw, in shadow"; REE-479,
 REE-395.
 
 ## Context
