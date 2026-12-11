@@ -59,7 +59,8 @@ test('the runner replays a synthetic one-row export on the level question’s hi
   assert.deepStrictEqual(H.startBand('imr'), [0.25, 0.875]);
   assert.strictEqual(H.startCheck([], 'new', 0, 0, 0), null, 'between checkpoints: no verdict');
   const row = require('../../../idin.js').idRowsIn([
-    C.logRow({t: '2026-11-01T08:00:00Z', g: 'Acropora', a: 'Acropora', ok: 1, m: 'live', ph: 'p1.jpg', e: 0.6, th: 0.4, ch: 'Acropora Porites', id: 'a1', s: 'coral'}, 'D1')
+    // logged after the question shipped (RULE.ASKED, REE-481): before it, a first row reads as unread
+    C.logRow({t: '2026-11-10T08:00:00Z', g: 'Acropora', a: 'Acropora', ok: 1, m: 'live', ph: 'p1.jpg', e: 0.6, th: 0.4, ch: 'Acropora Porites', id: 'a1', s: 'coral'}, 'D1')
   ])[0];
   const x = {r: 5000, p: 'D1', s: 'coral', u: 'Acropora', fmt: 'live', g: 0.25, y: 1, sp: '', np: 0, nu: 0, mem: 0, e: 0.6, fit: true, zm: null, rk: '', row};
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ree458-')),
