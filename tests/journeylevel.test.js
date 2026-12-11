@@ -9,7 +9,17 @@ require('./slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   C = require('../core.js'),
-  {jStateLv: read, jLevelGen, jLevelFill, jLevelCurve, jLevelBand, jLevelAxis, jLevelClip} = require('../admin-journey-pure.js'),
+  {
+    jStateLv: read,
+    jLevelGen,
+    jLevelFill,
+    jLevelCurve,
+    jLevelBand,
+    jLevelAxis,
+    jLevelFound,
+    JLEVEL_FOUND,
+    jLevelClip
+  } = require('../admin-journey-pure.js'),
   {STM, content, rowsOf, stOn} = require('./stm.stub.js');
 
 const SUBJ = ['coral', 'fish', 'seaslug'];
@@ -144,4 +154,25 @@ test("the chart's scale holds the level and the band of the second half, and cut
   assert.strictEqual(jLevelClip(null, A), null);
   assert.ok(A.ticks.length >= 2 && A.ticks.length <= 7);
   assert.strictEqual(jLevelAxis({y: [null], lo: [null], hi: [null]}), null, 'no level, no chart');
+});
+
+// "Finding the level" (REE-477): the grey zone ends at the first answer whose band is within 10% of the narrowest.
+test('the finding-the-level zone ends at the first band within 10% of the lowest width', () => {
+  const band = w => ({lo: w.map(() => 0), hi: w});
+  assert.strictEqual(JLEVEL_FOUND, 0.1);
+  // widths 100, 60, 30, 22, 20 (lowest 20, limit 22), then 20: the zone ends at index 3
+  assert.strictEqual(jLevelFound(band([100, 60, 30, 22, 20, 20])), 3);
+  // the lowest width is over the whole history, not up to that answer
+  assert.strictEqual(jLevelFound(band([100, 40, 40, 20, 30])), 3);
+  // nulls before the state exists are skipped; no zone when the first answer is already within the limit, or without a band
+  assert.strictEqual(jLevelFound({lo: [null, 0, 0], hi: [null, 50, 20]}), 2);
+  assert.strictEqual(jLevelFound(band([20, 20, 21])), -1);
+  assert.strictEqual(jLevelFound({lo: [null], hi: [null]}), -1);
+  // on a real replay the zone is inside the log and its end is within the limit of the lowest width
+  const {rows, o, sc} = setup('fish', 200, 0.7, 8),
+    B = jLevelBand(jLevelCurve(rows, o, read), lv => C.eloShow(lv, sc)),
+    i = jLevelFound(B),
+    W = B.hi.map((h, k) => h - B.lo[k]).filter(w => isFinite(w));
+  assert.ok(i > 0 && i < rows.length);
+  assert.ok(B.hi[i] - B.lo[i] <= Math.min(...W) * 1.1 + 1e-9);
 });

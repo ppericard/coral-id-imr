@@ -1,0 +1,4165 @@
+{
+ "v": 1,
+ "subjects": {
+  "coral": {
+   "answers": 4788,
+   "players": 16,
+   "tested_players": 11,
+   "base": [
+    "unit",
+    "species"
+   ],
+   "verdict": null,
+   "long_from": 500,
+   "long_players": 3,
+   "no_scoring_record": 1,
+   "base_fit": {
+    "c": 0.6955,
+    "sd": {
+     "player": 0.9535,
+     "pu": 0.4607,
+     "fmt": 0.4089,
+     "unit": 0.615,
+     "species": 0.7976
+    }
+   },
+   "r0": [
+    {
+     "answers": 1159,
+     "fifths_points": [
+      -3.7,
+      1.1,
+      -4.2,
+      -0.8,
+      2.9
+     ],
+     "rise_points": 6.6,
+     "rise_logits": 0.583
+    },
+    {
+     "answers": 791,
+     "fifths_points": [
+      0.6,
+      -4.2,
+      -2.9,
+      -3.3,
+      4.8
+     ],
+     "rise_points": 4.2,
+     "rise_logits": 0.288
+    },
+    {
+     "answers": 694,
+     "fifths_points": [
+      -2.5,
+      -1.9,
+      -1.2,
+      2.4,
+      0.4
+     ],
+     "rise_points": 2.9,
+     "rise_logits": 0.247
+    }
+   ],
+   "gate": {
+    "growth": {
+     "parts": [
+      {
+       "id": "prac",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {
+        "prac_s": -0.1173,
+        "prac_u": 0.2711
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00046,
+        "gain_ci95": [
+         -0.00217,
+         0.00309
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.3506,
+        "p_maxt": 0.5562,
+        "logloss": [
+         0.4626,
+         0.4621
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_u",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": 0.1899,
+       "slopes": {
+        "g_u": 0.2206
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.0013,
+        "gain_ci95": [
+         -0.00207,
+         0.00467
+        ],
+        "better": 5,
+        "worse": 6,
+        "p": 0.2622,
+        "p_maxt": 0.4121,
+        "logloss": [
+         0.4626,
+         0.4613
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_s",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": 0.0893,
+       "slopes": {
+        "g_s": 0.0259
+       },
+       "test": {
+        "players": 11,
+        "gain": -0.00104,
+        "gain_ci95": [
+         -0.00219,
+         0.00012
+        ],
+        "better": 4,
+        "worse": 7,
+        "p": 0.9604,
+        "p_maxt": 0.9604,
+        "logloss": [
+         0.4626,
+         0.4636
+        ]
+       },
+       "leans": false
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "prac",
+         null,
+         [
+          0.003240022792393993,
+          -0.0023028364792558875,
+          0.00042761642617461515,
+          -0.0035487305585486517,
+          0.005245068043284451,
+          -0.004415872749810257,
+          -0.0005937270275375717,
+          0.0015971344404422938,
+          0.003934053735077603,
+          -0.004782695252216251,
+          0.00622354695686092
+         ],
+         false
+        ],
+        [
+         "grow_u",
+         0.18991019168867193,
+         [
+          0.0022604016117125925,
+          -0.000312453442771754,
+          -0.00023671522458124095,
+          -0.00019562431094721777,
+          0.004167939280619759,
+          -0.0014095865579500932,
+          -0.002254349505366182,
+          0.0010968421015999374,
+          0.0007948192470333404,
+          -0.004424063415505941,
+          0.014792229472987556
+         ],
+         false
+        ],
+        [
+         "grow_s",
+         0.08930971348512026,
+         [
+          0.000270199510972291,
+          -0.0011043219550551653,
+          -0.0013865561072960997,
+          0.001891231522701431,
+          -0.0019941453970365175,
+          -0.002101619605151983,
+          -0.002037670189962426,
+          -0.003275570725108312,
+          0.00031071534079030183,
+          -0.0031311242616511303,
+          0.0011580900894095914
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    },
+    "noise": {
+     "parts": [
+      {
+       "id": "noise",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {},
+       "test": {
+        "players": 11,
+        "gain": 0.00015,
+        "gain_ci95": [
+         -0.0002,
+         0.00049
+        ],
+        "better": 4,
+        "worse": 6,
+        "p": 0.1885,
+        "p_maxt": 0.1885,
+        "logloss": [
+         0.4626,
+         0.4624
+        ]
+       },
+       "leans": false,
+       "noise_folds": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0003,
+         0.0
+        ],
+        [
+         0.0003,
+         0.0
+        ],
+        [
+         0.0003,
+         0.0
+        ]
+       ]
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "noise",
+         null,
+         [
+          0.0011629949001948914,
+          0.0009686133691515497,
+          -0.0005287484907435802,
+          0.0,
+          -0.00015580718041441344,
+          -3.80046681560664e-05,
+          -5.082936613093336e-05,
+          -0.00012387305120187264,
+          5.2485999253781834e-05,
+          -0.00012235815859196197,
+          0.0004550268483884401
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    },
+    "served": {
+     "parts": [
+      {
+       "id": "served",
+       "on": true,
+       "why": "held-out gain beyond chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {
+        "sv_d": -1.0108
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00433,
+        "gain_ci95": [
+         -4e-05,
+         0.00869
+        ],
+        "better": 8,
+        "worse": 3,
+        "p": 0.0239,
+        "p_maxt": 0.0239,
+        "logloss": [
+         0.4626,
+         0.4582
+        ]
+       },
+       "leans": false
+      }
+     ],
+     "on": [
+      "served"
+     ],
+     "steps": [
+      {
+       "on": "served",
+       "tested": [
+        [
+         "served",
+         null,
+         [
+          0.0015298163702485157,
+          0.005052431109756617,
+          -0.002067047062974836,
+          0.0013103074560310013,
+          0.006695182026912494,
+          0.007030417144974654,
+          0.015785804397576875,
+          0.002582368133620949,
+          -0.002878320630647746,
+          0.015139178689555388,
+          -0.0026035854368298694
+         ],
+         true
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "best_growth": "grow_u",
+   "growth_on_served": {
+    "growth": {
+     "parts": [
+      {
+       "id": "prac",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "served",
+       "tau": null,
+       "slopes": {
+        "prac_s": -0.0974,
+        "prac_u": 0.272
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00095,
+        "gain_ci95": [
+         -0.00155,
+         0.00344
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.2031,
+        "p_maxt": 0.3555,
+        "logloss": [
+         0.4582,
+         0.4573
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_u",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "served",
+       "tau": 0.2089,
+       "slopes": {
+        "g_u": 0.232
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00163,
+        "gain_ci95": [
+         -0.00205,
+         0.00531
+        ],
+        "better": 7,
+        "worse": 4,
+        "p": 0.2114,
+        "p_maxt": 0.3462,
+        "logloss": [
+         0.4582,
+         0.4566
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_s",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "served",
+       "tau": 0.1046,
+       "slopes": {
+        "g_s": 0.0369
+       },
+       "test": {
+        "players": 11,
+        "gain": -0.00057,
+        "gain_ci95": [
+         -0.00251,
+         0.00138
+        ],
+        "better": 4,
+        "worse": 7,
+        "p": 0.7388,
+        "p_maxt": 0.7388,
+        "logloss": [
+         0.4582,
+         0.4588
+        ]
+       },
+       "leans": false
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "prac",
+         null,
+         [
+          0.0024975872094127327,
+          -0.0015029883020856172,
+          0.0034445490639019583,
+          -0.00510820965118286,
+          0.0049777308801927656,
+          -0.0022658481959867416,
+          -0.0006735331049829707,
+          0.003550672282541578,
+          0.0027820686722124233,
+          -0.003493906897849064,
+          0.0062094476710432
+         ],
+         false
+        ],
+        [
+         "grow_u",
+         0.20887093827127978,
+         [
+          0.0022452220627551256,
+          8.354463781390375e-05,
+          0.002042706211311307,
+          -0.0018253590590581181,
+          0.0046137917201626855,
+          -0.0013648514516286792,
+          -0.0022372903614999995,
+          0.0014236941803471015,
+          0.0004008565055393376,
+          -0.003943156822214744,
+          0.016447988409911046
+         ],
+         false
+        ],
+        [
+         "grow_s",
+         0.10456621921131679,
+         [
+          0.0011443244399969021,
+          -0.0009221729389691236,
+          -0.0006651235133708355,
+          0.002949442672140923,
+          -0.0019592906682098787,
+          -0.002576411724500849,
+          -0.0027322340918943255,
+          -0.0036373284823801866,
+          0.00010020148331113532,
+          -0.0035972078375881567,
+          0.00567817712380822
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "r2": [
+    {
+     "answers": 1159,
+     "first_ability": -0.78,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": -177,
+         "units": 1,
+         "growth": 0,
+         "level": -176,
+         "half_root": 82,
+         "half": 84
+        },
+        {
+         "at": 500,
+         "root": -171,
+         "units": 0,
+         "growth": 0,
+         "level": -171,
+         "half_root": 54,
+         "half": 56
+        },
+        {
+         "at": 1000,
+         "root": -160,
+         "units": 3,
+         "growth": 0,
+         "level": -157,
+         "half_root": 39,
+         "half": 42
+        },
+        {
+         "at": 1159,
+         "root": -146,
+         "units": 5,
+         "growth": 0,
+         "level": -142,
+         "half_root": 36,
+         "half": 39
+        }
+       ],
+       "rise_root": 31,
+       "rise_level": 34,
+       "half_last": 39,
+       "half_root_last": 36
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": -169,
+         "units": 1,
+         "growth": 0,
+         "level": -168,
+         "half_root": 95,
+         "half": 96
+        },
+        {
+         "at": 500,
+         "root": -197,
+         "units": 0,
+         "growth": 0,
+         "level": -197,
+         "half_root": 86,
+         "half": 87
+        },
+        {
+         "at": 1000,
+         "root": -118,
+         "units": 3,
+         "growth": 0,
+         "level": -115,
+         "half_root": 84,
+         "half": 86
+        },
+        {
+         "at": 1159,
+         "root": -96,
+         "units": 3,
+         "growth": 0,
+         "level": -93,
+         "half_root": 82,
+         "half": 84
+        }
+       ],
+       "rise_root": 73,
+       "rise_level": 75,
+       "half_last": 84,
+       "half_root_last": 82
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": -180,
+         "units": 2,
+         "growth": -81,
+         "level": -260,
+         "half_root": 83,
+         "half": 85
+        },
+        {
+         "at": 500,
+         "root": -174,
+         "units": 1,
+         "growth": -74,
+         "level": -247,
+         "half_root": 54,
+         "half": 57
+        },
+        {
+         "at": 1000,
+         "root": -165,
+         "units": 3,
+         "growth": -52,
+         "level": -214,
+         "half_root": 39,
+         "half": 43
+        },
+        {
+         "at": 1159,
+         "root": -152,
+         "units": 6,
+         "growth": -46,
+         "level": -193,
+         "half_root": 36,
+         "half": 40
+        }
+       ],
+       "rise_root": 28,
+       "rise_level": 67,
+       "half_last": 40,
+       "half_root_last": 36
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -194,
+         "units": 0,
+         "growth": 58,
+         "level": -136,
+         "half_root": 80,
+         "half": 95
+        },
+        {
+         "at": 500,
+         "root": -221,
+         "units": -3,
+         "growth": 74,
+         "level": -150,
+         "half_root": 53,
+         "half": 71
+        },
+        {
+         "at": 1000,
+         "root": -213,
+         "units": -2,
+         "growth": 116,
+         "level": -98,
+         "half_root": 39,
+         "half": 59
+        },
+        {
+         "at": 1159,
+         "root": -204,
+         "units": 0,
+         "growth": 140,
+         "level": -64,
+         "half_root": 35,
+         "half": 56
+        }
+       ],
+       "rise_root": -10,
+       "rise_level": 72,
+       "half_last": 56,
+       "half_root_last": 35
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": -181,
+         "units": 1,
+         "growth": -6,
+         "level": -186,
+         "half_root": 82,
+         "half": 97
+        },
+        {
+         "at": 500,
+         "root": -183,
+         "units": 0,
+         "growth": -14,
+         "level": -198,
+         "half_root": 54,
+         "half": 72
+        },
+        {
+         "at": 1000,
+         "root": -167,
+         "units": 3,
+         "growth": -1,
+         "level": -165,
+         "half_root": 39,
+         "half": 57
+        },
+        {
+         "at": 1159,
+         "root": -157,
+         "units": 4,
+         "growth": 10,
+         "level": -142,
+         "half_root": 36,
+         "half": 53
+        }
+       ],
+       "rise_root": 24,
+       "rise_level": 44,
+       "half_last": 53,
+       "half_root_last": 36
+      },
+      "served": {
+       "points": [
+        {
+         "at": 200,
+         "root": -209,
+         "units": 4,
+         "growth": 0,
+         "level": -205,
+         "half_root": 86,
+         "half": 89
+        },
+        {
+         "at": 500,
+         "root": -195,
+         "units": 3,
+         "growth": 0,
+         "level": -192,
+         "half_root": 55,
+         "half": 60
+        },
+        {
+         "at": 1000,
+         "root": -178,
+         "units": 8,
+         "growth": 0,
+         "level": -170,
+         "half_root": 40,
+         "half": 45
+        },
+        {
+         "at": 1159,
+         "root": -166,
+         "units": 11,
+         "growth": 0,
+         "level": -155,
+         "half_root": 36,
+         "half": 42
+        }
+       ],
+       "rise_root": 43,
+       "rise_level": 50,
+       "half_last": 42,
+       "half_root_last": 36
+      },
+      "served+grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -241,
+         "units": 0,
+         "growth": 74,
+         "level": -167,
+         "half_root": 84,
+         "half": 100
+        },
+        {
+         "at": 500,
+         "root": -266,
+         "units": -4,
+         "growth": 100,
+         "level": -170,
+         "half_root": 55,
+         "half": 75
+        },
+        {
+         "at": 1000,
+         "root": -258,
+         "units": -1,
+         "growth": 153,
+         "level": -107,
+         "half_root": 39,
+         "half": 62
+        },
+        {
+         "at": 1159,
+         "root": -252,
+         "units": 0,
+         "growth": 178,
+         "level": -74,
+         "half_root": 36,
+         "half": 59
+        }
+       ],
+       "rise_root": -11,
+       "rise_level": 93,
+       "half_last": 59,
+       "half_root_last": 36
+      }
+     }
+    },
+    {
+     "answers": 791,
+     "first_ability": 0.4,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": -113,
+         "units": -5,
+         "growth": 0,
+         "level": -118,
+         "half_root": 71,
+         "half": 74
+        },
+        {
+         "at": 500,
+         "root": -131,
+         "units": -8,
+         "growth": 0,
+         "level": -139,
+         "half_root": 47,
+         "half": 51
+        },
+        {
+         "at": 791,
+         "root": -103,
+         "units": -1,
+         "growth": 0,
+         "level": -104,
+         "half_root": 38,
+         "half": 42
+        }
+       ],
+       "rise_root": 10,
+       "rise_level": 14,
+       "half_last": 42,
+       "half_root_last": 38
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": -126,
+         "units": -4,
+         "growth": 0,
+         "level": -130,
+         "half_root": 85,
+         "half": 87
+        },
+        {
+         "at": 500,
+         "root": -155,
+         "units": -7,
+         "growth": 0,
+         "level": -162,
+         "half_root": 81,
+         "half": 84
+        },
+        {
+         "at": 791,
+         "root": -64,
+         "units": -1,
+         "growth": 0,
+         "level": -65,
+         "half_root": 79,
+         "half": 81
+        }
+       ],
+       "rise_root": 62,
+       "rise_level": 65,
+       "half_last": 81,
+       "half_root_last": 79
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": -140,
+         "units": -5,
+         "growth": -63,
+         "level": -208,
+         "half_root": 72,
+         "half": 74
+        },
+        {
+         "at": 500,
+         "root": -165,
+         "units": -8,
+         "growth": -32,
+         "level": -205,
+         "half_root": 47,
+         "half": 51
+        },
+        {
+         "at": 791,
+         "root": -135,
+         "units": -1,
+         "growth": 10,
+         "level": -126,
+         "half_root": 39,
+         "half": 43
+        }
+       ],
+       "rise_root": 5,
+       "rise_level": 82,
+       "half_last": 43,
+       "half_root_last": 39
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -123,
+         "units": -5,
+         "growth": 15,
+         "level": -113,
+         "half_root": 72,
+         "half": 80
+        },
+        {
+         "at": 500,
+         "root": -133,
+         "units": -7,
+         "growth": 28,
+         "level": -112,
+         "half_root": 47,
+         "half": 61
+        },
+        {
+         "at": 791,
+         "root": -104,
+         "units": 0,
+         "growth": 61,
+         "level": -43,
+         "half_root": 38,
+         "half": 59
+        }
+       ],
+       "rise_root": 19,
+       "rise_level": 70,
+       "half_last": 59,
+       "half_root_last": 38
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": -92,
+         "units": -3,
+         "growth": -51,
+         "level": -146,
+         "half_root": 72,
+         "half": 111
+        },
+        {
+         "at": 500,
+         "root": -89,
+         "units": -4,
+         "growth": -55,
+         "level": -148,
+         "half_root": 47,
+         "half": 75
+        },
+        {
+         "at": 791,
+         "root": -57,
+         "units": 3,
+         "growth": -14,
+         "level": -68,
+         "half_root": 38,
+         "half": 62
+        }
+       ],
+       "rise_root": 35,
+       "rise_level": 78,
+       "half_last": 62,
+       "half_root_last": 38
+      },
+      "served": {
+       "points": [
+        {
+         "at": 200,
+         "root": -123,
+         "units": -6,
+         "growth": 0,
+         "level": -129,
+         "half_root": 71,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -140,
+         "units": -11,
+         "growth": 0,
+         "level": -151,
+         "half_root": 47,
+         "half": 53
+        },
+        {
+         "at": 791,
+         "root": -109,
+         "units": 0,
+         "growth": 0,
+         "level": -110,
+         "half_root": 38,
+         "half": 45
+        }
+       ],
+       "rise_root": 14,
+       "rise_level": 19,
+       "half_last": 45,
+       "half_root_last": 38
+      },
+      "served+grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -134,
+         "units": -6,
+         "growth": 17,
+         "level": -123,
+         "half_root": 72,
+         "half": 83
+        },
+        {
+         "at": 500,
+         "root": -147,
+         "units": -10,
+         "growth": 32,
+         "level": -126,
+         "half_root": 48,
+         "half": 64
+        },
+        {
+         "at": 791,
+         "root": -116,
+         "units": 1,
+         "growth": 70,
+         "level": -45,
+         "half_root": 39,
+         "half": 61
+        }
+       ],
+       "rise_root": 18,
+       "rise_level": 78,
+       "half_last": 61,
+       "half_root_last": 39
+      }
+     }
+    },
+    {
+     "answers": 694,
+     "first_ability": 0.52,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": -8,
+         "units": -4,
+         "growth": 0,
+         "level": -12,
+         "half_root": 73,
+         "half": 77
+        },
+        {
+         "at": 500,
+         "root": 36,
+         "units": 1,
+         "growth": 0,
+         "level": 37,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 694,
+         "root": 40,
+         "units": 3,
+         "growth": 0,
+         "level": 43,
+         "half_root": 39,
+         "half": 44
+        }
+       ],
+       "rise_root": 48,
+       "rise_level": 55,
+       "half_last": 44,
+       "half_root_last": 39
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": -17,
+         "units": -4,
+         "growth": 0,
+         "level": -21,
+         "half_root": 87,
+         "half": 90
+        },
+        {
+         "at": 500,
+         "root": 56,
+         "units": 1,
+         "growth": 0,
+         "level": 57,
+         "half_root": 79,
+         "half": 81
+        },
+        {
+         "at": 694,
+         "root": 62,
+         "units": 1,
+         "growth": 0,
+         "level": 63,
+         "half_root": 78,
+         "half": 81
+        }
+       ],
+       "rise_root": 79,
+       "rise_level": 84,
+       "half_last": 81,
+       "half_root_last": 78
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": 3,
+         "units": -4,
+         "growth": -42,
+         "level": -43,
+         "half_root": 73,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": 36,
+         "units": 0,
+         "growth": -22,
+         "level": 14,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 694,
+         "root": 35,
+         "units": 0,
+         "growth": -15,
+         "level": 20,
+         "half_root": 39,
+         "half": 44
+        }
+       ],
+       "rise_root": 32,
+       "rise_level": 63,
+       "half_last": 44,
+       "half_root_last": 39
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": 4,
+         "units": -4,
+         "growth": 32,
+         "level": 32,
+         "half_root": 73,
+         "half": 111
+        },
+        {
+         "at": 500,
+         "root": 26,
+         "units": -2,
+         "growth": 91,
+         "level": 115,
+         "half_root": 47,
+         "half": 80
+        },
+        {
+         "at": 694,
+         "root": 22,
+         "units": -2,
+         "growth": 96,
+         "level": 116,
+         "half_root": 40,
+         "half": 69
+        }
+       ],
+       "rise_root": 18,
+       "rise_level": 84,
+       "half_last": 69,
+       "half_root_last": 40
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": 8,
+         "units": -3,
+         "growth": -51,
+         "level": -46,
+         "half_root": 74,
+         "half": 114
+        },
+        {
+         "at": 500,
+         "root": 51,
+         "units": 3,
+         "growth": 3,
+         "level": 57,
+         "half_root": 47,
+         "half": 74
+        },
+        {
+         "at": 694,
+         "root": 53,
+         "units": 3,
+         "growth": 5,
+         "level": 60,
+         "half_root": 40,
+         "half": 64
+        }
+       ],
+       "rise_root": 45,
+       "rise_level": 106,
+       "half_last": 64,
+       "half_root_last": 40
+      },
+      "served": {
+       "points": [
+        {
+         "at": 200,
+         "root": 6,
+         "units": -6,
+         "growth": 0,
+         "level": 0,
+         "half_root": 73,
+         "half": 77
+        },
+        {
+         "at": 500,
+         "root": 61,
+         "units": 4,
+         "growth": 0,
+         "level": 64,
+         "half_root": 46,
+         "half": 52
+        },
+        {
+         "at": 694,
+         "root": 67,
+         "units": 5,
+         "growth": 0,
+         "level": 72,
+         "half_root": 40,
+         "half": 46
+        }
+       ],
+       "rise_root": 61,
+       "rise_level": 72,
+       "half_last": 46,
+       "half_root_last": 40
+      },
+      "served+grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": 15,
+         "units": -6,
+         "growth": 34,
+         "level": 43,
+         "half_root": 73,
+         "half": 112
+        },
+        {
+         "at": 500,
+         "root": 44,
+         "units": -1,
+         "growth": 110,
+         "level": 152,
+         "half_root": 47,
+         "half": 81
+        },
+        {
+         "at": 694,
+         "root": 39,
+         "units": -3,
+         "growth": 116,
+         "level": 152,
+         "half_root": 40,
+         "half": 70
+        }
+       ],
+       "rise_root": 24,
+       "rise_level": 109,
+       "half_last": 70,
+       "half_root_last": 40
+      }
+     }
+    }
+   ],
+   "r4a": {
+    "photos": 167,
+    "units": 34,
+    "mean_photo": -0.073,
+    "photos_falling": 109,
+    "photos_rising": 58,
+    "mean_unit": -0.055,
+    "median_unit": -0.06,
+    "units_falling": 23,
+    "units_rising": 11
+   },
+   "r4b": {
+    "warm_up_last_row": 8829,
+    "players": [
+     {
+      "answers": 1159,
+      "in_warm_up": 0,
+      "from": 200,
+      "rise_all": 73,
+      "rise_frozen": 86,
+      "half_all": 82,
+      "half_frozen": 83
+     },
+     {
+      "answers": 791,
+      "in_warm_up": 309,
+      "from": 309,
+      "rise_all": 59,
+      "rise_frozen": 66,
+      "half_all": 79,
+      "half_frozen": 81
+     },
+     {
+      "answers": 694,
+      "in_warm_up": 538,
+      "from": 538,
+      "rise_all": 6,
+      "rise_frozen": 4,
+      "half_all": 78,
+      "half_frozen": 79
+     }
+    ],
+    "gains": [
+     -0.011239427146847336,
+     -0.010887087260691874,
+     -0.03111061233890694,
+     -0.01820611127627514,
+     -0.009513585540578573,
+     -0.007651381109202604,
+     0.0008674774017814191
+    ],
+    "later_answers": {
+     "players": 7,
+     "gain_frozen": -0.01253,
+     "better": 1,
+     "worse": 6,
+     "p_better": 0.9922,
+     "p_worse": 0.0156
+    }
+   },
+   "r4c": {
+    "against": "grow_u",
+    "units": 45,
+    "slope": 0.0265,
+    "correlation": 0.412,
+    "root_base": 0.6955,
+    "root_growth": 0.4063
+   },
+   "r5": [
+    {
+     "answers": 1159,
+     "blocks": [
+      {
+       "right": 0.785,
+       "expected": 0.657,
+       "d": -0.007,
+       "look": 0.13,
+       "typed": 0.0,
+       "choices": 2.19
+      },
+      {
+       "right": 0.78,
+       "expected": 0.704,
+       "d": 0.156,
+       "look": 0.365,
+       "typed": 0.0,
+       "choices": 2.12
+      },
+      {
+       "right": 0.71,
+       "expected": 0.726,
+       "d": 0.277,
+       "look": 0.55,
+       "typed": 0.0,
+       "choices": 2.0
+      },
+      {
+       "right": 0.685,
+       "expected": 0.726,
+       "d": 0.278,
+       "look": 0.635,
+       "typed": 0.0,
+       "choices": 2.03
+      },
+      {
+       "right": 0.81,
+       "expected": 0.709,
+       "d": 0.304,
+       "look": 0.315,
+       "typed": 0.0,
+       "choices": 2.29
+      }
+     ],
+     "blocks_near_expected": 2,
+     "d_slope": 0.131
+    },
+    {
+     "answers": 791,
+     "blocks": [
+      {
+       "right": 0.745,
+       "expected": 0.707,
+       "d": -0.077,
+       "look": 0.365,
+       "typed": 0.005,
+       "choices": 3.17
+      },
+      {
+       "right": 0.72,
+       "expected": 0.707,
+       "d": 0.044,
+       "look": 0.32,
+       "typed": 0.0,
+       "choices": 2.96
+      },
+      {
+       "right": 0.745,
+       "expected": 0.696,
+       "d": 0.043,
+       "look": 0.3,
+       "typed": 0.005,
+       "choices": 2.42
+      }
+     ],
+     "blocks_near_expected": 3,
+     "d_slope": 0.17
+    },
+    {
+     "answers": 694,
+     "blocks": [
+      {
+       "right": 0.77,
+       "expected": 0.683,
+       "d": 0.449,
+       "look": 0.495,
+       "typed": 0.01,
+       "choices": 3.03
+      },
+      {
+       "right": 0.82,
+       "expected": 0.705,
+       "d": 0.495,
+       "look": 0.5,
+       "typed": 0.015,
+       "choices": 3.05
+      },
+      {
+       "right": 0.825,
+       "expected": 0.728,
+       "d": 0.535,
+       "look": 0.4,
+       "typed": 0.025,
+       "choices": 3.11
+      }
+     ],
+     "blocks_near_expected": 0,
+     "d_slope": 0.03
+    }
+   ],
+   "r6": [
+    {
+     "answers": 1159,
+     "sd_under_half_at": 43,
+     "sd_at": {
+      "10": 0.765,
+      "20": 0.63,
+      "30": 0.558,
+      "50": 0.463,
+      "100": 0.337
+     },
+     "info": [
+      0.0734,
+      0.0723,
+      0.0834,
+      0.0785
+     ],
+     "right_20": 0.65,
+     "right_50": 0.74,
+     "units_20": 13,
+     "units_50": 16,
+     "typed_50": 0
+    },
+    {
+     "answers": 791,
+     "sd_under_half_at": 28,
+     "sd_at": {
+      "10": 0.691,
+      "20": 0.561,
+      "30": 0.486,
+      "50": 0.387,
+      "100": 0.288
+     },
+     "info": [
+      0.1118,
+      0.1183,
+      0.1099,
+      0.0999
+     ],
+     "right_20": 0.85,
+     "right_50": 0.76,
+     "units_20": 4,
+     "units_50": 9,
+     "typed_50": 1
+    },
+    {
+     "answers": 694,
+     "sd_under_half_at": 31,
+     "sd_at": {
+      "10": 0.695,
+      "20": 0.584,
+      "30": 0.501,
+      "50": 0.414,
+      "100": 0.299
+     },
+     "info": [
+      0.0986,
+      0.0986,
+      0.11,
+      0.1097
+     ],
+     "right_20": 0.85,
+     "right_50": 0.86,
+     "units_20": 19,
+     "units_50": 34,
+     "typed_50": 0
+    },
+    {
+     "answers": 428,
+     "sd_under_half_at": 40,
+     "sd_at": {
+      "10": 0.712,
+      "20": 0.62,
+      "30": 0.561,
+      "50": 0.443,
+      "100": 0.325
+     },
+     "info": [
+      0.0785,
+      0.0848,
+      0.0888,
+      0.0783
+     ],
+     "right_20": 1.0,
+     "right_50": 0.8,
+     "units_20": 4,
+     "units_50": 9,
+     "typed_50": 0
+    },
+    {
+     "answers": 379,
+     "sd_under_half_at": 34,
+     "sd_at": {
+      "10": 0.66,
+      "20": 0.572,
+      "30": 0.519,
+      "50": 0.45,
+      "100": 0.343
+     },
+     "info": [
+      0.09,
+      0.0639,
+      0.072,
+      0.0934
+     ],
+     "right_20": 1.0,
+     "right_50": 0.98,
+     "units_20": 4,
+     "units_50": 9,
+     "typed_50": 0
+    },
+    {
+     "answers": 254,
+     "sd_under_half_at": 26,
+     "sd_at": {
+      "10": 0.661,
+      "20": 0.55,
+      "30": 0.467,
+      "50": 0.38,
+      "100": 0.284
+     },
+     "info": [
+      0.1194,
+      0.1235,
+      0.1132,
+      0.1097
+     ],
+     "right_20": 0.65,
+     "right_50": 0.68,
+     "units_20": 14,
+     "units_50": 25,
+     "typed_50": 0
+    },
+    {
+     "answers": 214,
+     "sd_under_half_at": 37,
+     "sd_at": {
+      "10": 0.779,
+      "20": 0.642,
+      "30": 0.548,
+      "50": 0.43,
+      "100": 0.307
+     },
+     "info": [
+      0.0738,
+      0.1013,
+      0.1069,
+      0.1097
+     ],
+     "right_20": 0.95,
+     "right_50": 0.86,
+     "units_20": 4,
+     "units_50": 10,
+     "typed_50": 0
+    },
+    {
+     "answers": 185,
+     "sd_under_half_at": 27,
+     "sd_at": {
+      "10": 0.694,
+      "20": 0.558,
+      "30": 0.482,
+      "50": 0.397,
+      "100": 0.299
+     },
+     "info": [
+      0.1142,
+      0.1065,
+      0.0996,
+      0.1071
+     ],
+     "right_20": 0.75,
+     "right_50": 0.78,
+     "units_20": 13,
+     "units_50": 26,
+     "typed_50": 0
+    },
+    {
+     "answers": 177,
+     "sd_under_half_at": 39,
+     "sd_at": {
+      "10": 0.712,
+      "20": 0.601,
+      "30": 0.55,
+      "50": 0.443,
+      "100": 0.326
+     },
+     "info": [
+      0.0902,
+      0.0792,
+      0.0873,
+      0.0878
+     ],
+     "right_20": 0.95,
+     "right_50": 0.84,
+     "units_20": 6,
+     "units_50": 18,
+     "typed_50": 0
+    },
+    {
+     "answers": 164,
+     "sd_under_half_at": 38,
+     "sd_at": {
+      "10": 0.706,
+      "20": 0.591,
+      "30": 0.528,
+      "50": 0.429,
+      "100": 0.319
+     },
+     "info": [
+      0.0914,
+      0.0878,
+      0.0891,
+      0.0976
+     ],
+     "right_20": 0.95,
+     "right_50": 0.88,
+     "units_20": 4,
+     "units_50": 10,
+     "typed_50": 1
+    },
+    {
+     "answers": 131,
+     "sd_under_half_at": 38,
+     "sd_at": {
+      "10": 0.695,
+      "20": 0.595,
+      "30": 0.534,
+      "50": 0.45,
+      "100": 0.333
+     },
+     "info": [
+      0.0758,
+      0.0717,
+      0.0825,
+      0.065
+     ],
+     "right_20": 0.85,
+     "right_50": 0.92,
+     "units_20": 4,
+     "units_50": 6,
+     "typed_50": 0
+    }
+   ],
+   "seconds": 271
+  },
+  "fish": {
+   "answers": 6987,
+   "players": 15,
+   "tested_players": 11,
+   "base": [
+    "unit"
+   ],
+   "verdict": null,
+   "long_from": 1000,
+   "long_players": 3,
+   "no_scoring_record": 0,
+   "base_fit": {
+    "c": 1.2806,
+    "sd": {
+     "player": 0.8456,
+     "pu": 0.3691,
+     "fmt": 0.1803,
+     "unit": 0.8445
+    }
+   },
+   "r0": [
+    {
+     "answers": 1736,
+     "fifths_points": [
+      -5.4,
+      -0.4,
+      -0.2,
+      1.3,
+      4.2
+     ],
+     "rise_points": 9.7,
+     "rise_logits": 0.76
+    },
+    {
+     "answers": 1322,
+     "fifths_points": [
+      -4.3,
+      1.5,
+      2.6,
+      -5.0,
+      3.3
+     ],
+     "rise_points": 7.7,
+     "rise_logits": 0.6
+    },
+    {
+     "answers": 1030,
+     "fifths_points": [
+      0.5,
+      5.4,
+      -2.5,
+      0.3,
+      -3.8
+     ],
+     "rise_points": -4.4,
+     "rise_logits": -0.392
+    }
+   ],
+   "gate": {
+    "growth": {
+     "parts": [
+      {
+       "id": "prac",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {
+        "prac_s": 0.0432,
+        "prac_u": 0.0996
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00012,
+        "gain_ci95": [
+         -0.00136,
+         0.0016
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.4316,
+        "p_maxt": 0.498,
+        "logloss": [
+         0.4114,
+         0.4113
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_u",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": 0.0334,
+       "slopes": {
+        "g_u": 0.1338
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00011,
+        "gain_ci95": [
+         -0.00113,
+         0.00134
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.4243,
+        "p_maxt": 0.498,
+        "logloss": [
+         0.4114,
+         0.4113
+        ]
+       },
+       "leans": false
+      },
+      {
+       "id": "grow_s",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": 0.0237,
+       "slopes": {
+        "g_s": 0.1096
+       },
+       "test": {
+        "players": 11,
+        "gain": 0.00012,
+        "gain_ci95": [
+         -0.0017,
+         0.00195
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.4419,
+        "p_maxt": 0.498,
+        "logloss": [
+         0.4114,
+         0.4113
+        ]
+       },
+       "leans": false
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "prac",
+         null,
+         [
+          0.001353455060391584,
+          0.001040556411519511,
+          -0.0015795703407888162,
+          0.0013968050577141677,
+          -0.00038409042006437577,
+          -0.001087386770691201,
+          0.0018539806449486829,
+          0.0015664423509937353,
+          0.003635838592681351,
+          -0.0033800554156629137,
+          -0.0031035928828785364
+         ],
+         false
+        ],
+        [
+         "grow_u",
+         0.03336071053769391,
+         [
+          0.0012931703291568786,
+          0.0003268311765397547,
+          -0.0010466629210234002,
+          0.0007377528136786049,
+          -0.000709296778199614,
+          -0.0008186271132163969,
+          0.0015684363635511955,
+          0.0010086610335194313,
+          0.003727646605162782,
+          -0.0024742576564772134,
+          -0.002418305838589485
+         ],
+         false
+        ],
+        [
+         "grow_s",
+         0.023660644637865217,
+         [
+          0.0011994328042850277,
+          0.00016844472386329246,
+          -0.0018460965229339377,
+          -9.387338109251298e-05,
+          0.0010811520080195036,
+          -0.0007016374973932704,
+          0.0017829202095799301,
+          0.0008740849629297331,
+          0.006111713995049173,
+          -0.0039055419523771062,
+          -0.003306365195288652
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    },
+    "noise": {
+     "parts": [
+      {
+       "id": "noise",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {},
+       "test": {
+        "players": 11,
+        "gain": 8e-05,
+        "gain_ci95": [
+         -8e-05,
+         0.00023
+        ],
+        "better": 5,
+        "worse": 5,
+        "p": 0.1533,
+        "p_maxt": 0.1533,
+        "logloss": [
+         0.4114,
+         0.4113
+        ]
+       },
+       "leans": false,
+       "noise_folds": [
+        [
+         0.0,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0001,
+         0.0
+        ],
+        [
+         0.0003,
+         0.0
+        ]
+       ]
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "noise",
+         null,
+         [
+          0.0,
+          -0.00013878823251567418,
+          0.00042693388287406986,
+          -0.00019434844514537586,
+          0.00024400710789168611,
+          0.0004298301190540643,
+          -6.45344479316412e-05,
+          -0.00010476548190863078,
+          0.00030775329246690575,
+          -7.570720777189122e-05,
+          4.543853065031023e-06
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    },
+    "served": {
+     "parts": [
+      {
+       "id": "served",
+       "on": false,
+       "why": "held-out gain within chance",
+       "on_top_of": "base",
+       "tau": null,
+       "slopes": {
+        "sv_d": -0.1361
+       },
+       "test": {
+        "players": 11,
+        "gain": -0.00077,
+        "gain_ci95": [
+         -0.00229,
+         0.00075
+        ],
+        "better": 6,
+        "worse": 5,
+        "p": 0.8398,
+        "p_maxt": 0.8398,
+        "logloss": [
+         0.4114,
+         0.4122
+        ]
+       },
+       "leans": false
+      }
+     ],
+     "on": [],
+     "steps": [
+      {
+       "on": null,
+       "tested": [
+        [
+         "served",
+         null,
+         [
+          -0.0017835858688255435,
+          -0.0002022381007959484,
+          0.00031989277833249785,
+          -0.0017429498391900444,
+          0.0002301678670268148,
+          0.0008520339256446463,
+          0.0004555583607555036,
+          -0.0019598903694134084,
+          0.0010857728024492586,
+          -0.006665153808709856,
+          0.0009663856806734206
+         ],
+         false
+        ]
+       ]
+      }
+     ]
+    }
+   },
+   "best_growth": "prac",
+   "r2": [
+    {
+     "answers": 1736,
+     "first_ability": 1.591,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": -151,
+         "units": -2,
+         "growth": 0,
+         "level": -153,
+         "half_root": 72,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -108,
+         "units": 7,
+         "growth": 0,
+         "level": -101,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 1000,
+         "root": -100,
+         "units": 11,
+         "growth": 0,
+         "level": -89,
+         "half_root": 32,
+         "half": 38
+        },
+        {
+         "at": 1500,
+         "root": -78,
+         "units": 22,
+         "growth": 0,
+         "level": -57,
+         "half_root": 26,
+         "half": 32
+        },
+        {
+         "at": 1736,
+         "root": -74,
+         "units": 24,
+         "growth": 0,
+         "level": -49,
+         "half_root": 24,
+         "half": 30
+        }
+       ],
+       "rise_root": 77,
+       "rise_level": 104,
+       "half_last": 30,
+       "half_root_last": 24
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": -151,
+         "units": -2,
+         "growth": 0,
+         "level": -153,
+         "half_root": 72,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -108,
+         "units": 7,
+         "growth": 0,
+         "level": -101,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 1000,
+         "root": -100,
+         "units": 11,
+         "growth": 0,
+         "level": -89,
+         "half_root": 32,
+         "half": 38
+        },
+        {
+         "at": 1500,
+         "root": -78,
+         "units": 22,
+         "growth": 0,
+         "level": -57,
+         "half_root": 26,
+         "half": 32
+        },
+        {
+         "at": 1736,
+         "root": -74,
+         "units": 24,
+         "growth": 0,
+         "level": -49,
+         "half_root": 24,
+         "half": 30
+        }
+       ],
+       "rise_root": 77,
+       "rise_level": 104,
+       "half_last": 30,
+       "half_root_last": 24
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": -151,
+         "units": -3,
+         "growth": 57,
+         "level": -97,
+         "half_root": 72,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -119,
+         "units": 5,
+         "growth": 72,
+         "level": -42,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 1000,
+         "root": -119,
+         "units": 6,
+         "growth": 84,
+         "level": -29,
+         "half_root": 32,
+         "half": 38
+        },
+        {
+         "at": 1500,
+         "root": -103,
+         "units": 14,
+         "growth": 91,
+         "level": 3,
+         "half_root": 26,
+         "half": 32
+        },
+        {
+         "at": 1736,
+         "root": -100,
+         "units": 16,
+         "growth": 94,
+         "level": 10,
+         "half_root": 24,
+         "half": 30
+        }
+       ],
+       "rise_root": 51,
+       "rise_level": 107,
+       "half_last": 30,
+       "half_root_last": 24
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -151,
+         "units": -2,
+         "growth": 25,
+         "level": -128,
+         "half_root": 72,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -117,
+         "units": 5,
+         "growth": 41,
+         "level": -71,
+         "half_root": 46,
+         "half": 52
+        },
+        {
+         "at": 1000,
+         "root": -117,
+         "units": 7,
+         "growth": 52,
+         "level": -58,
+         "half_root": 32,
+         "half": 39
+        },
+        {
+         "at": 1500,
+         "root": -100,
+         "units": 16,
+         "growth": 59,
+         "level": -25,
+         "half_root": 26,
+         "half": 33
+        },
+        {
+         "at": 1736,
+         "root": -97,
+         "units": 17,
+         "growth": 62,
+         "level": -18,
+         "half_root": 24,
+         "half": 31
+        }
+       ],
+       "rise_root": 54,
+       "rise_level": 110,
+       "half_last": 31,
+       "half_root_last": 24
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": -150,
+         "units": -3,
+         "growth": 71,
+         "level": -82,
+         "half_root": 72,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -118,
+         "units": 5,
+         "growth": 85,
+         "level": -28,
+         "half_root": 46,
+         "half": 52
+        },
+        {
+         "at": 1000,
+         "root": -117,
+         "units": 6,
+         "growth": 95,
+         "level": -16,
+         "half_root": 32,
+         "half": 40
+        },
+        {
+         "at": 1500,
+         "root": -100,
+         "units": 15,
+         "growth": 103,
+         "level": 18,
+         "half_root": 26,
+         "half": 34
+        },
+        {
+         "at": 1736,
+         "root": -97,
+         "units": 16,
+         "growth": 106,
+         "level": 25,
+         "half_root": 24,
+         "half": 32
+        }
+       ],
+       "rise_root": 53,
+       "rise_level": 107,
+       "half_last": 32,
+       "half_root_last": 24
+      }
+     }
+    },
+    {
+     "answers": 1322,
+     "first_ability": 1.591,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": -157,
+         "units": -4,
+         "growth": 0,
+         "level": -162,
+         "half_root": 73,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -107,
+         "units": 3,
+         "growth": 0,
+         "level": -103,
+         "half_root": 46,
+         "half": 50
+        },
+        {
+         "at": 1000,
+         "root": -104,
+         "units": 3,
+         "growth": 0,
+         "level": -101,
+         "half_root": 32,
+         "half": 37
+        },
+        {
+         "at": 1322,
+         "root": -99,
+         "units": 4,
+         "growth": 0,
+         "level": -94,
+         "half_root": 28,
+         "half": 33
+        }
+       ],
+       "rise_root": 58,
+       "rise_level": 68,
+       "half_last": 33,
+       "half_root_last": 28
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": -160,
+         "units": -4,
+         "growth": 0,
+         "level": -164,
+         "half_root": 78,
+         "half": 81
+        },
+        {
+         "at": 500,
+         "root": -94,
+         "units": 3,
+         "growth": 0,
+         "level": -92,
+         "half_root": 61,
+         "half": 64
+        },
+        {
+         "at": 1000,
+         "root": -109,
+         "units": 1,
+         "growth": 0,
+         "level": -108,
+         "half_root": 59,
+         "half": 62
+        },
+        {
+         "at": 1322,
+         "root": -82,
+         "units": 3,
+         "growth": 0,
+         "level": -79,
+         "half_root": 59,
+         "half": 62
+        }
+       ],
+       "rise_root": 78,
+       "rise_level": 85,
+       "half_last": 62,
+       "half_root_last": 59
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": -154,
+         "units": -6,
+         "growth": 68,
+         "level": -92,
+         "half_root": 73,
+         "half": 76
+        },
+        {
+         "at": 500,
+         "root": -120,
+         "units": 0,
+         "growth": 89,
+         "level": -31,
+         "half_root": 46,
+         "half": 51
+        },
+        {
+         "at": 1000,
+         "root": -130,
+         "units": -4,
+         "growth": 105,
+         "level": -29,
+         "half_root": 33,
+         "half": 38
+        },
+        {
+         "at": 1322,
+         "root": -130,
+         "units": -4,
+         "growth": 112,
+         "level": -22,
+         "half_root": 28,
+         "half": 34
+        }
+       ],
+       "rise_root": 24,
+       "rise_level": 70,
+       "half_last": 34,
+       "half_root_last": 28
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": -151,
+         "units": -5,
+         "growth": 21,
+         "level": -135,
+         "half_root": 73,
+         "half": 91
+        },
+        {
+         "at": 500,
+         "root": -117,
+         "units": 1,
+         "growth": 65,
+         "level": -51,
+         "half_root": 46,
+         "half": 70
+        },
+        {
+         "at": 1000,
+         "root": -131,
+         "units": -5,
+         "growth": 66,
+         "level": -70,
+         "half_root": 33,
+         "half": 54
+        },
+        {
+         "at": 1322,
+         "root": -128,
+         "units": -4,
+         "growth": 78,
+         "level": -54,
+         "half_root": 28,
+         "half": 48
+        }
+       ],
+       "rise_root": 23,
+       "rise_level": 81,
+       "half_last": 48,
+       "half_root_last": 28
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": -137,
+         "units": -4,
+         "growth": 49,
+         "level": -92,
+         "half_root": 73,
+         "half": 102
+        },
+        {
+         "at": 500,
+         "root": -98,
+         "units": 1,
+         "growth": 100,
+         "level": 3,
+         "half_root": 46,
+         "half": 71
+        },
+        {
+         "at": 1000,
+         "root": -110,
+         "units": -3,
+         "growth": 96,
+         "level": -17,
+         "half_root": 33,
+         "half": 52
+        },
+        {
+         "at": 1322,
+         "root": -106,
+         "units": -2,
+         "growth": 104,
+         "level": -4,
+         "half_root": 28,
+         "half": 46
+        }
+       ],
+       "rise_root": 31,
+       "rise_level": 88,
+       "half_last": 46,
+       "half_root_last": 28
+      }
+     }
+    },
+    {
+     "answers": 1030,
+     "first_ability": 2.49,
+     "curves": {
+      "base": {
+       "points": [
+        {
+         "at": 200,
+         "root": 51,
+         "units": 0,
+         "growth": 0,
+         "level": 51,
+         "half_root": 78,
+         "half": 78
+        },
+        {
+         "at": 500,
+         "root": 77,
+         "units": 1,
+         "growth": 0,
+         "level": 78,
+         "half_root": 51,
+         "half": 52
+        },
+        {
+         "at": 1000,
+         "root": 48,
+         "units": -1,
+         "growth": 0,
+         "level": 47,
+         "half_root": 36,
+         "half": 37
+        },
+        {
+         "at": 1030,
+         "root": 45,
+         "units": -2,
+         "growth": 0,
+         "level": 43,
+         "half_root": 35,
+         "half": 37
+        }
+       ],
+       "rise_root": -6,
+       "rise_level": -8,
+       "half_last": 37,
+       "half_root_last": 35
+      },
+      "noise": {
+       "points": [
+        {
+         "at": 200,
+         "root": 56,
+         "units": 0,
+         "growth": 0,
+         "level": 56,
+         "half_root": 91,
+         "half": 92
+        },
+        {
+         "at": 500,
+         "root": 67,
+         "units": 0,
+         "growth": 0,
+         "level": 67,
+         "half_root": 84,
+         "half": 85
+        },
+        {
+         "at": 1000,
+         "root": 16,
+         "units": -1,
+         "growth": 0,
+         "level": 16,
+         "half_root": 79,
+         "half": 79
+        },
+        {
+         "at": 1030,
+         "root": 4,
+         "units": -1,
+         "growth": 0,
+         "level": 3,
+         "half_root": 79,
+         "half": 79
+        }
+       ],
+       "rise_root": -52,
+       "rise_level": -53,
+       "half_last": 79,
+       "half_root_last": 79
+      },
+      "prac": {
+       "points": [
+        {
+         "at": 200,
+         "root": 65,
+         "units": 0,
+         "growth": 82,
+         "level": 147,
+         "half_root": 79,
+         "half": 79
+        },
+        {
+         "at": 500,
+         "root": 72,
+         "units": 0,
+         "growth": 107,
+         "level": 179,
+         "half_root": 53,
+         "half": 54
+        },
+        {
+         "at": 1000,
+         "root": 23,
+         "units": -4,
+         "growth": 128,
+         "level": 147,
+         "half_root": 37,
+         "half": 38
+        },
+        {
+         "at": 1030,
+         "root": 18,
+         "units": -4,
+         "growth": 128,
+         "level": 143,
+         "half_root": 36,
+         "half": 38
+        }
+       ],
+       "rise_root": -47,
+       "rise_level": -4,
+       "half_last": 38,
+       "half_root_last": 36
+      },
+      "grow_u": {
+       "points": [
+        {
+         "at": 200,
+         "root": 66,
+         "units": 0,
+         "growth": 34,
+         "level": 99,
+         "half_root": 78,
+         "half": 79
+        },
+        {
+         "at": 500,
+         "root": 76,
+         "units": 0,
+         "growth": 56,
+         "level": 133,
+         "half_root": 52,
+         "half": 54
+        },
+        {
+         "at": 1000,
+         "root": 30,
+         "units": -3,
+         "growth": 75,
+         "level": 102,
+         "half_root": 36,
+         "half": 38
+        },
+        {
+         "at": 1030,
+         "root": 26,
+         "units": -4,
+         "growth": 76,
+         "level": 98,
+         "half_root": 36,
+         "half": 38
+        }
+       ],
+       "rise_root": -40,
+       "rise_level": -1,
+       "half_last": 38,
+       "half_root_last": 36
+      },
+      "grow_s": {
+       "points": [
+        {
+         "at": 200,
+         "root": 60,
+         "units": 0,
+         "growth": 129,
+         "level": 189,
+         "half_root": 79,
+         "half": 80
+        },
+        {
+         "at": 500,
+         "root": 67,
+         "units": 0,
+         "growth": 150,
+         "level": 217,
+         "half_root": 53,
+         "half": 55
+        },
+        {
+         "at": 1000,
+         "root": 20,
+         "units": -3,
+         "growth": 164,
+         "level": 181,
+         "half_root": 37,
+         "half": 40
+        },
+        {
+         "at": 1030,
+         "root": 16,
+         "units": -4,
+         "growth": 164,
+         "level": 176,
+         "half_root": 36,
+         "half": 39
+        }
+       ],
+       "rise_root": -44,
+       "rise_level": -13,
+       "half_last": 39,
+       "half_root_last": 36
+      }
+     }
+    }
+   ],
+   "r4a": {
+    "photos": 15,
+    "units": 8,
+    "mean_photo": 0.119,
+    "photos_falling": 6,
+    "photos_rising": 9,
+    "mean_unit": 0.16,
+    "median_unit": 0.327,
+    "units_falling": 2,
+    "units_rising": 6
+   },
+   "r4b": {
+    "warm_up_last_row": 12731,
+    "players": [
+     {
+      "answers": 1736,
+      "in_warm_up": 218,
+      "from": 218,
+      "rise_all": 92,
+      "rise_frozen": 90,
+      "half_all": 24,
+      "half_frozen": 25
+     },
+     {
+      "answers": 1322,
+      "in_warm_up": 286,
+      "from": 286,
+      "rise_all": 86,
+      "rise_frozen": 81,
+      "half_all": 59,
+      "half_frozen": 59
+     },
+     {
+      "answers": 1030,
+      "in_warm_up": 456,
+      "from": 456,
+      "rise_all": -65,
+      "rise_frozen": -66,
+      "half_all": 79,
+      "half_frozen": 79
+     }
+    ],
+    "gains": [
+     -0.0011529141611362204,
+     -0.005224105919744926,
+     0.0021877470069703864,
+     -0.004405253347121718,
+     0.0008779681034183917,
+     -0.003977960588093299
+    ],
+    "later_answers": {
+     "players": 6,
+     "gain_frozen": -0.00195,
+     "better": 2,
+     "worse": 4,
+     "p_better": 0.9219,
+     "p_worse": 0.0938
+    }
+   },
+   "r4c": {
+    "against": "prac",
+    "units": 84,
+    "slope": 0.0005,
+    "correlation": 0.01,
+    "root_base": 1.2806,
+    "root_growth": 0.941
+   },
+   "r5": [
+    {
+     "answers": 1736,
+     "blocks": [
+      {
+       "right": 0.745,
+       "expected": 0.747,
+       "d": -0.384,
+       "look": 0.27,
+       "typed": 0.01,
+       "choices": 3.11
+      },
+      {
+       "right": 0.79,
+       "expected": 0.75,
+       "d": -0.268,
+       "look": 0.32,
+       "typed": 0.025,
+       "choices": 2.95
+      },
+      {
+       "right": 0.795,
+       "expected": 0.782,
+       "d": 0.046,
+       "look": 0.45,
+       "typed": 0.08,
+       "choices": 3.43
+      },
+      {
+       "right": 0.76,
+       "expected": 0.76,
+       "d": -0.082,
+       "look": 0.49,
+       "typed": 0.055,
+       "choices": 3.19
+      },
+      {
+       "right": 0.805,
+       "expected": 0.764,
+       "d": 0.065,
+       "look": 0.55,
+       "typed": 0.07,
+       "choices": 3.35
+      },
+      {
+       "right": 0.815,
+       "expected": 0.813,
+       "d": 0.244,
+       "look": 0.36,
+       "typed": 0.13,
+       "choices": 3.29
+      },
+      {
+       "right": 0.79,
+       "expected": 0.776,
+       "d": 0.116,
+       "look": 0.365,
+       "typed": 0.125,
+       "choices": 3.27
+      },
+      {
+       "right": 0.815,
+       "expected": 0.778,
+       "d": 0.14,
+       "look": 0.44,
+       "typed": 0.135,
+       "choices": 3.38
+      }
+     ],
+     "blocks_near_expected": 8,
+     "d_slope": 0.19
+    },
+    {
+     "answers": 1322,
+     "blocks": [
+      {
+       "right": 0.73,
+       "expected": 0.733,
+       "d": -0.197,
+       "look": 0.42,
+       "typed": 0.02,
+       "choices": 3.0
+      },
+      {
+       "right": 0.81,
+       "expected": 0.763,
+       "d": -0.187,
+       "look": 0.315,
+       "typed": 0.055,
+       "choices": 3.25
+      },
+      {
+       "right": 0.805,
+       "expected": 0.791,
+       "d": -0.046,
+       "look": 0.44,
+       "typed": 0.065,
+       "choices": 3.36
+      },
+      {
+       "right": 0.78,
+       "expected": 0.778,
+       "d": 0.134,
+       "look": 0.505,
+       "typed": 0.105,
+       "choices": 3.28
+      },
+      {
+       "right": 0.76,
+       "expected": 0.765,
+       "d": -0.105,
+       "look": 0.285,
+       "typed": 0.095,
+       "choices": 2.96
+      },
+      {
+       "right": 0.78,
+       "expected": 0.751,
+       "d": -0.082,
+       "look": 0.375,
+       "typed": 0.11,
+       "choices": 2.88
+      }
+     ],
+     "blocks_near_expected": 6,
+     "d_slope": 0.059
+    },
+    {
+     "answers": 1030,
+     "blocks": [
+      {
+       "right": 0.87,
+       "expected": 0.836,
+       "d": 0.13,
+       "look": 0.38,
+       "typed": 0.02,
+       "choices": 3.61
+      },
+      {
+       "right": 0.925,
+       "expected": 0.832,
+       "d": 0.2,
+       "look": 0.295,
+       "typed": 0.025,
+       "choices": 3.67
+      },
+      {
+       "right": 0.835,
+       "expected": 0.826,
+       "d": 0.266,
+       "look": 0.205,
+       "typed": 0.115,
+       "choices": 3.5
+      },
+      {
+       "right": 0.845,
+       "expected": 0.825,
+       "d": 0.339,
+       "look": 0.165,
+       "typed": 0.225,
+       "choices": 3.59
+      },
+      {
+       "right": 0.83,
+       "expected": 0.808,
+       "d": 0.323,
+       "look": 0.21,
+       "typed": 0.195,
+       "choices": 3.47
+      }
+     ],
+     "blocks_near_expected": 4,
+     "d_slope": 0.059
+    }
+   ],
+   "r6": [
+    {
+     "answers": 1736,
+     "sd_under_half_at": 25,
+     "sd_at": {
+      "10": 0.664,
+      "20": 0.544,
+      "30": 0.47,
+      "50": 0.39,
+      "100": 0.289
+     },
+     "info": [
+      0.1124,
+      0.1084,
+      0.1109,
+      0.1157
+     ],
+     "right_20": 0.7,
+     "right_50": 0.72,
+     "units_20": 5,
+     "units_50": 10,
+     "typed_50": 0
+    },
+    {
+     "answers": 1322,
+     "sd_under_half_at": 26,
+     "sd_at": {
+      "10": 0.664,
+      "20": 0.545,
+      "30": 0.467,
+      "50": 0.39,
+      "100": 0.291
+     },
+     "info": [
+      0.1038,
+      0.1091,
+      0.1067,
+      0.1121
+     ],
+     "right_20": 0.75,
+     "right_50": 0.72,
+     "units_20": 16,
+     "units_50": 27,
+     "typed_50": 0
+    },
+    {
+     "answers": 1030,
+     "sd_under_half_at": 33,
+     "sd_at": {
+      "10": 0.718,
+      "20": 0.609,
+      "30": 0.511,
+      "50": 0.42,
+      "100": 0.312
+     },
+     "info": [
+      0.0782,
+      0.0996,
+      0.0926,
+      0.0918
+     ],
+     "right_20": 0.85,
+     "right_50": 0.84,
+     "units_20": 13,
+     "units_50": 27,
+     "typed_50": 0
+    },
+    {
+     "answers": 646,
+     "sd_under_half_at": 33,
+     "sd_at": {
+      "10": 0.69,
+      "20": 0.582,
+      "30": 0.516,
+      "50": 0.426,
+      "100": 0.316
+     },
+     "info": [
+      0.0851,
+      0.0869,
+      0.0905,
+      0.1003
+     ],
+     "right_20": 0.75,
+     "right_50": 0.86,
+     "units_20": 5,
+     "units_50": 9,
+     "typed_50": 0
+    },
+    {
+     "answers": 532,
+     "sd_under_half_at": 24,
+     "sd_at": {
+      "10": 0.59,
+      "20": 0.519,
+      "30": 0.476,
+      "50": 0.4,
+      "100": 0.312
+     },
+     "info": [
+      0.1025,
+      0.0848,
+      0.082,
+      0.06
+     ],
+     "right_20": 0.95,
+     "right_50": 0.88,
+     "units_20": 8,
+     "units_50": 13,
+     "typed_50": 1
+    },
+    {
+     "answers": 494,
+     "sd_under_half_at": 25,
+     "sd_at": {
+      "10": 0.619,
+      "20": 0.524,
+      "30": 0.481,
+      "50": 0.43,
+      "100": 0.349
+     },
+     "info": [
+      0.1035,
+      0.0594,
+      0.0566,
+      0.0585
+     ],
+     "right_20": 0.95,
+     "right_50": 0.98,
+     "units_20": 5,
+     "units_50": 11,
+     "typed_50": 2
+    },
+    {
+     "answers": 408,
+     "sd_under_half_at": 45,
+     "sd_at": {
+      "10": 0.689,
+      "20": 0.609,
+      "30": 0.551,
+      "50": 0.481,
+      "100": 0.33
+     },
+     "info": [
+      0.0681,
+      0.055,
+      0.0991,
+      0.1116
+     ],
+     "right_20": 0.55,
+     "right_50": 0.64,
+     "units_20": 4,
+     "units_50": 5,
+     "typed_50": 0
+    },
+    {
+     "answers": 197,
+     "sd_under_half_at": 25,
+     "sd_at": {
+      "10": 0.654,
+      "20": 0.537,
+      "30": 0.464,
+      "50": 0.377,
+      "100": 0.289
+     },
+     "info": [
+      0.1106,
+      0.1213,
+      0.1001,
+      0.1071
+     ],
+     "right_20": 0.7,
+     "right_50": 0.74,
+     "units_20": 17,
+     "units_50": 29,
+     "typed_50": 0
+    },
+    {
+     "answers": 188,
+     "sd_under_half_at": 38,
+     "sd_at": {
+      "10": 0.687,
+      "20": 0.587,
+      "30": 0.53,
+      "50": 0.458,
+      "100": 0.332
+     },
+     "info": [
+      0.0774,
+      0.0628,
+      0.087,
+      0.1142
+     ],
+     "right_20": 0.55,
+     "right_50": 0.6,
+     "units_20": 4,
+     "units_50": 5,
+     "typed_50": 0
+    },
+    {
+     "answers": 184,
+     "sd_under_half_at": 25,
+     "sd_at": {
+      "10": 0.586,
+      "20": 0.519,
+      "30": 0.481,
+      "50": 0.432,
+      "100": 0.357
+     },
+     "info": [
+      0.1,
+      0.0552,
+      0.0505,
+      0.0563
+     ],
+     "right_20": 1.0,
+     "right_50": 1.0,
+     "units_20": 18,
+     "units_50": 37,
+     "typed_50": 6
+    },
+    {
+     "answers": 179,
+     "sd_under_half_at": 37,
+     "sd_at": {
+      "10": 0.702,
+      "20": 0.6,
+      "30": 0.535,
+      "50": 0.451,
+      "100": 0.331
+     },
+     "info": [
+      0.0744,
+      0.072,
+      0.0853,
+      0.0975
+     ],
+     "right_20": 0.9,
+     "right_50": 0.9,
+     "units_20": 7,
+     "units_50": 12,
+     "typed_50": 0
+    }
+   ],
+   "seconds": 113
+  },
+  "seaslug": {
+   "answers": 168,
+   "players": 2,
+   "tested_players": 1,
+   "base": [],
+   "verdict": "the measure cannot tell",
+   "long_from": 500,
+   "long_players": 0,
+   "no_scoring_record": 0,
+   "seconds": 0
+  }
+ },
+ "log": {
+  "tab": "Answers",
+  "first_row": 4268,
+  "last_row": 16225
+ },
+ "rule": {
+  "min_answers": 100,
+  "min_players": 5,
+  "alpha": 0.05,
+  "sd_floor": 0.02,
+  "correction": "step-down max-T"
+ },
+ "served": {
+  "long": 500,
+  "subjects": {
+   "coral": {
+    "model": "mcq3aw4",
+    "devices": [
+     {
+      "answers": 1159,
+      "units": 45,
+      "first": -0.78,
+      "start": 1114,
+      "low": {
+       "at": 24,
+       "elo": 805
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 930,
+        "half": 147,
+        "units": 0
+       },
+       {
+        "at": 100,
+        "elo": 903,
+        "half": 110,
+        "units": -1
+       },
+       {
+        "at": 200,
+        "elo": 981,
+        "half": 87,
+        "units": 2
+       },
+       {
+        "at": 500,
+        "elo": 1000,
+        "half": 80,
+        "units": 3
+       },
+       {
+        "at": 1000,
+        "elo": 1042,
+        "half": 77,
+        "units": 6
+       },
+       {
+        "at": 1159,
+        "elo": 1045,
+        "half": 76,
+        "units": 6
+       }
+      ],
+      "info": 0.0798474721412565,
+      "noise": 0.000347,
+      "floor": 74
+     },
+     {
+      "answers": 791,
+      "units": 40,
+      "first": 0.4,
+      "start": 1114,
+      "low": {
+       "at": 519,
+       "elo": 994
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1057,
+        "half": 125,
+        "units": -2
+       },
+       {
+        "at": 100,
+        "elo": 1066,
+        "half": 97,
+        "units": -2
+       },
+       {
+        "at": 200,
+        "elo": 1029,
+        "half": 79,
+        "units": -4
+       },
+       {
+        "at": 500,
+        "elo": 1006,
+        "half": 75,
+        "units": -7
+       },
+       {
+        "at": 791,
+        "elo": 1072,
+        "half": 73,
+        "units": -1
+       }
+      ],
+      "info": 0.10261728147023208,
+      "noise": 0.000347,
+      "floor": 70
+     },
+     {
+      "answers": 694,
+      "units": 45,
+      "first": 0.52,
+      "start": 1114,
+      "low": {
+       "at": 3,
+       "elo": 1114
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1215,
+        "half": 149,
+        "units": 1
+       },
+       {
+        "at": 100,
+        "elo": 1187,
+        "half": 107,
+        "units": 0
+       },
+       {
+        "at": 200,
+        "elo": 1124,
+        "half": 83,
+        "units": -3
+       },
+       {
+        "at": 500,
+        "elo": 1190,
+        "half": 74,
+        "units": 1
+       },
+       {
+        "at": 694,
+        "elo": 1199,
+        "half": 73,
+        "units": 2
+       }
+      ],
+      "info": 0.10988715440050933,
+      "noise": 0.000347,
+      "floor": 69
+     }
+    ]
+   },
+   "fish": {
+    "model": "m13pdeql",
+    "devices": [
+     {
+      "answers": 1736,
+      "units": 36,
+      "first": 1.591,
+      "start": 1318,
+      "low": {
+       "at": 242,
+       "elo": 1048
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1097,
+        "half": 152,
+        "units": -5
+       },
+       {
+        "at": 100,
+        "elo": 1129,
+        "half": 128,
+        "units": -4
+       },
+       {
+        "at": 200,
+        "elo": 1122,
+        "half": 122,
+        "units": -4
+       },
+       {
+        "at": 500,
+        "elo": 1268,
+        "half": 120,
+        "units": 2
+       },
+       {
+        "at": 1000,
+        "elo": 1265,
+        "half": 118,
+        "units": -2
+       },
+       {
+        "at": 1500,
+        "elo": 1274,
+        "half": 117,
+        "units": 1
+       },
+       {
+        "at": 1736,
+        "elo": 1297,
+        "half": 119,
+        "units": 1
+       }
+      ],
+      "info": 0.11526886748115533,
+      "noise": 0.00158,
+      "floor": 116
+     },
+     {
+      "answers": 1322,
+      "units": 36,
+      "first": 1.591,
+      "start": 1318,
+      "low": {
+       "at": 1020,
+       "elo": 1062
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1134,
+        "half": 157,
+        "units": -4
+       },
+       {
+        "at": 100,
+        "elo": 1149,
+        "half": 132,
+        "units": -4
+       },
+       {
+        "at": 200,
+        "elo": 1113,
+        "half": 123,
+        "units": -9
+       },
+       {
+        "at": 500,
+        "elo": 1222,
+        "half": 120,
+        "units": -2
+       },
+       {
+        "at": 1000,
+        "elo": 1152,
+        "half": 119,
+        "units": -9
+       },
+       {
+        "at": 1322,
+        "elo": 1254,
+        "half": 119,
+        "units": -8
+       }
+      ],
+      "info": 0.11271079881833787,
+      "noise": 0.00158,
+      "floor": 117
+     },
+     {
+      "answers": 1030,
+      "units": 75,
+      "first": 2.49,
+      "start": 1318,
+      "low": {
+       "at": 895,
+       "elo": 1229
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1287,
+        "half": 170,
+        "units": -1
+       },
+       {
+        "at": 100,
+        "elo": 1319,
+        "half": 138,
+        "units": 0
+       },
+       {
+        "at": 200,
+        "elo": 1352,
+        "half": 128,
+        "units": 1
+       },
+       {
+        "at": 500,
+        "elo": 1342,
+        "half": 135,
+        "units": 1
+       },
+       {
+        "at": 1000,
+        "elo": 1279,
+        "half": 119,
+        "units": -3
+       },
+       {
+        "at": 1030,
+        "elo": 1262,
+        "half": 119,
+        "units": -4
+       }
+      ],
+      "info": 0.11596579245490278,
+      "noise": 0.00158,
+      "floor": 116
+     },
+     {
+      "answers": 646,
+      "units": 64,
+      "first": 0.06,
+      "start": 1318,
+      "low": {
+       "at": 18,
+       "elo": 1129
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1277,
+        "half": 170,
+        "units": 1
+       },
+       {
+        "at": 100,
+        "elo": 1284,
+        "half": 138,
+        "units": 1
+       },
+       {
+        "at": 200,
+        "elo": 1266,
+        "half": 125,
+        "units": -1
+       },
+       {
+        "at": 500,
+        "elo": 1319,
+        "half": 124,
+        "units": 1
+       },
+       {
+        "at": 646,
+        "elo": 1299,
+        "half": 124,
+        "units": 0
+       }
+      ],
+      "info": 0.09843960174989691,
+      "noise": 0.00158,
+      "floor": 121
+     },
+     {
+      "answers": 532,
+      "units": 69,
+      "first": 2.27,
+      "start": 1318,
+      "low": {
+       "at": 1,
+       "elo": 1340
+      },
+      "points": [
+       {
+        "at": 50,
+        "elo": 1343,
+        "half": 180,
+        "units": -1
+       },
+       {
+        "at": 100,
+        "elo": 1389,
+        "half": 145,
+        "units": 0
+       },
+       {
+        "at": 200,
+        "elo": 1486,
+        "half": 136,
+        "units": 3
+       },
+       {
+        "at": 500,
+        "elo": 1489,
+        "half": 148,
+        "units": 4
+       },
+       {
+        "at": 532,
+        "elo": 1515,
+        "half": 147,
+        "units": 5
+       }
+      ],
+      "info": 0.06336094463987346,
+      "noise": 0.00158,
+      "floor": 135
+     }
+    ]
+   }
+  }
+ },
+ "simulated": {
+  "declared": {
+   "answers": 200,
+   "seeds": 400,
+   "guess": 0.25,
+   "aim": 0.8,
+   "expert": 2.0,
+   "first": 4,
+   "more": 3,
+   "every": 15,
+   "window": 10,
+   "within": 0.5
+  },
+  "subjects": {
+   "coral": {
+    "sd": [
+     0.9535,
+     0.4607
+    ],
+    "typical": {
+     "level": 0.0,
+     "aim": {
+      "found": [
+       10,
+       10,
+       42
+      ],
+      "never_found": 4,
+      "known": [
+       23,
+       23,
+       23
+      ],
+      "bias": {
+       "25": -0.029,
+       "50": -0.026,
+       "100": -0.013
+      },
+      "sd": {
+       "25": 0.478,
+       "50": 0.362,
+       "100": 0.265
+      },
+      "units": {
+       "25": -0.003,
+       "50": -0.002,
+       "100": 0.0
+      },
+      "right_50": 0.798
+     },
+     "capped": {
+      "found": [
+       10,
+       12,
+       46
+      ],
+      "never_found": 4,
+      "known": [
+       23,
+       24,
+       26
+      ],
+      "bias": {
+       "25": -0.011,
+       "50": -0.019,
+       "100": -0.005
+      },
+      "sd": {
+       "25": 0.494,
+       "50": 0.374,
+       "100": 0.274
+      },
+      "units": {
+       "25": -0.001,
+       "50": -0.001,
+       "100": 0.002
+      },
+      "right_50": 0.822
+     },
+     "aim_no_unit": {
+      "found": [
+       10,
+       16,
+       49
+      ],
+      "never_found": 4,
+      "known": [
+       22,
+       22,
+       22
+      ],
+      "bias": {
+       "25": -0.021,
+       "50": -0.022,
+       "100": -0.01
+      },
+      "sd": {
+       "25": 0.473,
+       "50": 0.358,
+       "100": 0.262
+      },
+      "units": {
+       "25": 0.0,
+       "50": 0.0,
+       "100": 0.0
+      },
+      "right_50": 0.798
+     }
+    },
+    "expert": {
+     "level": 1.907,
+     "aim": {
+      "found": [
+       36,
+       63,
+       108
+      ],
+      "never_found": 24,
+      "known": [
+       23,
+       23,
+       23
+      ],
+      "bias": {
+       "25": -0.76,
+       "50": -0.507,
+       "100": -0.317
+      },
+      "sd": {
+       "25": 0.478,
+       "50": 0.362,
+       "100": 0.265
+      },
+      "units": {
+       "25": 0.079,
+       "50": 0.074,
+       "100": 0.061
+      },
+      "right_50": 0.891
+     },
+     "capped": {
+      "found": [
+       74,
+       126,
+       198
+      ],
+      "never_found": 94,
+      "known": [
+       30,
+       35,
+       40
+      ],
+      "bias": {
+       "25": -0.937,
+       "50": -0.716,
+       "100": -0.494
+      },
+      "sd": {
+       "25": 0.542,
+       "50": 0.444,
+       "100": 0.356
+      },
+      "units": {
+       "25": 0.061,
+       "50": 0.054,
+       "100": 0.046
+      },
+      "right_50": 0.962
+     },
+     "aim_no_unit": {
+      "found": [
+       33,
+       53,
+       96
+      ],
+      "never_found": 15,
+      "known": [
+       22,
+       22,
+       22
+      ],
+      "bias": {
+       "25": -0.73,
+       "50": -0.461,
+       "100": -0.263
+      },
+      "sd": {
+       "25": 0.473,
+       "50": 0.358,
+       "100": 0.262
+      },
+      "units": {
+       "25": 0.0,
+       "50": 0.0,
+       "100": 0.0
+      },
+      "right_50": 0.894
+     }
+    }
+   },
+   "fish": {
+    "sd": [
+     0.8456,
+     0.3691
+    ],
+    "typical": {
+     "level": 0.0,
+     "aim": {
+      "found": [
+       10,
+       10,
+       38
+      ],
+      "never_found": 5,
+      "known": [
+       20,
+       20,
+       20
+      ],
+      "bias": {
+       "25": -0.016,
+       "50": -0.021,
+       "100": -0.011
+      },
+      "sd": {
+       "25": 0.461,
+       "50": 0.353,
+       "100": 0.262
+      },
+      "units": {
+       "25": -0.002,
+       "50": -0.001,
+       "100": -0.0
+      },
+      "right_50": 0.798
+     },
+     "capped": {
+      "found": [
+       10,
+       10,
+       43
+      ],
+      "never_found": 4,
+      "known": [
+       20,
+       21,
+       23
+      ],
+      "bias": {
+       "25": -0.002,
+       "50": -0.012,
+       "100": -0.002
+      },
+      "sd": {
+       "25": 0.473,
+       "50": 0.364,
+       "100": 0.269
+      },
+      "units": {
+       "25": -0.0,
+       "50": -0.0,
+       "100": 0.001
+      },
+      "right_50": 0.82
+     },
+     "aim_no_unit": {
+      "found": [
+       10,
+       10,
+       43
+      ],
+      "never_found": 5,
+      "known": [
+       20,
+       20,
+       20
+      ],
+      "bias": {
+       "25": -0.014,
+       "50": -0.017,
+       "100": -0.006
+      },
+      "sd": {
+       "25": 0.458,
+       "50": 0.351,
+       "100": 0.26
+      },
+      "units": {
+       "25": 0.0,
+       "50": 0.0,
+       "100": 0.0
+      },
+      "right_50": 0.798
+     }
+    },
+    "expert": {
+     "level": 1.691,
+     "aim": {
+      "found": [
+       34,
+       59,
+       99
+      ],
+      "never_found": 22,
+      "known": [
+       20,
+       20,
+       20
+      ],
+      "bias": {
+       "25": -0.725,
+       "50": -0.484,
+       "100": -0.295
+      },
+      "sd": {
+       "25": 0.461,
+       "50": 0.353,
+       "100": 0.262
+      },
+      "units": {
+       "25": 0.051,
+       "50": 0.048,
+       "100": 0.04
+      },
+      "right_50": 0.889
+     },
+     "capped": {
+      "found": [
+       55,
+       102,
+       164
+      ],
+      "never_found": 63,
+      "known": [
+       25,
+       27,
+       31
+      ],
+      "bias": {
+       "25": -0.855,
+       "50": -0.645,
+       "100": -0.437
+      },
+      "sd": {
+       "25": 0.508,
+       "50": 0.417,
+       "100": 0.334
+      },
+      "units": {
+       "25": 0.041,
+       "50": 0.037,
+       "100": 0.031
+      },
+      "right_50": 0.953
+     },
+     "aim_no_unit": {
+      "found": [
+       32,
+       53,
+       88
+      ],
+      "never_found": 15,
+      "known": [
+       20,
+       20,
+       20
+      ],
+      "bias": {
+       "25": -0.703,
+       "50": -0.451,
+       "100": -0.263
+      },
+      "sd": {
+       "25": 0.458,
+       "50": 0.351,
+       "100": 0.26
+      },
+      "units": {
+       "25": 0.0,
+       "50": 0.0,
+       "100": 0.0
+      },
+      "right_50": 0.891
+     }
+    }
+   }
+  }
+ }
+}

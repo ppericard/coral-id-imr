@@ -422,6 +422,11 @@
   // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
   // version (rule D5).
   const HOLD_SHEET = 251;
+  // The hold reads an answer the player state scored with a format part of its own (its scoring record's b) as its e
+  // alone, without the sheet's format offset (holdE; REE-472), from the script whose hold_ sums it so (rule D4): the
+  // device's holdRead does so only from there; before, with the offset, as the script before it sums. No rules version
+  // (rule D5).
+  const HOLD_STATE_SHEET = 291;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank

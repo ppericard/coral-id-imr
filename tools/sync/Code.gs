@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 290 (2026-12-11). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 291 (2026-12-11). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 290;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 291;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -10500,11 +10500,14 @@ const CORE_ = (function () { const module = {exports: {}};
   // The logged e leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than
   // the app thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged
   // before the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) or no
-  // recall (R 0) is e itself, untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so
-  // both sum the same. sc: the record as an object or its JSON. Rounded to 4 decimals.
-  function holdE(e, m, ch, sc) {
+  // recall (R 0) is e itself, untouched. So is an answer the player state scored with a format part of its own (the
+  // record's b, stateFmt; REE-472): its e holds the format already, and the offset, fitted on the Elo's e that held none,
+  // would count it twice. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the
+  // same. sc: the record as an object or its JSON. sb: false reads the offset whatever b says (model.js holdRead, while
+  // the sheet's hold_ sums so: rule D4). Rounded to 4 decimals.
+  function holdE(e, m, ch, sc, sb = true) {
     const rec = sc ? scoreRec(sc) : null,
-      d = rec && rec.o ? rec.o * (rec.s || 1) : 0,
+      d = rec && rec.o && !(sb && rec.b) ? rec.o * (rec.s || 1) : 0,
       R = rec && typeof rec.r === 'number' ? rec.r : 1;
     if (!d || typeof e !== 'number' || !(e > 0) || !(R > 0)) return e;
     const g = guessOf(String(m || ''), ch),
@@ -13754,6 +13757,17 @@ const CORE_ = (function () { const module = {exports: {}};
       );
     return parts;
   }
+  // Whether the state's chance of a question holds its format (REE-472): the model has a pooled level on the format (an
+  // M.b level of id fmt, stateKeys' fmt key) and the question a key on it, which stateParts then reads. The sheet's
+  // format offsets were fitted on the Elo's expectation, which holds no format, so the full prediction adds them only where
+  // this is false (scoreLog b, holdE).
+  const stateFmt = st =>
+    !!st &&
+    isObj(st.M) &&
+    Array.isArray(st.M.b) &&
+    st.M.b.some(L => isObj(L) && L.id === 'fmt') &&
+    typeof (st.keys || {}).fmt === 'string' &&
+    !!st.keys.fmt;
   // The time block of a model (M.t; REE-406, docs/decisions/2026-12-08-response-time-in-the-state.md): an answer is
   // observed twice, right or wrong and its seconds (or its enlarging mark), each with its own likelihood, both reading the
   // same eta (docs/reviews/2026-12-08-response-time-dimension.md section 3, the offline fit's timefit.py step):
@@ -14276,8 +14290,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // R, g Rc, h the hint revealed after the answer, o df (the sheet's fmt as the game had it, so a replay never takes
   // today's offsets for an answer scored with others; f, c, r, g, h and o left out at their default: 0, 0, 1, 1, none,
   // 0); m, n, t, s the domain-score bar's; z the kind of a smaller fault (PART: 'cn' or 'g'); i the photos' time term
-  // the answer's time was netted of (kept even at 0; absent: a row logged before it). Numbers to 3 decimals, as the
-  // game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it has no d.
+  // the answer's time was netted of (kept even at 0; absent: a row logged before it); b 1 when e is the player state's
+  // chance and holds the format already (stateFmt), so the full prediction is e itself (holdE; left out otherwise). Numbers
+  // to 3 decimals, as the game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it
+  // has no d.
   const SC_MAX = 50;
   const r3 = x => Math.round(x * 1000) / 1000;
   const scNum = x => (typeof x === 'number' && isFinite(x) && Math.abs(x) <= SC_MAX ? r3(x) : null);
@@ -14310,6 +14326,7 @@ const CORE_ = (function () { const module = {exports: {}};
     // z: the kind of a smaller fault (PART: cn, g; Q394), left out for any other answer.
     if (typeof o.z === 'string' && Object.prototype.hasOwnProperty.call(PART, o.z)) out.z = o.z;
     if (scNum(o.i) !== null) out.i = scNum(o.i);
+    if (o.b === 1 || o.b === true) out.b = 1;
     return out;
   }
   // The game's inputs rounded as they are logged (scoreRec), before it scores with them.
@@ -14403,7 +14420,8 @@ const CORE_ = (function () { const module = {exports: {}};
       t: q.dt,
       s: q.S,
       z: q.z,
-      i: q.ti
+      i: q.ti,
+      b: stateFmt(q.st) ? 1 : undefined
     });
 
   // Rules versions (docs/LEARNING.md "Full replay", Rules versions; docs/spec/sync.md "Full replay"; rules D5, D6, D8,
@@ -14830,6 +14848,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
   // version (rule D5).
   const HOLD_SHEET = 251;
+  // The hold reads an answer the player state scored with a format part of its own (its scoring record's b) as its e
+  // alone, without the sheet's format offset (holdE; REE-472), from the script whose hold_ sums it so (rule D4): the
+  // device's holdRead does so only from there; before, with the offset, as the script before it sums. No rules version
+  // (rule D5).
+  const HOLD_STATE_SHEET = 291;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -16581,6 +16604,7 @@ const CORE_ = (function () { const module = {exports: {}};
     stateLv,
     stateRoot,
     stateKeys,
+    stateFmt,
     stateTaxon,
     stateQuestion,
     stateOpt,
@@ -16606,6 +16630,7 @@ const CORE_ = (function () { const module = {exports: {}};
     RV,
     SHEET_FLOOR,
     HOLD_SHEET,
+    HOLD_STATE_SHEET,
     ANS_FMT,
     SEL_FMT,
     SEL_KEYS,
