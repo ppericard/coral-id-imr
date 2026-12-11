@@ -236,7 +236,7 @@ Every subject's answers are logged from the first one, at any rank, and sent as 
   never see another subject's row; the other subjects' replays and statistics take their own rows (below). Every reader
   of one subject's answers keeps its rows with `core.js` `subjRows` (`admin.js` `ANS.rows`, every subject's in
   `ANS.all`; `tools/analyses.js`, `abilityeval.js` and the tools that read its `normalise`, `memreplay.js`,
-  `realcheck.js`, `rtprep.js`, `fallbackeval.js`); the app's own readers of its queue use `subjEntries` (`holdAdopt`,
+  `realcheck.js`, `rtprep.js`); the app's own readers of its queue use `subjEntries` (`holdAdopt`,
   `replayAdopt`, the reset check in `mergeSaved`, `signIn`'s anonymous base, `quiz.js` `ANONB`, `model.js` `lastAt`,
   `progress.js` `sorryNotice`).
 

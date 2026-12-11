@@ -694,6 +694,9 @@ function importFlags() {
       F = flagsOf(DRAFT, S);
     if (F[x.f]) return;
     const {f, s, ...rest} = x;
+    // The app records the unit as it spells it (the scheme's, for a switched subject: app.js treePhoto); curation.json
+    // is kept in the old ids, the admin's form (core.js idIn), and the content-file tests read it so.
+    if (typeof rest.unit === 'string') rest.unit = idIn(rest.unit);
     flagsSet(DRAFT, S, {...F, [f]: rest});
     n++;
   });
@@ -11821,10 +11824,10 @@ function startBlock(u) {
   const how = via => (typeof JSTART === 'object' && JSTART[via]) || via || '?',
     rows = SUBJECTS.filter(S => S.start).map(S => {
       const rec = (X.by[S.id] || {}).start,
-        said = c => (startText(S.id, c) || [c])[0];
+        said = (c, via) => (startText(S.id, c, via) || [c])[0];
       if (!rec || !startOpt(rec.c)) return '';
       const h = startEvents(rec).filter(x => x[3] !== 'ease'),
-        hist = h.map(([c, , t, via]) => `${t ? esc(dateText(t, 'dm')) : '?'} · ${esc(said(c))} · ${esc(how(via))}`).join('<br>'),
+        hist = h.map(([c, , t, via]) => `${t ? esc(dateText(t, 'dm')) : '?'} · ${esc(said(c, via))} · ${esc(how(via))}`).join('<br>'),
         on = uStart && uStart.name === u.name && uStart.sid === S.id ? uStart : null,
         msg = uStartMsg && uStartMsg.name === u.name && uStartMsg.sid === S.id ? uStartMsg : null,
         d = `data-sname="${esc(u.name)}" data-sid="${esc(S.id)}"`,
@@ -11840,7 +11843,7 @@ function startBlock(u) {
                       `<button type="button" data-ustart-c="${esc(c)}" ${d} aria-pressed="${c === rec.c}"${c === rec.c ? ' disabled' : ''}>${esc(said(c))}</button>`
                   )
                   .join('')}</span> <button type="button" class="adm-fchip plain" data-ustart-no>Cancel</button>`;
-      return `<div class="adm-ustart-s"><div><b>${esc(S.name)} starting answer:</b> ${esc(said(rec.c))} ${ctl}${msg ? ` <span class="adm-ustart-msg${msg.ok ? '' : ' bad'}" role="status">${esc(msg.text)}</span>` : ''}</div><div class="adm-ustart-h">${hist}</div></div>`;
+      return `<div class="adm-ustart-s"><div><b>${esc(S.name)} starting answer:</b> ${esc(said(rec.c, rec.via))} ${ctl}${msg ? ` <span class="adm-ustart-msg${msg.ok ? '' : ' bad'}" role="status">${esc(msg.text)}</span>` : ''}</div><div class="adm-ustart-h">${hist}</div></div>`;
     });
   return rows.some(Boolean) ? `<div class="adm-ustart">${rows.join('')}</div>` : '';
 }

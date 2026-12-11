@@ -1,7 +1,6 @@
 require('./slot.js').testGuard();
-// The first-launch question (core.js CHOICE, playerStart's prior, startCheck, startNext,
-// startInfer; model.js startSet, startStep, startDue, startShown, startMerge, startRestart; docs/LEARNING.md "The
-// first-launch question"): the core rules, then model.js's own code run in Node on stubs (as tests/intro.test.js).
+// The first-launch question (core.js CHOICE, MEMBER, playerStart's prior; model.js startSet, startMerge; docs/LEARNING.md
+// "The first-launch question"): the core rules, then model.js's own code run in Node on stubs (as tests/intro.test.js).
 const test = require('node:test');
 const cut = require('./block.js'); // the block of a browser file a test runs, its markers checked
 const assert = require('node:assert');
@@ -9,7 +8,9 @@ const fs = require('fs'),
   path = require('path'),
   vm = require('vm');
 const C = require('../core.js');
-const {CHOICE, START, LEVEL, playerStart, startVars, startCheck, startNext, startInfer} = C;
+const {CHOICE, MEMBER, START, LEVEL, playerStart, startVars} = C;
+// The answer one band below c (the former fallback card's silent ease took it: records of it are still read).
+const below = c => (CHOICE.opts[CHOICE.opts.findIndex(o => o[0] === c) - 1] || [])[0];
 
 let CLOCK = 1.8e12;
 function model({P = {}, slate = ['A', 'B', 'C', 'D', 'E', 'F'], basics = false} = {}) {
@@ -27,7 +28,6 @@ function model({P = {}, slate = ['A', 'B', 'C', 'D', 'E', 'F'], basics = false} 
       slateGenera: () => slate,
       syncSoon: () => {},
       basicsDue: () => !basics && ctx.SUBJ.pages.includes('basics'), // app.js: the subject's basics module not done yet
-      UNITS: {coral: {}, fish: {startFb: false}}, // app.js: the fish make no level-change proposal
       document: {querySelectorAll: () => []},
       ...C,
       ...require('./subj.stub.js')(),
@@ -41,21 +41,12 @@ function model({P = {}, slate = ['A', 'B', 'C', 'D', 'E', 'F'], basics = false} 
   vm.runInContext(
     block +
       require('./clock.js')() +
-      '\nthis.M = {INTRO, introAdd, introReset, holdStep, setHold: h => (HOLDS = h), startOf, startV, startSet, startEase, startRestart, startStep, startDue, startShown, startMerge, startResume: typeof startResume === "function" ? startResume : () => {}};',
+      '\nthis.M = {INTRO, introAdd, introReset, holdStep, setHold: h => (HOLDS = h), startOf, startV, startSet, startMerge, startResume: typeof startResume === "function" ? startResume : () => {}};',
     ctx
   );
   const M = ctx.M;
   M.ctx = ctx;
   M.saved = saved;
-  // n answers on questions of difficulty d with 4 choices, right or not, each the first one on its genus or not, the
-  // global level then lv (quiz.js answer -> startStep: the level and the genera met are read from the record).
-  M.play = (n, d, ok, first = false, lv) => {
-    for (let i = 0; i < n; i++) {
-      ctx.n++;
-      if (typeof lv === 'number') ctx.P[LEVEL] = {ok: ctx.n, ko: 0, th: lv};
-      M.startStep(d, 4, typeof ok === 'function' ? ok(i) : ok, typeof first === 'function' ? first(i) : first);
-    }
-  };
   return M;
 }
 
@@ -64,12 +55,16 @@ test('the question: three answers, in order, each with its variables; "new" is t
     CHOICE.opts.map(o => o[0]),
     ['new', 'imr', 'know']
   );
-  // Two variables only, basics and p (no open-all offer, so no at).
-  CHOICE.opts.forEach(o => assert.deepStrictEqual(Object.keys(o[1]).sort(), ['basics', 'p'], o[0]));
+  // One variable only, p (the basics module is offered to every new player, not by the answer).
+  CHOICE.opts.forEach(o => assert.deepStrictEqual(Object.keys(o[1]), ['p'], o[0]));
+  // The IMR question's two answers are the record's existing ones (no new field: old records read alike).
+  assert.deepStrictEqual([MEMBER.yes, MEMBER.no, MEMBER.via], ['imr', 'new', 'member']);
+  assert.ok(CHOICE.opts.some(o => o[0] === MEMBER.yes) && CHOICE.opts.some(o => o[0] === MEMBER.no));
+  assert.strictEqual(C.startCheck, undefined, 'no fallback check any more');
+  assert.strictEqual(C.startInfer, undefined, 'no inferred answer any more');
   CHOICE.opts.forEach(o => assert.ok(typeof o[1].p === 'number', o[0]));
   assert.deepStrictEqual(startVars(), startVars('new'), 'no answer: the default player');
   assert.strictEqual(startVars('new').p, 0, 'new: the level of before');
-  assert.ok(startVars('new').basics && !startVars('imr').basics && !startVars('know').basics, 'Coral basics first for new only');
   assert.ok(startVars('new').p < startVars('imr').p && startVars('imr').p < startVars('know').p);
 });
 
@@ -84,74 +79,6 @@ test('playerStart: the answers are shrunk towards the level said, not towards 0;
   const many = {[LEVEL]: {ok: 400, ko: 100, th: 0.2}};
   assert.ok(Math.abs(playerStart(many, 'X', startVars('know').p) - playerStart(many, 'X')) < 0.03);
   assert.strictEqual(playerStart({}, 'X', 9), START.HI, 'clamped');
-});
-
-test('fallback verdict: at 40 and 60 answers only; "lower" sensitive (80% one-sided, or the hold alone), "higher" at 95% with the first answers as a guard', () => {
-  const [A1, A2] = CHOICE.AT,
-    {startBand, levelFit, startCheck} = C;
-  assert.deepStrictEqual(CHOICE.AT, [40, 60], 'no card before 40 answers (Pierre, 2026-11-04)');
-  assert.strictEqual(CHOICE.ZL, 0.84, '"lower": one-sided 80%');
-  assert.deepStrictEqual(startBand('new'), [-Infinity, (startVars('new').p + startVars('imr').p) / 2]);
-  assert.deepStrictEqual(startBand('imr'), [(startVars('new').p + startVars('imr').p) / 2, (startVars('imr').p + startVars('know').p) / 2]);
-  assert.deepStrictEqual(startBand('know'), [(startVars('imr').p + startVars('know').p) / 2, Infinity]);
-  // The fitted level rises with the right answers and allows for the difficulty.
-  const fit = (r, d) => levelFit(Array.from({length: 10}, (_, i) => [d, 0.25, i < r ? 1 : 0]))[0];
-  assert.ok(fit(3, 0) < fit(6, 0) && fit(6, 0) < fit(9, 0));
-  assert.ok(fit(6, 1) > fit(6, 0), 'the same answers on harder questions: a higher level');
-  // w: [d, g, right, first] on average photos (d 0, 4 choices).
-  const W = (n, okF, firstF = () => true) => Array.from({length: n}, (_, i) => [0, 0.25, okF(i) ? 1 : 0, firstF(i) ? 1 : 0]);
-  // A beginner who said "know well": one in four right, a global level of -0.5.
-  const weak = n => W(n, i => i % 4 === 0);
-  assert.strictEqual(startCheck(weak(20), 'know', -0.5, 6, 0), null, 'no card at 20 answers any more');
-  assert.strictEqual(startCheck(weak(A1 - 1), 'know', -0.5, 6, 0), null, 'not between checkpoints');
-  assert.strictEqual(startCheck(weak(A1), 'know', -0.5, 6, 0), 'lo', 'the global level clearly below the band at 40');
-  assert.strictEqual(startCheck(weak(50), 'know', -0.5, 6, 0), null, 'not at 50');
-  assert.strictEqual(startCheck(weak(A2), 'know', -0.5, 6, 0), 'lo', 'and at 60');
-  assert.strictEqual(startCheck(weak(A2 + 1), 'know', -0.5, 6, 0), null, 'nothing after the last checkpoint');
-  assert.strictEqual(startCheck(weak(A1), 'new', -1.5, 6, 0), null, 'nothing below "new"... and no "higher" either');
-  // "Lower" reads the global level, not the first answers: first answers all right, the level clearly under the floor.
-  const ok = W(A1, () => true);
-  assert.strictEqual(startCheck(ok, 'imr', -1, 6, 0), 'lo', 'the global level decides "lower"');
-  // One-sided 80%: below the floor at 80% though not at 95% (the former rules: nothing).
-  assert.strictEqual(startCheck(ok, 'imr', -0.3, 6, 0), 'lo', 'below the floor with 80% confidence');
-  assert.strictEqual(startCheck(ok, 'imr', 0.1, 6, 0), null, 'below the floor, not with 80% confidence: nothing');
-  // Poor first answers alone never trigger "lower" (the level inside the band, no hold).
-  const firstMiss = W(A1, i => i % 3 === 0);
-  assert.ok(levelFit(firstMiss)[0] < startBand('imr')[0], 'first-answer level under the floor');
-  assert.strictEqual(startCheck(firstMiss, 'imr', 0.73, 12, 0), null, 'the first answers never trigger "lower"');
-  // The opening hold fired in the window is enough, the level in the band or above (a gentle offer).
-  assert.strictEqual(startCheck(ok, 'imr', 0.5, 6, 1), 'lo', 'the hold alone, the level in the band');
-  assert.strictEqual(startCheck(ok, 'know', 2, 12, 1), 'lo', 'the hold alone, the level above the floor');
-  assert.strictEqual(startCheck(weak(A1), 'new', -1.5, 6, 1), null, '"new" has no floor: never "lower", hold or not');
-  // "Higher": OFFER.MET genera met, the global level clearly above the band, the first answers above it too (a guard).
-  const strong = W(
-    A1,
-    () => true,
-    i => i % 3 === 0
-  );
-  assert.strictEqual(startCheck(strong.slice(0, 20), 'new', 2.5, 12, 0), null, 'not at 20');
-  assert.strictEqual(startCheck(strong, 'new', 2.5, CHOICE.MET - 1, 0), null, 'not with too few genera met');
-  assert.strictEqual(startCheck(strong, 'new', 2.5, CHOICE.MET, 0), 'hi');
-  // A player right on the few genera they learned but not on their first answers: not "higher" (the guard).
-  const learnt = W(
-    A1,
-    i => i % 3 !== 0,
-    i => i % 3 === 0
-  );
-  assert.strictEqual(startCheck(learnt, 'new', 2.5, CHOICE.MET, 0), null, 'the first answers guard "higher"');
-  assert.strictEqual(startCheck(strong, 'new', 0.2, CHOICE.MET, 0), null, 'the first answers alone never trigger "higher"');
-  assert.deepStrictEqual(C.startNext('know', 'lo'), ['imr', 'new'], 'lower answers, nearest first');
-  assert.deepStrictEqual(C.startNext('new', 'hi'), ['imr', 'know']);
-  assert.deepStrictEqual(C.startNext('new', 'lo'), []);
-  assert.deepStrictEqual(C.startNext('know', 'hi'), []);
-});
-
-test('inferred for an existing player: the answer whose starting level is nearest the global level', () => {
-  const at = th => startInfer({[LEVEL]: {ok: 60, ko: 10, th}});
-  assert.strictEqual(startInfer({}), 'new');
-  assert.strictEqual(at(-0.8), 'new');
-  assert.strictEqual(at(START.W * startVars('imr').p), 'imr');
-  assert.strictEqual(at(START.W * startVars('know').p + 1), 'know');
 });
 
 test('stored and its variables set: the answer, when, how', () => {
@@ -188,235 +115,46 @@ test('stored and its variables set: the answer, when, how', () => {
   );
 });
 
-test('fallback: consistent answers, no card; inconsistent, one card per answer and direction, never twice', () => {
-  const N = CHOICE.AT[0],
-    END = CHOICE.AT[CHOICE.AT.length - 1];
-  // Consistent: "IMR course", three in four right on average photos, a level in the band.
-  const B = model();
-  B.startSet('imr', 'tour');
-  B.play(
-    END,
-    0,
-    i => i % 4 !== 0,
-    i => i % 2 === 0,
-    0.5
-  );
-  assert.strictEqual(B.startOf().w.length, END);
-  assert.strictEqual(B.startDue(), null, 'consistent: nothing');
-  B.play(30, 0, false, true, -1.5);
-  assert.strictEqual(B.startOf().w.length, END, 'the window stops at the last checkpoint');
-  assert.strictEqual(B.startDue(), null, 'answers after the window do not count');
-  // Struggling after "I know corals well": lo at 40 answers, once.
-  const L = model();
-  L.startSet('know', 'tour');
-  L.play(N - 1, 0, i => i % 4 === 0, true, -0.5);
-  assert.strictEqual(L.startDue(), null, 'not before 40 answers');
-  L.play(1, 0, false, true, -0.5);
-  assert.strictEqual(L.startDue(), 'lo');
-  const before = JSON.stringify(L.ctx.P);
-  L.startShown('lo'); // shown, then "No thanks, I know the basics" (quiz.js startFbShow: nothing else)
-  assert.strictEqual(L.startDue(), null, 'never twice');
-  assert.strictEqual(L.startOf().c, 'know', '"No thanks" keeps the answer');
-  assert.strictEqual(JSON.stringify(L.ctx.P), before, 'and the progress');
-  L.play(CHOICE.AT[1] - N, 0, i => i % 4 === 0, true, -0.5);
-  assert.strictEqual(L.startDue(), null, 'the same direction never comes back on the same answer, at 60 either');
-  // Changing the answer starts a new window: a new inconsistency, told once more; never twice about the same answer.
-  L.startSet('imr', 'fallback');
-  assert.strictEqual(L.startOf().w.length, 0);
-  L.setHold(2); // the opening hold on (model.js introHold): the eased questions hide the misses
-  L.play(N, 0, i => i % 6 === 0, true, -0.5);
-  assert.strictEqual(L.startDue(), 'lo', 'still too hard after "IMR course": once more, with the opening hold fired');
-  L.startShown('lo');
-  assert.strictEqual(L.startDue(), null);
-  L.startSet('know', 'fallback');
-  L.play(N, 0, false, true, -1);
-  assert.strictEqual(L.startDue(), null, '"I know corals well" was told already');
-  // Better than said: hi, at 40 answers with OFFER.MET genera met (the record reads slateGenera and introduced).
-  const H = model({slate: Array.from({length: 12}, (_, i) => 'G' + i)});
-  H.introAdd(H.ctx.slateGenera(), true, 's');
-  H.startSet('new', 'tour');
-  H.play(20, 0.5, true, i => i % 2 === 0, 2.5);
-  assert.strictEqual(H.startDue(), null, 'not at 20');
-  H.play(N - 20, 0.5, true, i => i % 2 === 0, 2.5);
-  assert.strictEqual(H.startDue(), 'hi');
-  // No level-change card for a subject whose units say startFb false (app.js UNITS fish); others unchanged.
-  H.ctx.UNITS = {[H.ctx.SUBJ.id]: {startFb: false}};
-  assert.strictEqual(H.startDue(), null, 'startFb false: no level-change card');
-  H.ctx.UNITS = {[H.ctx.SUBJ.id]: {}};
-  assert.strictEqual(H.startDue(), 'hi', 'the others as before');
-  delete H.ctx.UNITS;
-  // After a move up on a fallback card, never a card back down (and the other way round); further up is still possible.
-  const U = model({slate: Array.from({length: 12}, (_, i) => 'G' + i)});
-  U.introAdd(U.ctx.slateGenera(), true, 's');
-  U.startSet('new', 'tour');
-  U.startSet('imr', 'fallback');
-  U.setHold(2);
-  U.play(N, 0, i => i % 6 === 0, true, -0.5);
-  assert.strictEqual(U.startOf().v, 'lo', 'the verdict is "lower"');
-  assert.strictEqual(U.startDue(), null, 'but not right after moving up on its card');
-  U.startSet('know', 'fallback');
-  U.startSet('imr', 'fallback');
-  U.setHold(0); // the opening hold off: it alone would say "lower" (still possible after moving down)
-  U.play(N, 0.5, true, i => i % 2 === 0, 2.5);
-  assert.strictEqual(U.startOf().v, 'hi', 'the verdict is "higher"');
-  assert.strictEqual(U.startDue(), null, 'and not back up after moving down');
-  // Inferred (an existing player, never asked): never a card.
-  const I = model({slate: Array.from({length: 12}, (_, i) => 'G' + i)});
-  I.introAdd(I.ctx.slateGenera(), true, 's');
-  I.startSet('new', 'inferred');
-  I.play(N, 0.5, true, true, 2.5);
-  assert.strictEqual(I.startDue(), null, 'inferred: no card');
-  // Nothing to offer: no card ("I know corals well" and easier; "new", struggling, Coral basics done).
-  const D = model({basics: true});
-  D.startSet('new', 'card');
-  D.play(N, 2, false, true, -1.5);
-  assert.strictEqual(D.startDue(), null, 'new, basics done: nothing to suggest');
-  const E = model({basics: false});
-  E.startSet('new', 'card');
-  E.play(N, 2, false, true, -1.5);
-  assert.strictEqual(E.startDue(), null, 'new: nothing below its band either (the band has no floor)');
-});
-
-test('Coral basics on the "lower" card: the start variables one band down, silently; the answer given stays', () => {
-  const N = CHOICE.AT[0],
-    M = model({slate: Array.from({length: 12}, (_, i) => 'G' + i)});
-  M.introAdd(M.ctx.slateGenera(), true, 's');
-  M.startSet('know', 'tour');
-  M.setHold(2);
-  M.play(N, 0, i => i % 4 === 0, true, 0.5);
-  assert.strictEqual(M.startDue(), 'lo');
-  M.startShown('lo');
-  M.startEase();
-  const o = M.startOf();
-  assert.strictEqual(o.c, 'know', 'the answer given is never relabelled');
-  assert.deepStrictEqual(
-    o.h.filter(x => x[3] !== 'ease').map(x => x[0]),
-    ['know'],
-    'nor added to the answers given'
-  );
-  assert.deepStrictEqual(o.h[o.h.length - 1].slice(3), ['ease', 'know', o.t], 'an ease event in the history, bound to the choice it eased');
-  assert.strictEqual(o.ease[0], 'imr');
-  assert.deepStrictEqual(M.startV(), startVars('imr'), "the IMR course's prior");
-  // The replay (core.js startPriorAt) takes the band below from its time on.
-  assert.strictEqual(C.startPriorAt(o, o.ease[2] - 1), startVars('know').p);
-  assert.strictEqual(C.startPriorAt(o, o.ease[2]), startVars('imr').p);
-  // No reversal: no "higher" card after it.
-  const H = model({slate: Array.from({length: 12}, (_, i) => 'G' + i)});
-  H.introAdd(H.ctx.slateGenera(), true, 's');
-  H.startSet('imr', 'tour');
-  H.startEase();
-  assert.deepStrictEqual(H.startV(), startVars('new'));
-  H.play(N, 0.5, true, i => i % 2 === 0, 2.5);
-  assert.strictEqual(H.startOf().v, 'hi');
-  assert.strictEqual(H.startDue(), null, 'never "higher" after the silent move down');
-  // A new answer given drops it.
-  M.startSet('imr', 'card');
-  assert.strictEqual(M.startOf().ease, undefined);
-  // Coral basics done: no "lower" card at all (it is the Coral basics offer).
-  const D = model({basics: true});
-  D.startSet('know', 'tour');
-  D.setHold(2);
-  D.play(N, 0, false, true, -1);
-  assert.strictEqual(D.startOf().v, 'lo');
-  assert.strictEqual(D.startDue(), null);
-});
-
-// The silent ease taken on one device survives a merge with the other device's same answer and
-// longer window; the questions planned ahead are dropped when the start variables in force change.
-test('synced: the ease is merged by its own time, and a change of the variables in force drops the plans', () => {
-  const N = CHOICE.AT[0],
-    A = model(),
+// An ease in a record of the former fallback card (a record is read as it was) survives a merge with the other device's same
+// answer; the questions planned ahead are dropped when the start variables in force change.
+test('synced: the ease of a former record is merged by its own time, and a change of the variables in force drops the plans', () => {
+  const A = model(),
     B = model();
   A.startSet('know', 'tour');
   const rec = A.startOf();
-  B.ctx.store.set(C.startKey('coral'), rec); // the same answer on both devices
-  A.play(N, 0, false, true, 0.5); // the longer window on A
-  B.startEase(); // Coral basics taken on B
+  // Coral basics had been taken on B: an ease event in its history, one band down.
+  B.ctx.store.set(C.startKey('coral'), C.startNorm({...rec, h: [...rec.h, [below('know'), 40, rec.t + 5, 'ease', 'know', rec.t]]}));
   const drops = A.ctx.drops;
   A.startMerge(JSON.stringify(B.startOf()));
-  assert.strictEqual(A.startOf().w.length, N, "A's longer window kept");
   assert.deepStrictEqual(A.startOf().ease, B.startOf().ease, "B's ease kept");
   assert.deepStrictEqual(A.startV(), startVars('imr'));
   assert.ok(A.ctx.drops > drops, 'the plans dropped: the variables in force changed');
-  // Merged back the other way: B keeps its ease and takes A's longer window.
-  B.startMerge(JSON.stringify(A.startOf()));
-  assert.strictEqual(B.startOf().w.length, N);
-  assert.deepStrictEqual(B.startOf().ease, A.startOf().ease);
   // No change in force: no drop.
   const d2 = A.ctx.drops;
   A.startMerge(JSON.stringify(A.startOf()));
   assert.strictEqual(A.ctx.drops, d2);
 });
 
-// After a progress reset the window restarts; the account's record saved before the reset (the
-// same answer, a longer window) must not bring the old window back, or the new run never reaches its checkpoints.
-test('synced: a window saved before a progress reset never wins over the new one', () => {
-  const N = CHOICE.AT[0],
-    A = model();
-  A.startSet('know', 'tour');
-  A.play(N, 0, true, true, 0.5);
-  const saved = JSON.stringify(A.startOf()); // the account's copy, before the reset
-  A.startRestart();
-  assert.strictEqual(A.startOf().w.length, 0);
-  A.startMerge(saved);
-  assert.strictEqual(A.startOf().w.length, 0, 'the pre-reset window is not restored');
-  A.play(N, 0, false, true, -0.5);
-  assert.strictEqual(A.startOf().w.length, N, 'the new run reaches its checkpoint');
-  assert.strictEqual(A.startOf().v, 'lo');
-  // The post-reset record reaches another device that still holds the old window: the new window wins there too.
-  const B = model();
-  B.ctx.store.set(C.startKey('coral'), JSON.parse(saved));
-  B.startMerge(JSON.stringify(A.startOf()));
-  assert.strictEqual(B.startOf().w.length, N);
-  assert.strictEqual(B.startOf().wt, A.startOf().wt);
-});
-
-// A progress reset made on another device and adopted here (sync.js mergeSubject) keeps the
-// window that device has counted since its reset (merged first by startMerge) and takes the reset's time as its epoch,
-// never a newer one: else the empty window would win back on the device that made the reset.
-test('synced: a remote progress reset keeps the window counted since it, with its epoch', () => {
-  const A = model(),
-    B = model();
-  A.startSet('know', 'tour');
-  B.ctx.store.set(C.startKey('coral'), A.startOf()); // the same answer on both devices
-  B.play(30, 0, true, true, 0.5); // B's window before A's reset
-  A.introReset(); // a reset made on A
-  const wt = A.startOf().wt,
-    rr = Date.parse(new Date(wt).toISOString()); // the reset time the sheet carries (sync.js reefid-sync-coral-reset)
-  A.play(39, 0, true, true, 0.5); // 39 answers since the reset
-  B.startMerge(JSON.stringify(A.startOf())); // B syncs: A's record first (sync.js mergeSavedIn)...
-  B.introReset(rr); // ...then A's newer reset (mergeSubject, rr > lr)
-  assert.strictEqual(B.startOf().w.length, 39, 'the window A counted since its reset is kept');
-  assert.strictEqual(B.startOf().wt, wt, "with A's epoch, not a newer one");
-  A.startMerge(JSON.stringify(B.startOf()));
-  assert.strictEqual(A.startOf().w.length, 39, 'nothing emptied back on A');
-  // From a device without the epoch (an older app): the window restarts, from the reset's time.
-  const D = model();
-  D.startSet('know', 'tour');
-  D.play(30, 0, true, true, 0.5);
-  const at = D.startOf().t + 1000;
-  D.introReset(at);
-  assert.strictEqual(D.startOf().w.length, 0);
-  assert.strictEqual(D.startOf().wt, at);
-  // A reset made here always starts a new epoch.
-  D.play(5, 0, true, true, 0.5);
-  D.introReset();
-  assert.ok(D.startOf().wt > at && D.startOf().w.length === 0);
-});
-
-// Only a coral progress reset restarts the coral window (a fish reset, made here or adopted).
-test('a fish progress reset leaves the coral fallback window as it is', () => {
+// A progress reset keeps the first-launch answer: it is about the player, not the progress.
+test('a progress reset keeps the answer, and the fields of a former record as they are', () => {
   const M = model();
   M.startSet('know', 'tour');
-  M.play(30, 0, true, true, 0.5);
   const o = M.startOf();
-  M.ctx.SUBJ = C.subjectOf('fish');
   M.introReset();
-  M.introReset(Date.now() + 1000);
-  M.ctx.SUBJ = C.subjectOf('coral');
-  assert.deepStrictEqual(M.startOf(), o, 'window and epoch unchanged');
-  M.introReset();
-  assert.strictEqual(M.startOf().w.length, 0, 'a coral reset restarts it');
+  assert.deepStrictEqual(M.startOf(), o, 'nothing rewritten');
+  M.startSet(MEMBER.yes, MEMBER.via);
+  assert.strictEqual(M.startOf().c, 'imr');
+  assert.strictEqual(M.startOf().via, 'member');
+  assert.deepStrictEqual(M.startV(), startVars('imr'), 'a yes keeps the imr answer prior');
+  M.startSet(MEMBER.no, MEMBER.via);
+  assert.strictEqual(M.startOf().c, 'new');
+  assert.deepStrictEqual(M.startV(), startVars('new'), 'a no is the default player');
+  assert.strictEqual(
+    M.startOf().h.some(x => x[0] === 'imr' && x[3] === 'member'),
+    true,
+    'the yes stays in the history: imrSaid reads it'
+  );
+  assert.strictEqual(M.startOf().w, undefined, 'no fallback window is written any more');
 });
 
 // An existing player who answers the welcome question on a new device before signing in: the
@@ -500,7 +238,7 @@ test('synced: merging A into B and B into A gives the same history and the same 
         for (let k = Math.floor(rnd() * 4); k > 0; k--) {
           t += 1 + Math.floor(rnd() * 50);
           const cur = C.startStateAt(C.startEventsOf({h}), Infinity).ch[0],
-            down = C.startNext(cur, 'lo')[0];
+            down = below(cur);
           h = [...h, rnd() < 0.5 && down ? [down, k, t, 'ease', cur] : [pick(opts), k, t, pick(['card', 'fallback'])]];
         }
         return C.startNorm({h, w: [], fb: {}});
@@ -552,7 +290,7 @@ test('synced: the union of histories is lossless, commutative and associative (p
         cur = null;
       for (let k = 0; k < 6 + Math.floor(rnd() * 20); k++) {
         t += 3 * (1 + Math.floor(rnd() * 20)); // distinct times across devices (offset d): one order whatever the merge
-        const down = cur && C.startNext(cur[0], 'lo')[0];
+        const down = cur && below(cur[0]);
         if (cur && down && rnd() < 0.3) h.push([down, k, t, 'ease', cur[0], cur[2]]);
         else h.push((cur = [rnd() < 0.5 ? 'know' : pick(opts), k, t, pick(['tour', 'card', 'fallback'])]));
       }
@@ -607,10 +345,10 @@ test('synced: the latest answer wins, the cards shown on either device count; a 
     B = model();
   A.startSet('imr', 'tour');
   B.startSet('know', 'card'); // later
-  B.startShown('hi');
+  B.ctx.store.set(C.startKey('coral'), {...B.startOf(), fb: {'know-hi': [3, 1]}}); // a card of the former question
   A.startMerge(JSON.stringify(B.startOf()));
   assert.strictEqual(A.startOf().c, 'know', 'the later answer');
-  A.startShown('lo');
+  A.ctx.store.set(C.startKey('coral'), {...A.startOf(), fb: {...A.startOf().fb, 'know-lo': [5, 2]}});
   B.startMerge(JSON.stringify(A.startOf()));
   assert.deepStrictEqual(Object.keys(B.startOf().fb).sort(), ['know-hi', 'know-lo'], 'both cards counted');
   const old = {...A.startOf(), c: 'new', t: 1, fb: {}};
@@ -619,14 +357,10 @@ test('synced: the latest answer wins, the cards shown on either device count; a 
   A.startMerge('{bad json');
   A.startMerge(JSON.stringify({c: 'bogus', t: 9e15}));
   assert.strictEqual(A.startOf().c, 'know', 'broken records are ignored');
-  // Reset: the answer stays, the window starts again from 0 answers.
-  A.ctx.n = 40;
+  // Reset: the answer stays, the cards shown stay shown.
   A.introReset();
-  A.ctx.n = 0;
   const r = A.startOf();
   assert.strictEqual(r.c, 'know');
-  assert.deepStrictEqual(r.w, []);
-  assert.strictEqual(r.at, 0);
   assert.ok(r.fb['know-lo'] && r.fb['know-hi'], 'the cards shown stay shown');
 });
 
@@ -742,23 +476,32 @@ test('rules version: the first-launch prior has its RVS entry, with RV_CARD', ()
 // words (SUBJECTS start: the same answers, in the same order), kept in its own record (startKey): the coral answer stays
 // the corals', the fish one sets the fish starting values, its window counts fish answers, and a subject without a basics
 // module (the sea slugs) has no "lower" card and no basics offer.
-test('per subject: the fish welcome question, its own record, window and cards', () => {
+test('per subject: the IMR question, its own record for each subject that asks it', () => {
   ['coral', 'fish'].forEach(id => {
     const S = C.subjectOf(id);
-    assert.ok(S.start && S.start.q, `${id}: a question`);
+    assert.ok(S.start, `${id}: it asks the question`);
+    assert.strictEqual(S.start.q, undefined, `${id}: the question's words are the app's, the same for every subject`);
     assert.deepStrictEqual(
       Object.keys(S.start.opts),
       CHOICE.opts.map(o => o[0]),
-      `${id}: the answers of CHOICE, in order`
+      `${id}: the words of every stored answer of CHOICE, in order`
     );
     CHOICE.opts.forEach(([c]) => assert.ok(C.startText(id, c)[0] && C.startText(id, c)[1], `${id} ${c}: words`));
   });
-  assert.strictEqual(C.subjectOf('fish').start.q, 'How well do you know reef fish?');
+  assert.ok(C.startAsks('coral') && C.startAsks('fish'));
+  assert.ok(
+    !C.startAsks('seaslug') && C.subjectOf('seaslug').start,
+    'the sea slugs (no IMR content) ask nothing; their old record is read'
+  );
   assert.deepStrictEqual(
     CHOICE.opts.map(([c]) => C.startText('fish', c)[0]),
     ['I’m new to reef fish', 'I’m at IMR (Research Assistant programme)', 'I know reef fish well'],
-    "Pierre's three answers"
+    'the words of the answers the former question stored'
   );
+  // An answer to the IMR question is worded as that question's, whatever the subject.
+  assert.deepStrictEqual(C.startText('fish', 'imr', MEMBER.via), ['In the IMR programme', '']);
+  assert.deepStrictEqual(C.startText('coral', 'new', MEMBER.via), ['Not in the IMR programme', '']);
+  assert.strictEqual(C.startText('coral', 'know', MEMBER.via)[0], 'I know corals well', 'not a member answer: as before');
   assert.strictEqual(C.startText('fish', 'nope'), null);
   assert.strictEqual(C.startKey('fish'), 'reefid-sync-fish-start');
   assert.strictEqual(C.startKey('coral'), 'reefid-sync-coral-start', 'the corals keep their key');
@@ -772,16 +515,8 @@ test('per subject: the fish welcome question, its own record, window and cards',
   assert.deepStrictEqual(M.startV(), startVars('imr'), "fish: its own answer's prior");
   assert.strictEqual(M.saved[C.startKey('fish')] && JSON.parse(M.saved[C.startKey('fish')]).c, 'imr');
   assert.strictEqual(JSON.parse(M.saved[C.startKey('coral')]).c, 'know', 'the coral answer untouched');
-  // The window counts the fish answers in the fish record only; a "lower" verdict has no card on the fish (they make no
-  // level-change proposal: UNITS fish startFb false), the offer of Fish basics included.
-  M.setHold(2);
-  M.play(CHOICE.AT[0], 0, false, true, -1);
-  assert.strictEqual(M.startOf().w.length, CHOICE.AT[0], 'fish: its own window');
-  assert.strictEqual(M.startOf().v, 'lo');
-  assert.strictEqual(M.startDue(), null, 'the fish: no "lower" card, Fish basics or not');
   M.ctx.SUBJ = C.subjectOf('coral');
   assert.deepStrictEqual(M.startV(), startVars('know'), 'back on the corals: their answer');
-  assert.strictEqual((M.startOf().w || []).length, 0, 'the coral window untouched by fish answers');
   // A record from another device merges into its own subject's record, whichever subject is on screen.
   const B = model();
   B.ctx.SUBJ = C.subjectOf('fish');
