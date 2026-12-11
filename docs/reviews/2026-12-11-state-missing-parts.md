@@ -133,11 +133,13 @@ the game scored with a logged recall (the scoring record, column W):
   player's previous answer on the unit, and the stability S = S0 (S1 / S0)^x read from the state itself, x = (p − g) /
   (1 − g) the base's chance of knowing. (S0, S1) are chosen on the grid S0 in 0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4 days and
   S1 / S0 in 1, 4, 16, 64, 256, plus no recall at all, on the other test players' judged answers, answers pooled.
+  <!-- effort-ok: a recall's stability in days, not an estimate of effort -->
 - **The gate**: `estimated` against `logged` (does estimating beat the set constants?). Beside it, uncorrected:
   `estimated` against `none`, `logged` against `none`.
 - **Breaks.** Reported per subject: the judged answers after 1 day or more away from the unit and after 7 days or
   more, and the test players with 10 such answers. Under 5 test players with 10 answers after 7 days or more, the
   lasting part (the long breaks) cannot tell yet, whatever the gate says (REE-485 found such breaks few).
+  <!-- effort-ok: days away from a unit, not an estimate of effort -->
 
 **REE-500: a kind as a node.** `kind`: a pooled node per unit and kind (the photo's judged phase: juvenile, female,
 male, intermediate; an adult or an undistinguished photo has none), under the unit, its spread fitted. On the fish
@@ -215,14 +217,20 @@ A species a player has met a few times tells little about the next. [inferred]
 
 ### 3.4 REE-499: the recall after a break, estimated
 
-| Subject | Judged answers | After 1 day or more | After 7 days or more | Test players with 10 after 7 days | Estimated against logged (the gate) | Estimated against none | Logged against none |
+The recall's two numbers for a test player are chosen on the other test players, each of them predicted by a fit
+without the test player and without themselves, so no answer of the test player reaches the choice. (The first run of
+this PR chose them on the other players' held-out chances from fits that still held the test player's answers: Codex's
+finding on #1930. On the same rows, the fixed run moves the figures a little and no verdict: corals −0.0026 to −0.0027,
+6 / 8 to 5 / 9; fish +0.00007 to +0.00012, p 0.38 to 0.29.) [measured]
+
+| Subject | Judged answers | After 1 day or more | After 7 days or more | Test players with 10 after 7 days | Estimated against logged (the gate) | Estimated against none | Logged against none | <!-- effort-ok: days away from a unit, not an estimate of effort -->
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Corals (14 judged players) | 5,421 | 523 | 234 | 6 | −0.0026, 6 better, 8 worse, p 0.77: **fails** | +0.0012, 5 and 9, p 0.29 | +0.0037, 4 and 10, p 0.27 |
-| Fish (12) | 8,544 | 479 | 225 | 4 | +0.00007, 8 and 4, p 0.38: **fails** (798 needed) | +0.0004, 6 and 6, p 0.11 | +0.0004, 4 and 6, p 0.19 |
+| Corals (14 judged players) | 5,421 | 523 | 234 | 6 | −0.0027, 5 better, 9 worse, p 0.81: **fails** | +0.0010, 5 and 9, p 0.32 | +0.0037, 4 and 10, p 0.27 |
+| Fish (12) | 8,544 | 479 | 225 | 4 | +0.00012, 8 and 4, p 0.29: **fails** (350 needed) | +0.0005, 6 and 6, p 0.11 | +0.0004, 4 and 6, p 0.19 |
 | Sea slugs | – | – | – | – | cannot tell (1 test player) | | |
 
-- The stabilities chosen on the other players: corals mostly S0 0.8 days rising to 51 days for a unit known well;
-  fish S0 6.4 days rising to 26 days.
+- The stabilities chosen on the other players: corals between S0 0.4 and 6.4 days (0.8 days rising to 51 days for a
+  unit known well most often); fish S0 6.4 days rising to 26 days for every test player. <!-- effort-ok: a recall's stability in days, not an estimate of effort -->
 - **Long breaks: cannot tell yet for the fish** (4 test players with 10 answers after a week away, under 5). The corals
   have 6, just enough, and the estimated recall does not beat the logged one there.
 - On both subjects most players lose with any recall (logged against none: 4 better, 10 worse on the corals), and the

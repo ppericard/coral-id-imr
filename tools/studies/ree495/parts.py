@@ -204,11 +204,11 @@ def recall(W, s, log):
         return {'answers': len(S.rows), 'players': len(S.players), 'tested_players': len(S.test), 'verdict': L.CANNOT_TELL}
     H = S.heldout(base)
     cands = [None] + [(a, b) for a in RECALL['S0'] for b in RECALL['ratio']]
-    per = {}  # player -> {'none', 'logged', cand index: [loss sum, n]}
     brk = {'judged': 0, 'short': 0, 'long': 0, 'long_players': 0}
-    for p in order:
-        rows = [r for r in S.rows if r['p'] == p]
-        P = H[p][1]
+    mine = {p: [r for r in S.rows if r['p'] == p] for p in order}
+
+    def score(rows, P, count=False):
+        """{'none', 'logged', 'c': per candidate} [loss sum, n] of one player's judged answers under the chances P."""
         acc = {'none': [0.0, 0], 'logged': [0.0, 0], 'c': [[0.0, 0] for _ in cands]}
         nl = 0
         for r, pp in zip(rows, P):
@@ -216,27 +216,37 @@ def recall(W, s, log):
                 continue  # judged: the answers the game scored with a logged recall
             g, y = L.guess(r), r['y']
             x = (pp - g) / (1 - g) if g < 1 else 0.0
-            brk['judged'] += 1
-            if r.get('du') is not None and r['du'] >= RECALL['short']:
-                brk['short'] += 1
-            if r.get('du') is not None and r['du'] >= RECALL['long']:
-                brk['long'] += 1
-                nl += 1
+            if count:
+                brk['judged'] += 1
+                if r.get('du') is not None and r['du'] >= RECALL['short']:
+                    brk['short'] += 1
+                if r.get('du') is not None and r['du'] >= RECALL['long']:
+                    brk['long'] += 1
+                    nl += 1
             for k, R in (('none', 1.0), ('logged', r['R'])):
                 acc[k][0] += L.logloss(g + R * (pp - g), y)
                 acc[k][1] += 1
             for i, c in enumerate(cands):
                 acc['c'][i][0] += L.logloss(g + recall_of(c, x, r.get('du')) * (pp - g), y)
                 acc['c'][i][1] += 1
-        if nl >= RECALL['per_player']:
+        if count and nl >= RECALL['per_player']:
             brk['long_players'] += 1
-        per[p] = acc
+        return acc
+
+    per = {p: score(mine[p], H[p][1], True) for p in order}  # each test player's answers, their fit without them
     live = [p for p in order if per[p]['none'][1]]
+    start = S.fit_full(base)['psi']
     G = {'logged': [], 'none': [], 'logged_vs_none': []}
     chosen = []
     for t in live:
+        # the recall's numbers for t are chosen on the other test players, each predicted by a fit without t and
+        # without themselves: no answer of t reaches the choice (Codex's finding on #1930)
         others = [p for p in live if p != t]
-        best = min(range(len(cands)), key=lambda i: sum(per[p]['c'][i][0] for p in others) / max(1, sum(per[p]['c'][i][1] for p in others)))
+        inner = {}
+        for p in others:
+            M = L.fit_sd(S.Q, L.build([r for r in S.rows if r['p'] not in (t, p)], base), S.clock, start)
+            inner[p] = score(mine[p], L.predict(mine[p], M, base))
+        best = min(range(len(cands)), key=lambda i: sum(inner[p]['c'][i][0] for p in others) / max(1, sum(inner[p]['c'][i][1] for p in others)))
         chosen.append(cands[best])
         n = per[t]['none'][1]
         est = per[t]['c'][best][0] / n

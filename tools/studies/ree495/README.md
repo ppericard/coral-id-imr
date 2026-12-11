@@ -50,14 +50,15 @@ deleted after the runs.
   (the note's 3.6); nothing of it is recorded.
 - `parts.py --part recall`: the base's held-out chances with the recall applied, p' = g + R (p − g), on the answers the
   game scored with a logged recall: none, logged, and estimated (FSRS's curve, its stability from the base's chance of
-  knowing, (S0, S1) chosen on the other test players). The gate: estimated against logged.
+  knowing, (S0, S1) chosen on the other test players, each predicted by a fit without them and without the test
+  player). The gate: estimated against logged.
 - `results.json`: the record. Aggregates only: one unlabeled gain per test player, in the order of their answer counts;
   `declared` holds the constants fixed before the rows were read.
 - `parts.py --check` (standard library only): `RULE` is `levelfit.py`'s; each family's recorded steps give their
   recorded verdicts when the rule is applied again (`levelfit.py` `check_selection`); each recall comparison gives its
   recorded figures from its gains; no player label.
 
-Each run takes the machine slot (rule W24) and one clock per part, rule L11's 40 minutes.
+Each run takes the machine slot (rule W24) and one clock per part, rule L11's 40 minutes. <!-- effort-ok: a run's clock, not an estimate of effort -->
 
 Tests: `node --test tools/studies/ree495/parts.test.js` (`test_parts.py`: the filter with an own part at spread 0 is the
 filter without it to the last digit; a made-up player who always misses one pair has that pair's part take the misses;
