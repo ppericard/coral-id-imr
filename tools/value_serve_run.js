@@ -5,8 +5,12 @@
 // local server is refused). This says what follows from the rules (rule L11: mechanics and regression, no effect
 // claimed), not what players learn.
 //
-//   node tools/value_serve_run.js [--answers 300] [--subjects coral,fish,seaslug] [--arms 2,1] [--seed 1]
+//   node tools/value_serve_run.js [--answers 300] [--subjects coral,fish,seaslug] [--arms 2,1] [--seed 1,2,3]
 //                                 [--players plain,weak] [--out report.json]
+//
+// One run is one seed (the player's answers and the game's numbers), and two runs of one seed still differ a little
+// (the page's own clock and ids), so a figure is read over several seeds: the report names each run's seed when more
+// than one is asked.
 //
 // The players:
 // - plain: answers right with the chance the question was planned with (its record's pp, the prediction its answer is
@@ -40,7 +44,7 @@ const args = process.argv.slice(2),
   N = Number(arg('answers', 300)),
   SUBJECTS = arg('subjects', 'coral,fish,seaslug').split(','),
   ARMS = arg('arms', '2,1').split(',').map(Number),
-  SEED = Number(arg('seed', 1)),
+  SEEDS = String(arg('seed', 1)).split(',').map(Number),
   PLAYERS = arg('players', 'plain').split(','),
   OUT = arg('out', '');
 const TYPES = {'.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml'};
@@ -65,7 +69,7 @@ const served = serve => {
 // 2-choice question's pair, ok, pp, pd, t the aim in force, vd: the value draw served it, fb its fallback, wk: a coin
 // flip on the weak pair, o: the offers the draw read ({T its aim, p their chances, s their strata, d the draw's chance
 // of a duel})}. Returns the rows, the weak pair and the bracket's band.
-async function run(ctx, base, subject, stm, player) {
+async function run(ctx, base, subject, stm, player, SEED) {
   const p = await ctx.newPage(),
     errs = [];
   p.on('pageerror', e => errs.push(e.message));
@@ -262,8 +266,7 @@ function read(rows, wk, band) {
     b = await chromium.launch(),
     report = {};
   try {
-    for (const player of PLAYERS)
-      for (const serve of ARMS) {
+    for (const [player, SEED, serve] of PLAYERS.flatMap(pl => SEEDS.flatMap(sd => ARMS.map(a => [pl, sd, a])))) {
         const ctx = await b.newContext({viewport: {width: 1280, height: 800}, serviceWorkers: 'block'});
         await ctx.addInitScript(qa.PAGE);
         await ctx.route(
@@ -284,8 +287,8 @@ function read(rows, wk, band) {
           Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
         }, SEED);
         for (const subject of SUBJECTS) {
-          const r = await run(ctx, base, subject, stm, player),
-            key = `${subject}, SERVE ${serve}, ${player}`;
+          const r = await run(ctx, base, subject, stm, player, SEED),
+            key = `${subject}, SERVE ${serve}, ${player}` + (SEEDS.length > 1 ? `, seed ${SEED}` : '');
           report[key] = {
             ...(r.err ? {error: r.err} : {}),
             'page errors': r.errs.length ? r.errs.slice(0, 3) : 'none',
@@ -295,8 +298,9 @@ function read(rows, wk, band) {
           console.log(key, JSON.stringify(report[key], null, 1));
         }
         await ctx.close();
-      }
-    if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 1) + '\n');
+      // kept as the runs go: a long run that stops still leaves what it measured
+      if (OUT) fs.writeFileSync(OUT, JSON.stringify(report, null, 1) + '\n');
+    }
   } finally {
     await b.close();
     server.close();
