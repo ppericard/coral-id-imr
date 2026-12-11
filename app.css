@@ -5520,123 +5520,7 @@ a.psrc:focus-visible {
   transition: transform 0.2s;
 }
 
-/* ---------- Guided tour (tour.js) ---------- */
-#tour {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-}
-#tour svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-}
-#tour .tdim {
-  fill: rgb(8 20 24 / 0.58);
-  pointer-events: auto;
-}
-#tour .tring {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.5;
-}
-#tour .tarw {
-  fill: var(--accent);
-  stroke: var(--accent-ink);
-  stroke-width: 2.5;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
-  animation: tbob 1.1s ease-in-out infinite;
-}
-@keyframes tbob {
-  50% {
-    transform: translateY(-8px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  #tour .tarw {
-    animation: none;
-  }
-}
-#tour .tbub.mid {
-  bottom: auto;
-}
-#tour .tblk {
-  position: absolute;
-  pointer-events: auto;
-}
-#tour.live .tblk {
-  pointer-events: none;
-}
-#tour .tbub {
-  position: absolute;
-  pointer-events: auto;
-  width: auto;
-  background: var(--surface);
-  color: var(--ink);
-  border-radius: var(--r);
-  box-shadow: 0 10px 32px rgb(0 0 0 / 0.32);
-  padding: 14px 16px 12px;
-  transition: none;
-}
-@media (min-width: 600px) {
-  #tour .tbub {
-    width: min(360px, calc(100vw - 28px));
-    transition:
-      left 0.2s,
-      top 0.2s;
-  }
-  /* A tall target with no free side: a wider, shorter bubble fits under it (tour.js frame). */
-  #tour .tbub.wide {
-    width: min(640px, calc(100vw - 28px));
-  }
-}
-/* Room below the page during the tour, so a target near the end can scroll clear of the bubble. */
-html.touring body::after {
-  content: '';
-  display: block;
-  height: 80vh;
-}
-#tour .tbub:focus {
-  outline: none;
-}
-#tour .tbub h3 {
-  font-family: var(--display);
-  font-size: var(--fs-l);
-  margin: 0 0 4px;
-  line-height: 1.15;
-}
-#tour .tbub p {
-  margin: 0 0 10px;
-  font-size: var(--fs-s);
-}
-#tour .tstep {
-  font-size: var(--fs-xs) !important;
-  color: var(--muted);
-  margin: 0 0 2px !important;
-  font-weight: 600;
-}
-#tour .tnav {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-#tour .tnav span {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-#tour .tnav .next {
-  padding: 8px 18px;
-}
-#tour .tskip {
-  font-size: var(--fs-s);
-  color: var(--muted);
-}
+/* "Show the welcome card again" in the ? help (app.js pageHelp). */
 .htour {
   margin-top: 8px;
 }
@@ -5680,29 +5564,6 @@ html.touring body::after {
   margin: 0;
 }
 /* Phone base (mobile-first); larger screens restore below. */
-#tour .tbub {
-  left: 8px;
-  right: 8px;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px) + 8px);
-  top: auto;
-}
-#tour .tbub.up {
-  top: calc(env(safe-area-inset-top, 0px) + 8px);
-  bottom: auto;
-}
-
-@media (min-width: 600px) {
-  #tour .tbub {
-    left: revert;
-    right: revert;
-    bottom: revert;
-    top: revert;
-  }
-  #tour .tbub.up {
-    top: revert;
-    bottom: revert;
-  }
-}
 
 /* My progress side column. Phones: smaller ring beside the legend. */
 /* Phone base (mobile-first); larger screens restore below. */
@@ -6164,12 +6025,8 @@ button.setlink {
   border: 1.5px dashed var(--line);
   color: var(--muted);
 }
-/* ---------- Cards (app.js cardShow; Pierre, 2026-11-03: direction B, Medallion, docs/DESIGN.md "Cards") ----------
-   A card or offer due while the guided tour runs waits under it, out of sight, and shows once the tour closes (an RA,
-   2026-11-02: the first genus card sat on top of the tour's step 3). */
-html.touring .unlock {
-  display: none;
-}
+/* ---------- Cards (app.js cardShow; Pierre, 2026-11-03: direction B, Medallion, docs/DESIGN.md "Cards") ---------- */
+
 .unlock {
   position: fixed;
   inset: 0;
@@ -6418,6 +6275,7 @@ html.touring .unlock {
 .tipcard h3:focus,
 .reliefcard h3:focus,
 .allmet h3:focus,
+.welcome h3:focus,
 .leftcard h3:focus {
   outline: none;
 }
@@ -6711,8 +6569,9 @@ html.touring .unlock {
   font-weight: 700;
   font-size: 17px;
 }
-/* The first-launch question (core.js CHOICE; tour.js, quiz.js startAskShow / startFbShow): the answers as big buttons, one
-   per row, each with its line; the current answer (Back in the tour) has the accent ring. */
+/* The first-launch question's card (core.js CHOICE; quiz.js startAskShow / startFbShow): the answers as big buttons, one
+   per row, each with its line; the current answer has the accent ring. (The welcome card asks the same question with a
+   Yes | No switch, `.welcome` below.) */
 .startopts {
   display: grid;
   gap: 8px;
@@ -6752,31 +6611,101 @@ html.touring .unlock {
     border-color: var(--accent);
   }
 }
-/* The subject to start with (tour.js pick): the same buttons, the subject's icon in the accent beside its name, beta tag
-   and line. */
-.startopt.tpick {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-/* (#tour svg is the tour's full-screen dim layer: the icon keeps its own size.) */
-#tour .tpick .sji {
-  position: static;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  color: var(--accent);
-}
-.tpick > span {
-  min-width: 0;
-}
-.tpick b small.beta {
-  display: inline-block;
-  margin-top: 0;
-  color: var(--bg);
-}
+
 .startopt:disabled {
   cursor: progress;
+}
+/* The welcome card (welcome.js; Pierre, 2026-12-11 14:49, mockup A): the subject to start with and the first-launch
+   question as full-width segmented switches (the one `.seg` look), then Start the quiz, the card's one filled button; it
+   waits for the question's answer. */
+.unlock.welcome .seg {
+  display: flex;
+  width: 100%;
+  margin: 4px 0 10px;
+}
+.unlock.welcome .seg button {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: auto;
+  white-space: nowrap;
+}
+/* Three subjects must fit the card's width on a phone (the sea slugs' beta tag is the widest): their icons wait for tablets. */
+@media (max-width: 599.98px) {
+  .unlock.welcome .seg button {
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .unlock.welcome .seg .sji {
+    display: none;
+  }
+}
+.unlock.welcome .seg button:disabled {
+  cursor: progress;
+}
+.unlock.welcome .wlab {
+  margin: 6px 0 0;
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: left;
+}
+.unlock.welcome .wq {
+  margin: 8px 0 2px;
+  font-weight: 700;
+  text-align: left;
+}
+.unlock.welcome .wnote {
+  margin: -4px 0 0;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  text-align: left;
+}
+.unlock.welcome .ulbtns .next {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.unlock.welcome .ulbtns .next:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+/* The names card's ticks (app.js namesOptsHtml, quiz.js namesAskShow): the same big rows, a tick box before each, accent
+   ring while ticked; a row already on is ticked and fixed. */
+.tickopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tickopt > input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.tickopt > span {
+  min-width: 0;
+}
+.tickopt:has(> input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.tickopt:has(> input:disabled) {
+  cursor: default;
+}
+.tickopt:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 @keyframes ulfade {
   from {

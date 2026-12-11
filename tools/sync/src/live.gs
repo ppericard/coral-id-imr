@@ -242,7 +242,10 @@ function lvAnswer_(p){
 }
 function lv_(p){
   const k = p.lv;
-  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, CORE_.idForm(p.idform));
+  // A game's first requests (start, host, join) are counted as old or new (idformSeen_); its polls and answers come from a
+  // shell that already joined, and counting a poll a second would only add cache writes.
+  const form = k === 'start' || k === 'host' || k === 'join' ? idformSeen_(p) : CORE_.idForm(p.idform);
+  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
 }
 // A live reply's units in the form its asker holds (core.js idForm), when it names the game's subject: the question's
 // choices (q.ch), the history's choice ids (hist) and the student's past answers (past), which the page logs as answers.

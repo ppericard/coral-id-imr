@@ -702,7 +702,7 @@ const DOC_MARKS = {
   'docs/reference/lit-componential-difficulty.md': [36, 700],
   'docs/reference/lit-photo-memory.md': [30, 470],
   'docs/reference/lit-response-time.md': [37, 870],
-  'judging/BRIEF.md': [29, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03 (REE-386); its code table's rows are long
+  'judging/BRIEF.md': [34, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03, its lines by view, 2026-12-11 (REE-386); long table rows
   'judging/GRID.md': [7, 300], // new, 2026-12-03: the 1 to 5 grid the three subjects share (REE-386)
   'judging/FISH.md': [47, 520],
   'judging/PROMPT.md': [3, 160],
@@ -741,6 +741,7 @@ const DOC_MARKS = {
   'tools/studies/ree395/photo-prior/README.md': [9, 130], // new, 2026-12-11: REE-494's descriptor prior of the offline fit, its family, record and runs
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
   'tools/studies/ree474/README.md': [7, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds
+  'tools/studies/ree495/README.md': [8, 150], // new, 2026-12-11: REE-496 to REE-500, the parts the player state lacks, their tools and record
   'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them
   'tools/sync/changes/README.md': [2, 130]
 };

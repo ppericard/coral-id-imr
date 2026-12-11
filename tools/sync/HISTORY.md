@@ -16,6 +16,18 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v295 (2026-12-12)
+
+The script counts the old app shells. Every request of a kind that always carries `idform` (a load, a save, an anonymous send, a subject's statistics, the player-state models, a live game's start, host and join) goes through one function, `idformSeen_`, which returns `idForm` of the field as before and counts the request once: old when its `idform` lacks any subject switched today (none, or only some, as a build from between two switches sends), new when it names them all. Only a request whose `av` is an app build (`<build>-<hash>`, as the app sends it) is counted: the admin's reads, the monitors and tools, and a request with no `av` are left out, as are events, reports, the board and the achievements. The counts are kept per 4-hour window in the script cache; the 15-minute trigger copies the last two windows into the Script Property `IDFORM_COUNT` (the newest 180 windows, a number is never lowered), and `readInfra` serves them per Manila day as `idform` ({days, since}) for the admin's infrastructure card. No new tab, column or stored record; no player's data changes and the app sees no difference. This is the count the waiting window of the unit-id switches needs before the stored records are rewritten (the plan of 2026-12-11, step C0; Pierre's «ok pour les 2», 2026-11-26 17:18)
+
+## v294 (2026-12-11)
+
+The Answers' Context keeps, in an answer's selection record `s`, the value draw in shadow's `vd` after `o`: the draw's version, the index in `o` of the offer it would have served, each of `o`'s offers' chance to be served given them and its fallback (Pierre, 2026-12-11 10:18 Manila: «oui» to «J'ajoute la clé vd au journal pour que l'ombre puisse être mesurée ?»; docs/decisions/2026-12-11-value-draw-shadow.md). `core.js` `selCheck` checks it (`vdRead`): a record whose `vd` does not read, has no `o` or not one chance for each of its offers is left out whole. No new column; `SEL_MAX` goes from 720 to 805, the longest record with `o` and `vd`. Logged only: no score, replay or reader takes it, so no rules version (rule D5) and no gate (an older script drops the unknown key; the app needs nothing back: rule D4)
+
+## v293 (2026-12-11)
+
+The embedded `core.js` drops the first-launch level question's fallback and inference (`startCheck`, `startBand`, `levelFit`, `startNext`, `startInfer`, and the `CHOICE` thresholds `ASK`, `AT`, `Z`, `ZL`, `MET`) and the `basics` variable of each answer, and gains `MEMBER` (the first-launch question is now the IMR membership question: yes is stored as the existing `imr` answer, no as `new`, with the via `member`) and a `via` argument to `startText`. The script calls none of the removed functions; the replay still reads the stored answers, their history and the prior of each (`startPriorAt`, `startVars` p), so every old record replays as before (REE-475; Pierre, 2026-12-11 09:23 Manila, «ok», on removing the level question with its replacements)
+
 ## v292 (2026-12-11)
 
 The core block gains `stateValue` and `stateFall`, the player state's arithmetic for the value draw in shadow (`model.js` `valueDraw`; Pierre, 2026-12-11 09:51 Manila: «ok» to launching PR 9 in shadow, REE-479; docs/decisions/2026-12-11-value-draw-shadow.md): for each offer, the fall its answer would bring to the variance of every unit's fresh-specimen prediction, covariance kept. New functions only: the sheet script calls neither, and nothing it does changes. No rules version (rule D5), no gate (rule D4)

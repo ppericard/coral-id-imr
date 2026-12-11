@@ -8,7 +8,8 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   vm = require('vm'),
-  block = require('./block.js');
+  block = require('./block.js'),
+  {load} = require('./load.js');
 const C = require('../core.js');
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
@@ -179,14 +180,6 @@ test('imrSaid: anyone who ever answered "I\u2019m at IMR" (Pierre, 2026-11-08, Q
   assert.strictEqual(said(C.startUnion(ev(['imr', 0, 1, 'card']), ev(['know', 0, 5, 'card']))), true, 'merged');
 });
 
-test('the fish make no level-change proposal (Pierre, 2026-11-08); the corals keep theirs', () => {
-  const units = block(APP, 'const UNITS = {', '\n};\n', {file: 'app.js'}),
-    fish = block(units, '\n  fish: {', '\n  },\n'),
-    coral = block(units, '\n  coral: {', '\n  },\n');
-  assert.ok(/startFb: false/.test(fish), 'on the fish');
-  assert.ok(!/startFb/.test(coral), 'never on the corals');
-});
-
 test('Q240: turned on by hand before Advanced, a family’s genera from its Open Water (Pierre, 2026-11-08)', () => {
   const hand = (scores, imr) =>
     plain(
@@ -236,7 +229,7 @@ test('every circle: the genera of circles 2 and 3 are units as circle 1’s are'
         .flatMap(f => f.genera.filter(id => F.genera.find(g => g.id === id).species.some(s => sp.has(s)))),
     of = c => plain(X.sci.filter(n => X.gen[n].circle === c));
   [1, 2, 3].forEach(c => assert.deepStrictEqual(of(c), want(c), 'circle ' + c));
-  assert.deepStrictEqual([of(1).length, of(2).length, of(3).length], [130, 5, 102]);
+  assert.deepStrictEqual([of(1).length, of(2).length, of(3).length], [130, 5, 104]);
   assert.ok(!X.gen['g:Rhincodon'] && !X.gen['g:Alopias'], 'a surprise card’s genus: none');
   // a circle-2 species' genus, as a circle-1 one: its record, its sibling genus the trap, its family's line and circle
   const g = X.gen['g:Aeoliscus'],
@@ -281,4 +274,61 @@ test('the genera of circles 2 and 3 are in the game now, through no gate', () =>
   const set = block(APP, "k: 'sci',", 'page: false', {file: 'app.js'});
   assert.ok(/all: \(\) => sciNow\(\)/.test(set) && (set.match(/sciOpen\(sciNow\(\)/g) || []).length === 2, 'the set reads it');
   assert.ok(!/generaOn|GENERA_SHEET/.test(src('sync.js') + APP));
+});
+
+// The IMR course's genera are a declared exception to the What I learn rows (rule S1; docs/decisions/2026-12-11-level-question-removed.md):
+// the real fish sets, with the real autoOf, on the real genera.
+test('the IMR course genera open from Open Water whatever the names rows say: the one declared exception to a row’s Off', () => {
+  // app.js whole, on the shared loader (W12); only the state it reads is the scenario's: the player's record (the families'
+  // scores), the IMR answer, the species of the Common names row. The fish sets, autoOf and sciUpCalc are the real ones.
+  // The app's views of the state are kept per state version, so each scenario is a fresh page.
+  const player = (imr, damsel = 0.5) => {
+    const scores = {'f:Damselfishes': damsel, 'f:Butterflyfishes': 0.5, 'f:Surgeonfishes': 0.5},
+      {app} = load(['app.js'], {
+        stubs: {
+          LV_AT: ctx.LV_AT,
+          SUBJ: C.SUBJECTS.find(S => S.id === 'fish'),
+          GX: n => X.gen[n],
+          Q: {},
+          genScore: n => scores[n] || 0,
+          introducedFn: () => () => false,
+          imrSaid: () => imr,
+          sciNow: () => X.sci,
+          slateGenera: () => [],
+          spPlay: () => ['s:one']
+        }
+      });
+    app.TREEU = X; // the fish tree in play (the app sets it again while it loads: assigned after)
+    app.fish = app.SETS();
+    return app;
+  };
+  const c = player(true),
+    six = ['g:Amphiprion', 'g:Chromis', 'g:Dascyllus', 'g:Heniochus', 'g:Naso', 'g:Pomacentrus'],
+    autoOf = (app, q) =>
+      plain(
+        app.autoOf(
+          app.fish.find(S => S.k === 'sci'),
+          q
+        )
+      ).sort();
+  // every state of the row, the Off of the What I learn card included: the six are in play
+  [{}, {sci: true}, {sci: false}, {sci: false, sciO: true}, {sciO: true}].forEach(q =>
+    assert.deepStrictEqual(autoOf(player(true), q), six, JSON.stringify(q))
+  );
+  // from Open Water of their family, not before
+  assert.deepStrictEqual(autoOf(player(true, 0.4), {sciO: true}), ['g:Heniochus', 'g:Naso']);
+  // for an IMR player only: the others follow the row
+  assert.deepStrictEqual(autoOf(player(false), {}), []);
+  assert.deepStrictEqual(autoOf(player(false), {sciO: true}), []);
+  // the exception is the only one: of the fish sets, the others' auto units still stop with their row's Off
+  const stays = plain(c.fish.filter(S => S.auto && plain(c.autoOf(S, {[S.k + 'O']: true})).length).map(S => S.k));
+  assert.deepStrictEqual(stays, ['sci'], 'only the scientific genera keep their auto units under an Off (S1: a new one is declared here)');
+  const sp = c.fish.find(S => S.k === 'sp');
+  assert.deepStrictEqual(plain(c.autoOf(sp, {})), ['s:one'], 'the stub brings the common-name species');
+  assert.deepStrictEqual(plain(c.autoOf(sp, {spO: true})), [], 'and its Off stops them');
+  // what the Off keeps is the genera alone: no species by their scientific names hang from them
+  c.Q = {};
+  assert.ok(plain([...c.sciUpCalc()]).includes('g:Chromis'), 'the row on: the species by scientific names follow the genus');
+  c.Q = {sci: false, sciO: true};
+  assert.ok(!plain([...c.sciUpCalc()]).includes('g:Chromis'), 'the row Off: the genus stays, its species by scientific names do not');
 });
