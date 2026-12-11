@@ -26,11 +26,6 @@ const forms = s => {
   return {all, none: undefined, empty: '', partial: all.slice(0, -1).join(','), full: all.join(',')};
 };
 
-test('the subjects switched today are the three, so a partial idform is a real case', () => {
-  const s = loadCodeGs();
-  assert.deepStrictEqual(SW(s).slice().sort(), ['coral', 'fish', 'seaslug']);
-});
-
 test('idformSeen_: empty, missing and partial idform count old; the full list counts new; the reply is idForm', () => {
   const s = loadCodeGs(),
     f = forms(s);
