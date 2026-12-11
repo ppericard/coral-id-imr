@@ -3005,8 +3005,8 @@ async function uiAndAccess(b, base, errs) {
       ui.push(`${width}px Home's row from the keyboard: Tab from the logo ${JSON.stringify(t1)}, after Enter ${JSON.stringify(k1)}`);
     await q.click('#view .hsubj [data-subj="fish"]');
     await q.waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#view .hsubj'), null, {timeout: 30000});
-    // The Learn door's landscape tiles: a family's ★ Cover where it suits the tile (whole fish, 4:3 to 16:9), else the
-    // mosaic's own pick, the Identify door's art one of those. The band rotates (ROADMAP "Fish
+    // The Play door's landscape tiles: a family's ★ Cover where it suits the tile (whole fish, 4:3 to 16:9), else the
+    // mosaic's own pick. The band rotates (ROADMAP "Fish
     // Home mosaic: rotate the photos", home.js landPool): each tile one of its family's photos that suit it, the cover or
     // a reference photo (refLevel), never a remote one, at most 6, or the pick above when it has none; the same all day,
     // another on some later day.
@@ -3039,8 +3039,7 @@ async function uiAndAccess(b, base, errs) {
         },
         N = slateGenera().filter(n => GX(n).views.wide.some(clean)),
         W = N.map(want),
-        tiles = () => [...document.querySelectorAll('#view .hdoor.learn .hdtiles img')].map(i => i.getAttribute('src')),
-        art = [...document.querySelectorAll('#view .hdoor.identify .hdart img')].map(i => i.getAttribute('src')),
+        tiles = () => [...document.querySelectorAll('#view .hdoor.play .hdtiles img')].map(i => i.getAttribute('src')),
         PO = new Map(N.map(n => [n, pool(n)])),
         famsOf = u => N.filter(n => PO.get(n).some(p => shows(u, p))),
         seen = new Map(),
@@ -3052,7 +3051,7 @@ async function uiAndAccess(b, base, errs) {
             if (F.length === 1) seen.set(F[0], new Set([...(seen.get(F[0]) || []), PO.get(F[0]).find(p => shows(u, p))]));
           });
       const T = tiles(),
-        bad = [...T.filter(u => !famsOf(u).length), ...art.filter(u => !W.some(p => shows(u, p)))];
+        bad = T.filter(u => !famsOf(u).length);
       // The day's pick (home.js dayPick): over 20 drawings of one day, each family shows one photo; with the clock moved a
       // day at a time, some family shows another.
       draw();
@@ -3066,9 +3065,9 @@ async function uiAndAccess(b, base, errs) {
         Date.now = now;
       }
       viewHome();
-      return {n: T.length, art: art.length, bad, sameDay, rotates: [...seen.values()].some(S => S.size > 1)};
+      return {n: T.length, bad, sameDay, rotates: [...seen.values()].some(S => S.size > 1)};
     });
-    if (!ht.n || !ht.art || ht.bad.length || !ht.sameDay || !ht.rotates)
+    if (!ht.n || ht.bad.length || !ht.sameDay || !ht.rotates)
       ui.push(`${width}px Home, Fish on: the tiles are not the photos that fit, change within a day or never rotate ${JSON.stringify(ht)}`);
     await wide('Home, Fish on');
     // Tools: no subject tile and no emoji on the links to Tools any more; the header switch is there, on every page but
@@ -4106,18 +4105,20 @@ async function uiAndAccess(b, base, errs) {
         timeout: 30000
       }
     );
+    // The Identify tile among the support tiles under the Play door (REE-488 step 2).
     const door = await q.evaluate(() => {
-      const d = document.querySelector('#view .hdoor.identify');
+      const d = [...document.querySelectorAll('#view .hsup .hs')].find(a => /Identify/.test(a.textContent));
       return {
-        title: d ? d.querySelector('h2').textContent : '',
-        links: d ? [...new Set([...d.querySelectorAll('a')].map(a => a.getAttribute('href')))].join() : '',
+        title: d ? d.querySelector('b').textContent : '',
+        links: d ? d.getAttribute('href') : '',
         coral: d ? /coral|ReefCloud/i.test(d.textContent) : true,
-        // REE-211: the tag shows on the door while the subject's key is not built, visible at every width.
-        soon: d && d.querySelector('.hdsoon') ? (e => !!e.offsetParent && /soon/i.test(e.textContent))(d.querySelector('.hdsoon')) : false
+        // REE-211: the tag shows on the tile while the subject's key is not built, visible at every width.
+        soon: !!d && !!d.offsetParent && /Fish ID Key · soon/.test(d.querySelector('small').textContent),
+        play: (document.querySelector('#view .hdplay') || {}).textContent || ''
       };
     });
-    if (door.title !== 'Identify a fish' || door.links !== '#fish/identify/key' || door.coral || !door.soon)
-      ui.push(`${width}px Home's Identify door, Fish on: ${JSON.stringify(door)}`);
+    if (door.title !== 'Identify' || door.links !== '#fish/identify/key' || door.coral || !door.soon || door.play !== 'Play the quiz')
+      ui.push(`${width}px Home's Identify tile, Fish on: ${JSON.stringify(door)}`);
     await wide('Home, Fish on');
     await q.evaluate(() => (location.hash = '#fish/identify/key'));
     await q.waitForFunction(() => window.ROUTED === 'fishkey', null, {timeout: 15000}).catch(() => {});
@@ -4173,14 +4174,14 @@ async function uiAndAccess(b, base, errs) {
     const d = await page();
     if (d.subj !== 'coral' || !d.hash.startsWith('#coral/identify/key?form=B') || d.soon)
       ui.push(`${width}px a Coral ID Key link with Fish on: ${JSON.stringify({...d, text: ''})}`);
-    // REE-211: the corals' Identify door has no "soon" tag (their key is built).
+    // REE-211: the corals' Identify tile has no "soon" tag (their key is built).
     await q.evaluate(() => (location.hash = '#home'));
-    await q.waitForSelector('#view .hdoor.identify', {timeout: 15000}).catch(() => {});
-    const ct = await q.evaluate(() => ({
-      door: !!document.querySelector('#view .hdoor.identify'),
-      tag: !!document.querySelector('#view .hdoor.identify .hdsoon')
-    }));
-    if (!ct.door || ct.tag) ui.push(`${width}px Home's Identify door, Coral on, has a "soon" tag: ${JSON.stringify(ct)}`);
+    await q.waitForSelector('#view .hsup', {timeout: 15000}).catch(() => {});
+    const ct = await q.evaluate(() => {
+      const d = [...document.querySelectorAll('#view .hsup .hs')].find(a => /Identify/.test(a.textContent));
+      return {door: !!d, tag: !!d && /soon/i.test(d.textContent)};
+    });
+    if (!ct.door || ct.tag) ui.push(`${width}px Home's Identify tile, Coral on, has a "soon" tag: ${JSON.stringify(ct)}`);
     // A fish page linked straight (the subject prefix in the app's addresses): a new tab on a fish
     // address opens that page with Fish on screen.
     for (const [h, key] of [

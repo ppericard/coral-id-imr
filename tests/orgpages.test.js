@@ -37,7 +37,6 @@ const SENTENCES = {
     'by: IMR groups,',
     'about: the IMR lecture’s groups (the gener',
     'src: the IMR lecture and the Coral Finde',
-    'k: The coral genera of the IMR slate, as on ReefCloud phot',
     'slateName: IMR slate,',
     'src: the IMR lecture or the Coral Finder',
     'ltName(g.fam))}${g.ig ? · IMR group g.ig : },',
@@ -45,9 +44,7 @@ const SENTENCES = {
     'body: Not on the IMR coral list, but common at D',
     'your progress, not in your IMR slate score.,',
     'card: Not on the IMR list, but common at Dauin.',
-    'lp you name the fish on the IMR survey videos, or in your o',
     'key to name the fish on the IMR survey videos and in your o',
-    'ef fish families, as on the IMR survey videos.,',
     'e cues, the look-alikes and IMR’s names come from the IMR f',
     'd IMR’s names come from the IMR fish presentation.,',
     'kick: Beyond the IMR course,',
@@ -80,9 +77,6 @@ const SENTENCES = {
   ],
   'gloss.js': ['In the middle of the polyp. IMR asks: is it raised or embed'],
   'home.js': [
-    'l>${named ? W.learn || The IMR fish families by identifica',
-    'ntification group, with the IMR cues : One sheet per genu',
-    'wide> at 3 scales</span>, IMR ID tips, look-alikes}</sma',
     'lecture photos come from <b>IMR Lecture 6</b>, the IMR cora',
     'm <b>IMR Lecture 6</b>, the IMR coral identification lectur',
     '<p>The coral photos from IMR Lecture 6 serve IMR’s inter',
@@ -171,8 +165,7 @@ const SENTENCES = {
     'it></span><span>Saving for IMR as <b>${esc(SYNC.name)}</b>',
     'dot></span><span>Saved for IMR as <b>${esc(SYNC.name)}</b>',
     'progress</h3><p>Training at IMR? Sign in with your name and'
-  ],
-  'tour.js': ['} to see every genus of the IMR slate: the coral genera IMR', 'IMR slate: the coral genera IMR records on its reef surveys']
+  ]
 };
 const src = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
 
