@@ -369,7 +369,10 @@ test("the sheet's variant table is the app's: every unit's, and the groups left,
   const fs = require('fs'),
     path = require('path'),
     vm = require('vm'),
-    json = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')),
+    json = f =>
+      f === 'curation.json'
+        ? require('./curationold.js').curationOld()
+        : JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')),
     Fs = ['fish.json', 'fish-photos.json', 'fish-game.json', 'curation.json'].map(json),
     S = C.subjectOf('fish'),
     ctx = {
@@ -658,7 +661,10 @@ test('a queued right answer on the last variant group keeps the mark when this d
 test('the variant table waits for the whole game pool: a partial one would clear a group the sheet left', () => {
   const fs = require('fs'),
     path = require('path'),
-    json = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')),
+    json = f =>
+      f === 'curation.json'
+        ? require('./curationold.js').curationOld()
+        : JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')),
     Fs = ['fish.json', 'fish-photos.json', 'fish-game.json', 'curation.json'].map(json),
     S = C.subjectOf('fish'),
     full = S.replayed.vars(Fs[0], Fs, S),

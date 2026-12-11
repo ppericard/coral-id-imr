@@ -172,7 +172,12 @@ every genus: `python3 tools/fetch_local.py --dauin 30 --ph 20 --ph-all`.
 Pierre's file: a pull request never writes it (rule A1). It is written only by the admin's Publish, which merges key by
 key onto the latest published file ([ARCHITECTURE.md](../ARCHITECTURE.md) "Admin back-office").
 
-- `genera{Genus}`: `cover`, `feat{view:[f]}`, `hide`, `move`, `add{f:view}`, `out` (not this genus), `ok` (validated),
+Every unit it names is spelt in full, `subject:rank:Key` (`coral:genus:Acropora`, `fish:family:Damselfishes`; a species by the
+subject's first kind of name, `fish:species:s091`, `seaslug:sciname:s119434`), in keys, in the halves of a pair and in values
+(`add`, `out`, a flag's `unit` and `sp`). A photo id is not a unit and keeps its name. `tools/curation_respell.js` does the
+spelling and nothing else; `tests/curationrespell.test.js` checks every key against the registry.
+
+- `genera{unit id}` (below, `Genus` stands for the coral genus's id): `cover`, `feat{view:[f]}`, `hide`, `move`, `add{f:view}`, `out` (not this genus), `ok` (validated),
   `lv` (2 or 3 levels).
 - `mont{"A|B":{v,a,b,hide}}`: the Look-alikes overrides (`v` may be `all`).
 - `quality{f:1-3}`, `gf` the growth forms, `exclude{f:reason}`, `flag`.

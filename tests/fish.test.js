@@ -6,7 +6,8 @@ const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   path = require('path');
-const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
+const {curationOld} = require('./curationold.js');
+const read = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
 // SRC: the source as the build reads it (the base, tools/fish_source.json, with the instance's layer: Python composes
 // it, the one place that does); BASE and LAYER: the two files, for the tests that change one of them.
 const F = read('fish.json'),

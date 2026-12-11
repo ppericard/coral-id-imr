@@ -13,8 +13,9 @@ const test = require('node:test'),
 const C = require('../core.js'),
   A = require('../autosort.js'),
   {nodeCover} = require('../admin-covers.js');
+const {curationOld} = require('./curationold.js');
 const ROOT = path.join(__dirname, '..'),
-  read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  read = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
   src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 
 // The app's fish build (treeBuild, treeCurate, treeGenera, rankPhotos) and its card photo (cover), with photoDiff

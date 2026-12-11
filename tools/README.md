@@ -35,6 +35,7 @@ Conventions that hold across them:
 | `photos.py` | The four photo sizes and where a photo lives; fills missing sizes; `--check` is **CI** |
 | `build_site.py` | The deploy's build of its staged copy: `curplay.py`, `stamp_versions.py`, `minify.js`, the checks |
 | `curplay.py` | Writes `curation-play.json`, the players' copy of the curation |
+| `curation_respell.js` | Respells every unit of `curation.json` into the scheme (`subject:rank:Key`), spelling only; idempotent. Writes the file only under Pierre's one-off exception to rule A1 for the spelling; `--check` (exit 1 on an old spelling) and `--verify OLD` (the file is OLD respelt, and reads back to it through the registry) change nothing |
 | `stamp_versions.py` | Stamps version numbers and the build number at deploy (a PR never edits them, rule W15) |
 | `minify.js` | Minifies the scripts of a staged copy, with source maps |
 | `unminify.js` | Maps an error report's file, line and column back to the source |

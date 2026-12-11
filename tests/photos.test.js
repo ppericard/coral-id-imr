@@ -8,7 +8,8 @@ const test = require('node:test'),
   {execFileSync} = require('child_process');
 const SIZES = ['', '-m', '-s', '-t']; // tools/photos.py SUFFIXES
 const {applyCuration, applySlots, gameOf} = require('../core.js');
-const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
+const {curationOld} = require('./curationold.js');
+const read = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8')));
 const RAW = read('data.json'),
   CUR = read('curation.json'),
   PICKS = read('picks.json'),
