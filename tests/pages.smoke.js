@@ -1924,8 +1924,13 @@ async function signin(base) {
           R = d.querySelector('.ulcard').getBoundingClientRect();
         return {
           dialog: d.getAttribute('role') === 'dialog' && d.getAttribute('aria-modal') === 'true',
-          kick: (d.querySelector('.ulkick') || {}).textContent,
-          why: /trainer/.test(d.textContent) && /device/.test(d.textContent),
+          title: (d.querySelector('h3') || {}).textContent,
+          // one argument for every guest (Pierre, 2026-12-11 18:17): the progress kept on every device, short, nothing about IMR
+          // or a trainer
+          why:
+            /device/.test(d.textContent) &&
+            !/IMR|trainer|train/i.test(d.textContent) &&
+            ((d.querySelector('h3 + p') || {}).textContent || '').length < 120,
           fields: !!d.querySelector('input[name=n]') && !!d.querySelector('input[name=p]') && !!sb,
           guest: g && g.textContent,
           smaller: !!g && !!sb && g.getBoundingClientRect().height < sb.getBoundingClientRect().height,
@@ -1937,7 +1942,7 @@ async function signin(base) {
           mark: Number(localStorage.getItem('reefid-nudge')) > 1
         };
       });
-      if (!s.dialog || s.kick !== 'Keep your progress' || !s.why || !s.fields || s.guest !== 'Continue as guest' || !s.smaller)
+      if (!s.dialog || s.title !== 'Keep your progress' || !s.why || !s.fields || s.guest !== 'Continue as guest' || !s.smaller)
         fails.push('guest card, its content: ' + JSON.stringify(s));
       if (!s.waiting || !s.held || !s.inView || s.wide || !s.mark) fails.push('guest card, its state: ' + JSON.stringify(s));
       // Hard to skip: a tap beside it, Enter, and a real tap on its guest button within the wait do nothing.

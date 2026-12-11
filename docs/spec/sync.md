@@ -473,8 +473,10 @@ No gate left: the app always offers it (the script kept it from v212).
 filled by `bindSync()`). **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
 not signed in, once per session, at the break at Next after the `GUEST_CARD.AT`-th answer of the session (5; the integrator's
 call, easy to correct; a later one when the next question brings a genus card): the same form in a card (`signinNudge(false,
-true)`, name and 4-digit code, "Keep your progress" as its kicker, the form's own lede saying why: progress kept on every
-device, the trainer sees it) and a smaller "Continue as guest" under it. It is hard to skip: a tap beside it and Enter do
+true)`, name and 4-digit code) with ONE argument for every guest, most of whom are not at IMR (Pierre, 2026-12-11 18:17: «Un
+seul argument pour tous! Je vois ça je zappe»): "Keep your progress. Sign in with a name and a 4-digit code: your progress is
+kept, here and on any other device." Nothing about IMR or a trainer, short enough to read in a second (`bindSync`, box class
+`guest`). A smaller "Continue as guest" under it. It is hard to skip: a tap beside it and Enter do
 nothing, its buttons take no tap for `GUEST_CARD.WAIT` ms, Escape is "Continue as guest"; whichever way it closes, the next
 question follows. The session is the app's own, the one-tap question's (`quiz.js` `pulseVisit`, `guestCardDue`: answers
 less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when the card last showed (a time; `1` from the

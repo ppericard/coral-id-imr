@@ -2492,16 +2492,15 @@ const answersAll = () =>
 const GUEST_CARD = {AT: 5, WAIT: 700};
 // The sign-in card: the form in a card (the account box, bindSync, which redraws itself as the player signs in); the focus
 // goes back to the question's Next. play: once signed in, its button opens the photo quiz (the skipped tour); the header's
-// Sign in passes none. guest: the guest card (quiz.js guestCardShow): the same form (its lede says why: progress kept on every
-// device, the trainer sees it) under a kicker, "Continue as
-// guest" its way out, and hard to skip: Escape is the one key that leaves it, a tap beside it and Enter do nothing, its
+// Sign in passes none. guest: the guest card (quiz.js guestCardArm): the same form with one argument for every guest in its
+// lede (the progress is kept, here and on any other device; bindSync, class guest), "Continue as guest" its way out,
+// and hard to skip: Escape is the one key that leaves it, a tap beside it and Enter do nothing, its
 // buttons wait GUEST_CARD.WAIT ms, and it never starts on the form's fields (no keyboard popping up on a phone). Whatever
 // way it closes, the next question follows (route).
 function signinNudge(play = false, guest = false) {
   const d = cardShow({
     kind: 'account',
     cls: guest ? 'signnudge guestnudge' : 'signnudge',
-    kick: guest ? 'Keep your progress' : '',
     label: 'Sign in',
     body: '<section class="sync tsync"></section>',
     secondary: {text: guest ? 'Continue as guest' : 'Later', attr: guest ? 'data-guest' : '', on: () => play && SYNC && go('quiz')}, // from a skipped tour: once signed in, the photo quiz
@@ -2526,6 +2525,7 @@ function signinNudge(play = false, guest = false) {
     if (h) h.tabIndex = -1;
     d.relabel();
   };
+  if (guest) box.classList.add('guest');
   bindSync(box);
   label();
   new MutationObserver(label).observe(box, {childList: true});
@@ -2682,11 +2682,22 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
   // welcome (the point is no two players with one name), said in the label itself.
   const tail = name => (/\s/.test(name) ? 'add more of your surname' : `add your surname's initial (${name} B.)`);
   const form = (name = '', pin = '', hint = '') => {
-    box.innerHTML = `<h3>Sign in to save your progress</h3><p>Training at ${ORG.short}? Sign in with your name and a 4-digit code: your progress is saved for your trainer and comes back on any device. Learning on your own? Sign in too, to keep your progress on all your devices.</p>
+    // The guest card (signinNudge guest; REE-487) is for every guest, most of them not at IMR: one argument, short (Pierre,
+    // 2026-12-11 18:17: «Un seul argument pour tous! Je vois ça je zappe»), nothing about IMR or a trainer.
+    const guest = box.classList.contains('guest');
+    box.innerHTML = `${
+      guest
+        ? '<h3>Keep your progress</h3><p>Sign in with a name and a 4-digit code: your progress is kept, here and on any other device.</p>'
+        : `<h3>Sign in to save your progress</h3><p>Training at ${ORG.short}? Sign in with your name and a 4-digit code: your progress is saved for your trainer and comes back on any device. Learning on your own? Sign in too, to keep your progress on all your devices.</p>`
+    }
     <form class="sform"><label>Your name or nickname <input name="n" required maxlength="40" autocomplete="name" placeholder="First name + initial"></label>
     <label>4-digit code <input name="p" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
     <button class="${box.classList.contains('tsync') ? 'next' : 'chip go'}" type="submit">Sign in</button> <span class="note" role="status"></span></form>
-    <p class="note">Your first name and your surname's initial (e.g. Anna B.), or a nickname or alias: any name no one else has, that you will remember. New name: pick any code and remember it. Same name and code later: your saved progress comes back.</p>`;
+    <p class="note">${
+      guest
+        ? 'New name: pick any code and remember it.'
+        : "Your first name and your surname's initial (e.g. Anna B.), or a nickname or alias: any name no one else has, that you will remember. New name: pick any code and remember it. Same name and code later: your saved progress comes back."
+    }</p>`;
     const f = box.querySelector('form');
     f.n.value = name;
     f.p.value = pin;
