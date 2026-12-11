@@ -308,8 +308,9 @@ is code. The Python tools reach it through `tools/core_cli.js` (REE-421's door),
 | `calibration-set.json`, `data/units.json` | The scheme | The scheme | done |
 | Every Python tool | Hand-made prefixes and names | The scheme, minted by `idOf` | F1a, F1b, F2, F3, F5 |
 | Answers rows, saved copies and summaries | Mixed by date | The scheme | S3 |
-| Reports and Cards rows, the live question, the Pages summary's genus map | Old | The scheme | S2 (new rows), S3 (old rows) |
-| `By genus` | Bare names in its header | Retired (2026-11-26, «Oui»); respelt until then | S3, then REE-28 |
+| Reports and Cards rows, the live question | Old | The scheme | S2 (new rows), S3 (old rows) |
+| The Pages summary's genus map | Genus names, sent by the app | Units | A2 (new rows, the sheet reading first), S3 or A2's one-shot (old rows) |
+| `By genus` | Bare names in its header | Retired (2026-11-26, «Oui»); respelt until then | S3, after R4; then REE-28 |
 | Addresses | Old spelling, translated | The three parts as a path | A2 |
 
 **What is deleted at the end** (Z1, S4). The alias tables (`ID_ALIASES`, `SUBJECTS` `idKeys`, `renamed.scheme`);
@@ -362,13 +363,14 @@ holds old ids for at least one subject. Read from the code on `main`:
 Only the last line can cost a record once the translation is gone. So the sheet gets a **gate**, built before
 anything is rewritten:
 
-- **What it refuses.** A request whose `idform` does not name every switched subject (the test #1932 already
-  makes, `events.gs` `idformSeen_`), and, for good, a request that carries a unit not spelt in the scheme. The
-  second part is validation by the grammar, not a conversion, and it stays. The first part is retired in a sheet
-  deployment of its own (S4) **before** any app stops sending the field (§4.3).
-- **How it refuses.** The whole request, before anything is logged or written, with `{ok: false, error: 'update'}`
-  and no `log` field. The app drops an answer from its queue only when the reply's `log` confirms it
-  (`sync.js:1272`), so a refused request leaves the queue whole.
+- **Two checks, each on the kinds of request it fits** (the table below). The first, on `idform`: a request of a
+  kind that always carries the field is refused when its `idform` does not name every switched subject (the test
+  #1932 already makes, `events.gs` `idformSeen_`). It is retired in a sheet deployment of its own (S4) **before**
+  any app stops sending the field (§4.3). The second, on the grammar: a unit that a request carries must be spelt
+  in the scheme. That one is validation, not a conversion, and it stays.
+- **How it refuses a load, a save or an anonymous send.** The whole request, before anything is logged or written,
+  with `{ok: false, error: 'update'}` and no `log` field. The app drops an answer from its queue only when the
+  reply's `log` confirms it (`sync.js:1272`), so a refused request leaves the queue whole.
 - **What the shell does next.** A shell that knows `update` asks its worker for the new version and reloads at
   once (A3). An older shell treats the reply as a failed save and keeps its queue; its worker's own check reloads
   it within minutes, as above.
@@ -378,6 +380,43 @@ anything is rewritten:
   §5 question 2.
 - **What the gate records.** Each refused device once, in the Events tab, as the sheet already does for a shell
   left behind (`events.gs:42` `behind_`), and a count in the admin beside #1932's.
+
+**Every kind of request today's app sends, and which check it gets** (Codex on this plan, fifth round; read from
+every `sheetFetch` and `sheetCall` of the app's scripts on `main`). A request that today's app sends without
+`idform` must never meet the first check, or the newest app itself would be refused:
+
+| Request | Where | Sends `idform` today | Carries units | The `idform` check | The grammar check |
+| --- | --- | --- | --- | --- | --- |
+| The pooled statistics, the player-state models | `sync.js:147`, `:180`, `:196` | Yes | In the reply only | Yes | Nothing to check |
+| The load (POST, or GET for an older script) | `sync.js:290`, `:305`, with `:327` | Yes | In the reply only | Yes | Nothing to check |
+| The save | `sync.js:1243` | Yes | Answers, the saved copy, the summary | Yes | Yes: refused whole |
+| The anonymous send | `sync.js:2030` | Yes | Answers | Yes | Yes: refused whole |
+| The live game (start, host, join, poll, answer) | `live.js:255` | Yes, on every call | The question's choices, an answer | Yes, where #1932 counts (start, host, join) | Yes |
+| **The reports** | `sync.js:1609` `sendReports` | **No** | The unit expected and the one answered | **No: exempt** | Yes, per report (below) |
+| **The events** (errors, load times, pages, cards and comparisons seen) | `sync.js:2171` `sendEvents` | **No** | A card's unit, a comparison's pair | **No: exempt** | Yes, per card event (below) |
+| The probe of the script's version | `sync.js:346` | No | None | No: exempt | Nothing to check |
+| The leaderboards, the achievements | `progress.js:600`, `:1323` | No | None sent | No: exempt | Nothing to check |
+| The account's own deletion | `sync.js:2847` | No | None | No: exempt | Nothing to check |
+| The admin's reads and writes (its token, or `av=admin`) | `admin.js` | On one read only, until R4 | A merged copy, in the old spelling until R4 | No: exempt, as #1932 does | **Not until R4 is live**: the admin still sends and reads the old spelling. S4 puts it under the check, so S4 comes after R4 |
+
+**Reports and events need no change in the app.** They are outside the `idform` check, so today's app passes as it
+is. Their units get the grammar check, one item at a time, and nothing is dropped:
+
+- **A report.** The well-formed reports of a batch are written (a report already in the tab is skipped by its id,
+  `reports.gs`). If one names a unit that is not spelt in the scheme, the reply does not say `rep`. The app removes
+  reports from its queue only on `rep` (`sync.js:1615`), so the batch stays, and the written ones are skipped when
+  it comes again. Today such a unit is written as a blank cell (`whole_`): a lost value, which the gate ends.
+- **A card or a comparison seen.** The same: the well-formed events are written (an event already in its tab is
+  skipped by its id, `events.gs`), and a batch that holds a card event with a malformed unit is answered without
+  `ev`. The app removes a batch only on `ev`, `input` or `busy` (`sync.js:2176`), so it stays. Today such an event
+  is left out of the tab silently (`events.gs:66` `cardClean_`). The queue holds 50 events at most, so one that
+  could never be respelt cannot hold more than that.
+- **How a queued old-format report or event passes.** A1 is live before S2 is deployed: at the phone's next start
+  its own one-time move respells both queues (§4.3, "The queues' own marker"), and the next send is well formed. A
+  shell from before A1 keeps its batch, updates within minutes as above, and the new shell makes the move.
+- **What a report's unit can be** is for S2 to list before it validates: a unit, nothing (a page's feedback), and,
+  from a species sheet, the sheet's own id, which today joins a prefix and a unit (`reports.js:92`). Until A2
+  respells the sheets, S2 takes that form as today's app sends it. Not checked here against the Reports tab.
 
 The gate's proof (S2): three shells checked out from history (before 6a, between 6b and 6c, after 6c), each with a
 device state holding queued answers, run against the gated script on the in-memory sheet. Each ends with every
@@ -489,7 +528,8 @@ end). `core/photos.js` and `pools.gs` are in no open PR. It adds no export. Like
 is deleted in Z1.
 
 **Then the files and their writers.** Each PR is "the file, its writer, and every tool that reads it". No player's
-record changes; each is reversible by a revert that rebuilds the files. Each needs K1, and R3 for the admin; F1b
+record changes; each is reversible by a revert that rebuilds the files. Each merges only when every reader of its
+file is ready (§4.3's table). Each needs K1, and R3 for the admin; F1b, F3 and F4 need R4; F1b
 and F4 need K2 live.
 
 | PR | What | Files | Sheet version | Players' records | Proof | Size |
@@ -509,7 +549,7 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 | PR | What | Files | Players' records | Reversible | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- |
 | S1 | #1932: the count of requests from old shells | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `selfupdate.gs`, `admin.js` | None | Yes | Its own tests | queued |
-| S2 | **The gate (§3), and every new row in the scheme.** The Reports and Cards writers, the live question, the summary and the Pages genus map keep the scheme; the admin's reads are answered in it | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | New report, card and page rows only. A refused request stores nothing and loses nothing | Yes, before S3 | §3's three shells; `tests/idboth.test.js`; the admin's Inbox and Cards on mixed rows | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| S2 | **The gate (§3), and every new row in the scheme. No change in the app.** The `idform` check on the kinds that carry the field; the grammar check on a save, an anonymous send, a live call, and item by item on reports and card events (§3's table). The Reports and Cards writers and the live question keep the scheme. Left as they are until their reader is ready: the admin's requests (until R4), the `By genus` header, which the admin reads by name (S3, after R4), and the Pages summary's genus names, which the app sends (A2) | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs` | New report and card rows only. A refused request, report or event stays queued on the device | Yes, before S3 | §3's three shells; **today's app unchanged against the gated script: every kind of request of §3's table passes, reports and events included**; a queued old-format report and card event, held, then passed after A1's move; `tests/idboth.test.js`; the admin's Inbox and Cards on mixed rows | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
 | S3 | **Backup, then the one rewrite** (approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot, each cell mapped with its row's subject: Answers (Genus shown, Answered, Choices, a duel's Mode, Offered; the blank Subject, Rank and Taxon cells of the oldest coral rows); Reports (the subject from Where, the photos or the registry; a bare coral address in Where given its `coral/`, as REE-256's comment of 2026-12-01 planned); Cards; every saved copy and summary; the Pages genus maps; the `By genus` header; the Replayed rows dropped and the statistics rebuilt | `once.gs`, `tools/studies/ree256/` | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the backup, and by the converter kept under a tag (§4.4); not by a revert | On an extract before it runs: each player's replay equal before and after (`tools/studies/ree256/`). After: a fresh extract holds no old spelling; the Deploy log's counts; a row it could not attribute is left as it is and counted | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
 | S4 | **The sheet reads one spelling, and its gate is the grammar alone.** The gate stops asking for `idform`: a request with the field, with part of it or without it is accepted when every unit it carries passes the grammar, and refused with `update` otherwise. `idRowKept`, the `renameUnits` of `board.gs` and `pools.gs`, `formOut_` and `idAsk`, the two-form read of the files from `main`, the `~s` cache marks and the old one-shots go | `answers.gs`, `board.gs`, `pools.gs`, `requests.gs`, `replay.gs`, `stats.gs`, `once.gs` | None | Yes, by a revert, while Z1 has not merged | The replay of every player equal before and after on a fresh extract; `tests/idsonly.test.js` for the sheet | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
 
@@ -519,7 +559,7 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 | --- | --- | --- | --- | --- | --- | --- |
 | A3 | **The app answers the gate at once.** On `update` it asks its worker for the new version and reloads, instead of waiting for the worker's own check. Not a precondition of S2: without it a shell still updates within minutes | `sync.js` | No | None | A refused save leaves the queue whole and the page reloads on the new version; `tests/net.smoke.js` | about 1 h, as #1669 (70 min) and #1671 (44 min) |
 | A1 | **A second one-time move respells the two queues the first left out.** The report queue (`reefid-reports`) and the events queue (`reefid-evq`) relied on the sheet's translation; they get **a move of their own, with its own marker** ("The queues' own marker" below). It goes live before S2 is deployed. It touches neither `sync.js` nor `core/exports.js`: the move runs at the top of `idsMove`, before its early return, and `sync.js` already calls `idsMove` at start-up (`sync.js:1949`) | `core/content.js` | Yes (a core part) | The device's two queues, respelt in place | Two device states, each with both queues in the old spelling: one that never moved, and **one whose `reefid-ids-moved` already lists all three subjects**. In both, the queues are moved, sent and logged once, and the marker is set only when both read back moved | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
-| A2 | **Addresses and sheets spell the three parts.** `#fish/learn/family/Damselfishes` is read from the parts; a pair page names its two units in full; `SUBJECTS` `sheets` and its prefixes go. Old addresses are not read (2026-12-01 13:45) | `core/routes.js`, `core/visits.js`, `core/pages.js`, `app.js`, `learn.js` | Yes (a core part) | None. A bookmark of a pair page stops opening its page | Every page key and address of every subject round-trips; `tests/pages.smoke.js` | about 5 h, as #1679 (5.0 h) |
+| A2 | **Addresses and sheets spell the three parts; the pages summary names units.** `#fish/learn/family/Damselfishes` is read from the parts; a pair page names its two units in full; `SUBJECTS` `sheets` and its prefixes go. Old addresses are not read (2026-12-01 13:45). The summary of pages opened sends each sheet's unit instead of a coral genus name (`core/visits.js:40`, `sync.js:2283`). **The sheet reads first** (rule D4): the script takes a unit or a name in that map; the app sends units only when the script reports that version (`sheetV()`). `sync.js` is a lane of its own: that one line waits for it, or goes with A3. If A2 is live when S3 runs, S3 respells the logged addresses and genus maps; if not, A2 carries its own small one-shot for them, as #1760 did for the page names | `core/routes.js`, `core/visits.js`, `core/pages.js`, `app.js`, `learn.js`; `sync.js` for the summary's line | Yes (a core part) | None. A bookmark of a pair page stops opening its page | Every page key and address of every subject round-trips; a summary with names and one with units both stored; `tests/pages.smoke.js` | about 5 h, as #1679 (5.0 h) |
 
 **The end.**
 
@@ -534,12 +574,28 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 R1 (#1933) ─┬─ R2 ─┬─ R4 ──────────────┐
             │      └─ R5               │
             └─ R3 ──┐                  │
-K1 ─────────────────┼─ F1a, F2, F3, F5 ┼─ Z1 ── Z2
+K1 ─────────────────┼─ F1a, F2, F5 ────┼─ Z1 ── Z2
   └─ K1b (exports)  │                  │
-K2 (live) ──────────┴─ F1b, F4 (+ R2) ─┤
-A1 ── S2 ── S3 ── S4 (live) ───────────┤
+K2 (live), R4, F5 ──┴─ F1b, F3, F4 ────┤
+A1 ── S2 ── S3 ── S4 (live, after R4) ─┤
 S1 (#1932) ─┘        A2 ───────────────┘
 ```
+
+**A file moves only when every reader of it is ready.** The readers of each file, and what makes each ready
+(Codex on this plan, fourth and fifth rounds; the list was re-read whole for this):
+
+| File | The app | The deployed sheet | The admin | The deploy and CI | So it merges after |
+| --- | --- | --- | --- | --- | --- |
+| `data.json`, `picks.json` (F2) | Ready today (checked) | Ready today (checked) | R3: the in door maps a genus down | The tools CI and the deploy run on it are in F2, or in F5 | K1, R3 |
+| Tree files, units only (F1a) | Ready today (checked) | Ready today (checked) | R3 | In F1a, or in F5 | K1, R3 |
+| Species in full, game files by family (F1b) | K2 | K2 **confirmed live** | **R4**: the in door cannot give the admin a species' Key back (it would hand it `s:s091`, a unit's old id, where the admin's pages key a species by `s091`) | In F1b, or in F5 | K2 live, R4, F1a |
+| Candidates and judging (F3) | Not read, but for the corals' candidates in the preview (`app.js:4745`, ready today) | Not read | **R4**, for the same reason: fish and sea slug candidates are keyed by species | `tools/curplay.py` reads `data/fish-cand.json` and `data/suggest.json` at every deploy: **F5 first** | K1, R4, F5 |
+| `curation.json` (F4) | Unit keys ready today (checked); species values K2 | The same | R2 for its writes; **R4** for the species values | `tools/curplay.py` writes the players' copy from it at every deploy: **F5 first** | R2, R4, K2 live, F5 |
+
+Two rules for every file PR: it carries, or waits for, every tool that CI or the deploy runs on its file
+(`.github/workflows/checks.yml`: `check_json.py`, `datajson.py --check`, `photos.py --check`;
+`.github/workflows/pages.yml`: `build_site.py`, which runs `curplay.py`); and the tests that pin a file's spelling
+(`tests/idswitchcoral.test.js`, `tests/idboth.test.js`, `tests/idswitchfish.test.js`) change in the same PR.
 
 - **K2 confirmed live before F1b and F4 merge**: the sheet reads the files from `main` with the script that is
   deployed, and today's cannot read a species named in full or a game file keyed by family (§4.2).
@@ -549,6 +605,8 @@ S1 (#1932) ─┘        A2 ───────────────┘
 - A1 live before S2 is deployed: a phone with an old report or card event in its queue must be able to move it
   before the sheet refuses it.
 - S4 after S3 and after F1a, F1b, F2, F3 and F4: the sheet reads the files from `main`.
+- S4 after R4, and S3's respelling of the `By genus` header after R4: until the admin holds the scheme it sends a
+  merged copy in the old spelling and reads that header by genus name.
 - S4 confirmed live before Z1 merges (below).
 - Z1 last but one: only when the guard's list shows no door in use.
 - K1b when the exports lane is free (§4.2, "K1 and the exports lane").
@@ -667,16 +725,16 @@ version (1, 5, 9) and a fourth later (4); the queue assigns them one at a time.
 | 1 | K1, the formatter and Python's door | `core/ids.js` (new), `core/parts.txt`, `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py`. **Not `core/exports.js`**, which five open PRs hold: the export line is K1b, when that lane is free (§4.2) | **Yes** | Now. First to merge: F2 and F5 build on its names |
 | 2 | R2, the reader carries the subject | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | When #1933 has merged |
 | 3 | R3, the admin's file reads through the door | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js` | No | When #1933 has merged; not the lines #1932 changes (`infraRows`) |
-| 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | **Yes** | Built when #1932 has merged; merged when A1 is live |
+| 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs` | **Yes** | Built when #1932 has merged; merged when A1 is live. No change in the app |
 | 5 | S3, the one-shot, built and held | `once.gs`, `tools/studies/ree256/`, its test | **Yes** | Now. It merges only after S2 is live and the backup is checked |
 | 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3. It does not wait for K2: today's app and sheet read `data.json` in the scheme (checked, §4.2); its own proof adds the course file, `picks.json` and the sheet's replay |
-| 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1 |
-| 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Built now. Labelled `needs-pierre`; it merges after R2 **and after K2 is confirmed live**, and the script is run again on `main`'s copy right before |
+| 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1, and **before F3 and F4**: the deploy runs `curplay.py` on their files |
+| 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Built now. Labelled `needs-pierre`; it merges after R2, R4 and F5 **and after K2 is confirmed live** (§4.3's table of readers), and the script is run again on `main`'s copy right before |
 | 9 | A1, the queues' own move | `core/content.js` | **Yes** | Now: `core/content.js` is in no open PR. It must be live before S2 is deployed |
 
 **Next, as lanes free:** R4 and R5 after R2 and R3. **K2 as soon as #1918 and #1923 have merged** (`core/tree.js`):
-it is the first thing to launch on that lane, since F1b and F4 wait for it to be live. F1a and F3 after #1923,
-#1926 and #1927; F1b after F1a and K2. A3 after #1924
+it is the first thing to launch on that lane, since F1b and F4 wait for it to be live. F1a after #1923, #1926 and
+#1927; F3 after them and after R4 and F5; F1b after F1a, K2 and R4. A3 after #1924
 (`sync.js`). A2 after K1 (`core/routes.js` is free tonight). K1b when `core/exports.js` is free. S4, Z1 and Z2 at
 the end.
 
@@ -718,6 +776,12 @@ None of the nine touches the engine refit (#1911), the Home work (#1931) or the 
   memory and read through `core.js` `idsOfFile` as the app and as the sheet do. `data.json`, `curation.json`'s unit
   keys and the tree files' families and genera read the same in the scheme; species records in full do not
   (`spUnitId` gives `s:fish:species:s091`). The table is in §4.2.
+- Codex's fifth finding, and the same class looked for across the whole plan: every `sheetFetch` and `sheetCall`
+  of the app's scripts, with what each sends (§3's table: reports, events, the probe, the leaderboards, the
+  achievements and the account's deletion send no `idform`); how the app treats each reply (`sync.js:1272`,
+  `:1615`, `:2176`); and, for each file a PR respells, who reads it (the app, the deployed sheet, the admin, the
+  deploy's `curplay.py`, CI's checks), in §4.3's table. That reading added four orders the plan lacked: the admin's
+  requests outside the gate until R4; S4 after R4; F5 before F3 and F4; F1b, F3 and F4 after R4.
 
 **Not checked.**
 
@@ -725,6 +789,11 @@ None of the nine touches the engine refit (#1911), the Home work (#1931) or the 
   how many Reports rows no source can attribute to a subject, need the tabs.
 - **The shells of before the switches were not run.** That an old shell keeps its queue on a refused request is
   read from today's `sync.js`, not from the code of those builds: S2's proof runs three of them.
+- What today's app puts in a report's unit from each page (a unit, nothing, a species sheet's id): read from
+  `reports.js`, not from the Reports tab. S2 lists the forms before it validates them.
+- The admin's own requests, one by one: that a merge sends a saved copy in the old spelling is read from
+  `admin.js:11274` and `users.gs:216`; its other writes were not listed. R4 lists them, and S4 waits for R4.
+- Whether the leaderboards' and the achievements' replies carry a unit: not looked at; they send none.
 - Each tool. The lists of F1a, F1b, F2, F3 and F5 come from which tool names which file; a tool may read a file without
   reading a unit key in it, or the reverse. Each builder lists its own first.
 - Whether `licences.py`, `photos.py` and the other shared tools hold any unit key at all: F5 may turn out small.
