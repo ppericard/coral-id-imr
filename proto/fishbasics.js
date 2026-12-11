@@ -154,14 +154,24 @@
   };
 
   /* Key features: the generic fish with one detail in --hl */
-  // A unicornfish's scalpel: a fixed oval bony plate on the peduncle's midline (y 97), centred at cx, with its keel, a
-  // thorn rising from the plate whose point hooks forward, past the plate's front edge.
+  // The unicornfish: the same fish with a real caudal peduncle, the body narrowing to a waist (x 226) and the tail fin
+  // flaring out behind it; its two scalpels straddle that waist.
+  const GU = {
+    ...G,
+    body: 'M44 96C52 62 92 40 140 40C172 40 190 64 204 82C212 86 218 89 226 90C228 90.2 230 90.6 232 91L232 103C230 103.4 228 103.8 226 104C218 105 212 108 204 112C190 130 172 150 140 150C92 150 52 130 44 96Z',
+    dorsal: 'M88 52C96 26 114 18 134 20C158 22 180 46 198 76Z',
+    anal: 'M150 144C158 166 176 168 192 150C196 140 200 128 202 116Z',
+    caudal: 'M224 90C234 89 242 85 252 78L292 54L274 97L292 140L252 116C242 109 234 105 224 104Z'
+  };
+  // A unicornfish's scalpel, as photos of Naso lituratus show it: a fixed bony plate, an oval on the peduncle's midline
+  // (y 97), centred at cx; its keel a ridge along the plate whose sharp point juts forward past the plate's front edge.
+  // The two plates make a bow tie across the waist: the front one on the body's side, the rear one on the fin's.
   const SCUTE = (cx, rx, ry, y = 97) => {
     const r = n => Math.round(n * 10) / 10,
       P = (x, yy) => `${r(x)} ${r(yy)}`;
     return (
-      `<ellipse class="hlf" cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" style="stroke:var(--hl);stroke-width:1.2"/>` +
-      `<path class="mk" d="M${P(cx + rx * 0.85, y + ry * 0.55)}C${P(cx + rx * 0.7, y - ry * 0.6)} ${P(cx - rx * 0.1, y - ry * 1.15)} ${P(cx - rx - 2, y - ry * 1.25)}C${P(cx - rx * 0.4, y - ry * 0.5)} ${P(cx - rx * 0.35, y + ry * 0.1)} ${P(cx - rx * 0.3, y + ry * 0.55)}Z"/>`
+      `<ellipse class="hlf" cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" style="stroke:var(--hl);stroke-width:1.6"/>` +
+      `<path class="mk" d="M${P(cx + rx * 0.8, y - 1.2)}L${P(cx - rx - 6, y - 0.6)}L${P(cx + rx * 0.8, y + 1.8)}Z"/>`
     );
   };
   const FEAT = {
@@ -179,7 +189,8 @@
         name: 'A unicornfish with two scalpels on the tail base: two fixed bony plates one behind the other, each with a keel pointing forward',
         // Not folding spines: two fixed oval plates along the peduncle, the front one larger, each with a keel whose
         // point projects forward (FAO's Randall 2001; Ho, Shen & Chang 2011; the step's view src).
-        extra: `${SCUTE(204, 9, 6)}${SCUTE(223, 7.5, 5)}<ellipse class="ln hl" cx="213" cy="95" rx="25" ry="16" fill="none" stroke-dasharray="4 3"/>`,
+        g: GU,
+        extra: `${SCUTE(217, 9, 6.5)}${SCUTE(235, 8, 6)}<ellipse class="ln hl" cx="226" cy="97" rx="27" ry="16" fill="none" stroke-dasharray="4 3"/>`,
         lab: [['two scalpels', 270, 186, 'middle', [268, 176, 236, 116]]]
       }),
     cover: () =>
@@ -224,13 +235,13 @@
       ? '<circle class="fl" cx="98" cy="25" r="8"/><circle class="ey" cx="98" cy="25" r="3"/>'
       : `<clipPath id="${id}"><path d="${MBODY}"/></clipPath><g class="mk" clip-path="url(#${id})">${MARK[k]}</g>`;
   };
-  const featIcon = k =>
+  const featIcon = (k, g = k === 'scalpel2' ? GU : G) =>
     bxi(
       '0 0 320 190',
-      `<path class="fn" d="${G.dorsal}"/><path class="fn" d="${G.caudal}"/><path class="sk" d="${G.body}"/><circle class="ey" cx="68" cy="82" r="7"/>` +
+      `<path class="fn" d="${g.dorsal}"/><path class="fn" d="${g.caudal}"/><path class="sk" d="${g.body}"/><circle class="ey" cx="68" cy="82" r="7"/>` +
         {
           scalpel1: '<path class="mk" d="M208 98L238 88L238 98Z"/>',
-          scalpel2: SCUTE(202, 9, 6) + SCUTE(223, 7.5, 5),
+          scalpel2: SCUTE(217, 9, 6.5) + SCUTE(235, 8, 6),
           cover: '<path class="mk" d="M92 122L132 146L98 136Z"/>',
           barbels: '<path class="mk bar" d="M54 106C48 120 44 134 36 146M62 110C60 126 56 140 50 152"/>',
           trigger: '<path class="mk bar" d="M96 50L84 14M112 46L110 14M128 44L136 22"/>'
@@ -551,7 +562,7 @@
           fig: FEAT.scalpel2,
           say: 'Two scalpels on the caudal peduncle: the unicornfish.',
           eg: 'Unicornfish.',
-          src: `The drawing: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”.`
+          src: `The drawing: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”. Drawn from a photo of Naso lituratus (iNaturalist observation 411117453, © Pierre Pericard, CC BY): the two plates on either side of the peduncle's narrowest point.`
         },
         {
           id: 'cover',
