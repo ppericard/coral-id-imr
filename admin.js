@@ -651,8 +651,9 @@ function partEdit(C, S, fn) {
   else Object.assign(C, fn(C));
 }
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
+// The flags go into the draft through the out door (idin.js doorOut): a flag's unit is kept in the form curation.json holds.
 function flagsSet(C, S, F) {
-  partEdit(C, S, P => ({...P, flag: F}));
+  partEdit(C, S, P => ({...P, flag: doorOut(F)}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -685,7 +686,10 @@ function sweepFlags() {
   }
 }
 function importFlags() {
-  const L = store.get('reefid-photo-flags', []);
+  // The app records the unit as it spells it (the scheme's, for a switched subject: app.js treePhoto); the admin holds the
+  // old ids and curation.json keeps them, so the list comes in through the in door (idin.js doorIn) and goes into the draft
+  // through the out door (flagsSet).
+  const L = doorIn(store.get('reefid-photo-flags', []));
   if (!L || !L.length) return 0;
   let n = 0;
   L.forEach(x => {
@@ -694,9 +698,6 @@ function importFlags() {
       F = flagsOf(DRAFT, S);
     if (F[x.f]) return;
     const {f, s, ...rest} = x;
-    // The app records the unit as it spells it (the scheme's, for a switched subject: app.js treePhoto); curation.json
-    // is kept in the old ids, the admin's form (core.js idIn), and the content-file tests read it so.
-    if (typeof rest.unit === 'string') rest.unit = idIn(rest.unit);
     flagsSet(DRAFT, S, {...F, [f]: rest});
     n++;
   });
@@ -8698,7 +8699,11 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-const output = (C = DRAFT) => {
+// The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
+// unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
+// draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below.
+const output = (C0 = DRAFT) => {
+  const C = doorOut(C0);
   const genera = {};
   Object.keys(DATA.gen)
     .filter(n => C.genera[n])
@@ -11239,6 +11244,15 @@ let USERS = null,
   // {name, sid, c: the answer picked, waiting for Change; busy while sent}, and the last result {name, sid, ok, text}.
   uStart = null,
   uStartMsg = null;
+// The player list's reply with each player's mix-ups ([shown, answered, times], units as the sheet logged them) brought in
+// through the in door; the reply itself when none moves. A name or a code is never mapped.
+const usersIn = j => {
+  const L = j.users.map(u => {
+    const m = u && Array.isArray(u.mix) ? doorIn(u.mix) : null;
+    return m && m !== u.mix ? {...u, mix: m} : u;
+  });
+  return L.every((u, i) => u === j.users[i]) ? j : {...j, users: L};
+};
 function loadUsers(force) {
   if (!force && USERS && Date.now() - usersAt < 120000) return Promise.resolve(USERS);
   if (!TOKEN) {
@@ -11253,8 +11267,8 @@ function loadUsers(force) {
         if (!fresh()) return USERS;
         usersAt = Date.now();
         USERS =
-          j && j.ok && j.users
-            ? j
+          j && j.ok && Array.isArray(j.users)
+            ? usersIn(j)
             : {
                 err:
                   !j || !j.v || j.v < 11

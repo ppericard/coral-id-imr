@@ -301,10 +301,16 @@ test('the guard: each door is named where it is used', () => {
   CROSSINGS.filter(c => c.door !== 'none').forEach(c => {
     let fnText;
     if (c.kind === 'held') {
+      // a function at the top of the file, or one inside a file's own wrapper (admin-cards.js): its first line to the next
+      // declaration of the same indent
       const lines = read(c.file).split('\n'),
-        d = declarations(lines).find(x => x.name === c.fn);
-      assert.ok(d, `${label(c)}: no such function in ${c.file}`);
-      fnText = lines.slice(d.from, d.to).join('\n');
+        i = lines.findIndex(l => new RegExp(`^(\\s*)(?:async\\s+)?function\\s+${c.fn}\\(|^(\\s*)(?:const|let)\\s+${c.fn}\\b`).test(l));
+      assert.ok(i >= 0, `${label(c)}: no such function in ${c.file}`);
+      const indent = /^\s*/.exec(lines[i])[0],
+        end = lines.findIndex(
+          (l, k) => k > i && l.startsWith(indent) && !l.startsWith(indent + ' ') && /^\s*(?:async |function|const |let |class )/.test(l)
+        );
+      fnText = lines.slice(i, end < 0 ? lines.length : end).join('\n');
     } else {
       const s = S.find(x => x.file === c.file && x.fn === c.fn && x.kind === c.kind && x.key === (c.key || ''));
       assert.ok(s, `${label(c)}: not found`);
