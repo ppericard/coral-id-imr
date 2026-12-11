@@ -1,4 +1,4 @@
-# The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its log field vd next
+# The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its pick logged as vd
 
 Date: 2026-12-11. PR: #1907. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw, in shadow"; REE-479,
 REE-395.
@@ -35,25 +35,26 @@ its source:
   offer of value (no state served), the nearest offer by its sampling chance alone (`nv`).
 - **The offers the record holds**, so a reading of the log sees the set the draw read.
 
-**The log field `vd`, decided, built next.** The pick and each offer's chance to be served given the set fit no key of
+**The log field `vd`, decided and logged.** The pick and each offer's chance to be served given the set fit no key of
 the selection record (core.js `SEL_KEYS`): a new key is a data format. Pierre, 2026-12-11 10:18 Manila: «oui» to
 «J'ajoute la clé vd au journal pour que l'ombre puisse être mesurée ?». The key, after `o`, holds the draw's version,
-the index of the pick in `o`, each offer's chance to be served (4 significant digits) and the fallback; the sampling
-chances are already in `o`. It changes `core/rules.js` and so the generated Code.gs, which another open PR (REE-478)
-holds, so it lands in a follow-up PR once that one has merged. Until then `offerTag` does not call the draw: nothing is
-logged and the answer costs nothing more.
+the index of the pick in `o`, each offer's chance to be served and the fallback; the sampling chances are already in
+`o`. Built in a PR of its own after this one (`core.js` `vdPack`, `vdRead`; `model.js` `offerTag` calls the draw as the
+question is answered). The chances are written to 4 decimals, not 4 significant digits as first proposed, so the
+record's length stays bounded (`VD_MAX`, 81 characters; a chance under 0.00005 reads 0): the integrator's call, easy to
+correct.
 
 ## Consequences
 
-- Players see nothing; nothing is logged or written; the served sequence is untouched (the draw reads no number of the
-  game's: `tests/offers.test.js`). No rules version (rule D5).
+- Players see nothing; the draw writes nothing but its `vd` in the record; the served sequence is untouched (the draw
+  reads no number of the game's: `tests/offers.test.js`). No rules version (rule D5).
 - The value's state arithmetic lives in the state's home, `core.js` `stateValue` and `stateFall` (the game reaches the
   state only through the core: `tests/state.test.js`); the draw stays in `model.js`. The sheet script's copy of the core
   gains the two functions and never calls them (a changes file, rule D3; nothing the script does changes).
 - `tests/offers.test.js` holds the formulas' mechanics (rule L11): the value the same when a part is written as two, the
   mean chance at the aim when offers lie on both sides, the division by the sampling chance, the two fallbacks, the
   information equal to `stateStep`'s, the repeat discount. No effect is claimed.
-- The follow-up: `vd` in `SEL_KEYS` and `selCheck` (a sheet changes file, rule D3; an older script drops
-  it, so no gate, rule D4), one line in `offerTag`, the answer cost measured, and the reading on the real log (rule L12)
-  beside the bracket's and today's rule's.
+- `vd` in `SEL_KEYS` and `selCheck` (a sheet changes file, rule D3; an older script drops it, so no gate, rule D4);
+  `SEL_MAX` 805, the longest record with it; the answer cost measured (LEARNING.md "The value draw, in shadow", "Cost");
+  the reading on the real log (rule L12) beside the bracket's and today's rule's.
 - Specified in LEARNING.md "The value draw, in shadow".

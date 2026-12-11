@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 293 (2026-12-11). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 295 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 293;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 295;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -416,7 +416,8 @@ function doGet_(e){
   // for the hourly Health check; the app ignores it.
   // &idform=<subjects>: the subjects whose unit ids the app holds in the new form (core.js idForm), told its photos' units,
   // pairs and offsets in that form (see formOut_); without it, the form the sheet keeps.
-  const form = CORE_.idForm(e.parameter.idform);
+  // (counted as old or new, idformSeen_, when the request carries units: not the board, the achievements or the admin's answers)
+  const form = e.parameter.stats || e.parameter.stm || e.parameter.name ? idformSeen_(e.parameter) : CORE_.idForm(e.parameter.idform);
   if (e.parameter.stats) { TIM_.op = 'stats'; const sid = statsSid_(e.parameter.s), st = statsServed_(sid) || stats_(true, sid), vs = selfVersionsGet_();
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
@@ -473,7 +474,7 @@ function loadPost_(p){
   Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
   par.name = typeof p.gname === 'string' ? p.gname : '';
   par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
-  return loadReq_(par, CORE_.idForm(p.idform));  // a list or a comma string, as a save's body (doPost_)
+  return loadReq_(par, idformSeen_(p));  // a list or a comma string, as a save's body (doPost_)
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -581,7 +582,7 @@ function doPost_(e){
   // idform: the subjects whose unit ids the app holds in the new form (core.js idForm), told in the request's body as in
   // a GET's query. Every unit id the request carries is brought to the form the sheet keeps, whoever sent it; the reply is
   // given in the asker's form (formOut_).
-  const form = CORE_.idForm(p.idform);
+  const form = idformSeen_(p);
   const lock = lock_();
   let out, held = true;
   try {
@@ -3331,7 +3332,10 @@ function lvAnswer_(p){
 }
 function lv_(p){
   const k = p.lv;
-  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, CORE_.idForm(p.idform));
+  // A game's first requests (start, host, join) are counted as old or new (idformSeen_); its polls and answers come from a
+  // shell that already joined, and counting a poll a second would only add cache writes.
+  const form = k === 'start' || k === 'host' || k === 'join' ? idformSeen_(p) : CORE_.idForm(p.idform);
+  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
 }
 // A live reply's units in the form its asker holds (core.js idForm), when it names the game's subject: the question's
 // choices (q.ch), the history's choice ids (hist) and the student's past answers (past), which the page logs as answers.
@@ -3463,6 +3467,75 @@ function oldApp_(what, who){
     if (over_('old', 300, 1)) return;
     sheet_('Events', EVH).appendRow([new Date(), '', 'old', safe_('app before 2026-11-03: ' + what + (who ? ' (' + who + ')' : '')), '', '', '', '', '', 'old' + Date.now().toString(36)]);
   } catch (e) {}
+}
+// The count of old app shells (the waiting window of the unit-id switches: docs/spec/sync.md "Unit ids in both forms").
+// Every request that carries units names the subjects whose ids the app holds in the scheme's spelling (idform). One that
+// lacks any subject switched today (core.js idSwitchedList) is an old shell: it builds those units from the ids of before
+// the scheme, so it is counted "old"; one that names every switched subject is counted "new". A build from between two
+// switches names only some of them and is old for the rest. idformSeen_ is the one place every reader of idform goes
+// through (doGet_, loadPost_, doPost_, anon_, lv_): given the request's fields p, it returns core.js idForm of p.idform and
+// counts once. Only the kinds that always carry idform reach it: a load, a save, an anonymous send, a subject's statistics,
+// the player-state models and a live game's start, host and join (events and reports never carry it, and never call it).
+// Only a request whose av is an app build is counted (IDF.APP: "<build>-<hash>", the form sync.js appVer sends, the
+// deploy's run number and the stamp of app.js). Every other caller is left out, whatever it sends: the admin's reads
+// (av=admin), the monitors and tools that read the public statistics (av=health, av=brief, av=learnsim…), a request with
+// no av. None of them is an app shell, and a plain ?stats=1 from one would otherwise count as an old app for ever. An app
+// shell old enough to send no build never reaches the count either way (oldApp_ logs those). The player-state models and a
+// live game's requests carry no av today, so they add nothing; the same shell's statistics, load and save do.
+// Never throws.
+// The count is a gauge, not an audit: it is kept per 4-hour window (the Manila day is six windows) as two numbers in the
+// script cache (a counter per window, read and written without the lock, so two requests landing together may count one),
+// and the 15-minute trigger copies the last two windows into the Script Property IDFORM_COUNT ({window: [old, new]}, the
+// newest IDF.KEEP windows, the copy never lowers a number). The admin reads the days from readInfra_ (idfDays_).
+const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, APP: /^\d{1,9}-[0-9a-f]{6,64}$/};
+const idfKey_ = (w, old) => 'idf:' + w + (old ? ':o' : ':n');
+function idformSeen_(p){
+  const form = CORE_.idForm(p.idform);
+  try {
+    if (!IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av))) return form;
+    const old = CORE_.idSwitchedList().some(id => form.indexOf(id) < 0), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
+    c.put(k, String(Number(c.get(k) || 0) + 1), IDF.TTL);
+  } catch (e) {}
+  return form;
+}
+// The stored windows, {window: [old, new]}; {} when none or unreadable.
+function idfStored_(){
+  try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty(IDF.PROP) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; }
+}
+// The counts of the windows w (numbers) in the cache: {window: [old, new]}, the windows with none left out.
+function idfCached_(ws){
+  const c = CacheService.getScriptCache(), keys = [];
+  ws.forEach(w => keys.push(idfKey_(w, true), idfKey_(w, false)));
+  const got = c.getAll(keys) || {}, out = {};
+  ws.forEach(w => { const o = Number(got[idfKey_(w, true)] || 0), n = Number(got[idfKey_(w, false)] || 0); if (o || n) out[w] = [o, n]; });
+  return out;
+}
+// The 15-minute trigger (autoUpdate): the cache's counts of this window and the one before it into the property, each
+// number the larger of the two. Writes only when something rose. Never throws.
+function idfFlush_(){
+  try {
+    const now = Math.floor(Date.now() / IDF.WIN), have = idfCached_([now - 1, now]), S = idfStored_();
+    let up = false;
+    Object.keys(have).forEach(w => {
+      const s = S[w] || [0, 0], m = [Math.max(s[0] || 0, have[w][0]), Math.max(s[1] || 0, have[w][1])];
+      if (!S[w] || m[0] !== s[0] || m[1] !== s[1]) { S[w] = m; up = true; }
+    });
+    if (!up) return;
+    Object.keys(S).map(Number).sort((a, b) => b - a).slice(IDF.KEEP).forEach(w => { delete S[w]; });
+    PropertiesService.getScriptProperties().setProperty(IDF.PROP, JSON.stringify(S));
+  } catch (e) {}
+}
+// The days counted, newest first, as [{day: 'YYYY-MM-DD' (Manila), old, new}], at most IDF.DAYS, and since: the start (ms) of
+// the first window counted (null when none). The property and the cache's current windows, each number the larger.
+function idfDays_(){
+  const now = Math.floor(Date.now() / IDF.WIN), S = idfStored_(), cur = idfCached_([now - 1, now]), by = {};
+  Object.keys(cur).forEach(w => { const s = S[w] || [0, 0]; S[w] = [Math.max(s[0] || 0, cur[w][0]), Math.max(s[1] || 0, cur[w][1])]; });
+  const ws = Object.keys(S).map(Number).filter(w => w >= 0 && isFinite(w)).sort((a, b) => a - b);
+  ws.forEach(w => {
+    const d = new Date(w * IDF.WIN + IDF.TZ).toISOString().slice(0, 10), x = by[d] = by[d] || {day: d, old: 0, new: 0};
+    x.old += Number(S[w][0]) || 0; x.new += Number(S[w][1]) || 0;
+  });
+  return {days: Object.keys(by).sort().reverse().slice(0, IDF.DAYS).map(d => by[d]), since: ws.length ? ws[0] * IDF.WIN : null};
 }
 // The app's photo stats request (at launch, every 10 minutes while in view) carries its version (av:
 // "<build>-<hash>", the deploy's build number first), its anonymous device id (dev, the Device of its events, which the
@@ -3719,6 +3792,8 @@ function alertIds_(salt){
 //   median, 90th percentile and maximum of Ms (timSum_), slowest p90 first. A row stands for Weight calls (TIM.EVERY).
 // - backup: the Deploy log's last "pCloud backup:" line (backupLog_): when, whether it saved, and its text (a file name
 //   or why not; the log never holds the token or the code: backup_ scrubs them), and the last one that saved.
+// - idform: the requests per Manila day that name every switched subject (new) and those that lack one (old), the newest
+//   day first, and since (ms): the first window counted (idformSeen_, idfDays_).
 const INFRA = {CELLS: 10000000, TOP: 5, DAYS: 7, OPS: 8, LOG: 500};
 function readInfra_(token){
   if (!gate_(token, 'players', 'readInfra')) return {ok: false, error: 'token'};
@@ -3733,7 +3808,8 @@ function readInfra_(token){
   });
   tabs.sort((a, b) => b[1] * b[2] - a[1] * a[2]);
   const out = {ok: true, cells: {total: total, limit: INFRA.CELLS, tabs: tabs.length, top: tabs.slice(0, INFRA.TOP)}, answers: answers,
-    tim: {days: INFRA.DAYS, ops: []}, backup: {saved: null, last: null}};
+    tim: {days: INFRA.DAYS, ops: []}, backup: {saved: null, last: null}, idform: {days: [], since: null}};
+  try { out.idform = idfDays_(); } catch (e) {}
   try {
     const t = ss.getSheetByName(TIM.TAB), n = t ? t.getLastRow() - 1 : 0;
     if (n > 0) out.tim.ops = timSum_(t.getRange(2, 1, n, 7).getValues(), now - INFRA.DAYS * 864e5).slice(0, INFRA.OPS);
@@ -5269,11 +5345,11 @@ function installAutoUpdate(){
   Logger.log(msg);
   return msg;
 }
-// Each run is timed (the Timings tab: timStart_, timEnd_), and trims that tab (timTrim_) whatever it did.
+// Each run is timed (the Timings tab: timStart_, timEnd_), trims that tab (timTrim_) and keeps the old-app count (idfFlush_) whatever it did.
 function autoUpdate(){
   timStart_(TIM.EVERY_TRIGGER);
   TIM_.op = 'trigger';
-  try { return autoUpdate_(); } finally { timTrim_(); timEnd_(); }
+  try { return autoUpdate_(); } finally { idfFlush_(); timTrim_(); timEnd_(); }
 }
 function autoUpdate_(){
   const log = m => sheet_('Deploy log', ['Time', 'Event']).appendRow([new Date(), String(m).slice(0, 500)]);
@@ -5642,7 +5718,7 @@ function once_(log){
 function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress reset, the replay's cutoff
   const id = String(p.anon || '');
   if (!/^[a-z0-9]{8,16}$/.test(id)) return {ok: false, error: 'input'};
-  const L = p.anonAnswers.slice(0, 100);
+  const L = p.anonAnswers.slice(0, 100), form = idformSeen_(p);
   // Counters are read and written under the script lock, so concurrent requests cannot both pass a cap.
   const lock = lock_();
   try {
@@ -5658,7 +5734,7 @@ function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress re
     // the other subjects' (replays_), each since its own reset with its own first-launch answer (sreset, sstart:
     // {subject: the device's reefid-sync-<subject>-reset and -start}), already under this lock.
     const rps = replays_('~anon ' + id, null, p.rvs, p.pt, {reset: p.sreset, start: p.sstart}, true, {sts: p.sts, stn: p.stn}); if (rps) out.replays = rps;
-    return formOut_(out, CORE_.idForm(p.idform));  // in the form the device holds (its idform), as a save's reply
+    return formOut_(out, form);  // in the form the device holds (its idform), as a save's reply
   } finally { lock.releaseLock(); }
 }
 // Flood guard: a counter per key in the script cache for a 6-hour window. Call it under the script lock (doPost, anon_,
@@ -14970,11 +15046,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
   // characters of a hash (SEL_STAMP).
+  // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
+  // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and its
-  // key: 716, under the cap.
+  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and vd at
+  // its longest (VD_MAX), each with its key: 805 (tests/offers.test.js measures it).
   const SEL_KEYS = [
       'v',
       't',
@@ -14998,14 +15076,15 @@ const CORE_ = (function () { const module = {exports: {}};
       'md',
       'fl',
       'im',
-      'o'
+      'o',
+      'vd'
     ],
     SEL_STAMP = /^[0-9a-z]{6}$/,
     selStamp = t => hash53(String(t)).slice(-6).padStart(6, '0'),
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 720;
+    SEL_MAX = 805;
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -15069,6 +15148,36 @@ const CORE_ = (function () { const module = {exports: {}};
     // no stratum gives more offers than it has cells
     if (OFF_S.some(k => of.filter(x => x.s === k).length > Ns[k])) return null;
     return {v: Number(h[1]), src: h[2], N: Ns, of, p, sd, c, mb: f[6]};
+  }
+  // The value draw's text vd (model.js valueDraw, offerTag; docs/spec/answer.md "Context"; the decision:
+  // docs/decisions/2026-12-11-value-draw-shadow.md): fields apart by a space, the draw's version (model.js VALUE_V), the
+  // index in o of the offer it would have served, each of o's offers' chance to be served given them, in o's order (to 4
+  // decimals, no leading 0, by commas: a length that stays bounded, a chance under 0.00005 reading 0), and why it fell back
+  // (one, nv; - for the tilted draw). For example "1 3 .1204,.0003,0,.6113,.268,0,0,.0004 -". The offers' sampling chances
+  // are o's (N, the formats, c). VD_MAX: its longest, two digits each for the version and the index, OFF_N chances of 5
+  // characters and their commas, the longest fallback.
+  const VD_FBS = ['one', 'nv'],
+    VD_MAX = 2 + 1 + 2 + 1 + (6 * OFF_N - 1) + 1 + 3;
+  const vdNum = x => {
+    const t = String(Math.round(Number(x) * 1e4) / 1e4);
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  // vd: {v, i, pr, fb}; '' when it would not read.
+  function vdPack(d) {
+    const s = [d.v, d.i, d.pr.map(vdNum).join(','), d.fb || '-'].join(' ');
+    return vdRead(s) ? s : '';
+  }
+  // vd read back: {v, i, pr, fb ('' for the tilted draw)}, or null when it does not check: OFF_N chances at most, the index
+  // among them, their sum 1 to their rounding.
+  function vdRead(s) {
+    if (typeof s !== 'string' || s.length > VD_MAX) return null;
+    const f = s.split(' ');
+    if (f.length !== 4 || !/^[1-9][0-9]?$/.test(f[0]) || !/^(0|[1-9][0-9]?)$/.test(f[1]) || !['-', ...VD_FBS].includes(f[3])) return null;
+    const pr = f[2].split(',').map(x => (/^(0|1|\.[0-9]{1,4})$/.test(x) ? Number(x) : NaN)),
+      i = Number(f[1]);
+    if (pr.length < 1 || pr.length > OFF_N || pr.some(isNaN) || i >= pr.length) return null;
+    if (Math.abs(pr.reduce((a, x) => a + x, 0) - 1) > pr.length * 0.00005 + 1e-9) return null;
+    return {v: Number(f[0]), i, pr, fb: f[3] === '-' ? '' : f[3]};
   }
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
   // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
@@ -15135,7 +15244,8 @@ const CORE_ = (function () { const module = {exports: {}};
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
-        o: v => !!offRead(v)
+        o: v => !!offRead(v),
+        vd: v => !!vdRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
     const o = {};
@@ -15146,6 +15256,8 @@ const CORE_ = (function () { const module = {exports: {}};
     }
     // as many offers in g as in of
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
+    // vd only with o, one chance for each of its offers
+    if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -16675,6 +16787,9 @@ const CORE_ = (function () { const module = {exports: {}};
     OFF_MAX,
     offPack,
     offRead,
+    VD_MAX,
+    vdPack,
+    vdRead,
     ctxOf,
     ansFmtOf,
     ctxRec,

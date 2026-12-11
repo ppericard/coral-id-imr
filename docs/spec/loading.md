@@ -20,11 +20,11 @@ The files come one tier after the other, so what the player waits for never shar
    tile grid `.pgrid`, the game layout `.pgame` with its side column `.gside`, the Genera page's `.ikn` and `.ikxtag`),
    `home.css`, the main font, `core.js` (one file, one request: its parts, `core/*.js`, are joined into it in the
    repository by `tools/sync_core.py`, never loaded one by one), `app.js`, `zoom.js` (the full-size photo viewer), `gloss.js` (the glossary words), `idtips.js` (the ID tips and their sources), `install.js` (the install card), `sync.js`, `home-art.js`, `home.js`,
-   `tour.js`, `data.json`, `curation.json`.
+   `welcome.js`, `data.json`, `curation.json`.
 2. **The photo quiz**: `model.js` (with the look-alike pairs and their sources the quiz shares with the Learn pages:
    `pairs`, `isClassic`, `mixedUp`, `photoPair`, `shownGroup`, `starNote`), `tips.js` (the "Did you know?" tips'
    registry and rules), `quiz.js`, `progress.js` (each answer updates the achievements, and it opens My progress at
-   once; a sign-in from the tour waits for it), `live.js` (the live mode), with `forms.json`, `quality.json`,
+   once; a sign-in from the welcome card waits for it), `live.js` (the live mode), with `forms.json`, `quality.json`,
    `picks.json` and `calibration-set.json`, which the draw and the photo slots use: the data is rebuilt with them, then
    the achievements are counted and the sheet's photo statistics asked for.
 3. **The photos of the next quiz questions** (below), then `learn.js` (the Learn pages).
@@ -52,11 +52,11 @@ loading bar and asks for its tier at once, ahead of the queue (`route()`); a lin
 start-up, alongside Home's files.
 
 **Home's doors before the data** (`app.js` `beforeData`): once tier 1's scripts have run (`BOOT`), the doors are drawn
-with the Learn door's band and the Identify door's photo dark (`home.js` `viewHome` without `DATA`; that photo, drawn at
-once, would share the slow line with the data), for a subject whose doors need none of its own files (`UNITS`
+with the Play door's band dark (`home.js` `viewHome` without `DATA`; the photos drawn at
+once would share the slow line with the data; the Identify tile has no photo), for a subject whose doors need none of its own files (`UNITS`
 `doorsFirst`: the corals; a tree subject's Home waits for its own files). Once the data is in, the start-up's `route()`
 draws Home again with its band (`homeAgain`), keeping the scroll, the open ? help and the focus. A page tapped before the
-data shows the loading bar and asks for its tier at once; the welcome tour (not offered in ? before the data), the cards
+data shows the loading bar and asks for its tier at once; the welcome card (not offered in ? before the data), the cards
 and the notices wait for the data. Home's own photos are lazy thumbnails.
 
 **Under "Loading…"** a bar moves one step per script run and one for `data.json` (`bootTick`; it counts tier 1, or the

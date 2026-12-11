@@ -58,8 +58,10 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-11 | [Coral ease grid: the pose, whole and key-character lines follow the view, with one mushroom-coral line](2026-12-11-coral-grid-by-view.md) | #1934 |
+| 2026-12-11 | [Home puts the quiz first: one Play door for every player, the tour replaced by one welcome card](2026-12-11-home-quiz-first.md) | #1931 |
 | 2026-12-11 | [The first-launch level question is removed, with its replacements](2026-12-11-level-question-removed.md) | #1909 |
-| 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its log field vd next](2026-12-11-value-draw-shadow.md) | #1907 |
+| 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its pick logged as vd](2026-12-11-value-draw-shadow.md) | #1907 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
 | 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |

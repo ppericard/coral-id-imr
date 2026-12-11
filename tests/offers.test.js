@@ -195,6 +195,54 @@ test('the record of the offers: packed, read back, checked by the sheet, within 
   const at = JSON.stringify({...longest, o: ob}).length + C.OFF_MAX - ob.length;
   assert.ok(at <= C.SEL_MAX, `${at} characters`);
   assert.deepStrictEqual(C.selCheck({...longest, o: ob}), {...longest, o: ob});
+  // and the value draw's vd at its longest (VD_MAX: OFF_N chances of 5 characters, two-digit version and index): the cap
+  // is that sum, to the character
+  const n = big.of.length,
+    vd = C.vdPack({v: 99, i: n - 1, pr: [...Array(n - 1).fill(0.0001), 1 - 0.0001 * (n - 1)], fb: 'one'}),
+    full = at + JSON.stringify({vd: 'x'.repeat(C.VD_MAX)}).length - 1;
+  assert.ok(vd, 'a vd for the longest o');
+  assert.strictEqual(full, C.SEL_MAX, `the longest record with o and vd: ${full} characters`);
+  assert.deepStrictEqual(C.selCheck({...longest, o: ob, vd}), {...longest, o: ob, vd});
+});
+
+test("the value draw's text vd: packed, read back, checked by the sheet only beside its o", () => {
+  const s = C.vdPack({v: 1, i: 3, pr: [0.12041, 0.00031, 0, 0.61126, 0.26802, 0], fb: ''});
+  assert.strictEqual(s, '1 3 .1204,.0003,0,.6113,.268,0 -');
+  same(C.vdRead(s), {v: 1, i: 3, pr: [0.1204, 0.0003, 0, 0.6113, 0.268, 0], fb: ''});
+  assert.strictEqual(C.vdRead('1 0 1 one').fb, 'one');
+  assert.strictEqual(C.vdRead('1 1 .25,.75 nv').fb, 'nv');
+  [
+    '',
+    '1 3 .1204,.0003,0,.6113,.268,0',
+    '0 0 1 -',
+    '1 2 .5,.5 -', // the index past the offers
+    '1 0 .5,.4 -', // the chances do not sum to 1
+    '1 0 .12345,.87655 -',
+    '1 0 1 gap',
+    '1 0 ' +
+      Array(C.OFF_N + 1)
+        .fill('0')
+        .join(',') +
+      ' -'
+  ].forEach(bad => assert.strictEqual(C.vdRead(bad), null, bad));
+  // the sheet keeps it after o when it has one chance for each of o's offers; else the record is left out
+  const o = C.offPack({
+      v: 2,
+      src: 'e',
+      N: {n: 8, a: 0, d: 0, f: 0, t: 2},
+      of: [
+        {f: '0', u: 'aaaaa', ob: 'bbbbb'},
+        {f: 't', u: 'aaaaa', ob: 'ccccc'}
+      ],
+      p: [0.8, 0.4],
+      sd: null,
+      c: [3, 3],
+      mb: '00'
+    }),
+    rec = {v: 5, t: 0.85, r: 'draw', pp: 0.84, pl: 'abcd1234', o, vd: '1 0 .25,.75 -'};
+  assert.deepStrictEqual(C.selCheck(rec), rec);
+  assert.strictEqual(C.selCheck({...rec, vd: '1 0 1 -'}), null, 'one chance for two offers');
+  assert.strictEqual(C.selCheck({...rec, o: undefined}), null, 'no o');
 });
 
 for (const subject of SUBJECTS) {
@@ -438,10 +486,20 @@ for (const subject of SUBJECTS) {
       q = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
     F.offerTag(q, 9, E.pool);
     // with the marks of its inputs (model.js offerMarks): pl then the offers' units in play; no model served, no
-    // first-launch answer, no IMR answer here
-    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'ps', 'mt', 'o']);
+    // first-launch answer, no IMR answer here; then what the value draw would have served of them (vd: with no model, the
+    // offer nearest the aim)
+    assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'ps', 'mt', 'o', 'vd']);
     assert.strictEqual(q.sl.pl, vm.runInContext('poolStamp', ctx)(E.pool));
     assert.deepStrictEqual(C.selCheck({...q.sl, pd: 0.8}), {...q.sl, pd: 0.8});
+    const D = C.vdRead(q.sl.vd);
+    assert.ok(D.fb === 'nv' && D.pr.length === C.offRead(q.sl.o).of.length && D.pr[D.i] > 0, q.sl.vd);
+    // a cap with room for o and not for vd: o without vd
+    const cap0 = ctx.SEL_MAX,
+      qv = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
+    ctx.SEL_MAX = JSON.stringify({...q.sl, vd: undefined, pd: 0.55}).length;
+    F.offerTag(qv, 9, E.pool);
+    ctx.SEL_MAX = cap0;
+    assert.deepStrictEqual(Object.keys(qv.sl), [...Object.keys(sl), 'ps', 'mt', 'o']);
     // a question with no record gets none
     const q0 = ['quiz', E.first[0], [], '', {}];
     F.offerTag(q0, 9, E.pool);
@@ -651,8 +709,8 @@ test('the marks in the record: checked by the sheet, a bad one refusing the reco
     ['im', 0],
     ['im', true]
   ].forEach(([k, bad]) => assert.strictEqual(C.selCheck({...rec, [k]: bad}), null, k + ' ' + JSON.stringify(bad)));
-  // the keys in their order, o last
-  assert.deepStrictEqual(C.SEL_KEYS.slice(-7), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'o']);
+  // the keys in their order, o then vd last
+  assert.deepStrictEqual(C.SEL_KEYS.slice(-8), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'o', 'vd']);
   assert.strictEqual(C.selStamp('x').length, 6);
   // what they add to an answer: 61 characters at most (pl already in a draw's record; 16 more on another route)
   const marks = {ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'know', im: 1};
@@ -708,6 +766,7 @@ test("the generator's names are its own: no core export, no other script's top-l
     'valueDraw',
     'valueChances',
     'valueMean',
+    'valueTag',
     'VALUE_V'
   ];
   names.forEach(n => assert.ok(!(n in C), n + ' is a core export'));
