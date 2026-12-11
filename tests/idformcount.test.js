@@ -5,14 +5,11 @@ require('./slot.js').testGuard();
 // and read by the admin as days (readInfra, admin.js infraRows). Everything runs in the in-memory stand-in (rule D1).
 const test = require('node:test'),
   assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path'),
   vm = require('vm'),
   {load} = require('./load.js'),
   {loadCodeGs} = require('./gas.js');
 
-const ROOT = path.join(__dirname, '..'),
-  TOK = 'ghp_write000000000000000000',
+const TOK = 'ghp_write000000000000000000',
   run = (s, js) => JSON.parse(vm.runInContext('JSON.stringify(' + js + ') ?? "null"', s.ctx)),
   exec = (s, js) => vm.runInContext(js, s.ctx);
 // [old, new] over this window and the one before it (a test never straddles more than one boundary).
@@ -21,6 +18,8 @@ const counts = s => {
   return Object.values(c).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]);
 };
 const SW = s => run(s, 'CORE_.idSwitchedList()');
+// An app's av as sync.js appVer sends it: the deploy's run number, a dash and the stamp of app.js (10 hex).
+const AV = '1520-0a1b2c3d4e';
 // The forms: none, one subject too few, the full list (as a string, as the app's GET; as a list, as its POST body).
 const forms = s => {
   const all = SW(s);
@@ -37,7 +36,7 @@ test('idformSeen_: empty, missing and partial idform count old; the full list co
     f = forms(s);
   const seen = x => {
     const before = counts(s),
-      form = run(s, 'idformSeen_(' + JSON.stringify({idform: x, av: '1'}) + ')'),
+      form = run(s, 'idformSeen_(' + JSON.stringify({idform: x, av: AV}) + ')'),
       after = counts(s);
     return {form, d: [after[0] - before[0], after[1] - before[1]]};
   };
@@ -58,13 +57,13 @@ test('every reader counts its request once, by the form named: stats, stm, load 
   const s = loadCodeGs(),
     f = forms(s);
   const kinds = {
-    stats: idform => s.get({stats: '1', av: '1', idform}),
-    stm: idform => s.get({stm: '1', idform}),
-    'load GET': idform => s.get({name: 'P1 Demo', pin: '1234', idform}),
-    'load POST': idform => s.post({ld: 1, gname: 'P1 Demo', gpin: '1234', idform}),
-    save: idform => s.post({name: 'P1 Demo', pin: '1234', data: {}, summary: {}, idform}),
-    anon: idform => s.post({anon: 'devicex001', anonAnswers: [], idform}),
-    'live start': idform => s.post({lv: 'start', lname: 'P1 Demo', lpin: '1234', s: 'fish', t: 'Group 1', n: 3, lim: 20, idform})
+    stats: idform => s.get({stats: '1', av: AV, idform}),
+    stm: idform => s.get({stm: '1', av: AV, idform}),
+    'load GET': idform => s.get({name: 'P1 Demo', pin: '1234', av: AV, idform}),
+    'load POST': idform => s.post({ld: 1, gname: 'P1 Demo', gpin: '1234', av: AV, idform}),
+    save: idform => s.post({name: 'P1 Demo', pin: '1234', data: {}, summary: {}, av: AV, idform}),
+    anon: idform => s.post({anon: 'devicex001', anonAnswers: [], av: AV, idform}),
+    'live start': idform => s.post({lv: 'start', lname: 'P1 Demo', lpin: '1234', s: 'fish', t: 'Group 1', n: 3, lim: 20, av: AV, idform})
   };
   Object.entries(kinds).forEach(([k, send]) => {
     let c = counts(s);
@@ -84,58 +83,44 @@ test('every reader counts its request once, by the form named: stats, stm, load 
   assert.deepStrictEqual(counts(s), [c[0], c[1] + 2], 'a list in the body');
 });
 
-test("the admin's own reads (av=admin) are never counted, with or without an idform; the same reads from an app are", () => {
+test('only a request whose av is an app build is counted: the admin, the monitors, the tools and a missing av are not', () => {
   const s = loadCodeGs(),
     f = forms(s),
     c = counts(s);
-  // admin.js: ?stats=1 and ?stm=1 plus idformParam, and ?stats=1&s=<subject>, each with &av=admin
-  s.get({stats: '1', av: 'admin'});
-  s.get({stats: '1', s: 'fish', av: 'admin'});
-  s.get({stm: '1', av: 'admin', idform: f.full});
-  s.get({stm: '1', av: 'admin', idform: f.partial});
-  assert.deepStrictEqual(counts(s), c);
-  assert.deepStrictEqual(run(s, "idformSeen_({idform: '" + f.full + "', av: 'admin'})"), f.all, 'the reply is still the form asked');
-  s.get({stats: '1', av: '1'});
-  assert.deepStrictEqual(counts(s), [c[0] + 1, c[1]], 'an app that sends no idform is old');
-  s.get({stats: '1'});
-  assert.deepStrictEqual(counts(s), [c[0] + 2, c[1]], 'so is a read without an app version');
-});
-
-test('the monitors that read the sheet (the hourly health probe, the session brief) are never counted: their real requests', () => {
-  // The query each sends, read from its own source, so a change of its av shows here.
-  const query = (file, re) => {
-    const m = re.exec(fs.readFileSync(path.join(ROOT, file), 'utf8'));
-    assert.ok(m, file + ' no longer sends the request this test reads');
-    return Object.fromEntries(new URLSearchParams(m[1]));
-  };
-  const probes = {
-    health: query('tools/health.py', /get, url \+ '\?(stats=1&av=health)'/),
-    brief: query('tools/brief.py', /STATS_QUERY = '\?(stats=1&av=brief)'/)
-  };
-  const s = loadCodeGs(),
-    c = counts(s);
-  Object.entries(probes).forEach(([k, q]) => {
-    assert.strictEqual(q.av, k);
-    assert.ok(!('idform' in q), k + ' sends no idform, as the app would');
-    s.get(q);
+  // What each caller sends: the admin's reads (av=admin, with or without idform), a monitor's or a tool's plain statistics
+  // read (health, brief, learnsim: any word), no av at all, an empty one, a version with no build, a build with no stamp.
+  const others = ['admin', 'health', 'brief', 'learnsim', 'probe', '', '1', 'admin-0a1b2c3d4e', '1520-', '1520-xyz', '1520-0a1b2c3d4e-x'];
+  others.forEach(av => {
+    s.get({stats: '1', av});
+    s.get({stats: '1', s: 'fish', av, idform: f.partial});
+    s.get({stm: '1', av, idform: f.full});
+    s.post({anon: 'devicex001', anonAnswers: [], av, idform: f.full});
   });
-  assert.deepStrictEqual(counts(s), c, 'neither probe counts as an old app');
-  assert.deepStrictEqual(run(s, 'IDF.NOAPP').slice().sort(), ['admin', 'brief', 'health'], 'the one list');
-  s.get({stats: '1', av: '12345-abcdef'});
-  assert.deepStrictEqual(counts(s), [c[0] + 1, c[1]], 'the same read from an app build is old');
+  s.get({stats: '1'});
+  s.get({stm: '1', idform: f.partial});
+  s.post({anon: 'devicex001', anonAnswers: []});
+  assert.deepStrictEqual(counts(s), c, 'none of them is counted, old or new');
+  assert.deepStrictEqual(run(s, "idformSeen_({idform: '" + f.full + "', av: 'admin'})"), f.all, 'the reply is still the form asked');
+  // The same reads from an app build: counted by their form.
+  s.get({stats: '1', av: AV});
+  assert.deepStrictEqual(counts(s), [c[0] + 1, c[1]], 'an app that sends no idform is old');
+  s.get({stats: '1', av: AV, idform: f.full});
+  assert.deepStrictEqual(counts(s), [c[0] + 1, c[1] + 1], 'one that names every switched subject is new');
+  s.get({stats: '1', av: '99999-' + 'f'.repeat(64)});
+  assert.deepStrictEqual(counts(s), [c[0] + 2, c[1] + 1], 'whatever the build number and stamp, in the format');
 });
 
 test('what carries no units, or fails before it is a request of an app, is not counted', () => {
   const s = loadCodeGs(),
     f = forms(s);
   const c = counts(s);
-  s.get({board: '1'});
-  s.get({achs: '1'});
-  s.get({answers: '1'});
-  s.post({anon: 'x', anonAnswers: [], idform: f.full}); // an id that reads as none: refused before it counts
-  s.post({lv: 'poll', code: 'ABCDE', idform: f.partial}); // a game's poll follows its join
-  s.post({lv: 'answer', code: 'ABCDE', idform: f.partial});
-  s.post({name: '', pin: '', idform: f.partial}); // no name: refused as input
+  s.get({board: '1', av: AV, idform: f.partial});
+  s.get({achs: '1', av: AV, idform: f.partial});
+  s.get({answers: '1', av: AV, idform: f.partial});
+  s.post({anon: 'x', anonAnswers: [], av: AV, idform: f.full}); // an id that reads as none: refused before it counts
+  s.post({lv: 'poll', code: 'ABCDE', av: AV, idform: f.partial}); // a game's poll follows its join
+  s.post({lv: 'answer', code: 'ABCDE', av: AV, idform: f.partial});
+  s.post({name: '', pin: '', av: AV, idform: f.partial}); // no name: refused as input
   s.post({readInfra: 1, token: TOK});
   assert.deepStrictEqual(counts(s), c);
 });
@@ -154,7 +139,7 @@ test('a count that cannot be kept never costs the reply (a cache that throws)', 
       });
     }
   });
-  const j = s.get({stats: '1', av: '1', idform: forms(s).full});
+  const j = s.get({stats: '1', av: AV, idform: forms(s).full});
   assert.ok(j && typeof j === 'object' && 'ok' in j, 'the reply is the stats');
 });
 
@@ -165,9 +150,9 @@ test('idfFlush_: the cache of this window and the last into the property, never 
   assert.strictEqual(exec(s, "PropertiesService.getScriptProperties().getProperty('IDFORM_COUNT')"), null, 'nothing before');
   exec(s, 'idfFlush_()');
   assert.strictEqual(s.props.IDFORM_COUNT, undefined, 'nothing counted, nothing written');
-  s.get({stm: '1', idform: f.none});
-  s.get({stm: '1', idform: f.partial});
-  s.get({stm: '1', idform: f.full});
+  s.get({stm: '1', av: AV, idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.partial});
+  s.get({stm: '1', av: AV, idform: f.full});
   exec(s, 'idfFlush_()');
   const once = JSON.parse(s.props.IDFORM_COUNT);
   assert.deepStrictEqual(
@@ -184,15 +169,15 @@ test('idfFlush_: the cache of this window and the last into the property, never 
   exec(s, 'idfFlush_()');
   assert.strictEqual(s.props.IDFORM_COUNT, before, 'a lower or missing cache lowers nothing');
   // A cache that restarted (evicted) counts again from zero: the property keeps the larger number, it never adds the two.
-  s.get({stm: '1', idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.none});
   exec(s, 'idfFlush_()');
   assert.deepStrictEqual(
     Object.values(JSON.parse(s.props.IDFORM_COUNT)).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]),
     [2, 1]
   );
   // Two more in the same cache: raised once past the stored number, never summed twice.
-  s.get({stm: '1', idform: f.none});
-  s.get({stm: '1', idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.none});
   exec(s, 'idfFlush_()');
   assert.deepStrictEqual(
     Object.values(JSON.parse(s.props.IDFORM_COUNT)).reduce((a, x) => [a[0] + x[0], a[1] + x[1]], [0, 0]),
@@ -202,7 +187,7 @@ test('idfFlush_: the cache of this window and the last into the property, never 
   const old = {};
   for (let i = 0; i < 200; i++) old[now - 1000 - i] = [1, 1];
   s.props.IDFORM_COUNT = JSON.stringify(old);
-  s.get({stm: '1', idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.none});
   exec(s, 'idfFlush_()');
   const kept = Object.keys(JSON.parse(s.props.IDFORM_COUNT)).map(Number);
   assert.strictEqual(kept.length, 180);
@@ -210,14 +195,14 @@ test('idfFlush_: the cache of this window and the last into the property, never 
   assert.ok(s.props.IDFORM_COUNT.length < 9000, 'under the property size limit');
   // A property that does not parse is read as none, and replaced.
   s.props.IDFORM_COUNT = '{nope';
-  s.get({stm: '1', idform: f.none});
+  s.get({stm: '1', av: AV, idform: f.none});
   exec(s, 'idfFlush_()');
   assert.ok(JSON.parse(s.props.IDFORM_COUNT));
 });
 
 test('the 15-minute trigger keeps the count, even when the run found nothing to update', () => {
   const s = loadCodeGs({fetch: () => ({getResponseCode: () => 500, getContentText: () => ''})});
-  s.get({stm: '1', idform: forms(s).none});
+  s.get({stm: '1', av: AV, idform: forms(s).none});
   assert.match(s.ctx.autoUpdate(), /^github 500/);
   assert.deepStrictEqual(Object.values(JSON.parse(s.props.IDFORM_COUNT))[0].slice(0, 2).length, 2);
 });
@@ -240,7 +225,7 @@ test('idfDays_: Manila days from 4-hour windows, the property and the cache each
   ]);
   assert.strictEqual(r.since, Date.parse('2026-11-10T12:00:00Z'), 'the first window counted');
   // The current window's cache is read too, without writing.
-  s.get({stm: '1', idform: forms(s).none});
+  s.get({stm: '1', av: AV, idform: forms(s).none});
   const before = s.props.IDFORM_COUNT,
     r2 = run(s, 'idfDays_()');
   assert.strictEqual(s.props.IDFORM_COUNT, before, 'a read writes nothing');
@@ -259,8 +244,8 @@ test('idfDays_: Manila days from 4-hour windows, the property and the cache each
 
 test('readInfra serves the days: admin only, no name or id, nothing written', () => {
   const s = loadCodeGs();
-  s.get({stm: '1', idform: forms(s).partial});
-  s.get({stm: '1', idform: forms(s).full});
+  s.get({stm: '1', av: AV, idform: forms(s).partial});
+  s.get({stm: '1', av: AV, idform: forms(s).full});
   Object.values(s.sheets).forEach(sh => (sh.maxCols = 26));
   assert.strictEqual(s.post({readInfra: 1}).error, 'token');
   const r = s.post({readInfra: 1, token: TOK});

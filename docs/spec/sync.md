@@ -402,9 +402,11 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   reader of `idform` goes through). A request of the kinds that always carry `idform` (a load by GET or POST, a save, an
   anonymous send, a subject's statistics, the player-state models, a live game's start, host and join) is counted **old**
   when its `idform` lacks any subject switched today (`idSwitchedList`: none, or only some, as a build from between two
-  switches sends) and **new** when it names them all. Events, reports, the board, the achievements and the readers that
-  are no app are not counted: those that send their own `av` (`IDF.NOAPP`: `admin`, which every admin read without its
-  token sends; `health`, the hourly health probe; `brief`, the session brief). The counts are kept per 4-hour window (the
+  switches sends) and **new** when it names them all. Only a request whose `av` is an app build is counted (`IDF.APP`:
+  `<build>-<hash>`, as `sync.js` `appVer` sends it); every other caller is left out, whatever it sends: the admin's reads
+  (`av=admin`), the monitors and tools that read the public statistics (`health`, `brief`, `learnsim`…) and a request with
+  no `av`. Events, reports, the board and the achievements are not counted either. The player-state models and a live
+  game's requests carry no `av` today, so they add nothing; the same shell's statistics, load and save do. The counts are kept per 4-hour window (the
   Manila day is six) in the script cache, copied by the 15-minute trigger into the Script Property `IDFORM_COUNT`
   (`{window: [old, new]}`, the newest 180 windows, the copy never lowers a number), and served by `readInfra` as `idform`
   (`days`: per Manila day, newest first; `since`) to the admin's infrastructure card ("Old apps"). It is a gauge: two

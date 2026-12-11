@@ -3476,21 +3476,23 @@ function oldApp_(what, who){
 // through (doGet_, loadPost_, doPost_, anon_, lv_): given the request's fields p, it returns core.js idForm of p.idform and
 // counts once. Only the kinds that always carry idform reach it: a load, a save, an anonymous send, a subject's statistics,
 // the player-state models and a live game's start, host and join (events and reports never carry it, and never call it).
-// The readers that are no app send their own av (IDF.NOAPP, the one list): the admin's reads without its token (admin.js)
-// send av=admin, the hourly health probe (tools/health.py check_sheet, a plain ?stats=1) av=health, and the session brief
-// (tools/brief.py STATS_QUERY) av=brief. They are never counted, so none is taken for an old app (the same markers keep
-// them out of oldApp_). A new monitor adds its av to the list.
+// Only a request whose av is an app build is counted (IDF.APP: "<build>-<hash>", the form sync.js appVer sends, the
+// deploy's run number and the stamp of app.js). Every other caller is left out, whatever it sends: the admin's reads
+// (av=admin), the monitors and tools that read the public statistics (av=health, av=brief, av=learnsim…), a request with
+// no av. None of them is an app shell, and a plain ?stats=1 from one would otherwise count as an old app for ever. An app
+// shell old enough to send no build never reaches the count either way (oldApp_ logs those). The player-state models and a
+// live game's requests carry no av today, so they add nothing; the same shell's statistics, load and save do.
 // Never throws.
 // The count is a gauge, not an audit: it is kept per 4-hour window (the Manila day is six windows) as two numbers in the
 // script cache (a counter per window, read and written without the lock, so two requests landing together may count one),
 // and the 15-minute trigger copies the last two windows into the Script Property IDFORM_COUNT ({window: [old, new]}, the
 // newest IDF.KEEP windows, the copy never lowers a number). The admin reads the days from readInfra_ (idfDays_).
-const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, NOAPP: ['admin', 'health', 'brief']};
+const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, APP: /^\d{1,9}-[0-9a-f]{6,64}$/};
 const idfKey_ = (w, old) => 'idf:' + w + (old ? ':o' : ':n');
 function idformSeen_(p){
   const form = CORE_.idForm(p.idform);
   try {
-    if (IDF.NOAPP.indexOf(String(p.av)) >= 0) return form;
+    if (!IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av))) return form;
     const old = CORE_.idSwitchedList().some(id => form.indexOf(id) < 0), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
     c.put(k, String(Number(c.get(k) || 0) + 1), IDF.TTL);
   } catch (e) {}
