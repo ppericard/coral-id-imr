@@ -3425,7 +3425,9 @@ async function tipsCheck(b, base) {
       ([u, x]) => {
         localStorage.setItem('reefid-tour', '"done"');
         localStorage.setItem('reefid-sync-coral-start', x.start || '{"c":"new","t":1}');
-        localStorage.setItem('reefid-nudge', '1');
+        // The guest card (quiz.js guestCardArm) is shown in this session already: it takes the break at the 5th answer of a
+        // session, and these checks name the one Next a tip or the one-tap question must take. It has its own checks (signin).
+        localStorage.setItem('reefid-nudge', String(Date.now()));
         if (x.basics) localStorage.setItem('reefid-basics', x.basics);
         if (x.ach) localStorage.setItem('reefid-sync-ach', x.ach);
         if (!localStorage.getItem('reefid-tips'))
