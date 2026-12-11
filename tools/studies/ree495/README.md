@@ -45,6 +45,9 @@ deleted after the runs.
   coordinate search of the note's 1.3 on every answer.
 - `parts.py --part mixups|seaslug|below|kind`: each family on top of the subject's base (the player side, the formats,
   the levels on in `params.json`), by `levelfit.py`'s `select` and `Study.test_level` with the shared noise.
+- `parts.py --part mixups_pooled` (added after the rows were read): the mix-ups family on a base that also holds the
+  pooled closeness of each pair (`pair`). Its run of 2026-12-11 stopped at the 40-minute clock before any figure
+  (the note's 3.6); nothing of it is recorded.
 - `parts.py --part recall`: the base's held-out chances with the recall applied, p' = g + R (p − g), on the answers the
   game scored with a logged recall: none, logged, and estimated (FSRS's curve, its stability from the base's chance of
   knowing, (S0, S1) chosen on the other test players). The gate: estimated against logged.

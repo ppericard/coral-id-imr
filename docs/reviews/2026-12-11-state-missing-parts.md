@@ -194,7 +194,8 @@ pairs a player has already confused (0.58 and 0.37 logits) than for every pair o
 players that variation is not yet worth predicting on the corals. On the fish, the pairs already mixed up help 9 players
 of 12 and miss the rule by the correction for trying two forms (0.019 alone, 0.051 adjusted). [inferred]
 
-**As REE-496 asks, around the pooled closeness** (added after the rows were read): section 3.6.
+**As REE-496 asks, around the pooled closeness** (added after the rows were read): section 3.6; that run did not
+finish, so the agreed form is still untested.
 
 ### 3.2 REE-497: the sea slugs' unit difficulty
 
@@ -247,14 +248,18 @@ So, after the declared run, the same family was run on a base that also holds th
 (a pooled level `pair`, fitted on the other players): the player's own part then deviates from it. This was not
 declared before the rows were read, so it cannot pass the part on its own (rule L11); it says what the agreed form gives.
 
-**Pending:** the run waits for the machine slot; its figures come in a later commit of this PR (`parts.py --part
-mixups_pooled`, recorded under `parts.mixups_pooled` in `results.json`).
+**Not measured: the run did not finish.** `parts.py --part mixups_pooled` stopped at rule L11's 40-minute clock while
+it was still fitting the corals' base with the pooled level `pair` (4,551 pair nodes on top of the base), before any
+figure. Nothing of it is in `results.json`. REE-496's agreed form is therefore still untested: the verdicts of 3.1 are
+those of the player's part around 0, not around the pooled closeness. [measured: the run's own stop] To test it, the
+pooled closeness needs a faster fit (for example, the pair rates fitted once by the computed guess, PR 7's `guess.js`,
+and read as a fixed offset), or a longer clock agreed for this run. [inferred]
 
 ## 4. What would settle each part
 
 | Part | Today | What would tell |
 | --- | --- | --- |
-| REE-496 own mix-ups | fails (fish just) | About 19 fish players with 100 answers for the pairs already mixed up, at the gain seen (12 today); the corals need far more (about 360). Run again at each refit |
+| REE-496 own mix-ups | fails (fish just), around 0; around the pooled closeness: not measured (3.6) | About 19 fish players with 100 answers for the pairs already mixed up, at the gain seen (12 today); the corals need far more (about 360). The agreed form, around the pooled closeness, needs a faster fit of that closeness (3.6). Run again at each refit |
 | REE-497 sea slugs' units | cannot tell | 5 sea slug players with 100 answers each (1 today; 168 answers in all) |
 | REE-498 own part below the node | fails | About 68 fish players, 198 coral players at the gains seen: not in sight. A prior from the photos' descriptors (REE-494) may change that |
 | REE-499 recall estimated | fails | 5 fish players with 10 answers after a week away (4 today) for the long breaks; the comparison with the logged recall needs far more |
