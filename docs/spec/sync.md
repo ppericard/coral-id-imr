@@ -104,6 +104,7 @@ record in a new tab.
 | `Group settings`, `Groups` | The player groups, their settings (and their rights before the roles: read by nothing since), and their members (below) |
 | `Alerts` | The script's alerts, read by the admin (SECURITY.md "The Alerts tab in the admin") |
 | `Deploy log` | Each self-update install or error, the one-shot migrations, the leaderboard's replays made ahead, the backup's lines |
+| `Ids rewritten` | The journal of the one rewrite of the stored ids (below, "The stored ids rewritten once"; from `vNEXT`, made by its first run): unit ids, tab and column names, row numbers and counts, no player data |
 
 ### The Answers tab
 
@@ -412,6 +413,90 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   (the sea slugs', the fish's and the corals' switch, one suite run for each subject: the script with the switch off and on),
   `tests/idswitch.test.js` (the engine, the routes), `tests/idswitchfish.test.js` and `tests/idswitchcoral.test.js` (the
   closing scan of the device's stores, the content and the copies).
+
+### The stored ids rewritten once
+
+The records stored before each subject's switch still hold the ids of before the scheme, and the script translates
+them at every read. One rewrite stores what those readers compute, so that the readers can go
+([decision](../decisions/2026-11-26-stored-ids-rewritten-once.md); the design:
+[one id scheme](../reviews/2026-11-23-one-id-scheme.md) §2.2 and its step 8, carried by
+[REE-256](https://linear.app/reef-id/issue/REE-256)). The code is `Code.gs` between its
+`unitids-rewrite` markers (`tools/sync/src/once.gs`); the steps of a run are in [BACKUP.md](../BACKUP.md#the-id-rewrite).
+
+**It is held.** It is not one of the `ONCE_` one-shots and nothing in the script calls it: the 15-minute trigger never
+reaches it. The sheet's owner runs one of two functions by hand in the Apps Script editor:
+
+- `unitIdsCheck`, the **dry run**: the same pass, nothing written but its `Deploy log` lines
+  (`ids rewrite (dry run, v…): …`), which count per tab the cells a run would rewrite, the rows left as they are, and
+  say whether a run would be accepted now. It needs no key.
+- `unitIdsRewrite`, the **run**. It is refused, with nothing written, unless
+  - the script keeps every subject in the scheme (`idSwitched`);
+  - the script writes its new rows in the scheme (`unitIdsGate_`: the Cards writer, `cardClean_`, keeps an id of the
+    scheme as it is given: the version with the gate that refuses old apps). Before that version a rewrite would be
+    undone row by row;
+  - the script property `UNITIDS_GO` reads `<VERSION> <backup file>` (`297 reef-id-sheet-2026-12-13.xlsx`), and the
+    `Deploy log` says that file was saved in the last 6 hours (`unitIdsArmed_`, `UNITIDS.BACKUP_MS`). The key names
+    the backup the owner checked, and dies with the script version it names.
+
+**What it rewrites**, each tab its own stage (`UNITIDS_STAGES_`):
+
+| Tab | Cells | How each unit is read |
+|---|---|---|
+| `Answers` | Genus shown, Answered, a duel's Mode, Choices, the units of Offered | `core.js` `idRowKept`, the reader of every row today, with the row's Subject (blank: the corals) |
+| `Answers`, the oldest coral rows | A blank Subject (`coral`), a blank Rank (`genus`), a blank Taxon shown or Taxon answered (the genus name its unit cell held, as a row logged today carries it) | The row itself |
+| `Reports` | Expected, Answered, each id of Mode, a Suggested genus that is exactly a unit's old id; Where gets `coral/` when it is a page of a section that follows the subject and has no prefix | The tab has no Subject column. The row's subject is the first of these under which Expected and Answered both name units of the registry (`data/units.json`, read from GitHub main): the subject an id of the scheme in them names, the page's (Where), the photos' (`photoIdx_`), the subject whose unit held one of the row's old ids (the registry). A text that names no unit of the registry is never made an id. A row no subject explains is left whole and counted |
+| `Events`, `Cards`, `Pages` | Page, the address a row was sent from: `coral/` added when it is a page of a section that follows the subject and has no prefix (`unitIdsAddr_`), as for Reports' Where. The Events tab holds no unit: nothing else of it moves | The page was the corals' before their addresses took a prefix, and no address without one is read since |
+| `Cards` | Message: a card's unit, a comparison's two, sorted again | The subject its Detail names (`s`) |
+| `Pages` | The keys of `g` in a summary's Detail (the genus sheets opened) | The first subject's. Left while `core.js` `pagesClean` itself keeps genus names there |
+| `RAs` | Data (the saved copy, when the cell holds it), Review first | `core.js` `idCopy`, as a save stores a copy, an old fish entry taken to its family first (`unitIn`); the summary subject's units |
+| `Progress data` | The saved copy, joined from its chunks and cut again as a save cuts it | The same. The name and the revision are not touched: no device sees a newer copy to merge |
+| `By genus` | The header row | The summary subject's units |
+| Script properties | `BOARD_UNITS_<subject>`: the units or the tree a leaderboard counts | The subject's |
+| `Replayed` tabs | A row whose record still holds an old spelling is dropped; the others stay | A cache: the script makes a replay again when it finds none |
+
+The pooled statistics' fold starts again when the Answers tab was written (`statsDirty_`). Not rewritten: the page names
+of a summary (`r`: names of pages, not unit ids) and the words of an address after its prefix, the `Analyses` tabs (a
+report the admin stores again whole), the live game's question (kept for the length of a game), and the `Alerts`,
+`Audit` and `Deploy log` lines (text for people).
+
+**No reply moves.** An Answers row is stored as every reader already read it, and a saved copy as a save already
+stored it, so every replay, hold, pooled statistic and board is the same before and after, and stays the same once
+`idRowKept` and `renameUnits` are given the identity (`tests/idrewrite.test.js` asks every reply before, after, and
+with those readers off; `tools/studies/ree256/rewrite.js` does it for every player of a pseudonymised extract).
+
+**Idempotent and resumable.** Every map leaves an id of the scheme as it is, so a second run changes nothing. Nothing
+is kept between runs but the sheet itself: a run stopped anywhere (out of time: `UNITIDS.MS`, under Apps Script's 6
+minutes; the script lock busy; an error in a tab) is finished by the next, which reads past the rows already done. A
+run is **complete** when a second, read-only pass finds nothing left; it then removes `UNITIDS_GO`. Otherwise it says
+`not finished (…): run unitIdsRewrite again` and the key stays.
+
+**The lock.** Each slice of rows (`UNITIDS.SLICE`, `UNITIDS.DATA` for the saved copies) is read, journaled and written
+under the script lock, let go between two slices, so a player's save never waits for the whole run. A row moved by a
+delete between two slices is found by the closing pass.
+
+**Only changed cells are written**, each column apart: cells that follow each other go in one write, and a gap of
+unchanged cells is bridged only when each reads back as itself (a blank, a word, an id; `unitIdsPlain_`). So no other
+cell is touched, no Id, Time, Scoring or Context, and no cell turns into a formula.
+
+**The journal** is the `Ids rewritten` tab, written before each slice (`UNITIDS.HEAD`: Time, Version, Kind, Tab, Column,
+Old, New, Cells, Rows). It is the inverse map, and every backup made after the run holds it:
+
+| Kind | Says | To undo |
+|---|---|---|
+| `id` | Old and New: an old id and its id of the scheme (one to one, `idDown`) | The table the `cells` rows use |
+| `cells` | Rows (runs: `2-2001 2005`) of a column whose cells were rewritten id by id | Put each id of the scheme in the cell back to its old id. The script checks this cell by cell before it writes (`unitIdsKind_`) |
+| `fill` | Rows of a column whose cells were blank | Blank them |
+| `prefix` | Rows of an address column (Reports' Where; the Page of Events, Cards and Pages) that got the prefix in New | Take it off |
+| `backup` | Rows of a column whose cells the `id` rows do not give back: two spellings of one unit met in a saved copy, an old fish entry was taken to its family, a pair's order differs in the two spellings | The backup made before the run holds them |
+| `prop` | A script property rewritten (Column: its name) | Not in a backup: the apps send it again at their next save |
+| `dropped` | Rows of a Replayed tab dropped | Nothing: the script makes them again |
+
+For the By genus tab the Rows are column numbers of row 1. `tools/studies/ree256/rewrite.js` `invert` applies a journal
+to the tabs of a backup or an extract. The tab holds no name, device or answer, so nothing in it follows an account's
+delete, merge or archive (rule D7).
+
+Tests: `tests/idrewrite.test.js` (the key, the gate, the dry run, every tab, the replies, a second run, a run cut
+short, the journal applied back, the attribution of a report), `tools/studies/ree256/rewrite.test.js` (the extract check).
 
 ### The lean answer log
 
