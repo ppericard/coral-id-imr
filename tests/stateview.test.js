@@ -32,12 +32,15 @@ const ROOT = path.join(__dirname, '..'),
 // The units in play before the views (app.js before), verbatim but for the names: each reader computed them again, and
 // a set's units and auto were asked of the set at every read (autoOf0). The rank classes (rankUnits0), each unit's set
 // (setOf0) and class (kindRank0) before their data views.
-const REF = `const autoOf0 = (S, q = Q) => (S.auto && !q[S.k + 'O'] ? S.auto() : []);
+const REF = `const autoOf0 = (S, q = Q) => (S.auto && (S.keep || !q[S.k + 'O']) ? S.auto() : []);
 const bonusList0 = () => [...new Set(SETS().flatMap(S => [...(Q[S.k] ? S.units() : []), ...autoOf0(S)]))];
 const shareFree0 = () => SETS().flatMap(S => (S.after ? [...(Q[S.k + 'H'] ? S.units() : []), ...autoOf0(S)] : []));
 const pool0 = () => [...slateGenera(), ...bonusList0()].filter(photoAny);
 const sciUp0 = () =>
-  new Set([...slateGenera(), ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? S.units() : []), ...autoOf0(S)]))]);
+  new Set([
+    ...slateGenera(),
+    ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? S.units() : []), ...(Q[S.k + 'O'] ? [] : autoOf0(S))]))
+  ]);
 const sciNow = () => (TREEU ? TREEU.sci || [] : []);
 const kindRank0 = n => rankOf(n) + (kindOf(n) ? ':' + kindOf(n) : '');
 const rankUnits0 = rk => [...new Set(SETS().flatMap(S => (S.all ? S.all() : S.units())))].filter(n => kindRank0(n) === rk);
