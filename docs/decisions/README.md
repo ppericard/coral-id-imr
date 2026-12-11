@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-11 | [The two photos of a card compare, enlarge on a tap and are large on a computer](2026-12-11-card-photos-compare.md) | #1918 |
 | 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its log field vd next](2026-12-11-value-draw-shadow.md) | #1907 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |

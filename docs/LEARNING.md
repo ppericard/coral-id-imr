@@ -1707,8 +1707,9 @@ so the trap arrives with its explanation. Why and who decided: the
   cleared at sign-out (rule D7).
 - **The out-of-region warning** (`fish.json` species `region`: why and its sources; `tools/fish_lookalikes.json`
   `regional`): a photo of a species whose look varies by region, taken outside the Philippines (`loc` `world`), never
-  shows on the card; the card takes the form met here first (near Dauin, then the Philippines, the larger views first),
-  or waits. Every card photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
+  shows on the card; the card takes the form met here first (near Dauin, then the Philippines), or waits, and shows the
+  two photos that compare best (`core.js` `comparePair`, rule P8), each enlarging on a tap in the one viewer. Every card
+  photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
 - **The pair drilled** (FISH_PATH.md "Look-alikes at any rank", view 2; the build's choices:
   [decision](decisions/2026-11-19-mimicry-pairs-drilled.md)), per photo, never a declared pair of the two whole units
   (no `look`, no confusion prior, no opening group); a mix-up there counts in the player's own record of the two units,
