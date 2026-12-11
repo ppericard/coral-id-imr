@@ -44,11 +44,11 @@ function installAutoUpdate(){
   Logger.log(msg);
   return msg;
 }
-// Each run is timed (the Timings tab: timStart_, timEnd_), and trims that tab (timTrim_) whatever it did.
+// Each run is timed (the Timings tab: timStart_, timEnd_), trims that tab (timTrim_) and keeps the old-app count (idfFlush_) whatever it did.
 function autoUpdate(){
   timStart_(TIM.EVERY_TRIGGER);
   TIM_.op = 'trigger';
-  try { return autoUpdate_(); } finally { timTrim_(); timEnd_(); }
+  try { return autoUpdate_(); } finally { idfFlush_(); timTrim_(); timEnd_(); }
 }
 function autoUpdate_(){
   const log = m => sheet_('Deploy log', ['Time', 'Event']).appendRow([new Date(), String(m).slice(0, 500)]);

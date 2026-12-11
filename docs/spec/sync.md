@@ -398,6 +398,16 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   byte as before (`idDown` of a reply in the scheme is that reply). The app names the subjects it holds in the scheme
   (`sync.js` `idformParam`, `idformField`: `idSwitchedList`). A hold carries no unit id (`h`, and the ids of the answers),
   so it has one form.
+- **It counts the old app shells** (the waiting window of the switches; `events.gs` `idformSeen_`, the one place every
+  reader of `idform` goes through). A request of the kinds that always carry `idform` (a load by GET or POST, a save, an
+  anonymous send, a subject's statistics, the player-state models, a live game's start, host and join) is counted **old**
+  when its `idform` lacks any subject switched today (`idSwitchedList`: none, or only some, as a build from between two
+  switches sends) and **new** when it names them all. Events, reports, the board, the achievements and the admin's reads
+  (`av=admin`, which every admin read without its token sends) are not counted. The counts are kept per 4-hour window (the
+  Manila day is six) in the script cache, copied by the 15-minute trigger into the Script Property `IDFORM_COUNT`
+  (`{window: [old, new]}`, the newest 180 windows, the copy never lowers a number), and served by `readInfra` as `idform`
+  (`days`: per Manila day, newest first; `since`) to the admin's infrastructure card ("Old apps"). It is a gauge: two
+  requests landing together may count one, and a cache that restarts counts again from zero under the larger stored number.
 - **No gate** (rule D4): the switch waits for this script's predecessor, the version that reads both forms and answers
   `idform` (v245, live when the switch merged: the order is the gate), and a script from before it ignores the field as
   any it does not know. The fish's switch (step 6b) adds no field and no call: it is the same script, the fish's entry in
