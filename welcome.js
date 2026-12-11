@@ -1,7 +1,7 @@
 // The welcome card: one card over Home for a player who has never opened the app, then straight into the quiz (REE-488
 // step 2; Pierre, 2026-12-11 14:05 and 14:49: the quiz is the app's central element, one Home for every player). It
 // replaces the eight-step guided tour. What the tour taught lives on each page's ? help; signing in has its own card
-// (sync.js signinNudge, offered at 20 answers, or from the header's Sign in).
+// (sync.js signinNudge: the guest card from the 5th answer of each session, or from the header's Sign in).
 // The card holds, in this order:
 //  1. the subject to start with, for a player who can open two subjects or more (app.js subjMine): one segmented row,
 //     the subject on screen pressed. A tap switches the subject at once (app.js setSubject, which redraws the page and
@@ -109,7 +109,7 @@
         if (sg)
           sg.onclick = () => {
             dd.close('sign');
-            signinNudge(false);
+            signinNudge(true); // play: once signed in, its button reads "Start playing" and opens the quiz
           };
       }
     });

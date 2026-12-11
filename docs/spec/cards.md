@@ -27,8 +27,8 @@ genus cards are not due while it is open (they come in the quiz it opens).
 
 ## Out-of-game prompts
 
-Few, well-spaced pop-ups (`promptOk` / `promptMark` in `quiz.js`, `reefid-prompt-at`). The sign-in card (from 20
-answers, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the card offering to go back to one at a time after Open
+Few, well-spaced pop-ups (`promptOk` / `promptMark` in `quiz.js`, `reefid-prompt-at`). The guest card (from the 5th answer
+of a session, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the card offering to go back to one at a time after Open
 all (`backDue`), the tips and the reminders below come at least `PROMPT.GAP` (10) answers apart, never with a card, the
 tour or an achievement toast on screen or waiting (`overlayBusy()`); one that falls too close waits. A right answer gets
 a ~400 ms celebration on the choice itself and on "✓ Yes" (`.cheer` in `app.css`; none with reduced motion); Next is
@@ -37,7 +37,8 @@ there at once.
 **The break at Next** (`quiz.js` `breakArm`): between an answer and the next question, at most one card. A card that
 wants the break arms Next unless another already did (first come, first served). `quiz.js` `answer` asks them in this
 order: a phase card (`phaseArm`), the Duel tab's relief card, the custom quiz's reminder; then, within the prompt
-spacing, the sign-in card (shown at once, `signinNudge`) or else the one-tap question; then the card for every unit met
+spacing, the guest card (`guestCardArm`: the sign-in form and "Continue as guest", hard to skip) or else the one-tap
+question; then the card for every unit met
 (`allMetArm`) and the tips (`tipAfter`). At the tap the card checks again and
 either shows (its card then decides whether the next question follows) or lets Next go on. A card that waits for a break
 is never shown right before a genus card (the next question planned, `NEXTQ`, brings none: `nextCards`), so two cards
@@ -71,8 +72,9 @@ quiz. It holds, in this order:
    then the first genus cards.
 
 Under the button, one quiet line for a player who already has an account, "Already playing on another device? Sign in",
-which closes the card and opens the sign-in card (`sync.js` `signinNudge(false)`). Signing in has no other step in the
-welcome: the card is offered again at 20 answers, and from the header's Sign in at any time.
+which closes the card and opens the sign-in card (`sync.js` `signinNudge(true)`: once signed in, its button reads "Start
+playing" and opens the quiz). Signing in has no other step in the welcome: the guest card offers it again from the 5th
+answer of each session ([sync.md](sync.md#accounts-and-signing-in)), and the header's Sign in at any time.
 
 **Keys and focus.** The focus is on the title (`tabIndex -1`), never on a button, so a reflex Enter answers nothing. Escape
 closes the card with nothing answered; the quiz then asks the question on its own card when it opens (`quiz.js`
