@@ -1,5 +1,5 @@
 require('./slot.js').testGuard();
-// @slow: the app started four times on the fish data, as its page starts (about 7 s)
+// @slow: the app started three times on the fish data and twice on the corals', as its page starts (about 9 s)
 // The offers over the whole tree rebuilt offline on the app's own code (REE-462; docs/reviews/2026-12-11-offer-replay.md;
 // tools/studies/ree395/offerreplay.js). The app is started as its page starts, by the shared loader on a fake page, from
 // the storage a device held; its fetch answers the tree's own files and nothing else (rule D1). Made-up records only, no
@@ -63,6 +63,33 @@ test("the app's own offers, rebuilt from the storage a device held: byte for byt
   assert.deepStrictEqual(OR.metFor(S, L, W2.marks.mt), {how: 'as is'});
 });
 
+test("an opt-in set whose units are not met moves pl and not mt: the record's pool is required (Codex on #1942)", async () => {
+  const {app: A} = await OR.pageOf(ROOT, 'coral', {'reefid-anon-id': 'abcde12345'}, NOW),
+    L = A.pool(),
+    P = {[C.LEVEL]: {ok: 30, ko: 10}};
+  L.slice(0, 8).forEach(n => (P[n] = {ok: 3, ko: 1, h: '1011', ps: {}, at: NOW - 6e5}));
+  const {app: S} = await OR.pageOf(ROOT, 'coral', {[C.subjKey('coral', 'progress')]: P, 'reefid-anon-id': 'abcde12345'}, NOW),
+    mt = OR.offersNow(S).marks.mt,
+    qk = S.sKey('quiz'),
+    q0 = S.store.get(qk, {}),
+    setQ = q => (S.store.set(qk, q), S.subjectLoad(S.SUBJ)),
+    k = S.SETS()
+      .map(x => x.k)
+      .find(x => {
+        setQ({...q0, [x]: true});
+        const more = S.pool().length > L.length;
+        setQ(q0);
+        return more;
+      });
+  assert.ok(k, 'a set that brings units into play');
+  setQ({...q0, [k]: true});
+  const pl = S.poolStamp(S.pool());
+  assert.strictEqual(OR.offersNow(S).marks.mt, mt, 'its units not met: mt as before');
+  setQ(q0);
+  const I = OR.inputsFor(S, {mt, pl});
+  assert.deepStrictEqual([I.pool, S.poolStamp(I.play), I.met], ['as is, ' + k + ' on', pl, 'as rebuilt']);
+});
+
 test('the records a device held, in the spelling of the deploy; a comeback apart', () => {
   const {u, kept} = OR.keptOf({
     P0: {[C.LEVEL]: {ok: 3, ko: 1}, 'f:Angelfishes': {ok: 3, ko: 1}},
@@ -80,7 +107,46 @@ test('the records a device held, in the spelling of the deploy; a comeback apart
   // the answer's own unit, with no answer before, was met on its card; the first-launch answer as logged
   assert.deepStrictEqual(Object.keys(kept[C.subjKey('fish', 'intro')]), [u]);
   assert.strictEqual(kept[C.startKey('fish')].c, 'imr');
+  // a record held for a wrong answer that named the unit counts no answer: its card is still restored (Codex on #1942)
+  const held = OR.keptOf({
+    P0: {[C.LEVEL]: {ok: 1, ko: 0}, 'f:Butterflyfishes': {ok: 0, ko: 0}},
+    u0: 'f:Butterflyfishes',
+    now: NOW,
+    sl: {},
+    s: 'fish',
+    TC: C
+  });
+  assert.deepStrictEqual(Object.keys(held.kept[C.subjKey('fish', 'intro')]), [u]);
+  // the IMR answer kept beside a later first-launch answer (im 1 with fl know: Codex on #1942), each as logged
+  assert.deepStrictEqual(OR.startRecOf('know', true), {
+    c: 'know',
+    h: [
+      ['imr', 0, 0],
+      ['know', 0, 1]
+    ]
+  });
+  assert.deepStrictEqual(OR.startRecOf('imr', true), {c: 'imr', h: [['imr', 0, 1]]});
+  assert.strictEqual(OR.startRecOf('', false), undefined);
   assert.ok(OR.comeback({r: 'comeback'}) && OR.comeback({r: 'exam'}, 'quiz|c|x') && !OR.comeback({r: 'draw'}, 'quiz|k3'));
+});
+
+test('each answer replayed once by its answer id, as the sheet replays it (Codex on #1942)', async () => {
+  const row = (id, t) => {
+    const r = ['P1', NOW + t, 'f:Angelfishes', 'f:Angelfishes', 1, 'quiz', 'a.jpg', 0.5, 0, '', 'f:Angelfishes f:Butterflyfishes'];
+    r[C.LOG_SUBJ] = 'fish';
+    r[C.LOG_RID] = id;
+    return {p: 'P1', s: 'fish', r: t, zm: 0, rk: 'family', row: r};
+  };
+  const seen = [],
+    left = {},
+    rows = [row('aaaaaaaaaaaaaaa1', 1), row('aaaaaaaaaaaaaaa1', 2), row('aaaaaaaaaaaaaaa2', 3)];
+  await OR.replayed('fish', rows, (x, P0) => seen.push([x.r, ((P0[C.LEVEL] || {}).ok || 0) + ((P0[C.LEVEL] || {}).ko || 0)]), left);
+  assert.deepStrictEqual(
+    seen.map(z => z[0]),
+    [1, 3]
+  );
+  assert.deepStrictEqual(left, {duplicate: 1});
+  assert.ok(seen[1][1] <= 1, 'the repeated answer counted once at most');
 });
 
 test('a rebuilt record against the logged one, part by part', () => {

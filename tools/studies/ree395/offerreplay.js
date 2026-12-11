@@ -117,19 +117,26 @@ async function pageOf(T, s, kept, now) {
 // the games, so out of the offers); read from the extract's private name map, kept in this storage only, never written
 // out (rule D2). Without it, a fixed anonymous id (a reserve of its own: the observations drawn then differ).
 const ANON = 'replay0000';
+// The first-launch record of answer fl (the one in force: model.js startEff) with the IMR answer im (model.js imrSaid
+// reads any IMR answer in the history): two marks of their own, so an IMR answer given before a later "know" is kept as
+// an earlier event (Codex on #1942). None with neither.
+const startRecOf = (fl, im) =>
+  fl || im ? {c: fl || 'imr', h: [...(im && fl !== 'imr' ? [['imr', 0, 0]] : []), ...(fl ? [[fl, 0, 1]] : [])]} : undefined;
 function keptOf({P0, u0, now, sl, v, s, TC, STM, name}) {
   const S = TC.subjectOf(s),
     inApp = id => TC.unitIn(S, id),
     P = TC.idReplay({rec: P0}, inApp).rec,
     u = inApp(u0),
     at = ((P[C.LEVEL] || {}).ok || 0) + ((P[C.LEVEL] || {}).ko || 0),
-    intro = P[u] ? {} : {[u]: [at, 0, now - 1000, 'c', at]};
+    // the answer's own unit, never answered before (a record held for a wrong answer naming it counts no answer: Codex
+    // on #1942), was met on its card
+    intro = P[u] && (P[u].ok || P[u].ko) ? {} : {[u]: [at, 0, now - 1000, 'c', at]};
   return {
     u,
     kept: {
       [TC.subjKey(s, 'progress')]: P,
       [TC.subjKey(s, 'intro')]: intro,
-      [TC.startKey(s)]: sl.fl ? {c: sl.fl, h: [[sl.fl, 0, 0]]} : undefined,
+      [TC.startKey(s)]: startRecOf(sl.fl, sl.im === 1),
       'reefid-anon-id': ANON,
       'reefid-account': name ? {name, pin: '0000'} : undefined,
       'reefid-state-models': STM ? {v, m: TC.stateModelsAsk(STM, TC.idAsk(TC.idForm(TC.idSwitchedList().join(','))))} : undefined
@@ -255,33 +262,45 @@ function inputsFor(app, sl) {
   const sk = app.startK(),
     st0 = app.store.get(sk, null),
     fls = sl.fl || v2 ? [null] : [null, 'imr', 'know', 'new'],
-    setFl = fl => fl !== null && (app.store.set(sk, {c: fl, h: [[fl, 0, 0]]}), app.subjectLoad(app.SUBJ));
-  for (const fl of fls)
-    for (const [qn, q] of Qs) {
-      setFl(fl);
-      setQ(q);
-      for (const [name, m] of [
-        ['as rebuilt', m0],
-        ['open all', all]
-      ]) {
-        if (name === 'open all' && Object.keys(all).length === Object.keys(m0).length) continue;
-        introPut(app, m);
-        // the pool its stamp names, once the units met are found (the pool reads them)
-        const how = (s, x) => {
-          const pool = poolFor(app, sl.pl),
-            tag = [pool.how, qn === 'defaults' ? '' : qn, fl === null ? '' : 'first launch ' + fl].filter(Boolean).join(', ');
-          return {play: pool.play, pool: tag, met: s + (x ? ', ' + x : '')};
-        };
-        if (!want) return how('no mark');
-        const now = () => got(playNow(app, sl.pl))();
-        if (now() === want) return how(name);
-        // units met more: how many ready ones are missing, from the universe's size the record logs (o)
-        const k = O ? (O.N.n - app.offerCells(sorted(playNow(app, sl.pl))).n) / 4 : null;
-        if (k !== null && !(k >= 0 && k <= 2)) continue;
-        const one = oneMore(app, playNow(app, sl.pl), now, want, k);
-        if (one) return how(name, one.how);
+    setFl = fl => fl !== null && (app.store.set(sk, startRecOf(fl, sl.im === 1)), app.subjectLoad(app.SUBJ));
+  // The units in play the record names, where it logs them (pl): a candidate is taken only with them (Codex on #1942: an
+  // opt-in set whose units are not met moves pl and not mt), then, if none has them, without them.
+  const poolOk = () => !sl.pl || poolFor(app, sl.pl).how !== 'not found';
+  const search = needPool => {
+    for (const fl of fls)
+      for (const [qn, q] of Qs) {
+        setFl(fl);
+        setQ(q);
+        for (const [name, m] of [
+          ['as rebuilt', m0],
+          ['open all', all]
+        ]) {
+          if (name === 'open all' && Object.keys(all).length === Object.keys(m0).length) continue;
+          introPut(app, m);
+          // the pool its stamp names, once the units met are found (the pool reads them)
+          const how = (s, x) => {
+            const pool = poolFor(app, sl.pl),
+              tag = [pool.how, qn === 'defaults' ? '' : qn, fl === null ? '' : 'first launch ' + fl].filter(Boolean).join(', ');
+            return {play: pool.play, pool: tag, met: s + (x ? ', ' + x : '')};
+          };
+          const ok = () => !needPool || poolOk();
+          if (!want) {
+            if (ok()) return how('no mark');
+            continue;
+          }
+          const now = () => got(playNow(app, sl.pl))();
+          if (now() === want && ok()) return how(name);
+          // units met more: how many ready ones are missing, from the universe's size the record logs (o)
+          const k = O ? (O.N.n - app.offerCells(sorted(playNow(app, sl.pl))).n) / 4 : null;
+          if (k !== null && !(k >= 0 && k <= 2)) continue;
+          const one = oneMore(app, playNow(app, sl.pl), now, want, k);
+          if (one && ok()) return how(name, one.how);
+        }
       }
-    }
+    return null;
+  };
+  const found = search(true) || (sl.pl ? search(false) : null);
+  if (found) return found;
   app.store.set(sk, st0);
   setQ(q0);
   introPut(app, m0);
@@ -356,11 +375,21 @@ function rowsOfExtract(SRC) {
 
 // Each player's rows of subject s, replayed from the first (core.js replayProgress, the sheet's state option), the
 // records before each row handed to f(x, P0, i) in order; f may be async.
-async function replayed(s, rows, f) {
+// Each answer once, by its answer id, as the sheet's replay and one whole replayProgress count it (core.js replayProgress
+// LOG_RID; Codex on #1942: the replay advanced row by row starts its own set at each call): a later row with an id
+// already seen is left out, counted in left.duplicate.
+async function replayed(s, rows, f, left = {}) {
   const LV = require(path.join(REPO, 'tools', 'studies', 'ree395', 'switchon', 'levels.js')),
     {gen, state} = LV.stateSetup(s);
   for (const p of [...new Set(rows.map(x => x.p))]) {
-    const mine = rows.filter(x => x.p === p);
+    const seen = new Set(),
+      mine = rows.filter(x => {
+        if (x.p !== p) return false;
+        const id = x.row[C.LOG_RID];
+        if (typeof id !== 'string' || !id) return true;
+        if (seen.has(id)) return ((left.duplicate = (left.duplicate || 0) + 1), false);
+        return seen.add(id);
+      });
     let rep = null,
       done = 0;
     for (const x of mine) {
@@ -381,7 +410,7 @@ async function check(SRC, {builds, trees, names = {}, players = null}) {
   const {cx, E: E0} = rowsOfExtract(SRC),
     E = {...E0, rows: players ? E0.rows.filter(x => players.includes(x.p)) : E0.rows},
     LV = require(path.join(REPO, 'tools', 'studies', 'ree395', 'switchon', 'levels.js')),
-    out = {v: 1, mode: 'check', read: {rows: E.rows.length, window: 0}, left: {comeback: 0, build: 0, start: 0}, subjects: {}};
+    out = {v: 1, mode: 'check', read: {rows: E.rows.length, window: 0}, left: {comeback: 0, build: 0, start: 0, duplicate: 0}, subjects: {}};
   for (const s of C.SUBJECTS.map(S => S.id)) {
     const rows = E.rows.filter(x => x.s === s),
       win = rows.filter(x => (cx.get(x.r) || {}).sl && cx.get(x.r).sl.o);
@@ -423,7 +452,8 @@ async function check(SRC, {builds, trees, names = {}, players = null}) {
         deviceSet(ra.app, kept);
         const W2 = run(ra.app).W;
         R.rows.push({r: x.r, p: x.p, b: b.split('-')[0], route: sl.r, pool: pool.how, met: met.how, marks, reuse: (W2 && W2.rec) === (W && W.rec), ...compare(sl.o, W && W.rec)});
-      }
+      },
+      out.left
     );
     R.summary = summary(R.rows);
   }
@@ -450,7 +480,7 @@ async function rebuild(SRC, {T, out, names = {}, players = null, subjects = null
         quiz = rows.filter(x => quizMode(x.row[5]));
       if (!quiz.length) continue;
       R.read.quiz += quiz.length;
-      const S = (R.subjects[s] = {quiz: quiz.length, rebuilt: 0, left: {comeback: 0, unit: 0, none: 0, start: 0}, players: 0}),
+      const S = (R.subjects[s] = {quiz: quiz.length, rebuilt: 0, left: {comeback: 0, unit: 0, none: 0, start: 0, duplicate: 0}, players: 0}),
         isQuiz = new Set(quiz.map(x => x.r)),
         // today's device: the models from the sheet's latest script in the log; each player's first-launch answer, the
         // latest their records logged (fl, from 2026-12-10), for the answers before it
@@ -482,7 +512,7 @@ async function rebuild(SRC, {T, out, names = {}, players = null, subjects = null
         if (!W) return (S.left.none++, line({r: x.r, p: x.p, left: 'none'}));
         S.rebuilt++;
         line({r: x.r, p: x.p, rec: W.rec, marks: W.marks, pool: I.pool, met: I.met, ...(sl.o ? {logged: sl.o} : {})});
-      });
+      }, S.left);
     }
   } finally {
     fs.closeSync(fd);
@@ -522,7 +552,7 @@ function summary(L) {
   };
 }
 
-module.exports = {check, rebuild, treeOf, fetchOf, pageOf, keptOf, deviceSet, inputsFor, poolFor, metFor, offersNow, compare, summary, comeback, quizMode, MARKS, UI_ONLY};
+module.exports = {check, rebuild, replayed, startRecOf, treeOf, fetchOf, pageOf, keptOf, deviceSet, inputsFor, poolFor, metFor, offersNow, compare, summary, comeback, quizMode, MARKS, UI_ONLY};
 
 if (require.main === module) {
   const argv = process.argv.slice(2),

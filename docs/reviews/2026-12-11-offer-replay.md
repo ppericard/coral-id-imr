@@ -88,7 +88,10 @@ app's own `subjectLoad`). The check runs both ways on every row: the second page
 How it was run: the rebuild and #1914's reading in the machine slot (rule W24). The check in one process over the three
 players stopped without a word after its wait for the slot (its memory grows with each page started: about 1.4 GB after
 90 s on P14), so it was run again per player (its `players` option: P6, P14, P17), one process at a time, outside the
-slot after two long waits for it.
+slot after two long waits for it. After Codex's four findings on #1942 (the pool required before a candidate is taken, the
+IMR answer kept beside a later first-launch answer, a card for a unit only held for a wrong answer, each answer id
+replayed once), P6 and P17 were checked again and give the same figures; the extract holds no repeated answer id. P14's
+check and the rebuild were not run again.
 
 ## 2. The check: the rows that logged their offers
 
