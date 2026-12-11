@@ -24,19 +24,21 @@ const STM = tableOf('tools/sync/src/statemodel.gs', 'STATE_MODEL_'),
   PRIORS = json('tools/studies/ree395/switchon/priors.json');
 const SUBJ = ['coral', 'fish', 'seaslug'];
 const r4 = x => Math.round(x * 1e4) / 1e4;
-// The refit switched on in a core module (a test only): each subject's prepared entry at the end of its list, taken
-// out again whatever fn does.
-function withRefit(core, fn) {
-  const added = SUBJ.map(s => {
+// The refit switched off in a core module (a test only): each subject's refit entry taken out of its list, put back
+// whatever fn does.
+function withoutRefit(core, fn) {
+  const cut = SUBJ.map(s => {
     const L = core.rvsOf(s),
-      e = core.STATE_REFIT_RVS[s];
-    L.push(e);
+      e = core.STATE_REFIT_RVS[s],
+      i = L.indexOf(e);
+    assert.ok(i === L.length - 1, s + ': the refit entry is the last of its list');
+    L.splice(i, 1);
     return [L, e];
   });
   try {
     return fn();
   } finally {
-    added.forEach(([L, e]) => L.splice(L.indexOf(e), 1));
+    cut.forEach(([L, e]) => L.push(e));
   }
 }
 
@@ -80,37 +82,52 @@ test('the record holds: the rule applied again to each recorded test gives its v
   }
 });
 
-test('switched off: the refit’s rules versions are prepared and in no list, and the models served are today’s', () => {
-  assert.strictEqual(C.STATE_REFIT, false);
+test('switched on: each subject’s rules end with its refit entry, which names its refitted model; the sheet serves it, another fit’s model is refused', () => {
+  assert.strictEqual(C.STATE_REFIT, true);
   SUBJ.forEach(s => {
-    const e = C.STATE_REFIT_RVS[s];
-    assert.ok(!C.rvsOf(s).includes(e), s + ': in no list');
-    assert.strictEqual(e.v, C.rvOf(s) + 1, s + ': the next rules version of its list');
+    const e = C.STATE_REFIT_RVS[s],
+      L = C.rvsOf(s),
+      rv = C.rvOf(s);
+    assert.strictEqual(L[L.length - 1], e, s + ': the last entry of its list');
+    assert.strictEqual(rv, e.v, s);
+    assert.strictEqual(e.v, L[L.length - 2].v + 1, s + ': the next rules version after the one of before');
     assert.deepStrictEqual([e.msg, e.state], [null, true], s + ': no card (rules D5, D6)');
     assert.strictEqual(e.sv, REFIT[s].v, s + ': it names the refitted model the sheet holds');
     assert.ok(typeof e.why === 'string' && e.why.length > 80 && /REE-478/.test(e.why), s + ': it says why');
-    assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules in force name the model served today');
-    assert.strictEqual(C.stateServing([STM, REFIT])[s], STM[s], s + ': served');
+    assert.strictEqual(C.stateOn(s), true, s);
+    assert.strictEqual(C.stateSv(s, rv), REFIT[s].v, s);
+    assert.strictEqual(C.stateServing([STM, REFIT])[s], REFIT[s], s + ': the sheet serves the model its rules name');
+    assert.strictEqual(C.stateModelOf(s, rv, STM), null, s + ': a device holding the model of before does not score with it');
+    assert.strictEqual(C.stateModelOf(s, rv, REFIT), REFIT[s], s);
+    assert.strictEqual(C.stateSv(s, rv - 1), STM[s].v, s + ': the version before keeps the model it was made with');
+    assert.strictEqual(C.stateModelOf(s, rv - 1, STM), STM[s], s + ': a replay under the rules of before reads the model of before');
   });
-});
-
-test('switched on (a test only): each subject’s rules name its refitted model, the sheet serves it, another fit’s model is refused', () => {
-  withRefit(C, () => {
-    SUBJ.forEach(s => {
-      const rv = C.rvOf(s);
-      assert.strictEqual(rv, C.STATE_REFIT_RVS[s].v, s);
-      assert.strictEqual(C.stateOn(s), true, s);
-      assert.strictEqual(C.stateSv(s, rv), REFIT[s].v, s);
-      assert.strictEqual(C.stateServing([STM, REFIT])[s], REFIT[s], s + ': the sheet serves the model its rules name');
-      assert.strictEqual(C.stateModelOf(s, rv, STM), null, s + ': a device holding today’s model does not score with it');
-      assert.strictEqual(C.stateModelOf(s, rv, REFIT), REFIT[s], s);
-      assert.strictEqual(C.stateSv(s, rv - 1), STM[s].v, s + ': the version before keeps the model it was made with');
-    });
-  });
-  SUBJ.forEach(s => assert.strictEqual(C.stateServing([STM, REFIT])[s], STM[s], s + ': off again'));
   // a table that lacks a subject, or holds no model its rules name: the first table's
   assert.strictEqual(C.stateServing([STM, {fish: {...REFIT.fish, v: 'mother'}}]).fish, STM.fish);
   assert.deepStrictEqual(C.stateServing([]), {});
+});
+
+test('switched off (a test only): without the refit entries the rules name the models of before, and the sheet serves them', () => {
+  withoutRefit(C, () =>
+    SUBJ.forEach(s => {
+      assert.strictEqual(C.rvOf(s), C.STATE_REFIT_RVS[s].v - 1, s);
+      assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules name the model of before');
+      assert.strictEqual(C.stateServing([STM, REFIT])[s], STM[s], s + ': served');
+    })
+  );
+  SUBJ.forEach(s => assert.strictEqual(C.stateServing([STM, REFIT])[s], REFIT[s], s + ': on again'));
+  // going back after the switch is a further entry that names the model of before, never a version taken away (rule D9):
+  // the sheet then serves that model again, and every replay is made again under it
+  const lists = SUBJ.map(s => [s, C.rvsOf(s)]);
+  lists.forEach(([s, L]) => L.push({v: L[L.length - 1].v + 1, at: '2026-12-12', why: 'a test', msg: null, state: true, sv: STM[s].v}));
+  try {
+    SUBJ.forEach(s => {
+      assert.strictEqual(C.stateServing([STM, REFIT])[s], STM[s], s + ': the model of before, served again');
+      assert.strictEqual(C.stateModelOf(s, C.rvOf(s), REFIT), null, s + ': the refitted model is refused');
+    });
+  } finally {
+    lists.forEach(([, L]) => L.pop());
+  }
 });
 
 test('the refit’s models: the parts on, one pair of noises for every subject, the priors at each model’s own mean', () => {
@@ -145,31 +162,45 @@ test('the refit’s models: the parts on, one pair of noises for every subject, 
   });
 });
 
-test('where the scale is pinned: the way the record chose is the model’s, a subject with no way chosen keeps today’s typical level', () => {
-  const A = RECORD.anchor.subjects,
-    ST = json('tools/studies/ree395/refit/state.json').subjects;
+test('the readers’ scale is the model’s own: a level is the log-odds on the subject’s median photo, the same way for every subject', () => {
+  const ST = json('tools/studies/ree395/refit/state.json'),
+    Z = RECORD.scale.subjects,
+    plain = SRV.servedRefit({...ST, scale: undefined}, PRIORS, json('tools/studies/ree395/rewrite-pr5/params.json'));
+  assert.deepStrictEqual(Object.keys(ST.scale), SUBJ);
   SUBJ.forEach(s => {
     const M = REFIT[s],
-      w = A[s] && A[s].chosen !== 'A' ? A[s].ways[A[s].chosen] : null;
-    assert.deepStrictEqual((ST[s] || {}).scale || null, w ? {c: w.c, t0: w.t0} : null, s + ': the scale recorded is the way chosen');
-    assert.strictEqual(M.sc.t0, w ? w.t0 : PRIORS.subjects[s].t0, s + ': the typical level');
-    if (w) assert.strictEqual(M.c, w.c, s + ': where the root starts');
-    // a player at the root's start reads the typical level, whatever the way
+      ref = ST.scale[s].ref;
+    assert.deepStrictEqual([Z[s].ref, Z[s].photos], [ref, ST.scale[s].photos], s + ': the median photo the record read');
+    // the typical level served is what the definition gives, whatever today's was; the start is the fit's own
+    assert.strictEqual(M.sc.t0, r4((M.c - ref) / M.sc.k), s);
+    assert.strictEqual(M.c, plain[s].c, s + ': the start is not moved');
+    // a player at the root's start reads the typical level; one at the median photo's difficulty reads 0
     assert.strictEqual(C.stateLv(C.stateSc(M), C.stateRoot(M, '')[0]), M.sc.t0, s);
+    assert.ok(Math.abs(C.stateLv(C.stateSc(M), ref)) < 1e-4, s + ': an even chance on the median photo is level 0');
+    assert.deepStrictEqual({...M, v: 0, sc: 0, pr: 0}, {...plain[s], v: 0, sc: 0, pr: 0}, s + ': nothing else of the model moves');
   });
-  // the way chosen keeps every shown player within their band, with a median change of at most half a point
-  Object.keys(A).forEach(s => {
-    const o = A[s];
-    if (o.chosen === 'A') return;
-    const L = o.ways[o.chosen].levels;
-    assert.strictEqual(L.within, o.shown, s);
-    assert.ok(Math.abs(L.median) <= 0.5, s);
-    assert.deepStrictEqual(o.ways[o.chosen].kept, {levels: true, start: true, cost: true}, s);
-  });
-  // the sea slugs are pooled from the two fits, before any scale: a scale on the corals does not move them
-  const bare = {subjects: Object.fromEntries(Object.entries(ST).map(([s, P]) => [s, {...P, scale: undefined}]))},
-    plain = SRV.servedRefit(bare, PRIORS, json('tools/studies/ree395/rewrite-pr5/params.json'));
-  assert.deepStrictEqual(plain.seaslug, REFIT.seaslug);
+  assert.strictEqual(ST.scale.seaslug.ref, 0, 'a model with no pooled level has every photo at 0');
+  // photoRef on a made-up model over the corals' content: the median, over the photos in play, of what the pooled
+  // levels add against the player in the standard question; a constant moved from the pooled mean into the format's
+  // node moves the median photo with it, and the level a player reads not at all
+  const K = RF.content(),
+    unit0 = RF.photoRef('coral', {c: 1, p: {root: [1, 0], unit: [1, 0]}, b: []}, K),
+    lv = (fmt, c) => {
+      const M = {
+          c,
+          p: {root: [1, 0], unit: [1, 0]},
+          sc: {k: 1},
+          b: [{id: 'fmt', sign: -1, sd: 0.3, q: 0, nodes: {k4: [fmt, 0.01], typed: [9, 0.01]}}]
+        },
+        R = RF.photoRef('coral', M, K);
+      return [R.ref, R.photos, SRV.typicalOf(M, R.ref)];
+    };
+  assert.deepStrictEqual([unit0.ref, unit0.photos > 1000], [0, true]);
+  assert.deepStrictEqual(lv(0.2, 1), [0.2, unit0.photos, 0.8]);
+  assert.deepStrictEqual(lv(0.5, 1.3), [0.5, unit0.photos, 0.8], 'the same player, the same level');
+  // the standard question is one photo and four plausible names
+  assert.deepStrictEqual(RF.STANDARD, {mode: 'quiz', choices: 4, fmt: 'k4'});
+  assert.strictEqual(C.fmtOf(RF.STANDARD.mode, RF.STANDARD.choices), RF.STANDARD.fmt);
   // served.js rescale: no scale is the model itself; a scale moves the start, the first-launch priors with it, the
   // typical level and the version, and nothing else
   const M = plain.coral,
@@ -232,8 +263,9 @@ function sheet() {
   return {s, asked, run: code => vm.runInContext(code, s.ctx)};
 }
 
-test('the sheet script, switched off: it serves STATE_MODEL_ and its replay reads the photo records it read before', () => {
+test('the sheet script, switched off (a test only): it serves STATE_MODEL_ and its replay reads the photo records it read before', () => {
   const {asked, run} = sheet();
+  SUBJ.forEach(s => run(`CORE_.rvsOf('${s}').pop()`));
   assert.strictEqual(JSON.stringify(wire(run('stmNow_()'))), JSON.stringify(STM));
   assert.strictEqual(JSON.stringify(wire(run('STATE_REFIT_'))), JSON.stringify(REFIT), 'the refit’s models are held beside');
   const pm = wire(run("statePm_('fish')"));
@@ -242,19 +274,25 @@ test('the sheet script, switched off: it serves STATE_MODEL_ and its replay read
   assert.ok(Object.keys(wire(run("statePm_('coral')"))).length > 1000, 'the corals’ records from data.json');
 });
 
-test('the sheet script, switched on (a test only): it serves each refitted model, and reads the descriptors a model starts a photo from', () => {
+test('the sheet script, switched on: it serves each refitted model, replays every player again, and reads the descriptors a model starts a photo from', () => {
   const {asked, run} = sheet();
-  SUBJ.forEach(s => run(`CORE_.rvsOf('${s}').push(CORE_.STATE_REFIT_RVS.${s})`));
   const now = wire(run('stmNow_()'));
   SUBJ.forEach(s => assert.strictEqual(now[s].v, REFIT[s].v, s + ': the model its rules name'));
   // the replay's state option names that model, its units in the form of the rows the sheet keeps
-  withRefit(C, () =>
-    ['coral', 'fish'].forEach(s => {
-      const st = run(`stateRpl_('${s}')`);
-      assert.strictEqual(st.M.v, REFIT[s].v, s);
-      assert.strictEqual(typeof st.desc === 'function', C.statePriored(REFIT[s]), s + ': descriptors only under a prior that reads them');
-    })
-  );
+  ['coral', 'fish'].forEach(s => {
+    const st = run(`stateRpl_('${s}')`);
+    assert.strictEqual(st.M.v, REFIT[s].v, s);
+    assert.strictEqual(typeof st.desc === 'function', C.statePriored(REFIT[s]), s + ': descriptors only under a prior that reads them');
+  });
+  // every level recomputed from the start of each history (Pierre, 2026-12-11 21:55): a replay kept under the rules of
+  // before is never reused under the refit's, so it is made again from the player's rows (replay_, rplMake_: every row
+  // of theirs since their reset, from an empty record)
+  SUBJ.forEach(s => {
+    const top = run(`rplTop_('${s}')`);
+    assert.strictEqual(top, C.STATE_REFIT_RVS[s].v, s);
+    assert.strictEqual(run(`rplFresh_(['p', ${top - 1}, 3, '0'], ${top}, 3, '0')`), false, s + ': kept under the rules of before');
+    assert.strictEqual(run(`rplFresh_(['p', ${top}, 3, '0'], ${top}, 3, '0')`), true, s + ': kept under the refit’s');
+  });
   const pm = wire(run("statePm_('fish')")),
     want = C.statePmFiles(C.subjectOf('fish'), REFIT.fish);
   assert.deepStrictEqual(
@@ -444,6 +482,13 @@ test('the honesty reading asks a row’s question as the replay does, and counts
       q = RF.questionOf(ctx, opt, run.seq[n].row);
     assert.ok(Math.abs(C.statePredict(P, q.st, q.t, q.from, q.k, q.chs, q.R).e - run.at.get(run.seq[n]).e) < 1e-9, 'answer ' + n);
   });
+  // a replay under the refit's model starts from an empty record: the first answer is met at the model's own start,
+  // which reads the model's typical level, and the record is keyed by that model
+  const whole = ctx.state('p', REFIT.coral),
+    G = C.replayProgress(rows, {gen: ctx.gen, state: ctx.optOf(REFIT.coral)}).p.P[C.LEVEL];
+  assert.strictEqual(whole.seq.length, 230, 'every answer of the history is read');
+  assert.strictEqual(whole.at.get(whole.seq[0]).th, REFIT.coral.sc.t0);
+  assert.deepStrictEqual([G.sv, G.sc], [REFIT.coral.v, C.stateSc(REFIT.coral)]);
   const [forecasts, inside, z2] = RF.honesty(ctx, 'p', M);
   assert.strictEqual(forecasts, 2, 'after 100 and 150 scored answers; the block after 200 is not whole');
   assert.ok(inside >= 0 && inside <= 2 && z2 >= 0 && isFinite(z2));

@@ -1,10 +1,10 @@
-# REE-478: the refit of the served player state, built switched off
+# REE-478: the refit of the served player state, switched on
 
 The tools of the refit of 2026-12-11 by the recipe Pierre decided that evening. The plan, the results and the
 checklist of the agreed engine: [docs/reviews/2026-12-11-engine-refit.md](../../../../docs/reviews/2026-12-11-engine-refit.md),
 whose section 7 was committed before the log was read for this run (rule L11). Offline only: nothing here changes the
-app, writes the sheet or reaches it from a test (rules D1, L11, L12). **The refit is switched off**: the sheet serves
-today's models until `core.js` `STATE_REFIT` is set.
+app, writes the sheet or reaches it from a test (rules D1, L11, L12). **The refit is switched on** since 2026-12-11
+(`core.js` `STATE_REFIT`): the sheet serves the models built here.
 
     node tools/sheetdata/extract.js --plan <last row>          then fetch the plan's ranges through the connector
     node tools/sheetdata/extract.js <raw dir> <extract.json> --names <names.json>
@@ -13,10 +13,11 @@ today's models until `core.js` `STATE_REFIT` is set.
     node tools/studies/ree395/refit/prep.js <export-ob.json> <export-refit.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export-refit.json> <folds.json> --variants pure,photo,fish:desc,fish:photod --cross [--jobs n]
     node tools/studies/ree395/refit/refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--record]
-    node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]
-    node tools/studies/ree395/refit/refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json> [--record]
+    node tools/studies/ree395/refit/refit.js scale [<export-refit.json>] [--record]
     node tools/studies/ree395/switchon/served.js --fix
     node tools/studies/ree395/refit/refit.js shown <export-refit.json> [--record]
+    node tools/studies/ree395/refit/refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json> [--record]
+    node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]
     node tools/studies/ree395/refit/refit.js --check
 
 **Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab
@@ -55,42 +56,52 @@ The extract, the exports, the folds and the report stay outside the repository a
 4. **The honesty of the band** (`honesty`): every 50 scored answers from the 100th, the state is frozen and the
    number right among the next 50 is forecast with its 95% interval, from `core.js` `statePredict` and `stateValue`.
 5. **The served numbers**, on every player, under the build the gates chose (`finalOf`), and the record.
-6. **Where the scale is pinned** (`anchor`, `anchorOf`; the note's sections 14.1 and 15.1). A level shown is counted
-   from the value the model starts a player at, which reads as the subject's typical level. Four ways of choosing
-   the two are read: the levels of the players shown one against today's, where a new player then starts against
-   the photos, and what the start costs the prediction of real beginners. The first way kept by the declared rule
-   (`ANCHOR`) is written to `state.json` as the subject's `scale`; none kept, the subject keeps the fit's own.
+6. **The readers' scale, from the model** (`scale`, `photoRef`, `scaleOf`; the note's sections 17.1 and 18.1). A
+   level is the log-odds of a right answer, luck aside, on the subject's median photo in the standard question (one
+   photo, four plausible names). `photoRef` reads, for each photo in play, what the model's pooled levels add against
+   the player in that question, and takes the median. `state.json` records it per subject (`scale`), and
+   `served.js` `typicalOf` serves (the pooled mean minus it) over k as the model's typical level. The same for
+   every subject; no player's level enters. Run it after a refit's record and before `served.js --fix`. With an
+   export it also reads the draw's own photo ratings against that scale (`ratingsGap`), for information.
 7. **The band read again** (`honest`, `honestyWays`; sections 14.2 and 15.2): the same forecasts with the count's
    variance computed four ways, each adding one source of what two answers share (the player's parts, the pooled
    nodes, the memory), on every arm and on the build with one thing taken out at a time. It reads the private
    report's fold numbers and searches nothing.
+8. **Four ways of pinning the scale on the players** (`anchor`, `anchorOf`; sections 14.1 and 15.1): a reading of
+   2026-12-11, kept as measured. Nothing of it is served (Pierre, 2026-12-11 21:55: the scale is not chosen to keep
+   anyone's level).
 
 ## The record
 
 - `refit.json`: the rows, the rule, the parts, the numbers (shared, under the base, each subject alone), and per
   subject its judged players, each test with its gains (unlabelled, sorted), the readings, the honesty of the band,
-  the band's floors and the model's sizes; `anchor` (each way's scale, changes of the levels shown, start and
-  cost, and the way chosen) and `honest` (per arm and per way: the forecasts inside, z², and each source's mean
-  variance). No player.
-- `state.json`: what `served.js` `servedRefit` reads to build `tools/sync/src/staterefit.gs`: per subject its fit
-  (`model`, `levels`), its photo memory (`mem`), its photo level (`photo`: the fit's two levels, each unit's centre,
-  each node's prior mean), its computed guess (`gs`) and, when a way was chosen, its `scale` (`c`: where a root
-  starts, `t0`: the typical level; `served.js` `rescale`). One node per line.
+  the band's floors and the model's sizes; `scale` (each subject's median photo, typical level and start, and the
+  draw's ratings against it), `shown` (the levels before and after, aggregates), `honest` (per arm and per way: the
+  forecasts inside, z², and each source's mean variance) and `anchor` (the four ways, as measured). No player.
+- `state.json`: what `served.js` `servedRefit` reads to build `tools/sync/src/staterefit.gs`: each subject's median
+  photo (`scale`: its difficulty `ref`, the photos read), and per subject its fit (`model`, `levels`), its photo
+  memory (`mem`), its photo level (`photo`: the fit's two levels, each unit's centre, each node's prior mean) and
+  its computed guess (`gs`). One node per line.
 - `refit.js --check` (no data needed): the rule and the parts are the tool's; each recorded test gives its recorded
   figures and verdict when the rule is applied again to its gains; a part on passed; `state.json` holds exactly the
-  parts on and the scale of the way chosen, which is the first kept; the band read again gives the run's own
-  reading on its second way; no player label.
+  parts on, and the median photo the record read, whose typical level is the definition's; the band read again
+  gives the run's own reading on its second way; no player label. It does not read the content again: the median
+  photo is the content's as it stood at the refit.
 
-## Switching it on
+## The switch
 
-`core.js` `STATE_REFIT` (in `core/rules.js`). False: the refit's three rules versions are prepared and in no list,
-the sheet holds the refit's models in `STATE_REFIT_` and serves `STATE_MODEL_`. True: each subject's list ends with
+`core.js` `STATE_REFIT` (in `core/rules.js`), true since 2026-12-11 (Pierre, 21:55): each subject's list ends with
 its refit entry, the sheet serves and replays with the model that entry names (`core.js` `stateServing`), and every
-player is replayed silently. Then `python3 tools/sync_core.py --fix` and a sheet changes file (rule D3).
+player is replayed from the first answer of their log, silently. False: the three entries are in no list and the
+sheet serves `STATE_MODEL_`. A rules version a device applied is not taken back: going back is a further entry of
+each list that names the model of `STATE_MODEL_` (the note's section 18.5). A new refit: run the tools above, set
+each entry's `sv` to its model's version (a new rules version if the refit is to replace one already applied),
+`python3 tools/sync_core.py --fix`, and a sheet changes file (rule D3).
 
-Tests: `tests/staterefit.test.js` (the served copy against the record, the switch off and on in the core and in the
-sheet script, the photo records a replay reads, the gate's arithmetic on made-up players, the honesty reading's
-question against the replay's own and its four ways, the scale of the way chosen and the four ways on a made-up
-player, `--check`).
+Tests: `tests/staterefit.test.js` (the served copy against the record, the switch on, and off in a test only, in the
+core and in the sheet script, going back by a further entry, a replay made again from the first answer, the photo
+records a replay reads, the scale's definition on the served models and on a made-up one, the gate's arithmetic on
+made-up players, the honesty reading's question against the replay's own and its four ways, the four ways of the
+anchor reading on a made-up player, `--check`).
 
 **Limits.** The note's section 7.9.

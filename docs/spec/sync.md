@@ -292,7 +292,7 @@ released.
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
   rated with no guess rate. Served from the pooled statistics' snapshot (below); `&s=<subject>` asks another subject's.
 - `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `stmNow_`:
-  `STATE_MODEL_`, or a subject's refitted model of `STATE_REFIT_` once its rules in force name it, `core.js`
+  a subject's refitted model of `STATE_REFIT_` while its rules in force name it, as they do since 2026-12-11, else `STATE_MODEL_`'s; `core.js`
   `stateServing`; LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
   subject's rules switch the state on, and only from the script of `core.js` `STATE_SHEET` (`sync.js` `loadStm`). From
   v278 a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin

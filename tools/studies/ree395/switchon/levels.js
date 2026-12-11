@@ -30,8 +30,10 @@ const SHOW = 200, // progress.js ELO_MIN
   SOME = 30,
   FRESH = [0, 0.32, 0.8];
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const GS = fs.readFileSync(path.join(REPO, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-const STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+// The models the sheet serves: each subject's the one its rules in force name, of the script's two tables (core.js
+// stateServing; the refit's, STATE_REFIT_, since it was switched on: REE-478).
+const table = (file, name) => new Function(fs.readFileSync(path.join(REPO, 'tools', 'sync', 'src', file), 'utf8').replace(`\nconst ${name} = `, '\nreturn '))();
+const STM = C.stateServing([table('statemodel.gs', 'STATE_MODEL_'), table('staterefit.gs', 'STATE_REFIT_')]);
 const median = a => (a.length ? (s => (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2))([...a].sort((x, y) => x - y)) : null);
 
 // The last rules version of subject s that does not switch the state on (the Elo's rules).

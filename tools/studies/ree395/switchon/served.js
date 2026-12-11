@@ -313,15 +313,19 @@ function served(pr6, mem, priors, params, guess, photo = {}) {
 // above: per subject its fit (model, levels: PR 6's shape), its photo memory (mem: the estimate and its factor k, or
 // null), its photo level (photo: the fit's two levels with each node's prior and each unit's centre, or null) and its
 // computed guess (gs: the class rates and the units' descriptors, or null; served for the subjects of GUESS_SERVED).
-// The first-launch priors, the readers' scale and the time block are today's (priors.json, params.json), but for a
-// subject the record gives a scale of its own (scale: rescale, below). Served only
+// The first-launch priors and the time block are today's (priors.json, params.json); the readers' typical level is
+// read from the model (typicalOf, below). Served only
 // once a subject's rules in force name its model (core.js STATE_REFIT, stateServing): until then the sheet holds them
 // in STATE_REFIT_ and reads STATE_MODEL_.
-// A subject's scale (scale: {c, t0}, or null: the fit's own): where its readers' scale is pinned, solved from the
-// replays by ../refit/refit.js anchor (the note's sections 14.1 and 15). c is where a player's root starts and the
-// value the readers' scale reads as the typical level t0 (core.js stateRoot, stateSc); the fit's pooled mean and
-// today's typical level without one. A subject pooled from two others (the sea slugs) is pooled from their fits,
-// before any scale is applied.
+// The readers' scale of a refitted model, defined from the model alone (the note's section 17.1; Pierre, 2026-12-11
+// 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»): a level is the log-odds of
+// a right answer, luck aside, on the subject's median photo in the standard question. The record gives each subject
+// the model's difficulty of that photo (R.scale: {subject: {ref}}, ../refit/refit.js photoRef, computed from the model
+// built here and the content), and the typical level served is (the pooled mean - ref) / k: what a player at the
+// model's own start reads. The start (c) is not moved. A subject the record gives no ref keeps today's typical level.
+const typicalOf = (M, ref) => r4((M.c - ref) / M.sc.k);
+// rescale: a model with another start and typical level (scale: {c, t0}; null: the model itself), its first-launch
+// priors following the start (prOf) and its version covering both.
 function rescale(model, P, scale) {
   if (!scale) return model;
   const Y = {...model, c: scale.c};
@@ -347,7 +351,11 @@ function servedRefit(R, priors, params) {
     pick(x => (x.gs ? {classes: {passes: true, q0: x.gs.q0}, gs: {u: x.gs.u}} : null)),
     photo
   );
-  Object.keys(out).forEach(s => (out[s] = rescale(out[s], (priors.subjects || {})[s] || {}, (S[s] || {}).scale || null)));
+  const scale = (R && R.scale) || {};
+  Object.keys(out).forEach(s => {
+    const ref = scale[s] && typeof scale[s].ref === 'number' ? scale[s].ref : null;
+    if (ref !== null) out[s] = rescale(out[s], (priors.subjects || {})[s] || {}, {c: out[s].c, t0: typicalOf(out[s], ref)});
+  });
   return out;
 }
 const GS_HEAD = [
@@ -371,8 +379,8 @@ const table = (head, name, models) =>
 const gsText = models => table(GS_HEAD, 'STATE_MODEL_', models);
 // The refit's models as the sheet holds them beside the served ones (tools/sync/src/staterefit.gs, STATE_REFIT_).
 const REFIT_HEAD = [
-  "// The player state's refitted models per subject, built switched off (REE-478; docs/reviews/2026-12-11-engine-refit.md):",
-  '// held beside STATE_MODEL_ and served in its place, subject by subject, once that subject\'s rules in force name its',
+  "// The player state's refitted models per subject (REE-478; docs/reviews/2026-12-11-engine-refit.md), switched on:",
+  '// held beside STATE_MODEL_ and served in its place, subject by subject, while that subject\'s rules in force name its',
   '// model (core.js STATE_REFIT, stateServing; stmNow_). Generated: node tools/studies/ree395/switchon/served.js --fix (from',
   '// tools/studies/ree395/refit/state.json; tests/staterefit.test.js checks it). Aggregates only.'
 ];
@@ -384,7 +392,7 @@ const buildRefit = () => servedRefit(readJ(REFIT), readJ(PRIORS), readJ(PARAMS))
 if (require.main !== module) {
   module.exports = {
     ...{RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, photoOf, JUDGED, GUESS_SERVED, guessOf},
-    ...{prOf, assemble, rescale, served, servedRefit, gsText, refitText, build, buildRefit, fp, GS, GS_REFIT, REFIT, PARAMS, PRIORS}
+    ...{prOf, assemble, rescale, typicalOf, served, servedRefit, gsText, refitText, build, buildRefit, fp, GS, GS_REFIT, REFIT, PARAMS, PRIORS}
   };
   return;
 }

@@ -157,15 +157,13 @@ test("the model's version follows its block: a new v for the corals and the fish
   // the rules version in force names the model with its block (the switch-on's, docs/decisions/2026-12-08-player-state-
   // switched-on.md, then each refit's, docs/decisions/2026-12-11-engine-refit.md), so every replay under it reads the
   // block the sheet serves
+  const refit = SRV.buildRefit();
   ['coral', 'fish', 'seaslug'].forEach(s => {
+    const named = C.rvsOf(s).filter(e => 'sv' in e);
     assert.strictEqual(C.stateOn(s), true, s);
-    assert.strictEqual(
-      C.rvsOf(s)
-        .filter(e => 'sv' in e)
-        .pop().sv,
-      now[s].v,
-      s
-    );
+    assert.strictEqual(named[0].sv, now[s].v, s + ': the switch-on names the model with its block');
+    assert.strictEqual(named[named.length - 1].sv, refit[s].v, s + ': the refit in force names its own');
+    assert.strictEqual('t' in refit[s], 't' in now[s], s + ': which carries a block where the fit has one (on its own scale k)');
   });
 });
 
@@ -228,7 +226,9 @@ function log(n = 240) {
 test('switched on, the served block adds the pace and the habit, and moves nothing else while its links are 0', () => {
   const {rows, units} = log(),
     GEN = Object.fromEntries(units.map(u => [u, {look: [], fam: ''}])),
-    e = {v: C.rvOf('coral')};
+    // the rules version that names the model of statemodel.gs (STM): the one before the refit's (REE-478), whose own
+    // model carries the same block (tests/staterefit.test.js)
+    e = {v: C.STATE_REFIT_RVS.coral.v - 1};
   assert.ok(C.stateOn('coral'));
   {
     const run = models => C.replayProgress(rows, {gen: GEN, state: C.stateFor('coral', e.v, models, {})}),

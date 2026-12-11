@@ -344,25 +344,28 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   photo records from the subject's game file too (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs`
   `statePm_`), so the sheet reads what the game's own question reads; under any other model a replay reads the files
   it read before.
-- **The refit of 2026-12-11, built switched off** (REE-478; the
+- **The refit of 2026-12-11, switched on** (REE-478; the
   [decision](decisions/2026-12-11-engine-refit.md), the [note](reviews/2026-12-11-engine-refit.md),
   `tools/studies/ree395/refit/`). The models of every subject estimated again on the whole log by player, with the
   recipe Pierre decided: one pair of process noises for every subject, estimated with each answer weighing the same
-  (the level's 0.000125 an answer, where the corals serve 0.000347 and the fish 0.00158: the band's floor goes from
+  (the level's 0.000125 an answer, where the corals served 0.000347 and the fish 0.00158: the band's floor goes from
   ±70 to ±60 and from ±122 to ±65 points); the corals' photo memory kept (spread 0.643); a part per photo for the
   corals and the fish, with the fish's descriptor prior; the corals' computed guess. Each part passed its test on
   players left out, judged on those with 100 judged answers. The sheet holds these models in a second table
-  (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`) and
-  serves `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`: it puts each subject's prepared
-  rules version (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, each naming its refitted model) at the
-  end of its list, and the sheet then serves and replays with the model each subject's rules name (`stateServing`,
-  `Code.gs` `stmNow_`). While it is false every rules version, replay and reply is what it was
-  (`tests/staterefit.test.js`). The first-launch priors are read from the model being built
-  (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own pooled mean. **Where a
-  refitted scale is pinned** (`state.json` `scale`, `served.js` `rescale`, `refit.js anchor`): the corals' typical
-  level is the one that leaves the median level of the players shown one unchanged at the switch (0.9087, where
-  today's is 0.5712), so no level moves from where the scale sits; a new player starts at the model's own mean. The
-  fish and the sea slugs keep today's typical level (the note's section 15.1).
+  (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`)
+  beside `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`, true since 2026-12-11 (Pierre,
+  21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien»): each subject's rules end with a
+  version that names its refitted model (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10), and the sheet
+  serves and replays with the model each subject's rules name (`stateServing`, `Code.gs` `stmNow_`). Every player is
+  replayed from the first answer of their log, silently (`tests/staterefit.test.js`). Going back is a further
+  version that names the models of before, never a version taken away. The first-launch priors are read from the
+  model being built (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own
+  pooled mean. **The readers' scale of a refitted model is defined from the model, the same way for every subject**
+  (Pierre, 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»; the note's
+  section 17.1): a level is the log-odds of a right answer, luck aside, on the subject's median photo in the
+  standard question (one photo, four plausible names). The typical level a model serves is its pooled mean minus
+  that photo's difficulty, over k (`served.js` `typicalOf`, `refit.js` `photoRef`, `state.json` `scale`): corals
+  0.8375, fish 1.2767, sea slugs 1.1654. No player's level enters it.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the

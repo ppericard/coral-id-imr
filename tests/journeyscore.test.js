@@ -168,8 +168,7 @@ test("the admin under rules that switch the player state on: no replay and nothi
     assert.strictEqual(X.progOf(u, true, S), null);
     assert.strictEqual(X.PROGM.size, 0, 'no Elo fallback cached');
     // the model in: the state's replay
-    const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-    X.SSTM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+    X.SSTM = require('./stm.stub.js').STM; // the models the sheet serves (core.js stateServing)
     const on = X.progOf(u, true, S);
     assert.ok(on && Array.isArray(on.G[C.LEVEL].st), 'the state replay');
     // The journey's Elo (admin-journey.js 'Elo': jStateLv of progOf, through admin.js eloNum and eloText) is the Elo the

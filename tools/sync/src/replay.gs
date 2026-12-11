@@ -191,7 +191,7 @@ function stateRpl_(sid){
 }
 // The models the script serves and replays with now ({subject: model}): STATE_MODEL_, and for a subject whose rules in
 // force name its refitted model, that model of STATE_REFIT_ (core.js stateServing, STATE_REFIT: the refit of REE-478,
-// built switched off). While no rules version names a refitted model this is STATE_MODEL_, subject by subject.
+// switched on by RVS 21, FISH_RVS 13 and SEASLUG_RVS 10). A subject whose rules name the model of STATE_MODEL_ gets that one.
 function stmNow_(){ return CORE_.stateServing([STATE_MODEL_, STATE_REFIT_]); }
 // A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon
 // down to its confirmed one, stateTaxon), from its content files on GitHub main (core.js statePmFiles: the corals'

@@ -30,40 +30,42 @@
     // RV_CARD.min points or more gets the standard card instead (rvMsgs with skip, progress.js rvNoticeAdd).
     down: true
   };
-  // The refit of 2026-12-11, built switched off (REE-478; docs/decisions/2026-12-11-engine-refit.md; the note
-  // docs/reviews/2026-12-11-engine-refit.md). STATE_REFIT is its one switch. False: the three entries below are prepared
-  // and in no list, so every rules version, every replay and every reply is what it was. True: each is the last entry of
-  // its subject's list (RVS, FISH_RVS, SEASLUG_RVS: rule D5, msg null), naming its refitted model (sv); the sheet then
-  // serves that model (Code.gs STATE_REFIT_, stateServing) and replays every player under it, silently (rules D6, D8).
-  // Switching it on is this constant alone, with the sheet version every change to the core takes (rule D3): Pierre's
-  // decision, asked on the refit's PR. Each entry's at is the day it was prepared; set it to the day of the switch.
-  const STATE_REFIT = false;
+  // The refit of 2026-12-11 (REE-478; docs/decisions/2026-12-11-engine-refit.md; the note
+  // docs/reviews/2026-12-11-engine-refit.md), switched on (Pierre, 2026-12-11 21:55 Manila, «oui, on met le recalage en
+  // jeu à partir du moment où ça marche bien»). STATE_REFIT is its one switch. True: each entry below is the last of
+  // its subject's list (RVS, FISH_RVS, SEASLUG_RVS: rule D5, msg null), naming its refitted model (sv); the sheet
+  // serves that model (Code.gs STATE_REFIT_, stateServing) and replays every player under it from the first answer of
+  // their log, silently (rules D6, D8). False: the three entries are in no list, and every rules version, replay and
+  // reply is what it was before. A rules version already applied on a device is not taken back by setting it to false:
+  // to go back to the models of before, a further entry of each list names them (sv: the model of STATE_MODEL_), and
+  // every player is replayed again (the review's section 18).
+  const STATE_REFIT = true;
   const STATE_REFIT_RVS = {
     coral: {
       v: 21,
       at: '2026-12-11',
-      why: "The player state's model refitted on the whole answer log, each answer linked to its player (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): one pair of process noises for every subject, estimated with each answer weighing the same (Pierre, 2026-12-11 18:21 Manila, «Aaaaah. Ok alors»), so the level's band narrows; the photo memory kept, its spread estimated again; a difficulty per photo shown, learned from the answers (Pierre, 2026-12-11 15:06, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»); the guess computed from the names offered, class rates only (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»). Each part passed its test on players left out. The readers' scale is pinned on the levels the players shown one have today, so no level moves from where the scale sits (the review's section 15). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      why: "The player state's model refitted on the whole answer log, each answer linked to its player (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): one pair of process noises for every subject, estimated with each answer weighing the same (Pierre, 2026-12-11 18:21 Manila, «Aaaaah. Ok alors»), so the level's band narrows; the photo memory kept, its spread estimated again; a difficulty per photo shown, learned from the answers (Pierre, 2026-12-11 15:06, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»); the guess computed from the names offered, class rates only (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»). Each part passed its test on players left out. The readers' scale is defined from the model, the same way for every subject: a level is the log-odds of a right answer, luck aside, on the subject's median photo in the standard question (Pierre, 2026-12-11 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»; the review's section 17). Switched on: Pierre, 2026-12-11 21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien». Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null,
       state: true,
-      sv: 'my6llv5'
+      sv: 'mc0ie9o'
     },
     fish: {
       v: 13,
       at: '2026-12-11',
-      why: "The player state's model refitted, as the corals' rules version 21 (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): the same pair of process noises as every subject, about a tenth of the level's noise of before, so a miss moves a settled level far less and its band narrows; a difficulty per photo shown, which starts from the photo's judged ease, judged tags and crop and is moved by the answers (REE-494; Pierre, 2026-12-11 15:06 Manila, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»). Both parts passed their test on players left out. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      why: "The player state's model refitted, as the corals' rules version 21 (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): the same pair of process noises as every subject, about a tenth of the level's noise of before, so a miss moves a settled level far less and its band narrows; a difficulty per photo shown, which starts from the photo's judged ease, judged tags and crop and is moved by the answers (REE-494; Pierre, 2026-12-11 15:06 Manila, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»). Both parts passed their test on players left out. The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null,
       state: true,
-      sv: 'mtn3rpc'
+      sv: 'mv4nwml'
     },
     seaslug: {
       v: 10,
       at: '2026-12-11',
-      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 13 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled, with the process noises every subject shares; their own answers still cannot tell (one player with 100 answers). Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 13 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled, with the process noises every subject shares; their own answers still cannot tell (one player with 100 answers). The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
       msg: null,
       state: true,
-      sv: 'mjd7i9l'
+      sv: 'm15bz5iv'
     }
   };
   const RVS = [
@@ -376,7 +378,7 @@
   // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
   // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). Switched on by RVS 19, FISH_RVS 12
   // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md), each refit a further entry naming its model
-  // (the refit of 2026-12-11 is prepared and off: STATE_REFIT, above); switched off again by a further entry of
+  // (the refit of 2026-12-11: STATE_REFIT, above); switched off again by a further entry of
   // the subject's list that says state: false (the last entry that says either wins).
   const rvState = (id, rv) =>
     (L => !!L.length && L[L.length - 1].state === true)(rvsOf(id).filter(e => e && typeof e.state === 'boolean' && e.v <= rv));

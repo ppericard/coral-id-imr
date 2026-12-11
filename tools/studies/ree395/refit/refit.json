@@ -957,10 +957,10 @@
    "coral": {
     "players": 10,
     "before": 1135,
-    "after": 1135,
-    "change": 0,
-    "drop": -52,
-    "rise": 23,
+    "after": 1121,
+    "change": -14,
+    "drop": -66,
+    "rise": 9,
     "moved50": 1,
     "band": [
      76,
@@ -970,11 +970,11 @@
    "fish": {
     "players": 10,
     "before": 1278,
-    "after": 1279,
-    "change": 5,
-    "drop": -40,
-    "rise": 97,
-    "moved50": 3,
+    "after": 1216,
+    "change": -58,
+    "drop": -103,
+    "rise": 34,
+    "moved50": 6,
     "band": [
      127,
      72
@@ -1002,8 +1002,8 @@
    },
    "refit": {
     "coral": 102364,
-    "fish": 294940,
-    "seaslug": 185
+    "fish": 294941,
+    "seaslug": 186
    }
   }
  },
@@ -2250,6 +2250,102 @@
      "success": null
     },
     "chosen": "A"
+   }
+  }
+ },
+ "scale": {
+  "standard": {
+   "mode": "quiz",
+   "choices": 4,
+   "fmt": "k4"
+  },
+  "subjects": {
+   "coral": {
+    "ref": 0.0631,
+    "photos": 1925,
+    "c": 0.966,
+    "k": 1.0781,
+    "t0": 0.8375,
+    "start": 1168,
+    "today": {
+     "t0": 0.5712,
+     "start": 1114,
+     "by_the_definition": 0.558,
+     "ratings": {
+      "photos": 1110,
+      "median": 0.3233,
+      "quartiles": [
+       0.0319,
+       0.6901
+      ]
+     }
+    },
+    "ratings": {
+     "photos": 1110,
+     "median": 0.4521,
+     "quartiles": [
+      0.2006,
+      0.6594
+     ]
+    }
+   },
+   "fish": {
+    "ref": 0.0882,
+    "photos": 26645,
+    "c": 1.3649,
+    "k": 1,
+    "t0": 1.2767,
+    "start": 1255,
+    "today": {
+     "t0": 1.591,
+     "start": 1318,
+     "by_the_definition": 1.4798,
+     "ratings": {
+      "photos": 3626,
+      "median": 0.0381,
+      "quartiles": [
+       -0.4477,
+       0.5712
+      ]
+     }
+    },
+    "ratings": {
+     "photos": 3626,
+     "median": 0.3397,
+     "quartiles": [
+      -0.0534,
+      0.9177
+     ]
+    }
+   },
+   "seaslug": {
+    "ref": 0,
+    "photos": 5121,
+    "c": 1.1654,
+    "k": 1,
+    "t0": 1.1654,
+    "start": 1233,
+    "today": {
+     "t0": 0.6328,
+     "start": 1127,
+     "by_the_definition": 1.0881,
+     "ratings": {
+      "photos": 97,
+      "median": -0.0447,
+      "quartiles": [
+       -0.0447,
+       0.4553
+      ]
+     }
+    },
+    "ratings": {
+     "photos": 97,
+     "median": -0.5,
+     "quartiles": [
+      -0.5,
+      0
+     ]
+    }
    }
   }
  }

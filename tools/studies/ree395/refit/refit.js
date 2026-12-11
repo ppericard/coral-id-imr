@@ -5,7 +5,9 @@
 //
 //   node tools/studies/ree395/refit/refit.js run <export-refit.json> <folds.json> --report <report.json>
 //        [--jobs n] [--baseline v1|live] [--record]
-//   node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]      where the scale is pinned
+//   node tools/studies/ree395/refit/refit.js scale [<export-refit.json>] [--record]     the readers' scale, from the model
+//   node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]      four ways of pinning it on the
+//                                                                                       players: a reading, not served
 //   node tools/studies/ree395/refit/refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json>
 //        [--subject s] [--record]                                                        the band read again
 //   node tools/studies/ree395/refit/refit.js shown <export-refit.json> [--record]       the levels players would see
@@ -901,6 +903,92 @@ function anchorOf(ctx, A, B) {
   return out;
 }
 
+// ---- The readers' scale from the model (the note's section 17.1): a level is the log-odds of a right answer, luck
+// aside, on the subject's median photo in the standard question (one photo alone, four plausible names). photoRef: the
+// model's difficulty of that photo. For each photo in play (core.js unitPool on the subject's game files, each photo
+// once with its unit), what the model's pooled levels add against the player in that question, read as the engine
+// reads them (core.js stateParts with the pooled side fixed: the format's node, the unit's, the species', the photo's
+// own, a node the model does not hold at its prior); ref is their median, 0 for a model with no pooled level. Returns
+// {ref, photos: how many, by: Map(file -> its difficulty)}. ../switchon/served.js typicalOf turns ref into the typical
+// level the model serves.
+const STANDARD = {mode: 'quiz', choices: 4, fmt: 'k4'};
+function photoRef(s, M, K) {
+  const S = C.subjectOf(s),
+    files = ((S.pool || {}).files || []).map(K.rd),
+    levels = Array.isArray(M.b) ? M.b : [],
+    bare = {c: M.c, p: {root: M.p.root, unit: M.p.unit}, b: levels},
+    by = new Map();
+  let pool = {};
+  try {
+    pool = (files.length && C.unitPool(S, files)) || {};
+  } catch (e) {
+    pool = {};
+  }
+  const opt = C.stateOpt(bare, levels.length ? C.statePhotoMapFor(S, M, K.rd) || {} : {});
+  Object.keys(pool)
+    .sort()
+    .forEach(u => {
+      const unit = C.unitIn(S, u);
+      [...new Set(pool[u].flat())].sort().forEach(f => {
+        if (by.has(f)) return; // a photo two units hold is read once, under the first
+        const r = [];
+        r[2] = unit;
+        r[5] = STANDARD.mode;
+        r[6] = f;
+        r[10] = Array.from({length: STANDARD.choices}, (_, i) => 'c' + i).join(' ');
+        const keys = opt.keys(r);
+        if (keys.fmt !== STANDARD.fmt) throw new Error('the standard question is not read as format ' + STANDARD.fmt);
+        const parts = C.stateParts({M: bare, keys, ph: [], ...(opt.desc ? {desc: opt.desc(r)} : {}), c: '', fix: true}, {}, unit, undefined, false);
+        by.set(f, -parts.filter(p => p[3]).reduce((t, p) => t + p[1] * p[0][0], 0));
+      });
+    });
+  return {ref: levels.length && by.size ? r4(med([...by.values()])) : 0, photos: by.size, by};
+}
+// The scale of every subject of the refit's models as built without one (B: {subject: model}), and what the same
+// definition gives on today's served models (A), for information: {subject: {ref, photos, c, k, t0, start: the points
+// a new player reads, today: {t0, start, by_the_definition: the typical level the definition gives today's model}}}.
+function scaleOf(K, A, B) {
+  const out = {};
+  Object.keys(B).forEach(s => {
+    const R = photoRef(s, B[s], K),
+      t0 = SRV.typicalOf(B[s], R.ref),
+      pts = (M, t) => C.eloShow(t, [M.c, t, M.sc.k]);
+    out[s] = {
+      ref: R.ref,
+      photos: R.photos,
+      c: B[s].c,
+      k: B[s].sc.k,
+      t0,
+      start: pts(B[s], t0),
+      today: A[s] ? {t0: A[s].sc.t0, start: pts(A[s], A[s].sc.t0), by_the_definition: SRV.typicalOf(A[s], photoRef(s, A[s], K).ref)} : null
+    };
+  });
+  return out;
+}
+// The draw's own ratings against the model's scale (the note's 17.1, for information). On a subject's answers in the
+// standard format with one photo in play, the difficulty today's scorer replays for the photo (the one the game
+// logged, on the photo ratings' scale) minus the model's difficulty of the same question on the readers' scale as
+// defined, (its difficulty - ref) / k; each photo once, its last such answer. Returns {photos, median, quartiles}.
+// M: the served model, whose typical level places a difficulty on the readers' scale (t0 + (difficulty - c) / k: under
+// the definition, (difficulty - ref) / k); R: photoRef of that model. The same reading on today's served model says
+// where the draw's ratings sit today.
+function ratingsGap(ctx, M, R) {
+  const last = new Map();
+  ctx.players.forEach(p => {
+    const T = ctx.today(p);
+    T.seq.forEach(x => {
+      const fsOf = words(x.row[6]),
+        a = T.at.get(x);
+      if (fsOf.length !== 1 || !R.by.has(fsOf[0]) || typeof a.d !== 'number' || C.fmtOf(String(x.row[5] || ''), words(x.row[10]).length) !== STANDARD.fmt) return;
+      const was = last.get(fsOf[0]);
+      if (!was || x.row[1] >= was[0]) last.set(fsOf[0], [x.row[1], a.d - (M.sc.t0 + (R.by.get(fsOf[0]) - M.c) / M.sc.k)]);
+    });
+  });
+  const v = [...last.values()].map(x => x[1]).sort((a, b) => a - b),
+    q = f => (v.length ? r4(v[Math.min(v.length - 1, Math.floor(f * v.length))]) : null);
+  return {photos: v.length, median: v.length ? r4(med(v)) : null, quartiles: [q(0.25), q(0.75)]};
+}
+
 function shownOf(ctxs, A, B) {
   const out = {};
   Object.keys(ctxs).forEach(s => {
@@ -929,16 +1017,16 @@ function shownOf(ctxs, A, B) {
 // ---- The record's two files. state.json: what served.js servedRefit reads, one node per line (a later refit changes
 // the lines of the nodes that moved). refit.json: the run's rows, rule, numbers, gates and readings; no player.
 const J = JSON.stringify;
-function stateText(log, parts) {
+function stateText(log, parts, scale = null) {
   const obj = (o, pad) => `{\n${Object.entries(o).map(([k, v]) => `${pad} ${J(k)}: ${J(v)}`).join(',\n')}\n${pad}}`;
   const sub = P => {
     const lv = L => `    {"meta": ${J(L.meta)}, "nodes": ${obj(L.nodes, '    ')}}`,
       ph = P.photo
         ? `{\n   "levels": [\n${P.photo.levels.map(L => `    {"id": ${J(L.id)}, "on": ${J(L.on)}, ${L.id === 'desc' ? `"weights_joint": ${obj(L.on ? L.weights_joint : {}, '    ')}` : `"tau_joint": ${J(L.on ? L.tau_joint : 0)}, "nodes": ${obj(L.on ? L.nodes : {}, '    ')}`}}`).join(',\n')}\n   ],\n   "c": ${obj(P.photo.levels[0].on ? P.photo.c : {}, '   ')},\n   "prior": ${obj(P.photo.levels[0].on ? P.photo.prior : {}, '   ')}\n  }`
         : 'null';
-    return `{\n  "model": ${J(P.model)},${P.scale ? `\n  "scale": ${J(P.scale)},` : ''}\n  "mem": ${J(P.mem)},\n  "gs": ${P.gs ? `{"q0": ${J(P.gs.q0)}, "u": ${obj(P.gs.u, '  ')}}` : 'null'},\n  "levels": [\n${P.levels.map(lv).join(',\n')}\n  ],\n  "photo": ${ph}\n }`;
+    return `{\n  "model": ${J(P.model)},\n  "mem": ${J(P.mem)},\n  "gs": ${P.gs ? `{"q0": ${J(P.gs.q0)}, "u": ${obj(P.gs.u, '  ')}}` : 'null'},\n  "levels": [\n${P.levels.map(lv).join(',\n')}\n  ],\n  "photo": ${ph}\n }`;
   };
-  return `{"v": 1, "log": ${J(log)}, "subjects": {\n${Object.entries(parts)
+  return `{"v": 1, "log": ${J(log)},${scale ? ` "scale": ${J(scale)},` : ''} "subjects": {\n${Object.entries(parts)
     .map(([s, P]) => ` ${J(s)}: ${sub(P)}`)
     .join(',\n')}\n}}\n`;
 }
@@ -1031,20 +1119,27 @@ function check(file = RECORD, stateFile = STATE) {
     }
     const P = (St.subjects || {})[s];
     if (!P) return bad.push(`${s}: no parts in state.json`);
-    // where the scale is pinned (anchor): the way chosen is the first kept in the declared order, and state.json's
-    // scale is that way's (none for way A)
+    // the four ways of pinning the scale on the players (anchor), a reading kept as measured: the way its rule named
+    // is the first kept in the declared order. None is served (the scale is the model's own: below).
     if (R.anchor) {
       const a = R.anchor.subjects[s],
-        first = a && a.shown ? ANCHOR.order.find(id => Object.values(a.ways[id].kept).every(Boolean)) || 'A' : 'A',
-        w = a && a.chosen !== 'A' ? {c: a.ways[a.chosen].c, t0: a.ways[a.chosen].t0} : null;
+        first = a && a.shown ? ANCHOR.order.find(id => Object.values(a.ways[id].kept).every(Boolean)) || 'A' : 'A';
       if (J(R.anchor.rule) !== J(ANCHOR)) bad.push("the record's anchoring rule is not refit.js ANCHOR");
-      if (!a || a.chosen !== first) bad.push(`${s}: the way chosen is not the first kept`);
-      if (J(P.scale || null) !== J(w)) bad.push(`${s}: state.json's scale is not the way chosen`);
+      if (!a || a.chosen !== first) bad.push(`${s}: the way its rule named is not the first kept`);
     }
     const lv = id => !!P.photo && (P.photo.levels.find(L => L.id === id) || {}).on === true;
     if (lv('photo') !== o.on.includes('photo') || lv('desc') !== o.on.includes('desc')) bad.push(`${s}: state.json's photo level is not the parts on`);
     if (!!P.gs !== o.on.includes('guess')) bad.push(`${s}: state.json's guess is not the parts on`);
     if (!!P.mem !== (!!PARTS[s].memory && !!R.numbers.shared.mem[s] && R.numbers.shared.mem[s][0] >= SD_FLOOR)) bad.push(`${s}: state.json's memory is not the record's`);
+  });
+  // the readers' scale from the model: state.json holds each subject's median photo as the record reads it, and the
+  // typical level recorded is (the pooled mean - that photo's difficulty) / k
+  if (J((R.scale || {}).standard || null) !== J(R.scale ? STANDARD : null)) bad.push("the record's standard question is not refit.js STANDARD");
+  if (J(Object.keys((R.scale || {}).subjects || {})) !== J(Object.keys(St.scale || {}))) bad.push('refit.json and state.json do not scale the same subjects');
+  Object.entries((R.scale || {}).subjects || {}).forEach(([s, o]) => {
+    const z = (St.scale || {})[s] || {};
+    if (z.ref !== o.ref || z.photos !== o.photos) bad.push(`${s}: state.json's median photo is not the record's`);
+    if (o.t0 !== SRV.typicalOf({c: o.c, sc: {k: o.k}}, o.ref)) bad.push(`${s}: its typical level is not (the pooled mean - the median photo) / k`);
   });
   return bad;
 }
@@ -1052,7 +1147,7 @@ function check(file = RECORD, stateFile = STATE) {
 if (require.main !== module) {
   module.exports = {
     ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty, honestyWays, honestOf, honestSum, WAYS},
-    ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, levelOf, anchorOf, ANCHOR, shownOf, stateText, recordOf, check, RECORD, STATE}
+    ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, levelOf, anchorOf, ANCHOR, photoRef, scaleOf, ratingsGap, STANDARD, shownOf, stateText, recordOf, check, RECORD, STATE}
   };
   return;
 }
@@ -1114,15 +1209,47 @@ if (argv[0] === '--check') {
     R.shown = out;
     fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
   }
+} else if (argv[0] === 'scale') {
+  // the readers' scale from the model (photoRef, scaleOf): each subject's median photo and the typical level it gives.
+  // With an export, the draw's ratings against the scale (ratingsGap). --record keeps the reading in refit.json and
+  // each subject's ref in state.json, which served.js reads. Run it after a refit's record and before served.js --fix.
+  const EXPORT = argv[1] && !argv[1].startsWith('--') ? argv[1] : null;
+  if (EXPORT && inside(EXPORT)) throw new Error('usage: refit.js scale [<export-refit.json>] [--baseline v1|live] [--record] (the export stays outside the repository)');
+  const K = content(),
+    St = read(STATE),
+    priors = read(SRV.PRIORS),
+    A = SRV.build(),
+    B = SRV.servedRefit(omit(St, ['scale']), priors, read(SRV.PARAMS)),
+    out = scaleOf(K, A, B);
+  if (EXPORT) {
+    const X = read(EXPORT),
+      TD = BL.scorer(opt('--baseline') || 'v1', C);
+    Object.keys(B).forEach(s => {
+      const rows = X.rows.filter(x => x.s === s);
+      if (!rows.length) return;
+      const ctx = context(s, rows, K, TD);
+      out[s].ratings = ratingsGap(ctx, SRV.rescale(B[s], {}, {c: B[s].c, t0: out[s].t0}), photoRef(s, B[s], K));
+      if (A[s]) out[s].today.ratings = ratingsGap(ctx, A[s], photoRef(s, A[s], K));
+    });
+  }
+  console.log(J(out, null, 1));
+  if (argv.includes('--record')) {
+    const R = read(RECORD);
+    R.scale = {standard: STANDARD, subjects: out};
+    fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
+    fs.writeFileSync(STATE, stateText(St.log, St.subjects, Object.fromEntries(Object.keys(out).map(s => [s, {ref: out[s].ref, photos: out[s].photos}]))));
+    console.log('the record written: refit.json (scale), state.json (each subject’s median photo)');
+  }
 } else if (argv[0] === 'anchor') {
-  // where each subject's scale is pinned (anchorOf): the four ways read on the export, the way the declared rule
-  // chooses; --record keeps the reading in refit.json and the chosen scale in state.json (none for way A)
+  // four ways of pinning each subject's scale on its players (anchorOf): a reading of 2026-12-11, kept as measured.
+  // It chooses nothing served: the scale is defined from the model (the scale command; the note's section 17).
+  // --record keeps the reading in refit.json.
   const EXPORT = argv[1];
   if (!EXPORT || inside(EXPORT)) throw new Error('usage: refit.js anchor <export-refit.json> [--baseline v1|live] [--record] (the export stays outside the repository)');
   const X = read(EXPORT),
     K = content(),
     St = read(STATE),
-    bare = {...St, subjects: Object.fromEntries(Object.entries(St.subjects).map(([s, P]) => [s, omit(P, ['scale'])]))},
+    bare = omit(St, ['scale']),
     priors = read(SRV.PRIORS),
     A = SRV.build(),
     B = SRV.servedRefit(bare, priors, read(SRV.PARAMS)),
@@ -1144,12 +1271,7 @@ if (argv[0] === '--check') {
     const R = read(RECORD);
     R.anchor = {rule: ANCHOR, subjects: out};
     fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
-    Object.keys(bare.subjects).forEach(s => {
-      const w = out[s] && out[s].chosen !== 'A' ? out[s].ways[out[s].chosen] : null;
-      if (w) bare.subjects[s] = {...bare.subjects[s], scale: {c: w.c, t0: w.t0}};
-    });
-    fs.writeFileSync(STATE, stateText(bare.log, bare.subjects));
-    console.log('the record written: refit.json (anchor), state.json (the chosen scales)');
+    console.log('the record written: refit.json (anchor)');
   }
 } else if (argv[0] === 'honest') {
   // the band's honesty read again, four ways (the note's 14.2): one process, each judged player written as it comes to
@@ -1293,6 +1415,6 @@ if (argv[0] === '--check') {
     }
   })();
 } else {
-  console.error('usage: refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--baseline v1|live] [--record] | anchor <export> [--record] | honest <export> <folds> <report> --out <file> [--record] | shown <export> [--record] | --check');
+  console.error('usage: refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--baseline v1|live] [--record] | scale [<export>] [--record] | anchor <export> [--record] | honest <export> <folds> <report> --out <file> [--record] | shown <export> [--record] | --check');
   process.exit(2);
 }

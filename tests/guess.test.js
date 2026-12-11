@@ -299,15 +299,21 @@ test("the deviations' spread is the data's: none when the formats agree, found w
   close(GU.nbLogLik(cells, 1e7), pois, 1e-4);
 });
 
-test('the state switched on: the models the sheet serves carry no guess block, so every subject keeps 1 / k', () => {
-  const served = require('./stm.stub.js').STM, // the sheet's STATE_MODEL_ (tools/sync/src/statemodel.gs)
+test('the state switched on: only the corals’ served model carries a guess block (the refit of REE-478), every other subject keeps 1 / k', () => {
+  const served = require('./stm.stub.js').STM, // the models the sheet serves (core.js stateServing)
     ids = Object.keys(served);
   assert.ok(ids.length >= 2, 'the served models are read');
+  assert.deepStrictEqual(
+    ids.filter(s => 'gs' in served[s]),
+    ['coral'],
+    'the corals’ class rates, which passed their test; no other block served'
+  );
   ids.forEach(s => {
     assert.ok(C.stateOn(s), s + ': the state is switched on (#1846)');
-    assert.ok(!('gs' in served[s]), s + ': no guess block served');
-    assert.strictEqual(C.stateGuess(served[s], 'a', ['a', 'b', 'c']), null, s + ': the guess stays 1 / k');
+    if (!('gs' in served[s])) assert.strictEqual(C.stateGuess(served[s], 'a', ['a', 'b', 'c']), null, s + ': the guess stays 1 / k');
   });
+  // the corals' block: class rates alone, no pair of its own (Pierre, 2026-12-10, «ok pour ta recommandation»)
+  assert.deepStrictEqual(Object.keys(served.coral.gs).sort(), ['q0', 'u']);
 });
 
 test("the judge's question and the served block's form", () => {

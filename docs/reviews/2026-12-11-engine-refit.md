@@ -1,9 +1,11 @@
-# Engine refit: one shared drift, the photo parts and the corals' guess, built switched off (REE-478, 2026-12-11)
+# Engine refit: one shared drift, the photo parts and the corals' guess, switched on (REE-478, 2026-12-11)
 
-**Status: the refit is built and switched off. One question goes to Pierre: switch it on? (section 13).** The note
-has three parts. Sections 7 to 13 are the second run, by the recipe Pierre decided on the evening of 2026-12-11; its
-plan (section 7) was committed before the log was read for it (`5181d2dc`). Sections 14 to 16 are two follow-ups of
-the same night, declared first (`ab27a2f4`): where the scale is pinned, and why the corals' margin is too sure.
+**Status: the refit is switched on in this PR, on Pierre's answer of 2026-12-11 21:55 (section 17). Nothing is
+left for him to decide here.** The note has four parts. Sections 7 to 13 are the second run, by the recipe Pierre
+decided on the evening of 2026-12-11; its plan (section 7) was committed before the log was read for it
+(`5181d2dc`). Sections 14 to 16 are two follow-ups of the same night, declared first (`ab27a2f4`): four ways of
+pinning the scale on the players, kept as measured and not served, and why the corals' margin is too sure. Sections
+17 and 18 are Pierre's answers, the scale defined from the model (declared first, `08f6074e`) and the switch.
 Sections 0 to 6 are the first run, of the morning, kept as they were written: nothing of it is served.
 
 ## The second run, in plain words
@@ -26,22 +28,24 @@ answers. Sea slugs have one such player: nothing can be told for them.
 | The part per photo | **passes** (11 players better, 2 worse) | **passes** (9 / 3, on top of the prior) |
 | The descriptor prior | not tested: no judged ease yet (REE-386) | **passes** (10 / 2) |
 | The computed guess, class rates only | **passes** (10 / 3) | read: does not pass (8 / 4) |
-| The refit against today's numbers | better for 11 players of 13 | better for 10 of 12 |
-| Is the margin honest? (95 forecasts in 100 should fall inside) | **89**, too sure (today 90) | **98**, honest |
-| Levels shown at the switch | **median unchanged** (−52 to +23), the scale pinned on today's levels | median unchanged (−40 to +97) |
+| The refit against the numbers of before | better for 11 players of 13 | better for 10 of 12 |
+| Is the margin honest? (95 forecasts in 100 should fall inside) | **89**, too sure (before 90) | **98**, honest |
+| Levels shown at the switch, for information | median **−14 points** (−66 to +9) | median **−58 points** (−103 to +34) |
+| Where a new player starts, in points | 1114 → **1168** | 1318 → **1255** |
 
 - **Everything that was to be tested passed.** Nothing stayed off for failing its test.
 - **The shared drift is not carried by one player**: leaving out any player keeps it between 0.00006 and 0.0002.
-- **No coral level drops from where the scale sits any more.** As first built, every coral level read 44 to 119
-  points lower. The scale is now pinned on the levels the players have today; a new player still starts at the
-  model's own mean (section 15.1).
-- **The corals' margin is still too sure of itself**, as it is today. It is not the refit's parts: a coral
-  player's results vary from one stretch of play to the next more than the engine holds (section 15.2).
-- **What the sheet serves grows from 17 KB to 398 KB** (section 9.6). Without the fish's part per photo it would be
-  158 KB, for 0.0003 nats an answer lost on the fish (section 15.3).
-- **Nothing is on.** One constant switches it on (section 10). Five agreed parts of the engine are still missing,
-  each with its issue (section 12).
-
+- **A level is now defined from the model alone, the same way in every subject**: the log-odds of a right answer,
+  luck aside, on the subject's median photo (section 17.1). No player's level enters the scale. The levels shown
+  move with it, and that is accepted (Pierre, 21:55: the game is in alpha).
+- **Every player's level is recomputed from the first answer of their log** (section 18.4).
+- **The corals' margin is still too sure of itself**, as it was. It is not the refit's parts: a coral player's
+  results vary from one stretch of play to the next more than the engine holds (section 15.2; REE-506).
+- **The draw's photo ratings sit a little off the model's scale** (section 18.3): an open point.
+- **What the sheet serves grows from 17 KB to 398 KB** (section 9.6). The fish keep their part per photo (Pierre,
+  21:55).
+- **It is on.** One constant switched it (sections 10 and 18.5, with the first check after deploy and how to go
+  back). Five agreed parts of the engine are still missing, each with its issue (section 12).
 **The first run.** Section 1 is its plan, committed
 before any row of the log was read for this refit (rule L11, `f970373d`), and amended before any fit (section 1.9,
 `1e7e8c05`). Part of REE-395; REE-437, REE-438 and REE-474 bring the three items together. Written against
@@ -661,13 +665,13 @@ tested as a build of its own here. What the fish would lose: section 15.3.
 
 ## 10. What is built, and the one switch
 
-**Nothing is switched on.** As merged, every rules version, every replay, every reply and every score is what it was:
-`tools/sync/src/statemodel.gs` is today's, byte for byte, and `tests/staterefit.test.js` holds it.
+**It was built switched off, and is switched on since Pierre's answer of 21:55** (sections 17 and 18.5). The models
+of before stay in the script, byte for byte (`tools/sync/src/statemodel.gs`), beside the refit's.
 
 - **The refit's models** are a second table in the sheet script, `STATE_REFIT_` (`tools/sync/src/staterefit.gs`),
   built by `switchon/served.js` `servedRefit` from the record `tools/studies/ree395/refit/state.json`, by the same
-  functions that build today's. Corals `my6llv5` (`mbk1fe2` before the scale of section 15.1), fish `mtn3rpc`, sea
-  slugs `mjd7i9l`.
+  functions that build today's. With the scale of section 18.1: corals `mc0ie9o`, fish `mv4nwml`, sea slugs
+  `m15bz5iv`.
 - **What each carries.**
 
   | | Corals | Fish | Sea slugs |
@@ -679,15 +683,16 @@ tested as a build of its own here. What the fish would lose: section 15.3.
   | The descriptor prior | none (no judged ease yet) | the ease, the seven tags, the crop: 25 weights | none |
   | The computed guess, class rates | yes | no (read: does not pass) | no |
   | First-launch priors, the time block | each answer at the model's own mean; the block as today | the same | the same |
-  | The readers' typical level | 0.9087, pinned on the present levels (section 15.1; today 0.5712) | 1.591, as today | 0.6328, as today |
+  | The readers' typical level, from the model (section 18.1) | 0.8375 (before 0.5712) | 1.2767 (before 1.591) | 1.1654 (before 0.6328) |
 
 - **The fish's format level is new in their model.** The formats are a part of every fit (PR 5), served when their
   spread is above the boundary (PR 6's rule). On rows 4268 to 11748 the fish's was 0.006; on whole histories it is
   0.23, so the refit's fish model carries it, as the corals' does. It is on both sides of every gate above and was
   not gated by itself.
-- **The switch is one constant**, `core.js` `STATE_REFIT` (`core/rules.js`), false. The refit's three rules versions
-  are written beside it (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, `msg: null`, each naming its
-  model, rule D5) and are in no list. Set to true, each becomes the last entry of its subject's list. The sheet then
+- **The switch is one constant**, `core.js` `STATE_REFIT` (`core/rules.js`), true since section 18.5. The refit's
+  three rules versions are written beside it (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10,
+  `msg: null`, each naming its model, rule D5). False, they are in no list. True, each is the last entry of its
+  subject's list. The sheet then
   serves, subject by subject, the model its rules in force name (`stateServing`, `Code.gs` `stmNow_`), and replays
   every player under it at their next sign-in, load or save; its 15-minute trigger warms the boards (rules D6, D8).
   This is the existing switch of the served model, a rules version that names its model. The constant only decides
@@ -814,6 +819,11 @@ this run read them; elsewhere the decision is named as the audit records it, and
 
 ## 13. For Pierre: switch the refit on?
 
+**Answered by Pierre on 2026-12-11 at 21:55** (section 17): yes to the switch; the fish keep their nodes; the
+scale is not to be pinned on the players' levels but defined from the model; the session part of the corals' margin
+is REE-506. What follows is the question as it was put to him, kept as written. Its figures on the levels shown are
+those of the scale that was undone: the ones in force are in section 18.2.
+
 **The question.** The refit is built and switched off. One change switches it on for the corals, the fish and the
 sea slugs together.
 
@@ -846,9 +856,9 @@ coral players of 13 and 10 fish players of 12, and it is the first refit that ca
 
 **The coral drop is gone from the build** (section 15.1). It was a second question here. The integrator asked for
 it to be settled before the switch is put to Pierre, reading his words of 2026-12-11 (quoted in section 14; they
-were about his fish level falling after a few wrong answers) as covering a drop that comes from the scale. The scale is pinned on the present levels by the rule
-declared in section 14.1, and the way chosen passed each of its three checks. If Pierre prefers the scale as it was
-first built, it is one line of `state.json`.
+were about his fish level falling after a few wrong answers) as covering a drop that comes from the scale. The
+scale is pinned on the present levels by the rule declared in section 14.1, and the way chosen passed each of its
+three checks.
 
 **Two smaller questions, neither blocks the switch.**
 
@@ -978,6 +988,9 @@ Read on the same export as section 8, by `refit.js anchor` and `refit.js honest`
 `honest`). The plan of section 14 was committed first (`ab27a2f4`).
 
 ### 15.1 Where the scale is pinned
+
+**Undone on Pierre's answer of 21:55 (section 17): no scale here is served.** What follows is the reading as it was
+measured and built that evening, kept as written.
 
 **In short.** The corals' scale is now pinned on the levels their players have today (way B). No coral level moves
 from the scale any more: the median change at the switch is 0, and each of the ten players stays inside their own
@@ -1249,3 +1262,118 @@ around it); it is kept as it is.
 
 To check in the sheet script and to say how (section 18): at the switch, is every player replayed from their first
 answer under the refit's model?
+
+## 18. The scale as computed, and the switch [measured unless marked]
+
+### 18.1 The scale
+
+Computed once, by `refit.js scale`, from the refit's models and the content of this checkout, after section 17.1
+was committed (`08f6074e`).
+
+| | Corals | Fish | Sea slugs |
+| --- | --- | --- | --- |
+| Photos in play | 1,925 | 26,645 | 5,121 |
+| The median photo's difficulty in the model, β\* | 0.0631 | 0.0882 | 0 (no pooled level) |
+| The model's pooled mean c, its factor k | 0.966, 1.0781 | 1.3649, 1 | 1.1654, 1 |
+| **The typical level served, (c − β\*) / k** | **0.8375** | **1.2767** | **1.1654** |
+| The typical level served before (the players' median of 2026-12-08) | 0.5712 | 1.591 | 0.6328 |
+| What the definition gives on the model served before | 0.558 | 1.480 | 1.088 |
+| A new player reads, in points: before, now | 1114, **1168** | 1318, **1255** | 1127, **1233** |
+
+- **On the models served before, the definition gives nearly what was served** for the corals (0.558 against
+  0.571) and the fish (1.48 against 1.59). So the earlier scale was close to the model's own, and the refit's pooled
+  means are what moved: the corals' average player stands higher above the median photo than the earlier fit said,
+  the fish's lower.
+- **The sea slugs move most** (0.63 to 1.17), and for a reason of their own: their model is the corals' and the
+  fish's pooled, with no node. The earlier typical level was the median of a few sea slug devices. One sea slug
+  player has 100 answers: nothing of their own can be estimated yet (REE-497).
+
+The models' versions with the scale: corals `mc0ie9o`, fish `mv4nwml`, sea slugs `m15bz5iv`.
+
+### 18.2 The levels shown, for information
+
+They chose nothing. Each player with 200 answers, replayed under the models served before and under the refit's
+(`refit.js shown`).
+
+| | Players shown a level | Median level: before, now | Change: median, lowest, highest | Moving by 50 points or more | Mean band: before, now |
+| --- | --- | --- | --- | --- | --- |
+| Corals | 10 | 1135, 1121 | −14, −66, +9 | 1 | ±76, ±68 |
+| Fish | 10 | 1278, 1216 | −58, −103, +34 | 6 | ±127, ±72 |
+| Sea slugs | 0 | | | | |
+
+The fish's levels read lower by 58 points in the median: 63 from the scale (their typical level goes from 1.591 to
+1.277), the rest from the refit (+5, section 9.5). The corals' read lower by 14: the scale gives back 53 of the 67
+points of section 9.5.
+
+### 18.3 The draw's ratings against the model's scale, for information
+
+The difficulty the game logged for a photo, minus the model's difficulty of the same question on the readers' scale;
+the median over the photos (each once, its last answer in the standard format alone).
+
+| | Photos read | Under the models served before | Under the refit, the scale as defined (quartiles) |
+| --- | --- | --- | --- |
+| Corals | 1,110 | +0.32 | **+0.45** (+0.20, +0.66) |
+| Fish | 3,626 | +0.04 | **+0.34** (−0.05, +0.92) |
+| Sea slugs | 97 | −0.04 | **−0.50** (−0.50, 0) |
+
+- **An open point in each subject** (further than 0.25 logit from 0, the mark fixed in section 17.1). The draw's
+  ratings read the corals' and the fish's photos as harder than the refit's model does. So the draw serves photos a
+  little easier than it aims at: about 86% of success for the corals and 85% for the fish where it aims at 80%
+  [arithmetic from the medians]. The corals were already at +0.32 before.
+- **The sea slugs go the other way**: about 72% where it aims at 80%. Their ratings are mostly a prior (the
+  quartiles are −0.5 and 0 exactly) and their model has no node, so this says little more than section 18.1 does.
+- It does not change the definition. It goes away when the ratings are derived again under the refit, or when the
+  draw reads the model (REE-492).
+- **Limits.** A photo is read under the unit that holds it in play, which is not always the unit a question asked.
+  The rating is the one logged when the answer was given.
+- The reading under the models served before was added after the first figures, for comparison.
+
+### 18.4 Every level is recomputed from the start of each history
+
+Read in the sheet script (`tools/sync/src/replay.gs`, `answers.gs`), and held by `tests/staterefit.test.js`.
+
+- **What triggers it.** The refit's entry is the last of each subject's rules (`RVS` 21, `FISH_RVS` 13,
+  `SEASLUG_RVS` 10). A device whose applied rules version is older gets a replay at its next load, save or sign-in
+  (`replay_`). The 15-minute trigger replays the players listed on a leaderboard (`boardWarm_`), so a listed
+  player who does not open the app is recomputed too.
+- **From which answer.** `rplMine_` takes every row of the player in the subject from the whole Answers tab
+  (`answerRows_` reads it from row 2), since that player's own progress reset if they made one. `rplMake_` hands them
+  all to `core.js` `replayProgress`, which starts from an empty record: the root at the model's own start, every
+  answer applied in order under the refit's model (`stateRpl_`, `stmNow_`).
+- **Nothing kept from before.** A replay stored under the rules of before is never reused (`rplFresh_` asks for the
+  same rules version), and the device replaces its records with the replay (rule D9).
+- **Two limits, as today.** An answer logged before the scorer's record existed and without its Expected cannot be
+  replayed by any engine. A player's history starts at their own reset when they made one.
+
+### 18.5 The switch
+
+- **On in this PR**: `core.js` `STATE_REFIT` is true. Each subject's list ends with its refit entry, `msg: null`
+  (rules D5, D6), naming its model. The sheet script serves each subject the model its rules name (`stmNow_`) and
+  holds the models of before beside them.
+- **Between the app's deploy and the script's** (rule D3's delay): a device already on the new rules is served the
+  model of before, which its rules do not name. It scores with the Elo until the script serves the refit's model;
+  the next replay of its log replaces those steps (rule D9).
+- **The first thing to check after the script is deployed.**
+  1. `?stm=1` answers with the three models `mc0ie9o`, `mv4nwml`, `m15bz5iv`.
+  2. One coral account and one fish account with a long history are loaded on a device. Each gets a replay: its
+     row in the subject's Replayed tab reads Rules 21 (fish 13) with its full count of rows, and the Timings tab
+     shows the replay inside Apps Script's time limit. The fish replay is the one to watch: it reads the fish's photo
+     records (2.3 MB, cached in parts).
+  3. The level each shows is inside what section 18.2 gives.
+  4. The next leaderboard warm-up leaves no error.
+- **If it fails.**
+  - *The script cannot be deployed* (its size, 1.53 MB, is the unverified part): no replay under the new rules was
+    made anywhere. Revert the merge commit; the app goes back to the rules of before and nothing was adopted.
+  - *The script is deployed and a replay fails or misbehaves*: do not take a rules version away, devices may have
+    adopted it. Append a further entry to each list (`RVS` 22, `FISH_RVS` 14, `SEASLUG_RVS` 11, `msg: null`,
+    `state: true`) whose `sv` names the model of before (`mcq3aw4`, `m13pdeql`, `m1f46p06`). The sheet then serves
+    those models again and replays every player under them (`core.js` `stateServing`; the case is in
+    `tests/staterefit.test.js`).
+
+### 18.6 Departures
+
+- **The scale's check does not read the content again.** Section 17.1 said `refit.js --check` and a test would
+  compute β\* again from the model and the content. They check that the record, `state.json` and the served model
+  agree, and the function is tested on a made-up model. Computing it again from the checkout would fail every later
+  PR that adds a photo: β\* is the content's as it stood at the refit.
+- **A photo two units hold is read once**, under the first unit in order.
