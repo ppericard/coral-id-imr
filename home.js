@@ -77,12 +77,13 @@
     // each of 12 IMR families). Door 2 art: a real ReefCloud photo with its 5 points (Pierre's own), centred on the active
     // point.
     // A quiet line in the Learn & practise door: Coral basics for a player who has not done it and
-    // has few answers (under CHOICE.ASK, core.js, the same bar as the first-launch question); gone once it is done.
+    // has few answers (under FEW, 50); gone once it is done.
     // Only for a subject that has a basics module (app.js basicsDue: Coral basics teaches coral words).
     const G = P[LEVEL] || {},
-      // Not for a player who said they had the IMR course or know corals well.
+      // Not for a player at IMR, nor one whose record of the former level question says they know the subject.
       said = (store.get(startKey(SUBJ.id), null) || {}).c,
-      newb = basicsDue() && (G.ok || 0) + (G.ko || 0) < CHOICE.ASK && said !== 'imr' && said !== 'know';
+      FEW = 50,
+      newb = basicsDue() && (G.ok || 0) + (G.ko || 0) < FEW && said !== 'imr' && said !== 'know';
     // The What I learn card's link on the door's kicker row (Pierre, 2026-11-18, Q400 D: a Home line opens the card on My
     // progress; on the kicker row it costs Home no height, so Home still fits one screen from 360 x 640): for a subject
     // with a names row (app.js learnRows), opening the card (window.WIL_ASK: a tap before progress.js loads still counts).

@@ -34,13 +34,10 @@ function app({P = {}, c1 = ['A', 'B'], c2 = ['M'], c3 = ['X', 'Y']} = {}) {
       Date: {now: () => (CLOCK += 1000)},
       slateGenera: () => [...c1, ...c2, ...c3],
       syncSoon: () => {},
-      ...(({CHOICE, startOpt, startVars, startCheck, startNext, startInfer}) => ({
+      ...(({CHOICE, startOpt, startVars}) => ({
         CHOICE,
         startOpt,
-        startVars,
-        startCheck,
-        startNext,
-        startInfer
+        startVars
       }))(C),
       basicsDone: () => false,
       document: {querySelectorAll: () => []},
