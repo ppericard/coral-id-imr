@@ -17,7 +17,7 @@ const sentences = s => s.split(/[.!?](?:\s|$)/).filter(x => x.trim()).length;
 
 test('every slate genus, and every other genus with a sheet, has a plain line of 1-2 sentences within the limit', () => {
   const slate = slateOf(DATA);
-  assert.ok(slate.length >= 40 && slate.includes('Millepora'));
+  assert.ok(slate.length >= 40 && slate.includes('coral:genus:Millepora'));
   for (const n of [...slate, ...gameOf(DATA), ...Object.keys(G)]) {
     const t = G[n].plain;
     assert.ok(typeof t === 'string' && t.trim(), `${n}: no plain line`);
@@ -42,7 +42,7 @@ test("the plain lines are the app's own words: no run of 5 words taken from the 
 test('every plain line has at least 2 recorded sources (tools/plain_sources.json)', () => {
   const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'plain_sources.json'), 'utf8'));
   for (const n of Object.keys(G)) {
-    const L = S[n] || [];
+    const L = S[G[n].name] || []; // the sources are written by genus name
     assert.ok(L.length >= 2, `${n}: ${L.length} sources`);
     L.forEach(s => assert.ok(s.title && /^https:\/\//.test(s.url), `${n}: ${JSON.stringify(s)}`));
   }
@@ -51,7 +51,8 @@ test('every plain line has at least 2 recorded sources (tools/plain_sources.json
 test("a slate genus's line names another genus only when its first card comes after that genus's (core.js starRefs)", () => {
   const names = Object.keys(G);
   for (const n of slateOf(DATA)) {
-    const named = names.filter(m => m !== n && new RegExp(`\\b${m}\\b`).test(G[n].plain));
+    // (a sentence names a genus by its name, the record's; the units are the ids)
+    const named = names.filter(m => m !== n && new RegExp(`\\b${G[m].name}\\b`).test(G[n].plain));
     named.forEach(m => assert.ok(starRefs(DATA, n).includes(m), `${n} names ${m}, which a beginner may not have met`));
   }
 });
@@ -62,8 +63,8 @@ test('plainLine: the line, escaped, with no label; nothing for a genus without o
     ctx = {};
   vm.createContext(ctx);
   vm.runInContext(`${line('const esc = ')}\n${line('const plainLine = ')}\nthis.plainLine = plainLine;`, ctx);
-  const h = ctx.plainLine(G.Acropora);
-  assert.strictEqual(h, `<p class="plainw">${G.Acropora.plain}</p>`);
+  const h = ctx.plainLine(G['coral:genus:Acropora']);
+  assert.strictEqual(h, `<p class="plainw">${G['coral:genus:Acropora'].plain}</p>`);
   assert.strictEqual(ctx.plainLine({plain: 'a <b> & c'}), '<p class="plainw">a &lt;b&gt; &amp; c</p>');
   assert.strictEqual(ctx.plainLine({}), '');
 });

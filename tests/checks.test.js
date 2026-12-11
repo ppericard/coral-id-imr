@@ -58,7 +58,8 @@ test('data/photo-checks.json: every photo and species it names is in the data no
     if (C.checkState(it, SUBJECTS.find(s => s.id === it.subject).admin.cur ? CUR[SUBJECTS.find(s => s.id === it.subject).admin.cur] : CUR))
       return;
     if (it.subject === flat) {
-      assert.strictEqual(coral.get(it.f), it.unit, `${it.f}: the genus it sits in`);
+      // (the checks file names a genus as the admin does for now; data.json keys it by unit id, its record carries the name)
+      assert.strictEqual((data.gen[coral.get(it.f)] || {}).name, it.unit, `${it.f}: the genus it sits in`);
       return;
     }
     assert.ok(game.includes(`"f":"${it.f}"`), `${it.f} is a photo in play`);

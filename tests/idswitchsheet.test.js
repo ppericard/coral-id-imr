@@ -21,7 +21,8 @@ const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
-  text = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  // (data.json is read in the corals' spelling of before the scheme, tests/oldcoral.js: the sheet reads both)
+  text = f => (f === 'data.json' ? JSON.stringify(require('./oldcoral.js').oldData()) : fs.readFileSync(path.join(ROOT, f), 'utf8')),
   J = f => JSON.parse(text(f)),
   copy = o => JSON.parse(JSON.stringify(o));
 const FILES = Object.fromEntries(

@@ -43,7 +43,11 @@ const FILES = {
 const NAMES = ['t'];
 
 module.exports = ROOT => {
-  const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
+  // The corals' files are spelt in the scheme (REE-256 F2); this helper moves the unit ids of the spelling of before the
+  // scheme (a bare genus name), so it starts from the corals' files in that spelling (tests/oldcoral.js: made from them).
+  const O = require('./oldcoral.js');
+  const read = f =>
+    f === 'data.json' ? O.oldData() : f === 'data/coral-tree.json' ? O.oldTree() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
   const D = read('data.json'),
     M = {coral: new Map(), fish: new Map(), seaslug: new Map()};
   Object.keys(D.gen).forEach(n => M.coral.set(n, MARK + n));

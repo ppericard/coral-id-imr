@@ -29,10 +29,11 @@
 import json, os
 from datajson import dump  # the one data.json layout (one genus per line)
 from instance import CORAL_AFTER, coral_compose, load_layer, write_layer  # the IMR instance's coral layer
+from genera import genus_id  # the tables below name genera; data.json holds their unit ids
 
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data.json')
 
-# genus -> field -> [(old, new)]; a pair whose old text is gone and new text is there is already applied.
+# genus name -> field -> [(old, new)]; a pair whose old text is gone and new text is there is already applied.
 FIX = {
     'Favites': {
         # Slide 65 names two species: the line keeps both.
@@ -82,6 +83,7 @@ def main():
     d = coral_compose(json.load(open(P, encoding='utf-8')), lay)
     G = d['gen']
     for g, fields in FIX.items():
+        g = genus_id(g)
         for f, pairs in fields.items():
             rec = lay['gen'][g] if f in CORAL_AFTER else G[g]
             for old, new in pairs:
@@ -101,10 +103,12 @@ def main():
     d = coral_compose(d, lay)
     G = d['gen']
     for g, notes in INFO.items():
+        g = genus_id(g)
         info = G[g].get('info') or []
         G[g]['info'] = info + [n for n in notes if n not in info]
     sizes = [o['id'] for o in next(t for t in d['traits'] if t['id'] == 'size')['opts']]
     for g, add in ADD_TR.items():
+        g = genus_id(g)
         tr = G[g]['tr'] + [t for t in add if t not in G[g]['tr']]
         G[g]['tr'] = sorted([t for t in tr if t in sizes], key=sizes.index) + [t for t in tr if t not in sizes]
     d['spell'] = {**d.get('spell', {}), **SPELL}

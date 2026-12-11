@@ -33,7 +33,7 @@ const fs = require('fs'),
   crypto = require('crypto');
 const ROOT = path.join(__dirname, '..');
 const C = require(path.join(ROOT, 'core.js'));
-const {built, readData} = require(path.join(__dirname, 'game_forms.js'));
+const {built, readData, readCur} = require(path.join(__dirname, 'game_forms.js'));
 
 const OUT = 'calibration-set.json',
   SUBJECT = 'coral',
@@ -145,9 +145,8 @@ function build(E, prev) {
   );
 }
 
-// The file's content with its genera in the one form the rule computes in (the genus names of data.json), whichever form it
-// holds them in: a file written with the ids of the scheme is read as the same set, and written back in the form kept.
-const docIn = doc => C.idsRead(doc);
+// The file's content: its genera are the units of the scheme, as data.json names them, so the rule computes on them as they are.
+const docIn = doc => doc;
 function current() {
   try {
     return docIn(read(OUT));
@@ -160,7 +159,7 @@ const stale = (old, set) => !old || !same(old.rule, RULE) || !same(old[SUBJECT],
 
 function inputs() {
   const raw = readData(), // with the course file laid on where data.json lacks the lecture's records (game_forms.js)
-    cur = read('curation.json');
+    cur = readCur(); // curation.json in the scheme, as data.json is
   return eligible(built(raw, cur), raw, cur, read('quality.json').q || {}, read('forms.json'));
 }
 
@@ -234,10 +233,7 @@ function main(argv) {
     console.log(`${OUT}: ${count} members, as the rule gives`);
     return 0;
   }
-  // written in the form the subject's units are kept in (core.js idKept: the scheme's spelling once the subject is switched,
-  // coral:genus:Acropora from step 6c of docs/reviews/2026-11-23-one-id-scheme.md), as docIn reads either
-  const kept = Object.fromEntries(Object.entries(set).map(([n, L]) => [C.idKept(n, SUBJECT), L]));
-  const doc = {v: 1, built: stale(old, set) ? new Date().toISOString().slice(0, 10) : old.built, about: ABOUT, rule: RULE, [SUBJECT]: kept};
+  const doc = {v: 1, built: stale(old, set) ? new Date().toISOString().slice(0, 10) : old.built, about: ABOUT, rule: RULE, [SUBJECT]: set};
   fs.writeFileSync(path.join(ROOT, OUT), render(doc));
   console.log(`${OUT}: ${count} members in ${Object.keys(set).length} genera`);
   return 0;

@@ -25,8 +25,8 @@ const ctx = {
   // app.js's views (the block holds sciNow, which these tests never read): plain computations
   stateView: (name, f) => f,
   dataView: (name, f) => f,
-  // app.js unameT: a coral genus's name is its key here (data.json)
-  unameT: n => n
+  // app.js unameT: a coral genus's name is its record's (data.json); data/cand.json keeps names until its own switch
+  unameT: n => (D.gen[n] || {}).name || n
 };
 vm.createContext(ctx);
 vm.runInContext(
@@ -170,7 +170,7 @@ test('the real data: every fish game photo says its species; a coral photo its s
     const t = coralTaxon(p, g);
     if (!t) return assert.ok(!/\s/.test(p.t) || (p.gid && !p.own), `${p.f}: a sure species not said`);
     said++;
-    assert.ok(t.sci.split(' ')[0] === g && (p.own || !p.gid), `${p.f}: ${t.sci} under ${g}`);
+    assert.ok(t.sci.split(' ')[0] === ctx.unameT(g) && (p.own || !p.gid), `${p.f}: ${t.sci} under ${g}`);
   });
   assert.ok(said > 100, `${said} coral photos say their species`);
 });

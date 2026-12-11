@@ -19,7 +19,16 @@ instance's fields (`imrg`, and each genus's `n`, `ig`, `imr`, `mn`, `sl`, `rsl`,
 `lsrc`) are a copy of its coral layer, laid on by `dump()` and by the rewrite; `--check` also fails when `data.json`
 is not as its layers give it ("The instance's layer", below).
 
-### A genus record (`gen{Genus}`)
+### A genus record (`gen{unit id}`)
+
+A genus is its unit id, `coral:genus:Acropora`, wherever data.json names one: the keys of `gen`, `x.gen`, `course` and
+`cand`; a record's `look` and the keys of its `lsrc`, `ap` and `apsrc`; the genus of a `root.warn` line; the lists of `x.leaf`;
+the genera (`g`) of a `cmp` record, of a leaf of `key` and of an extra group. Each record carries its `name` (first: code reads a
+genus's name from the record, never from the id). A photo's taxon (`t`, `ct`) is a name and is never a unit. The instance's
+layer files and `picks.json` spell genera the same way. `tools/apply_coral_ids.py` writes them (`--check`, `--against REF`);
+`python3 tools/datajson.py --check` and `dump()` refuse a genus spelt otherwise (`unit_problems`). The tools that name genera
+by hand (the sources of the `apply_*.py` scripts, `tools/coral_apart.json`, `tools/species_notes.json`) write names and mint
+the ids through `tools/genera.py` `genus_id`.
 
 The short names are glossed in [DATA.md › Formats that matter](../DATA.md#formats-that-matter); what they carry:
 
@@ -441,8 +450,8 @@ app and in the sheet's keeping and computing; the content files keep the old ids
 are read as the scheme's by whoever reads them for the subject (`core.js` `idsOfFile`: the app's `treeIn`, `rawIn` and `curIn`, the
 sheet's `mainJson_`), the species units spelt by the file's own ids (`spUnitId(lv, id, idSubjectOf(F))`); the admin's
 published edits move with them, the unit after the slash of a keyed slot's name included (`lsrc/g:Nembrotha`,
-`look/f:Angelfishes`, `lsrc/Montipora`), so an edit still finds its line. **The corals' are bare names** (`Acropora`),
-which no prefix tells from the words around them (a mode's suffixes `quiz|c|d|h`, a role, a feat, a typed text), so for a flat
+`look/f:Angelfishes`, `lsrc/Montipora`), so an edit still finds its line. **The corals' `data.json`, their instance layers and `picks.json` are spelt `coral:genus:Acropora` since the corals' files
+switch (`tools/apply_coral_ids.py`); the reader below still accepts the bare names**, which no prefix tells from the words around them (a mode's suffixes `quiz|c|d|h`, a role, a feat, a typed text), so for a flat
 subject: `idUp` takes only a capitalised word for a genus (`ID_ALIASES` `flat`), and its content is read by its own names:
 `data.json` through `idsFlatData` (a string is a unit when it is exactly one of the keys of `gen` and `x.gen`, in keys,
 lists, pair keys `A|B`; not a photo's taxon `t`, nor `spell` and `terms`; each record then carries its `name`, the key it had,

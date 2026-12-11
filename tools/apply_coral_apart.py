@@ -31,7 +31,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datajson import load, dump, PATH  # noqa: E402  the one data.json layout
-from genera import lists  # noqa: E402  core.js BENTHIC: the slate genera kept in data.json x.gen (slateOf)
+from genera import lists, genus_id  # noqa: E402  core.js BENTHIC (names): the slate genera kept in data.json x.gen (slateOf)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'coral_apart.json')
@@ -47,26 +47,28 @@ def bad(why):
 
 
 def slate(d):
-    """{genus: its data.json record} for every slate genus (core.js slateOf)."""
+    """{genus name: its data.json record} for every slate genus (core.js slateOf). tools/coral_apart.json is written in
+    names, so the records are keyed by name here; data.json names a genus by its unit id."""
     X = (d.get('x') or {}).get('gen') or {}
-    out = {g: r for g, r in d['gen'].items() if g not in X}
-    out.update({g: X[g] for g in lists()[0] if g in X})
+    out = {r['name']: r for g, r in d['gen'].items() if g not in X}
+    out.update({r['name']: r for g, r in X.items() if r['name'] in lists()[0]})
     return out
 
 
 def coral(d):
-    """{genus: its data.json record} for every coral genus: the slate, then the rest of x.gen (bonus and Key-only)."""
+    """{genus name: its data.json record} for every coral genus: the slate, then the rest of x.gen (bonus and Key-only)."""
     out = slate(d)
-    out.update({g: r for g, r in ((d.get('x') or {}).get('gen') or {}).items() if g not in out})
+    out.update({r['name']: r for r in ((d.get('x') or {}).get('gen') or {}).values() if r['name'] not in out})
     return out
 
 
 def declared_pairs(G):
-    """Every declared pair of two genera of G, (a, b) sorted, once."""
-    out = set()
+    """Every declared pair of two genera of G (by name), (a, b) sorted, once: b is in a's look (a list of unit ids)."""
+    out, nm = set(), {genus_id(n): n for n in G}
     for a, g in G.items():
-        for b in g.get('look') or []:
-            if b in G and b != a:
+        for u in g.get('look') or []:
+            b = nm.get(u)
+            if b and b != a:
                 out.add(tuple(sorted((a, b))))
     return sorted(out)
 
@@ -134,8 +136,8 @@ def applied(d, A):
         rec.pop('ap', None)
         rec.pop('apsrc', None)
         if g in L:
-            rec['ap'] = {o: L[g][o][0] for o in sorted(L[g])}
-            rec['apsrc'] = {o: L[g][o][1] for o in sorted(L[g])}
+            rec['ap'] = {genus_id(o): L[g][o][0] for o in sorted(L[g])}
+            rec['apsrc'] = {genus_id(o): L[g][o][1] for o in sorted(L[g])}
     return d
 
 
@@ -145,7 +147,7 @@ def listing(d, A):
     for a, b in declared_pairs(G):
         k = f'{a}|{b}'
         print(('LINE ' if k in have else 'NONE ' if k in none else 'TODO ') + k)
-        print('   lsrc:', (G[a].get('lsrc') or {}).get(b) or (G[b].get('lsrc') or {}).get(a) or '')
+        print('   lsrc:', (G[a].get('lsrc') or {}).get(genus_id(b)) or (G[b].get('lsrc') or {}).get(genus_id(a)) or '')
         for x in (a, b):
             g = G[x]
             print(f'   {x} qt:', ' | '.join(g.get('qt') or []))

@@ -20,7 +20,8 @@ const {idRowsIn, idStmIn} = require('../idin.js');
 const {loadCodeGs} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
-  text = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  // (data.json is read in the corals' spelling of before the scheme, tests/oldcoral.js: this test writes the corals' bare ids)
+  text = f => (f === 'data.json' ? JSON.stringify(require('./oldcoral.js').oldData()) : fs.readFileSync(path.join(ROOT, f), 'utf8')),
   wire = o => JSON.parse(JSON.stringify(o));
 const FILES = Object.fromEntries(
   ['data.json', 'fish.json', 'curation.json', 'seaslug.json', 'seaslug-game.json', 'fish-game.json', 'fish-photos.json'].map(f => [

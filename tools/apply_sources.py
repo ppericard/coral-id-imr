@@ -16,7 +16,7 @@ SIZE={'Acropora':'s1 s2','Pocillopora':'s1','Stylophora':'s1','Anacropora':'s1',
  'Astrea':'s2','Diploastrea':'s3','Goniastrea':'s2','Favites':'s2','Duncanopsammia':'s3','Alveopora':'s1 s2',
  'Merulina':'s2','Cyphastrea':'s1 s2','Halomitra':'s3'}
 for g,v in d['gen'].items():
-    v['tr']=SIZE[g].split()+[t for t in v['tr'] if t not in ('s1','s2','s3','s4')]
+    v['tr']=SIZE[v['name']].split()+[t for t in v['tr'] if t not in ('s1','s2','s3','s4')]
 T={t['id']:t for t in d['traits']}
 T['size'].update(name='Corallite size',note='Thresholds of the Coral Finder boxes (2 mm for branching, 8 mm for massive). IMR tip: is the corallite in mm or in cm?',
  opts=[{'id':'s1','t':'< 2 mm','src':'Coral Finder, box B2'},{'id':'s2','t':'2-8 mm','src':'Coral Finder, boxes B3, S1, S4'},{'id':'s3','t':'> 8 mm','src':'Coral Finder, boxes S2, S5, S6'}])

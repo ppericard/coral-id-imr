@@ -489,6 +489,12 @@ subject is a test case, not the definition of the target.
   lists, in `data.json` and `data/cand.json`, and on no other (`--check`: exit 1 when they disagree); `core.js`
   `applyCuration` drops them, the admin (`own`, `rawCands`) and `fetch_local.py` (`colonies`, the waiting count) skip them
   (`tests/skeletons.test.js`). Run it again after editing the list or rebuilding records (`build_extra.py`).
+- **The corals' ids**: `apply_coral_ids.py` writes data.json, the instance's coral and course layers, `picks.json` and
+  `tools/book_rewrite.json` with every genus spelt as its unit id (`coral:genus:Acropora`), each record carrying its name
+  (`--check`; `--against REF` proves, key for key, that nothing but the spelling moved). `tools/genera.py` `genus_id` is the
+  one way the corals' tools make an id from a name (it calls `tools/unitids.py`); the tools keep their hand-written tables by
+  genus name (`apply_*.py` sources, `coral_apart.json`, `species_notes.json`) and mint the ids from them. `datajson.py`
+  `dump()` refuses a data.json with a genus left by its name.
 - **The one-time content passes**, `apply_covers.py`, `apply_look_sources.py`, `apply_sources.py`,
   `apply_review_slides.py`, `apply_cmp.py`, `apply_multi.py`: idempotent; they record how those fields were built.
 - **`apply_loc_fix.py`**: hand corrections of a photo's `loc` (five Anacropora photos from Sabah labelled `ph` → `world`).

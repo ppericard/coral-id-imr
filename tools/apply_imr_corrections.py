@@ -25,6 +25,7 @@
 import json, os
 from datajson import dump  # the one data.json layout (one genus per line)
 from instance import CORAL_AFTER, coral_compose, load_layer, write_layer  # the IMR instance's coral layer
+from genera import genus_id  # the tables below name genera; data.json holds their unit ids
 
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data.json')
 # genus -> field -> [(old, new)]; a pair whose old text is gone and new text is there is already applied.
@@ -64,6 +65,7 @@ def main():
     lay = load_layer('coral')
     d = coral_compose(json.load(open(P, encoding='utf-8')), lay)
     for n, fields in FIX.items():
+        n = genus_id(n)
         for k, pairs in fields.items():
             g = lay['gen'][n] if k in CORAL_AFTER else d['gen'][n]
             for old, new in pairs:
@@ -74,10 +76,11 @@ def main():
                 else:
                     g[k] = g[k].replace(old, new)
                     assert new in g[k], (n, k, new)
-    if lay['gen']['Seriatopora'].get('mn', '').startswith('"Serius Black"'):
-        lay['gen']['Seriatopora']['mn'] = SERIA_MN
-    assert lay['gen']['Seriatopora']['mn'] == SERIA_MN
-    h = d['gen']['Herpolitha']
+    seria = lay['gen'][genus_id('Seriatopora')]
+    if seria.get('mn', '').startswith('"Serius Black"'):
+        seria['mn'] = SERIA_MN
+    assert seria['mn'] == SERIA_MN
+    h = d['gen'][genus_id('Herpolitha')]
     h.pop('check', None)
     h['info'] = [x for x in h.get('info', []) if not x.startswith('Solitary or colonial?')] + [HERPO_INFO]
     write_layer('coral', lay)

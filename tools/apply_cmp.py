@@ -8,6 +8,7 @@ USAGE = ('usage: python3 tools/apply_cmp.py [--check]   (no argument: writes dat
 pos, given, _ = cliargs.parse(sys.argv[1:], USAGE, flags=('--check',))
 if pos: cliargs.usage_error(USAGE, f'Unexpected argument {pos[0]!r}')
 from datajson import dump, dumps  # the one data.json layout (one genus per line)
+from genera import genus_id  # the list names genera; data.json holds their unit ids
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 d = json.load(open(f'{R}/data.json'))
 before = dumps(d)
@@ -23,7 +24,7 @@ for l in open(f'{R}/tools/instances/imr/lecture_cmp.tsv'):
             for L in (x.get(k) or {}).values():
                 for p in [p for p in L if p['f'] == f]: L.remove(p); found = found or p
     base = cmp.get(f) or {k: v for k, v in (found or {}).items() if k in ('f', 'imr', 'slide')} or {'f': f, 'imr': True}
-    cmp[f] = {**base, 'g': gs.split(','), 'cap': cap}
+    cmp[f] = {**base, 'g': [genus_id(g) for g in gs.split(',')], 'cap': cap}
 d['cmp'] = list(cmp.values())
 if '--check' in given:
     sys.exit(0 if dumps(d) == before else 'data.json cmp is not as tools/instances/imr/lecture_cmp.tsv gives it '

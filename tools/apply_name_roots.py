@@ -30,6 +30,7 @@
 # python3 tools/apply_name_roots.py
 import json, os, sys
 from datajson import dump  # the one data.json layout (one genus per line)
+from genera import genus_id  # the tables below name genera; data.json holds their unit ids
 
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data.json')
 
@@ -136,16 +137,19 @@ def check(n, r, g, G):
 
 def main():
     d = json.load(open(P, encoding='utf-8'))
-    G = {**d['gen'], **d['x']['gen']}
+    # The tables above name genera: G is the records by name (the same objects as in d, keyed by unit id), and a warning's
+    # genus is written to data.json as its unit id.
+    G = {r['name']: r for r in [*d['gen'].values(), *d['x']['gen'].values()]}
     bad = [(n, check(n, r, G[n], G) if n in G else 'unknown genus') for n, r in ROOTS.items()]
     bad = [b for b in bad if b[1]]
-    slate = [*d['gen'], 'Millepora']  # core.js slateOf: the gen records and Millepora
+    slate = [*(r['name'] for r in d['gen'].values()), 'Millepora']  # core.js slateOf: the gen records and Millepora
     bad += [(n, 'neither a root nor a reason to skip') for n in slate if (n in ROOTS) == (n in SKIP)]
     if bad:
         sys.exit(f'{bad}')
     for n, g in G.items():
         if n in ROOTS:
-            g['root'] = ROOTS[n]  # in place when it is there, so a rerun moves no other key
+            r = ROOTS[n]
+            g['root'] = {**r, 'warn': [[genus_id(o), tip] for o, tip in r['warn']]} if 'warn' in r else r  # in place when it is there, so a rerun moves no other key
         else:
             g.pop('root', None)
         if n in OLD_INFO and OLD_INFO[n] in (g.get('info') or []):

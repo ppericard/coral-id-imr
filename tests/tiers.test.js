@@ -241,7 +241,10 @@ test('model.js look-alike helpers on the real data: pairs, classic pairs, mix-up
   const DATA = {...D, gen: D.gen};
   const ctx = {
     DATA,
-    P: {Acropora: {conf: {Montipora: 2}}, Montipora: {conf: {Acropora: 1}}},
+    P: {
+      'coral:genus:Acropora': {conf: {'coral:genus:Montipora': 2}},
+      'coral:genus:Montipora': {conf: {'coral:genus:Acropora': 1}}
+    },
     GX: n => DATA.gen[n] || (DATA.x && DATA.x.gen[n]),
     onList: n => !!DATA.gen[n], // app.js
     uname: n => `<i>${n}</i>`, // app.js, for a coral genus
@@ -275,11 +278,13 @@ test('model.js look-alike helpers on the real data: pairs, classic pairs, mix-up
     assert.strictEqual(M.lsrcOf(b, a), (G[b].lsrc || {})[a] || (G[a].lsrc || {})[b] || '');
     assert.strictEqual(M.isClassic(a, b), /^(IMR|Coral Finder p)/.test(M.lsrcOf(a, b)));
   }
-  assert.ok(M.isClassic('Pocillopora', 'Stylophora') && M.isClassic('Stylophora', 'Pocillopora'));
+  assert.ok(
+    M.isClassic('coral:genus:Pocillopora', 'coral:genus:Stylophora') && M.isClassic('coral:genus:Stylophora', 'coral:genus:Pocillopora')
+  );
   // The player's mix-ups, both ways.
-  assert.strictEqual(M.mixedUp('Acropora', 'Montipora'), 3);
-  assert.strictEqual(M.mixedUp('Montipora', 'Acropora'), 3);
-  assert.strictEqual(M.mixedUp('Acropora', 'Porites'), 0);
+  assert.strictEqual(M.mixedUp('coral:genus:Acropora', 'coral:genus:Montipora'), 3);
+  assert.strictEqual(M.mixedUp('coral:genus:Montipora', 'coral:genus:Acropora'), 3);
+  assert.strictEqual(M.mixedUp('coral:genus:Acropora', 'coral:genus:Porites'), 0);
   // The lecture group and the ★ line, as core.js reads them.
   for (const n of Object.keys(G)) {
     assert.strictEqual(M.shownGroup(n), core.lectureGroup(DATA, n));

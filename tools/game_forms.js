@@ -20,10 +20,12 @@
 const fs = require('fs'),
   path = require('path');
 const ROOT = path.join(__dirname, '..');
-const {applyCuration, applySlots, gameOf, withCourse, COURSE_FILE} = require(path.join(ROOT, 'core.js'));
+const {applyCuration, applySlots, gameOf, withCourse, idsOfFile, COURSE_FILE} = require(path.join(ROOT, 'core.js'));
 const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 // data.json as the app reads it: the instance's course file laid on where it lacks the lecture's records (REE-294 (b)).
 const readData = () => withCourse(read('data.json'), read(COURSE_FILE));
+// curation.json as the app reads it (app.js curIn): its units in the scheme, whichever spelling the file holds, to match data.json's.
+const readCur = () => idsOfFile(read('curation.json'), 'curation.json', true);
 
 // rule C4 (as tools/judging_import.py POLYPS): the polyps flag only for the Coral Finder "extended by day" genera.
 const POLYPS = new Set(['Alveopora', 'Duncanopsammia', 'Goniopora', 'Heliofungia', 'Plerogyra', 'Tubastraea']);
@@ -31,7 +33,7 @@ const VIEWS = ['wide', 'medium', 'macro'];
 const letter = v => (v || '').replace(/[pn]/g, '');
 
 // data.json with the admin's curation and the photos per context applied, as the app and tests/photos.test.js do.
-function built(raw = readData(), cur = read('curation.json')) {
+function built(raw = readData(), cur = readCur()) {
   const d = structuredClone(raw),
     o = {picks: read('picks.json'), autoq: read('quality.json').q || {}};
   applyCuration(d, cur);
@@ -48,7 +50,7 @@ function gamePhotos(d, raw) {
   const out = {};
   gameOf(raw).forEach(n => {
     const g = d.gen[n] || ((d.x || {}).gen || {})[n];
-    VIEWS.forEach(v => ((((g || {}).sl || {})[v] || {}).game || []).forEach(p => (out[p.f] = out[p.f] || {f: p.f, genus: n, view: v})));
+    VIEWS.forEach(v => ((((g || {}).sl || {})[v] || {}).game || []).forEach(p => (out[p.f] = out[p.f] || {f: p.f, genus: g.name, view: v})));
   });
   return out;
 }
@@ -118,7 +120,7 @@ function apply(J, games, cur, forms) {
 
 function main(argv) {
   const raw = readData(),
-    cur = read('curation.json'),
+    cur = readCur(),
     forms = read('forms.json'),
     games = gamePhotos(built(raw, cur), raw);
   const i = argv.indexOf('--apply');
@@ -140,4 +142,4 @@ function main(argv) {
 }
 
 if (require.main === module) process.exitCode = main(process.argv.slice(2));
-module.exports = {built, readData, gamePhotos, formless, dumpForms, apply, POLYPS};
+module.exports = {built, readData, readCur, gamePhotos, formless, dumpForms, apply, POLYPS};

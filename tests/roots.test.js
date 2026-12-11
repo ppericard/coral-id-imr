@@ -17,7 +17,8 @@ const HOSTS =
   /^https:\/\/(archive\.org\/details\/in\.ernet\.dli\.2015\.350249\/page\/n\d+\/mode\/1up|www\.merriam-webster\.com\/dictionary\/[-A-Za-z]+)$/;
 
 test('the transparent names of the name study have a root, and a good share of the slate does', () => {
-  for (const n of ['Acropora', 'Seriatopora', 'Echinopora', 'Tubastraea']) assert.ok(G[n].root, n);
+  for (const n of ['coral:genus:Acropora', 'coral:genus:Seriatopora', 'coral:genus:Echinopora', 'coral:genus:Tubastraea'])
+    assert.ok(G[n].root, n);
   assert.ok(withRoot.filter(n => slateOf(DATA).includes(n)).length >= 20, `${withRoot.length} roots`);
 });
 
@@ -51,7 +52,7 @@ test('the parts spell the name exactly, with at least one meaning, and a fit is 
         .map(x => x[0])
         .join('')
         .toLowerCase(),
-      n.toLowerCase(),
+      G[n].name.toLowerCase(),
       n
     );
     assert.ok(
@@ -65,22 +66,22 @@ test('the parts spell the name exactly, with at least one meaning, and a fit is 
 test('rootLine: parts, meanings with their words, the fit, the shared ending counted, the sources; nothing without a root', () => {
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     learn = fs.readFileSync(path.join(ROOT, 'learn.js'), 'utf8'),
-    ctx = {};
+    ctx = {NAMEOF: n => (G[n] || {}).name || n};
   vm.createContext(ctx);
   vm.runInContext(
     [
       block(app, 'const esc = ', '\n'),
       block(app, 'const safeUrl = ', '\n};\n', {through: 1}),
       block(learn, 'const srcA = ', '\n'),
-      // app.js uname for a genus whose name is its key (a coral genus: in italics)
-      'const uname = n => `<i>${esc(n)}</i>`;',
+      // app.js uname for a genus (in italics): a coral genus is named by its record, a fish's by its own name
+      'const uname = n => `<i>${esc(NAMEOF(n))}</i>`;',
       block(learn, 'const rootLine = ', '\n};\n', {through: 1}),
       'this.rootLine = rootLine;'
     ].join('\n'),
     ctx
   );
   const slate = slateOf(DATA),
-    h = ctx.rootLine(G.Seriatopora, slate);
+    h = ctx.rootLine(G['coral:genus:Seriatopora'], slate);
   assert.match(
     h,
     /^<p class="nameroot"><b>Name roots:<\/b> <i>Seriato·pora<\/i>: “in rows” \(Latin seriatus\) \+ “pore” \(Latin porus\)\./
@@ -94,7 +95,7 @@ test('rootLine: parts, meanings with their words, the fit, the shared ending cou
     h
   );
   // An ending with no meaning is spelled but not glossed, and a meaningless last part never counts as a shared ending.
-  const f = ctx.rootLine(G.Fungia, slate);
+  const f = ctx.rootLine(G['coral:genus:Fungia'], slate);
   assert.match(f, /<i>Fung·ia<\/i>: “mushroom” \(Latin fungus\)\. <span/);
   assert.ok(!/genera on the slate/.test(f));
   assert.strictEqual(ctx.rootLine({p: 1}, slate), '');
@@ -123,15 +124,15 @@ const ETY = /^https:\/\/etyfish\.org\/[a-z]+\d*\/$/;
 const rootLineIn = () => {
   const app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     learn = fs.readFileSync(path.join(ROOT, 'learn.js'), 'utf8'),
-    ctx = {};
+    ctx = {NAMEOF: n => (G[n] || {}).name || n};
   vm.createContext(ctx);
   vm.runInContext(
     [
       block(app, 'const esc = ', '\n'),
       block(app, 'const safeUrl = ', '\n};\n', {through: 1}),
       block(learn, 'const srcA = ', '\n'),
-      // app.js uname for a genus whose name is its key (a coral genus: in italics)
-      'const uname = n => `<i>${esc(n)}</i>`;',
+      // app.js uname for a genus (in italics): a coral genus is named by its record, a fish's by its own name
+      'const uname = n => `<i>${esc(NAMEOF(n))}</i>`;',
       block(learn, 'const rootLine = ', '\n};\n', {through: 1}),
       'this.rootLine = rootLine;'
     ].join('\n'),
@@ -209,7 +210,7 @@ test('rootLine for fish: a word-less meaning, another genus, a person honoured, 
   const odon = names.filter(n => /odon$/.test(n)).length;
   assert.ok(line('Chaetodon').includes(` ${odon} genera among the fish end in -odon:`), line('Chaetodon'));
   // The corals keep their wording.
-  assert.match(rootLine(G.Seriatopora, slateOf(DATA)), / genera on the slate end in -pora:/);
+  assert.match(rootLine(G['coral:genus:Seriatopora'], slateOf(DATA)), / genera on the slate end in -pora:/);
 });
 
 // The name study's misleading root (docs/reviews/2026-11-05-name-confusion-study.md 5.2, Q124 d): a root whose meaning
@@ -218,7 +219,7 @@ test('rootLine for fish: a word-less meaning, another genus, a person honoured, 
 test('every warning names another unit and one of its ID tips verbatim, never the genus’s own, never with a fit', () => {
   const corals = Object.keys(G).filter(n => (G[n].root || {}).warn),
     fish = FISH.genera.filter(g => (g.root || {}).warn).map(g => g.name);
-  assert.deepStrictEqual(corals.sort(), ['Favites', 'Pocillopora']);
+  assert.deepStrictEqual(corals.sort(), ['coral:genus:Favites', 'coral:genus:Pocillopora']);
   assert.deepStrictEqual(fish.sort(), [
     'Caesio',
     'Flavocaranx',
@@ -318,12 +319,12 @@ test('rootLine: the warning names the unit and its tip, one or several, escaped;
     fishLine('Grammistes')
   );
   const slate = slateOf(DATA),
-    p = rootLine(G.Pocillopora, slate);
+    p = rootLine(G['coral:genus:Pocillopora'], slate);
   assert.match(
     p,
     /<i>Pocillo·pora<\/i>: “cup, bowl” \(Latin pocillum\) \+ “pore” \(Latin porus\)\. Careful: the name echoes the ID tip of <i>Acropora<\/i> \(“Cup-shaped radial corallites”\), not one of its own\. \d+ genera on the slate end in -pora:/
   );
-  assert.ok(!/Careful/.test(rootLine(G.Seriatopora, slate)));
+  assert.ok(!/Careful/.test(rootLine(G['coral:genus:Seriatopora'], slate)));
   assert.ok(
     rootLine({root: {p: [['A', 'x', 'y', [0]]], warn: [['<b>', '"&']], src: [{t: 't', u: 'https://x.org/'}]}}, slate).includes(
       'the ID tip of <i>&lt;b&gt;</i> (“&quot;&amp;”), not one of its own.'

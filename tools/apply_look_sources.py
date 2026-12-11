@@ -29,6 +29,8 @@ TEXT={('Leptoria','Platygyra'):'IMR Lecture 6: Leptoria "could be confused for P
  ('Astreopora','Cyphastrea'):'Coral Finder p. 25: Cyphastrea smaller and finer than Astreopora',
  ('Favites','Goniastrea'):'Coral Finder p. 32: Goniastrea neater than Favites',
  ('Goniopora','Porites'):'Coral Finder p. 71: small-polyp Goniopora confused with Porites'}
+from genera import genus_id  # the table above names genera; data.json holds their unit ids (a pair is sorted the same either way)
+TEXT={tuple(genus_id(g) for g in k):v for k,v in TEXT.items()}
 box={}
 for k in d['key']:
     for l in k['leaves']:

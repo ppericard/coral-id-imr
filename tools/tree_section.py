@@ -310,7 +310,7 @@ def build_tree_subject(F, ranks=RANKS):
 
 def _slate(d):
     X = (d.get('x') or {}).get('gen') or {}
-    benthic = genera.lists()[0]
+    benthic = [genera.genus_id(n) for n in genera.lists()[0]]
     return [n for n in d['gen'] if n not in X] + [n for n in benthic if n in X]
 
 
@@ -345,12 +345,12 @@ def coral_leaves(d):
     names = list(G)
     grp = {n: lecture_group(d, n) or 0 for n in names}
     order = {n: (G[n]['n'] if G[n].get('n') else 1000 + i) for i, n in enumerate(names)}
-    none = sorted([n for n in names if not grp[n]], key=lambda n: (n not in slate, n.casefold()))
+    none = sorted([n for n in names if not grp[n]], key=lambda n: (n not in slate, G[n]['name'].casefold()))
     rows = []
     for x in d.get('imrg') or []:
         rows += [(n, x) for n in sorted([n for n in names if grp[n] == x['n']], key=lambda n: order[n])]
     rows += [(n, None) for n in none]
-    return [{'id': n, 'name': n, 'it': True, 'rank': 'genus', 'genus': n, 'grp': x['n'] if x else 0, 'num': G[n].get('n') or 0,
+    return [{'id': n, 'name': G[n]['name'], 'it': True, 'rank': 'genus', 'genus': n, 'grp': x['n'] if x else 0, 'num': G[n].get('n') or 0,
              'slate': n in slate, 'star': n in slate and not G[n].get('n') and n not in X} for n, x in rows]
 
 
@@ -378,7 +378,7 @@ def coral_worms(d, W):
             continue
         R['wf:' + w['fam']] = {'name': w['fam'], 'rank': 'family', 'parent': None}
         R[str(w['id'])] = {'name': n, 'rank': 'genus', 'parent': 'wf:' + w['fam']}
-    leaves = [{**l, 'ref': str(W[l['id']]['id']) if W and W.get(l['id']) and W[l['id']].get('id') else None} for l in coral_leaves(d)]
+    leaves = [{**l, 'ref': str(W[l['name']]['id']) if W and W.get(l['name']) and W[l['name']].get('id') else None} for l in coral_leaves(d)]
     return from_ref(leaves, R, lambda k: str(k))
 
 
