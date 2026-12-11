@@ -358,7 +358,11 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   end of its list, and the sheet then serves and replays with the model each subject's rules name (`stateServing`,
   `Code.gs` `stmNow_`). While it is false every rules version, replay and reply is what it was
   (`tests/staterefit.test.js`). The first-launch priors are read from the model being built
-  (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own pooled mean.
+  (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own pooled mean. **Where a
+  refitted scale is pinned** (`state.json` `scale`, `served.js` `rescale`, `refit.js anchor`): the corals' typical
+  level is the one that leaves the median level of the players shown one unchanged at the switch (0.9087, where
+  today's is 0.5712), so no level moves from where the scale sits; a new player starts at the model's own mean. The
+  fish and the sea slugs keep today's typical level (the note's section 15.1).
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the

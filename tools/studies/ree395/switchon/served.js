@@ -313,9 +313,23 @@ function served(pr6, mem, priors, params, guess, photo = {}) {
 // above: per subject its fit (model, levels: PR 6's shape), its photo memory (mem: the estimate and its factor k, or
 // null), its photo level (photo: the fit's two levels with each node's prior and each unit's centre, or null) and its
 // computed guess (gs: the class rates and the units' descriptors, or null; served for the subjects of GUESS_SERVED).
-// The first-launch priors, the readers' scale and the time block are today's (priors.json, params.json). Served only
+// The first-launch priors, the readers' scale and the time block are today's (priors.json, params.json), but for a
+// subject the record gives a scale of its own (scale: rescale, below). Served only
 // once a subject's rules in force name its model (core.js STATE_REFIT, stateServing): until then the sheet holds them
 // in STATE_REFIT_ and reads STATE_MODEL_.
+// A subject's scale (scale: {c, t0}, or null: the fit's own): where its readers' scale is pinned, solved from the
+// replays by ../refit/refit.js anchor (the note's sections 14.1 and 15). c is where a player's root starts and the
+// value the readers' scale reads as the typical level t0 (core.js stateRoot, stateSc); the fit's pooled mean and
+// today's typical level without one. A subject pooled from two others (the sea slugs) is pooled from their fits,
+// before any scale is applied.
+function rescale(model, P, scale) {
+  if (!scale) return model;
+  const Y = {...model, c: scale.c};
+  delete Y.v;
+  Y.pr = prOf(P, Y);
+  Y.sc = {...model.sc, t0: scale.t0};
+  return {v: fp(Y), ...Y};
+}
 function servedRefit(R, priors, params) {
   const S = (R && R.subjects) || {},
     ids = Object.keys(S),
@@ -325,7 +339,7 @@ function servedRefit(R, priors, params) {
     const P = S[s].photo;
     if (P) photo[s] = k => photoOf(P, k, {c: P.c || {}, prior: key => (P.prior || {})[key] || 0});
   });
-  return served(
+  const out = served(
     pick(x => ({model: x.model, levels: x.levels})),
     pick(x => (x.mem ? {unshrunk: x.mem} : null)),
     priors,
@@ -333,6 +347,8 @@ function servedRefit(R, priors, params) {
     pick(x => (x.gs ? {classes: {passes: true, q0: x.gs.q0}, gs: {u: x.gs.u}} : null)),
     photo
   );
+  Object.keys(out).forEach(s => (out[s] = rescale(out[s], (priors.subjects || {})[s] || {}, (S[s] || {}).scale || null)));
+  return out;
 }
 const GS_HEAD = [
   "// The player state's model per subject (the model M of core.js's player state; docs/LEARNING.md \"The player state\"),",
@@ -368,7 +384,7 @@ const buildRefit = () => servedRefit(readJ(REFIT), readJ(PRIORS), readJ(PARAMS))
 if (require.main !== module) {
   module.exports = {
     ...{RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, photoOf, JUDGED, GUESS_SERVED, guessOf},
-    ...{prOf, assemble, served, servedRefit, gsText, refitText, build, buildRefit, fp, GS, GS_REFIT, REFIT, PARAMS, PRIORS}
+    ...{prOf, assemble, rescale, served, servedRefit, gsText, refitText, build, buildRefit, fp, GS, GS_REFIT, REFIT, PARAMS, PRIORS}
   };
   return;
 }

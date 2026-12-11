@@ -141,9 +141,45 @@ test('the refit’s models: the parts on, one pair of noises for every subject, 
     Object.values(M.pr).forEach(x =>
       assert.deepStrictEqual(x, [M.c, r4(M.p.root[0] ** 2)], s + ': each first-launch answer starts at the model’s own mean')
     );
-    assert.strictEqual(M.sc.t0, PRIORS.subjects[s].t0, s + ': the readers’ typical level is kept');
     assert.strictEqual('t' in M, 't' in STM[s], s + ': the time block as today');
   });
+});
+
+test('where the scale is pinned: the way the record chose is the model’s, a subject with no way chosen keeps today’s typical level', () => {
+  const A = RECORD.anchor.subjects,
+    ST = json('tools/studies/ree395/refit/state.json').subjects;
+  SUBJ.forEach(s => {
+    const M = REFIT[s],
+      w = A[s] && A[s].chosen !== 'A' ? A[s].ways[A[s].chosen] : null;
+    assert.deepStrictEqual((ST[s] || {}).scale || null, w ? {c: w.c, t0: w.t0} : null, s + ': the scale recorded is the way chosen');
+    assert.strictEqual(M.sc.t0, w ? w.t0 : PRIORS.subjects[s].t0, s + ': the typical level');
+    if (w) assert.strictEqual(M.c, w.c, s + ': where the root starts');
+    // a player at the root's start reads the typical level, whatever the way
+    assert.strictEqual(C.stateLv(C.stateSc(M), C.stateRoot(M, '')[0]), M.sc.t0, s);
+  });
+  // the way chosen keeps every shown player within their band, with a median change of at most half a point
+  Object.keys(A).forEach(s => {
+    const o = A[s];
+    if (o.chosen === 'A') return;
+    const L = o.ways[o.chosen].levels;
+    assert.strictEqual(L.within, o.shown, s);
+    assert.ok(Math.abs(L.median) <= 0.5, s);
+    assert.deepStrictEqual(o.ways[o.chosen].kept, {levels: true, start: true, cost: true}, s);
+  });
+  // the sea slugs are pooled from the two fits, before any scale: a scale on the corals does not move them
+  const bare = {subjects: Object.fromEntries(Object.entries(ST).map(([s, P]) => [s, {...P, scale: undefined}]))},
+    plain = SRV.servedRefit(bare, PRIORS, json('tools/studies/ree395/rewrite-pr5/params.json'));
+  assert.deepStrictEqual(plain.seaslug, REFIT.seaslug);
+  // served.js rescale: no scale is the model itself; a scale moves the start, the first-launch priors with it, the
+  // typical level and the version, and nothing else
+  const M = plain.coral,
+    R = SRV.rescale(M, PRIORS.subjects.coral, {c: 0.5, t0: 0.7});
+  assert.strictEqual(SRV.rescale(M, PRIORS.subjects.coral, null), M);
+  assert.deepStrictEqual([R.c, R.sc, R.pr.new[0]], [0.5, {t0: 0.7, k: M.sc.k}, 0.5]);
+  assert.notStrictEqual(R.v, M.v);
+  assert.strictEqual(R.v, SRV.fp(Object.fromEntries(Object.entries(R).filter(([k]) => k !== 'v'))));
+  assert.deepStrictEqual(Object.keys(R), Object.keys(M));
+  ['p', 'b', 't', 'gs'].forEach(k => assert.deepStrictEqual(R[k], M[k], k));
 });
 
 test('served.js prOf: the priors follow the model while the answers keep nothing; a kept difference is served as recorded', () => {
@@ -411,6 +447,38 @@ test('the honesty reading asks a row’s question as the replay does, and counts
   const [forecasts, inside, z2] = RF.honesty(ctx, 'p', M);
   assert.strictEqual(forecasts, 2, 'after 100 and 150 scored answers; the block after 200 is not whole');
   assert.ok(inside >= 0 && inside <= 2 && z2 >= 0 && isFinite(z2));
+  // the same forecasts with each source of what two answers share added in turn: the second way is the reading above,
+  // a source only widens the interval, and the pooled side counts (the two answers of a unit share its node)
+  const H = RF.honestyWays(ctx, 'p', M);
+  assert.deepStrictEqual(RF.WAYS, ['own', 'player', 'pooled', 'memory']);
+  assert.deepStrictEqual([H.n, H.ways[1][0], H.ways[1][1]], [forecasts, inside, z2]);
+  H.each.forEach(e => {
+    assert.strictEqual(e.length, 6);
+    assert.ok(e[2] > 0 && e[3] >= 0 && e[4] > 0 && e[5] >= 0, 'each source’s variance');
+  });
+  for (let w = 1; w < 4; w++) assert.ok(H.ways[w][0] >= H.ways[w - 1][0] && H.ways[w][1] <= H.ways[w - 1][1] + 1e-12, 'way ' + w);
+  const sum = RF.honestSum({p: {build: H}}).build;
+  assert.deepStrictEqual([sum.forecasts, sum.ways.player.inside], [2, inside]);
+  assert.ok(Math.abs(sum.variance.own - (H.each[0][2] + H.each[1][2]) / 2) < 1e-5 && sum.most_outside <= 2);
+  // where the scale is pinned: a refit whose pooled mean sits 0.3 above lowers the level shown; pinned on the present
+  // level (B) the typical level rises and the change is 0; with today's typical level kept (D) the start comes back down
+  ctx.prior = {};
+  const B = SRV.rescale(M, {}, {c: r4(M.c + 0.3), t0: M.sc.t0}),
+    A = RF.anchorOf(ctx, M, B);
+  assert.strictEqual(A.shown, 1, '230 answers: a level is shown');
+  assert.ok(A.ways.A.levels.median < -5, 'as the fit gives it, the level falls: ' + A.ways.A.levels.median);
+  assert.deepStrictEqual([A.ways.A.c, A.ways.A.t0], [B.c, B.sc.t0]);
+  assert.ok(Math.abs(A.ways.B.levels.median) <= 0.5 && A.ways.B.c === B.c && A.ways.B.t0 > B.sc.t0, 'B moves the typical level alone');
+  assert.ok(
+    Math.abs(A.ways.D.levels.median) <= 0.5 && A.ways.D.t0 === B.sc.t0 && Math.abs(A.ways.D.c - M.c) < 0.1,
+    'D moves the start alone'
+  );
+  // one beginner cannot tell where beginners stand: a start above today's is then not kept, so B is not and D is
+  assert.deepStrictEqual([A.beginners.players, A.beginners.level], [1, null]);
+  assert.strictEqual(A.ways.B.kept.start, false);
+  assert.deepStrictEqual(A.ways.D.kept, {levels: true, start: true, cost: true});
+  assert.strictEqual(A.chosen, 'D');
+  assert.deepStrictEqual(Object.keys(A.each[0]), ['today', 'half', 'A', 'B', 'C', 'D']);
   // the numbers searched: within the search's bounds, no memory where no answer shows an observation again
   const once = xs.slice(0, 40).map((x, i) => ({...x, row: Object.assign([...x.row], {6: files[i]})})),
     ctx1 = RF.context('coral', once, K),

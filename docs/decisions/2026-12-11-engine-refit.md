@@ -41,13 +41,24 @@ What is built:
   constant, `core.js` `STATE_REFIT`, appends the three rules versions that name them (`RVS` 21, `FISH_RVS` 13,
   `SEASLUG_RVS` 10, `msg: null`). Switching it on is Pierre's decision, asked on the PR.
 - **Read and not served**, since no decision covers them: the fish's photo memory and computed guess. Neither passes.
+- **The corals' scale pinned on the present levels** (the note's sections 14.1 and 15.1). As first built, every
+  coral level shown read 44 to 119 points lower at the switch, from where the scale was pinned and not from the
+  players. Pierre, 2026-12-11, on his fish level falling after a few wrong answers: 14:22, «hyper punitif (et
+  faux)»; 14:24, on how a level should behave, «La seule raison qui ferait tomber un niveau réel, c'est le temps
+  entre les moments de pratique». His words were about another fall. The integrator read them as covering a drop that
+  comes from the scale, and asked for it to be settled before the switch is put to him. Four ways of pinning the
+  scale were declared with their choice rule before their rows were read. The one built moves the corals' typical
+  level alone (0.5712 to 0.9087): the median level shown does not change, each of the ten players stays inside
+  their own band, and a new player starts at the model's own pooled mean. The fish and the sea slugs keep today's
+  typical level.
 
 ## Consequences
 
 - Nothing changes for players until the switch.
-- At the switch (the note's sections 9 and 13): the fish's band goes from about ±127 points to ±72 and a miss moves
-  a settled level far less; every coral level shown reads 44 to 119 points lower, from where the scale is pinned; the
-  corals' band stays too sure (87 forecasts in 100 inside); the `?stm=1` reply grows from 17 KB to 398 KB.
+- At the switch (the note's sections 9, 13 and 15): the fish's band goes from about ±127 points to ±72 and a miss
+  moves a settled level far less; the coral levels shown keep their median (from −52 to +23 points, each inside its
+  band) and a new coral player starts 0.34 logit higher against the photos; the corals' band stays too sure (89
+  forecasts in 100 inside, 90 under today's numbers); the `?stm=1` reply grows from 17 KB to 398 KB.
 - Under a model that starts a photo from its descriptors, the sheet's replay reads the subject's game file for the
   photo records (`core.js` `statePmFiles`); under any other it reads what it did.
 - The first-launch priors are read from the model being built (`served.js` `prOf`): a refit moves the pooled mean,

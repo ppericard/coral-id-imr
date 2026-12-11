@@ -1,6 +1,7 @@
 {"v": 1, "log": {"tab":"Answers","first_row":2,"last_row":16343}, "subjects": {
  "coral": {
   "model": {"c":0.896,"p":{"root":[0.7403,0.000125],"unit":[0.3922,0.000206]}},
+  "scale": {"c":0.966,"t0":0.9087},
   "mem": {"estimate":[0.000125,0.000206,0.643,0.000378],"k":1.0781},
   "gs": {"q0": {"all":0.704,"look":1,"form":0.6859,"far":0.2266}, "u": {
    "coral:genus:Acropora": [["coral:genus:Anacropora","coral:genus:Cyphastrea","coral:genus:Echinopora","coral:genus:Montipora"],["B","T"]],

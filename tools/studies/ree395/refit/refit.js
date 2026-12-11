@@ -5,6 +5,10 @@
 //
 //   node tools/studies/ree395/refit/refit.js run <export-refit.json> <folds.json> --report <report.json>
 //        [--jobs n] [--baseline v1|live] [--record]
+//   node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]      where the scale is pinned
+//   node tools/studies/ree395/refit/refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json>
+//        [--subject s] [--record]                                                        the band read again
+//   node tools/studies/ree395/refit/refit.js shown <export-refit.json> [--record]       the levels players would see
 //   node tools/studies/ree395/refit/refit.js --check
 //
 // Nothing of the engine is written here. Every replay is core.js replayProgress with stateOpt, as the sheet replays a
@@ -334,13 +338,22 @@ function questionOf(ctx, opt, r) {
     R: sc && sc.r !== undefined ? sc.r : 1
   };
 }
-function honesty(ctx, p, M) {
+// honestyWays: the same forecasts with the count's variance computed four ways, each adding one source of what two
+// answers share to the one before (the note's 14.2): 0 each answer's own chance alone; 1 the player's parts both read,
+// with their drift (honesty's reading); 2 the pooled nodes both read (a level's node of the question: the variance the
+// model serves for it, its level's spread for a node it does not hold, as core.js stateParts reads a fixed part); 3 the
+// memory of an observation both show (the variance the player's record holds, the memory's spread for one never met).
+// Returns {n: forecasts, ways: [[inside, the sum of z squared, the sum of z] x 4], each: [[the scored answers before
+// the forecast, the count's error, each source's variance x 4] per forecast]}.
+const WAYS = ['own', 'player', 'pooled', 'memory'];
+function honestyWays(ctx, p, M) {
   const opt = ctx.optOf(M),
     rows = ctx.mine[p].map(x => x.row),
     sorted = [...rows].sort((a, b) => a[1] - b[1]),
     {seq} = ctx.state(p, M),
     [qr, qu] = [M.p.root[1], M.p.unit[1]],
-    out = [0, 0, 0];
+    mem = Array.isArray(opt.M.p.photo) ? opt.M.p.photo[0] * opt.M.p.photo[0] : null,
+    out = {n: 0, ways: WAYS.map(() => [0, 0, 0]), each: []};
   for (let n = RULE.from; n + RULE.block <= seq.length; n += RULE.block) {
     const upto = sorted.indexOf(seq[n - 1].row),
       P = (C.replayProgress(sorted.slice(0, upto + 1), {gen: ctx.gen, state: opt})[p] || {}).P;
@@ -376,21 +389,126 @@ function honesty(ctx, p, M) {
       mu.push(a.e);
       d1.push(((1 - g) * q.R * s * (1 - s)) / Math.sqrt(1 + C.ST_LN * a.V));
     });
+    // the pooled nodes each answer reads ({level and key: variance}) and its memories ({observation: [weight, variance]})
+    const sm = (P[C.LEVEL] || {}).sm || {},
+      pooled = qs.map(q => {
+        const o = new Map();
+        (opt.M.b || []).forEach(L => {
+          const k = (q.st.keys || {})[L.id];
+          if (typeof k === 'string' && k) o.set(L.id + '\n' + k, Array.isArray(L.nodes[k]) ? L.nodes[k][1] : L.sd * L.sd);
+        });
+        return o;
+      }),
+      memory = qs.map(q => {
+        const o = new Map(),
+          ks = mem === null ? [] : [...new Set((q.st.ph || []).filter(k => typeof k === 'string' && k))];
+        ks.forEach(k => o.set(k, [1 / ks.length, Array.isArray(sm[k]) ? sm[k][1] : mem]));
+        return o;
+      });
     // two answers share a part's variance as it stands at the earlier one: its frozen variance, one step's noise and
     // the noise of the answers that read it before
-    let v = mu.reduce((t, x) => t + x * (1 - x), 0);
+    const v = [mu.reduce((t, x) => t + x * (1 - x), 0), 0, 0, 0];
     for (let i = 0; i < blk.length; i++)
       for (let j = 0; j < blk.length; j++) {
         if (i === j) continue;
-        let cv = 0;
-        for (const [a, sa, va] of parts[i]) for (const [b, sb] of parts[j]) if (a === b) cv += sa * sb * (va + Math.min(before[i].get(a) || 0, before[j].get(a) || 0) * noise(a));
-        v += d1[i] * d1[j] * cv;
+        let cp = 0,
+          cb = 0,
+          cm = 0;
+        for (const [a, sa, va] of parts[i]) for (const [b, sb] of parts[j]) if (a === b) cp += sa * sb * (va + Math.min(before[i].get(a) || 0, before[j].get(a) || 0) * noise(a));
+        pooled[i].forEach((va, a) => {
+          if (pooled[j].has(a)) cb += va;
+        });
+        memory[i].forEach(([w, va], a) => {
+          if (memory[j].has(a)) cm += w * memory[j].get(a)[0] * va;
+        });
+        v[1] += d1[i] * d1[j] * cp;
+        v[2] += d1[i] * d1[j] * cb;
+        v[3] += d1[i] * d1[j] * cm;
       }
-    const z = (blk.reduce((t, x) => t + x.y, 0) - mu.reduce((t, x) => t + x, 0)) / Math.sqrt(v);
-    out[0]++;
-    if (Math.abs(z) <= 1.96) out[1]++;
-    out[2] += z * z;
+    const err = blk.reduce((t, x) => t + x.y, 0) - mu.reduce((t, x) => t + x, 0);
+    out.n++;
+    out.each.push([n, err, ...v]);
+    let tot = 0;
+    v.forEach((x, w) => {
+      tot += x;
+      const z = err / Math.sqrt(tot);
+      if (Math.abs(z) <= 1.96) out.ways[w][0]++;
+      out.ways[w][1] += z * z;
+      out.ways[w][2] += z;
+    });
   }
+  return out;
+}
+// The reading of sections 7.7 and 9.4: [forecasts, those inside, the sum of z squared], with the player's parts.
+function honesty(ctx, p, M) {
+  const H = honestyWays(ctx, p, M);
+  return [H.n, H.ways[1][0], H.ways[1][1]];
+}
+// ---- The band's honesty read again on one judged player left out (the note's 14.2; a `honest` task): every arm
+// section 9.4 read, and the subject's build with one thing taken out at a time, each under the numbers N the player's
+// fold estimated (the private report's) and the guess of the fold's build. Nothing is searched. build: the parts on.
+// Returns {arm: honestyWays' result}; the take-outs are named build-<what is out>.
+function honestOf(ctxs, F, s, p, N, N0, build) {
+  const ctx = ctxs[s],
+    fits = fitsWithout(F, s, p, true),
+    others = ctx.players.filter(x => x !== p),
+    steps = PARTS[s].steps.flat(),
+    levels = steps.filter(x => x !== 'guess'),
+    combos = levels.reduce((L, x) => L.flatMap(c => [c, [...c, x]]), [[]]),
+    models = {before: modelOf(ctx, fits.pure, N0[s])},
+    gsOf = {};
+  combos.forEach(on => {
+    const M = (models[armOf(on)] = modelOf(ctx, fits[variantOf(on)], N));
+    if (!steps.includes('guess')) return;
+    gsOf[armOf(on)] = guessOf(ctx, M, others);
+    models[armOf([...on, 'guess'])] = modelOf(ctx, fits[variantOf(on)], N, gsOf[armOf(on)]);
+  });
+  const lv = build.filter(x => x !== 'guess'),
+    fit = fits[variantOf(lv)],
+    gs = build.includes('guess') ? gsOf[armOf(lv)] : null;
+  models['build-unit-drift'] = modelOf(ctx, fit, {q: [N.q[0], 0], mem: N.mem}, gs);
+  models['build-level-drift'] = modelOf(ctx, fit, {q: [0, N.q[1]], mem: N.mem}, gs);
+  if (hasMem(N)) models['build-memory'] = modelOf(ctx, fit, {q: N.q, mem: null}, gs);
+  return Object.fromEntries(Object.entries(models).map(([a, M]) => [a, honestyWays(ctx, p, M)]));
+}
+// The forecasts of the judged players together, per arm (per: {player: honestOf's result}): {arm: {forecasts, ways:
+// {way: {inside, share, z2, z}}, and, in answers of a block: error: [the mean error of the count, its mean square],
+// variance: {source: the mean variance it gives the forecast}, lag1: how much of a forecast's z, under the completed
+// reading, carries to the same player's next one (the mean product of two forecasts in a row over the mean square),
+// most_outside: the most forecasts outside the completed reading's interval that one player holds}}.
+function honestSum(per) {
+  const out = {};
+  Object.values(per).forEach(A =>
+    Object.entries(A).forEach(([a, H]) => {
+      const o = (out[a] = out[a] || {forecasts: 0, ways: WAYS.map(() => [0, 0, 0]), e: [0, 0], v: WAYS.map(() => 0), lag: [0, 0], most_outside: 0});
+      o.forecasts += H.n;
+      H.ways.forEach((w, i) => w.forEach((x, j) => (o.ways[i][j] += x)));
+      const z = [...H.each].sort((x, y) => x[0] - y[0]).map(e => e[1] / Math.sqrt(e[2] + e[3] + e[4] + e[5]));
+      H.each.forEach(e => {
+        o.e[0] += e[1];
+        o.e[1] += e[1] * e[1];
+        WAYS.forEach((w, i) => (o.v[i] += e[2 + i]));
+      });
+      for (let i = 1; i < z.length; i++) {
+        o.lag[0] += z[i] * z[i - 1];
+        o.lag[1]++;
+      }
+      o.most_outside = Math.max(o.most_outside, z.filter(x => Math.abs(x) > 1.96).length);
+    })
+  );
+  Object.keys(out).forEach(a => {
+    const o = out[a],
+      n = o.forecasts,
+      last = o.ways[WAYS.length - 1];
+    out[a] = {
+      forecasts: n,
+      ways: Object.fromEntries(WAYS.map((w, i) => [w, {inside: o.ways[i][0], share: r6(o.ways[i][0] / n), z2: r6(o.ways[i][1] / n), z: r6(o.ways[i][2] / n)}])),
+      error: o.e.map(x => r6(x / n)),
+      variance: Object.fromEntries(WAYS.map((w, i) => [w, r6(o.v[i] / n)])),
+      lag1: o.lag[1] && last[1] ? r6(o.lag[0] / o.lag[1] / (last[1] / n)) : null,
+      most_outside: o.most_outside
+    };
+  });
   return out;
 }
 
@@ -617,20 +735,178 @@ function finalOf(ctxs, F, builds) {
 // how many move by 50 points or more, and the mean 95% half-width of the band, in points. Aggregates only. As
 // ../switchon/levels.js, neither replay reads the first-launch answers nor the sheet's pooled statistics.
 const SHOWN_MIN = 200;
-function shownOf(ctxs, A, B) {
-  const med = a => {
-    const v = [...a].sort((x, y) => x - y),
-      h = v.length >> 1;
-    return v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : null;
+const med = a => {
+  const v = [...a].sort((x, y) => x - y),
+    h = v.length >> 1;
+  return v.length ? (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) : null;
+};
+// A player's level under a served model, as the sheet replays them: {elo: the points shown, half: the 95% half-width of
+// their band, in points}; null when the replay gives them no state.
+const stateG = (ctx, p, M) => ((C.replayProgress(ctx.mine[p].map(x => x.row), {gen: ctx.gen, state: ctx.optOf(M)})[p] || {}).P || {})[C.LEVEL];
+function levelOf(ctx, p, M) {
+  const G = stateG(ctx, p, M);
+  return G && Array.isArray(G.st) ? {elo: C.eloShow(G.th, G.sc), half: (R474.PTS * 1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]} : null;
+}
+
+// ---- Where a subject's scale is pinned (the note's sections 14.1 and 15). A way is a pair {c, t0}: where a player's
+// root starts in the model, and the typical level the readers' scale gives that value (core.js stateRoot, stateSc;
+// ../switchon/served.js rescale). A: today's served model; B: the refit's as the fit gives it (ctx.prior: the subject's
+// block of priors.json). The four ways:
+//   A  the fit's pooled mean, today's typical level (as built before this reading)
+//   B  the fit's pooled mean; t0 moved until the median change of the levels shown is 0
+//   C  the start that predicts best the judged answers of the beginners (a golden section on its distance to the pooled
+//      mean over ANCHOR.search, 0 tried, each answer weighing the same); t0 moved as in B
+//   D  today's typical level; the start moved until the median change of the levels shown is 0
+// The beginners: the players whose first answer in the subject today's scorer scores, with ANCHOR.first scored answers
+// or more. Each one's level on the photos' scale: the level that gives their first ANCHOR.first scored answers the
+// highest likelihood, each with the difficulty today's scorer replays for it (its photo's, its memory term, its mix-up
+// term) and a guess of one in its choices, between ANCHOR.range's bounds; their median is where real beginners stand.
+// Per way: the levels shown (each shown player's change from today's, and whether it stays within the 95% half-width
+// they are shown under the way), where a new player starts on the photos' scale (t0) against today's start and against
+// the beginners, the success a beginner would have on a question of ANCHOR.choices choices aimed at ANCHOR.aim for a
+// player at that start, and what the start costs the prediction: each beginner left out, their mean log-loss over their
+// first ANCHOR.cost answers the state scores under the fit's start minus under the way's, the way's number solved
+// without them. A way is kept when (1) every shown player stays within their band, (2) its start is not further from
+// the beginners than today's (not above today's when the beginners cannot tell), (3) its start does not predict the
+// beginners worse than the fit's beyond chance (RULE.alpha, one-sided; cannot tell does not exclude). The first kept
+// in ANCHOR.order is chosen; none: A.
+const ANCHOR = {first: 30, cost: 50, aim: 0.8, choices: 4, range: [-4, 6], search: [-3, 3], order: ['B', 'D', 'C'], players: 5};
+const sigm = x => 1 / (1 + Math.exp(-x));
+function anchorOf(ctx, A, B) {
+  const P = ctx.prior || {},
+    fit = {c: B.c, t0: B.sc.t0},
+    opts = new Map(),
+    optAt = c => {
+      const key = r4(c);
+      if (!opts.has(key)) opts.set(key, ctx.optOf(SRV.rescale(B, P, {c: key, t0: fit.t0})));
+      return opts.get(key);
+    },
+    byTime = p => [...ctx.mine[p]].sort((a, b) => a.row[1] - b.row[1]);
+  // the players shown a level, with today's
+  const shown = ctx.players
+    .filter(p => ctx.mine[p].length >= SHOWN_MIN)
+    .map(p => ({p, a: levelOf(ctx, p, A)}))
+    .filter(o => o.a && levelOf(ctx, o.p, B));
+  // a player's level under a way: one replay per start; the typical level only moves what the readers' scale reads
+  // (core.js stateLv, eloShow), so another t0 is read from the same replay
+  const memoL = new Map(),
+    lvl = (p, w) => {
+      const key = p + '\n' + r4(w.c);
+      if (!memoL.has(key)) memoL.set(key, stateG(ctx, p, SRV.rescale(B, P, {c: r4(w.c), t0: fit.t0})));
+      const G = memoL.get(key),
+        t0 = r4(w.t0);
+      return {elo: C.eloShow(r4(G.th + (t0 - fit.t0)), [G.sc[0], t0, G.sc[2]]), half: (R474.PTS * 1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]};
+    },
+    changes = (w, skip) => shown.filter(o => o.p !== skip).map(o => ({d: lvl(o.p, w).elo - o.a.elo, half: lvl(o.p, w).half})),
+    drift = (w, skip) => med(changes(w, skip).map(x => x.d));
+  // one number moved until the median change is 0 (a secant on the replays; the closest of the tries is kept)
+  const solve = (f, x0) => {
+    let x = x0,
+      best = [x0, f(x0)];
+    for (let i = 0; i < 8 && Math.abs(best[1]) >= 0.5; i++) {
+      const m = f(x),
+        slope = (f(x + 0.1) - m) / 0.1;
+      if (!slope) break;
+      x = r4(x - m / slope);
+      const fx = f(x);
+      if (Math.abs(fx) < Math.abs(best[1])) best = [x, fx];
+    }
+    return best[0];
   };
+  const t0For = (c, skip) => (shown.length ? solve(t => drift({c, t0: t}, skip), fit.t0) : fit.t0),
+    cFor = skip => (shown.length ? solve(c => drift({c, t0: fit.t0}, skip), fit.c) : fit.c);
+  // the beginners, each with their level on the photos' scale
+  const begin = [];
+  ctx.players.forEach(p => {
+    const rows = byTime(p),
+      T = ctx.today(p);
+    if (!rows.length || T.seq[0] !== rows[0] || T.seq.length < ANCHOR.first) return;
+    const first = T.seq.slice(0, ANCHOR.first).map(x => {
+        const a = T.at.get(x);
+        return {D: a.d + (a.fam || 0) + (a.cf || 0), g: isFinite(a.k) && a.k > 0 ? 1 / a.k : 0, y: x.y};
+      }),
+      nll = th => first.reduce((t, q) => t + logloss(q.g + (1 - q.g) * sigm(th - q.D), q.y), 0);
+    begin.push({p, level: PM.golden(nll, ANCHOR.range)[0]});
+  });
+  const Abar = begin.length >= ANCHOR.players ? med(begin.map(b => b.level)) : null;
+  // a beginner's answers under a start: [the sum of the log-loss over their judged answers, their number, the same over
+  // their first ANCHOR.cost answers the state scores]
+  const memoB = new Map(),
+    under = (p, c) => {
+      const key = p + '\n' + r4(c);
+      if (memoB.has(key)) return memoB.get(key);
+      const R = ctx.stateWith(p, optAt(c)),
+        o = [0, 0, 0, 0];
+      let n = 0;
+      R.seq.forEach(x => {
+        const a = R.at.get(x);
+        if (typeof a.e !== 'number') return;
+        const l = logloss(a.e, x.y);
+        if (ctx.judged(x)) {
+          o[0] += l;
+          o[1]++;
+        }
+        if (n++ < ANCHOR.cost) {
+          o[2] += l;
+          o[3]++;
+        }
+      });
+      memoB.set(key, o);
+      return o;
+    },
+    startFor = skip => {
+      const ps = begin.map(b => b.p).filter(p => p !== skip);
+      if (!ps.length) return fit.c;
+      const f = d => {
+          const t = ps.map(p => under(p, fit.c + d));
+          return t.reduce((s, o) => s + o[0], 0) / Math.max(1, t.reduce((s, o) => s + o[1], 0));
+        },
+        [d, fd] = PM.golden(f, ANCHOR.search);
+      return f(0) <= fd ? fit.c : r4(fit.c + d);
+    };
+  const cC = startFor(null),
+    ways = {A: fit, B: {c: fit.c, t0: t0For(fit.c, null)}, C: {c: cC, t0: t0For(cC, null)}, D: {c: cFor(null), t0: fit.t0}},
+    today = A.sc.t0,
+    logit = x => Math.log(x / (1 - x)),
+    g = 1 / ANCHOR.choices,
+    out = {today: {c: A.c, t0: today, k: A.sc.k}, fit: {...fit, k: B.sc.k}, shown: shown.length, beginners: {players: begin.length, level: Abar === null ? null : r4(Abar), levels: begin.map(b => r4(b.level)).sort((a, b) => a - b)}, ways: {}};
+  Object.entries(ways).forEach(([id, w]) => {
+    const ch = changes(w, null),
+      d = ch.map(x => x.d),
+      // what the start costs: the way's start solved without each beginner
+      without = p => (id === 'C' ? startFor(p) : id === 'D' ? (shown.some(o => o.p === p) ? cFor(p) : w.c) : fit.c),
+      gains = w.c === fit.c ? null : begin.map(b => (under(b.p, fit.c)[2] - under(b.p, without(b.p))[2]) / Math.max(1, under(b.p, fit.c)[3])),
+      t = gains && gains.length >= ANCHOR.players ? T6.paired(gains) : null,
+      cost = t ? {players: t.players, gain: r6(t.mean), better: t.better, worse: t.worse, p1_better: r6(t.p1), p1_worse: r6(T6.paired(gains.map(x => -x)).p1), gains: [...gains].sort((a, b) => a - b).map(x => Number(x.toPrecision(6)))} : null,
+      S = w.t0,
+      kept = {
+        levels: ch.every(x => Math.abs(x.d) <= x.half),
+        start: Abar === null ? S <= today + 1e-9 : Math.abs(S - Abar) <= Math.abs(today - Abar) + 1e-9,
+        cost: !(cost && cost.gain < 0 && cost.p1_worse <= RULE.alpha)
+      };
+    out.ways[id] = {
+      c: r4(w.c),
+      t0: r4(w.t0),
+      levels: {median: med(d), lowest: d.length ? Math.min(...d) : null, highest: d.length ? Math.max(...d) : null, within: ch.filter(x => Math.abs(x.d) <= x.half).length, band: d.length ? Math.round(mean(ch.map(x => x.half))) : null, changes: [...d].sort((a, b) => a - b)},
+      start: {level: r4(S), shown: C.eloShow(S, [w.c, w.t0, B.sc.k]), from_today: r4(S - today), from_beginners: Abar === null ? null : r4(S - Abar), success: Abar === null ? null : r4(g + (1 - g) * sigm(logit((ANCHOR.aim - g) / (1 - g)) - (S - Abar)))},
+      cost,
+      kept
+    };
+  });
+  out.start_today = {level: today, shown: C.eloShow(today, [A.c, today, A.sc.k]), from_beginners: Abar === null ? null : r4(today - Abar), success: Abar === null ? null : r4(g + (1 - g) * sigm(logit((ANCHOR.aim - g) / (1 - g)) - (today - Abar)))};
+  out.chosen = shown.length ? ANCHOR.order.find(id => Object.values(out.ways[id].kept).every(Boolean)) || 'A' : 'A';
+  // each shown player's level, today's and under each way with its half-width, by today's level (the caller's eyes
+  // only: no label, never recorded)
+  out.each = shown.map(o => ({today: o.a.elo, half: Math.round(o.a.half), ...Object.fromEntries(Object.entries(ways).map(([id, w]) => [id, [lvl(o.p, w).elo, Math.round(lvl(o.p, w).half)]]))})).sort((a, b) => a.today - b.today);
+  return out;
+}
+
+function shownOf(ctxs, A, B) {
   const out = {};
   Object.keys(ctxs).forEach(s => {
     const ctx = ctxs[s];
     if (!A[s] || !B[s]) return;
-    const read = (p, M) => {
-      const G = ((C.replayProgress(ctx.mine[p].map(x => x.row), {gen: ctx.gen, state: ctx.optOf(M)})[p] || {}).P || {})[C.LEVEL];
-      return G && Array.isArray(G.st) ? {elo: C.eloShow(G.th, G.sc), half: (R474.PTS * 1.96 * Math.sqrt(Math.max(0, G.st[1]))) / G.sc[2]} : null;
-    };
+    const read = (p, M) => levelOf(ctx, p, M);
     const rows = ctx.players
       .filter(p => ctx.mine[p].length >= SHOWN_MIN)
       .map(p => [read(p, A[s]), read(p, B[s])])
@@ -660,7 +936,7 @@ function stateText(log, parts) {
       ph = P.photo
         ? `{\n   "levels": [\n${P.photo.levels.map(L => `    {"id": ${J(L.id)}, "on": ${J(L.on)}, ${L.id === 'desc' ? `"weights_joint": ${obj(L.on ? L.weights_joint : {}, '    ')}` : `"tau_joint": ${J(L.on ? L.tau_joint : 0)}, "nodes": ${obj(L.on ? L.nodes : {}, '    ')}`}}`).join(',\n')}\n   ],\n   "c": ${obj(P.photo.levels[0].on ? P.photo.c : {}, '   ')},\n   "prior": ${obj(P.photo.levels[0].on ? P.photo.prior : {}, '   ')}\n  }`
         : 'null';
-    return `{\n  "model": ${J(P.model)},\n  "mem": ${J(P.mem)},\n  "gs": ${P.gs ? `{"q0": ${J(P.gs.q0)}, "u": ${obj(P.gs.u, '  ')}}` : 'null'},\n  "levels": [\n${P.levels.map(lv).join(',\n')}\n  ],\n  "photo": ${ph}\n }`;
+    return `{\n  "model": ${J(P.model)},${P.scale ? `\n  "scale": ${J(P.scale)},` : ''}\n  "mem": ${J(P.mem)},\n  "gs": ${P.gs ? `{"q0": ${J(P.gs.q0)}, "u": ${obj(P.gs.u, '  ')}}` : 'null'},\n  "levels": [\n${P.levels.map(lv).join(',\n')}\n  ],\n  "photo": ${ph}\n }`;
   };
   return `{"v": 1, "log": ${J(log)}, "subjects": {\n${Object.entries(parts)
     .map(([s, P]) => ` ${J(s)}: ${sub(P)}`)
@@ -745,8 +1021,26 @@ function check(file = RECORD, stateFile = STATE) {
     const won = o.tests.filter(t => t.passes && o.on.includes(t.part)).map(t => t.part);
     if (o.on.some(x => !won.includes(x))) bad.push(`${s}: a part on that no recorded test passes`);
     if (o.arm !== armOf(o.on)) bad.push(`${s}: its arm is not its parts'`);
+    // the band read again (honest): its second way is the run's own reading, forecast for forecast
+    if (R.honest) {
+      if (J(R.honest.ways) !== J(WAYS)) bad.push("the record's ways are not refit.js WAYS");
+      Object.entries(o.cover || {}).forEach(([a, c]) => {
+        const h = (R.honest.subjects[s] || {})[a];
+        if (!h || h.forecasts !== c.forecasts || h.ways.player.inside !== c.inside || Math.abs(h.ways.player.z2 - c.z2) > 1e-5) bad.push(`${s} ${a}: the band read again does not give the run's reading`);
+      });
+    }
     const P = (St.subjects || {})[s];
     if (!P) return bad.push(`${s}: no parts in state.json`);
+    // where the scale is pinned (anchor): the way chosen is the first kept in the declared order, and state.json's
+    // scale is that way's (none for way A)
+    if (R.anchor) {
+      const a = R.anchor.subjects[s],
+        first = a && a.shown ? ANCHOR.order.find(id => Object.values(a.ways[id].kept).every(Boolean)) || 'A' : 'A',
+        w = a && a.chosen !== 'A' ? {c: a.ways[a.chosen].c, t0: a.ways[a.chosen].t0} : null;
+      if (J(R.anchor.rule) !== J(ANCHOR)) bad.push("the record's anchoring rule is not refit.js ANCHOR");
+      if (!a || a.chosen !== first) bad.push(`${s}: the way chosen is not the first kept`);
+      if (J(P.scale || null) !== J(w)) bad.push(`${s}: state.json's scale is not the way chosen`);
+    }
     const lv = id => !!P.photo && (P.photo.levels.find(L => L.id === id) || {}).on === true;
     if (lv('photo') !== o.on.includes('photo') || lv('desc') !== o.on.includes('desc')) bad.push(`${s}: state.json's photo level is not the parts on`);
     if (!!P.gs !== o.on.includes('guess')) bad.push(`${s}: state.json's guess is not the parts on`);
@@ -757,8 +1051,8 @@ function check(file = RECORD, stateFile = STATE) {
 
 if (require.main !== module) {
   module.exports = {
-    ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty},
-    ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, shownOf, stateText, recordOf, check, RECORD, STATE}
+    ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty, honestyWays, honestOf, honestSum, WAYS},
+    ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, levelOf, anchorOf, ANCHOR, shownOf, stateText, recordOf, check, RECORD, STATE}
   };
   return;
 }
@@ -818,6 +1112,74 @@ if (argv[0] === '--check') {
   if (argv.includes('--record')) {
     const R = read(RECORD);
     R.shown = out;
+    fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
+  }
+} else if (argv[0] === 'anchor') {
+  // where each subject's scale is pinned (anchorOf): the four ways read on the export, the way the declared rule
+  // chooses; --record keeps the reading in refit.json and the chosen scale in state.json (none for way A)
+  const EXPORT = argv[1];
+  if (!EXPORT || inside(EXPORT)) throw new Error('usage: refit.js anchor <export-refit.json> [--baseline v1|live] [--record] (the export stays outside the repository)');
+  const X = read(EXPORT),
+    K = content(),
+    St = read(STATE),
+    bare = {...St, subjects: Object.fromEntries(Object.entries(St.subjects).map(([s, P]) => [s, omit(P, ['scale'])]))},
+    priors = read(SRV.PRIORS),
+    A = SRV.build(),
+    B = SRV.servedRefit(bare, priors, read(SRV.PARAMS)),
+    TD = BL.scorer(opt('--baseline') || 'v1', C),
+    out = {};
+  Object.keys(B).forEach(s => {
+    const rows = X.rows.filter(x => x.s === s);
+    if (!rows.length) return;
+    const ctx = context(s, rows, K, TD);
+    ctx.prior = (priors.subjects || {})[s] || {};
+    const o = anchorOf(ctx, A[s], B[s]);
+    console.log(`== ${s}: ${o.shown} players shown a level, ${o.beginners.players} beginners (their level ${o.beginners.level}); today's start ${J(o.start_today)}`);
+    Object.entries(o.ways).forEach(([id, w]) => console.log(`   ${id} c ${w.c} t0 ${w.t0}: levels ${J(omit(w.levels, ['changes']))} ${J(w.levels.changes)}; start ${J(w.start)}; cost ${J(w.cost && omit(w.cost, ['gains']))}; kept ${J(w.kept)}`));
+    console.log(`   chosen: ${o.chosen}`);
+    o.each.forEach(e => console.log('     ' + J(e)));
+    out[s] = omit(o, ['each']);
+  });
+  if (argv.includes('--record')) {
+    const R = read(RECORD);
+    R.anchor = {rule: ANCHOR, subjects: out};
+    fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
+    Object.keys(bare.subjects).forEach(s => {
+      const w = out[s] && out[s].chosen !== 'A' ? out[s].ways[out[s].chosen] : null;
+      if (w) bare.subjects[s] = {...bare.subjects[s], scale: {c: w.c, t0: w.t0}};
+    });
+    fs.writeFileSync(STATE, stateText(bare.log, bare.subjects));
+    console.log('the record written: refit.json (anchor), state.json (the chosen scales)');
+  }
+} else if (argv[0] === 'honest') {
+  // the band's honesty read again, four ways (the note's 14.2): one process, each judged player written as it comes to
+  // the private file --out (a player already there is not read again); --record keeps the sums in refit.json
+  const [, EXPORT, FOLDS, REPORT] = argv,
+    OUT = opt('--out'),
+    ONLY = opt('--subject');
+  if (!EXPORT || !FOLDS || !REPORT || !OUT) throw new Error('usage: refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json> [--subject s] [--record]');
+  if ([EXPORT, FOLDS, REPORT, OUT].some(inside)) throw new Error('the export, the folds, the report and the players read stay outside the repository (rule D2)');
+  const rep = read(REPORT),
+    {F, ctxs} = load(EXPORT, FOLDS, rep.baseline || 'v1'),
+    N0 = servedToday(),
+    per = fs.existsSync(OUT) ? read(OUT) : {};
+  SUBJ(F)
+    .filter(s => !ONLY || s === ONLY)
+    .forEach(s => {
+      const o = rep.subjects[s];
+      per[s] = per[s] || {};
+      Object.keys(o.folds)
+        .filter(p => o.folds[p].n >= RULE.min_judged && !per[s][p])
+        .forEach(p => {
+          per[s][p] = honestOf(ctxs, F, s, p, o.folds[p].N, N0, o.gates.on);
+          fs.writeFileSync(OUT, J(per));
+        });
+      console.log(`== ${s}: ${Object.keys(per[s]).length} judged players`);
+      Object.entries(honestSum(per[s])).forEach(([a, x]) => console.log(`   ${a} (${x.forecasts}): ` + WAYS.map(w => `${w} ${x.ways[w].inside} ${(100 * x.ways[w].share).toFixed(1)}% z2 ${x.ways[w].z2.toFixed(2)} z ${x.ways[w].z.toFixed(2)}`).join(' | ')));
+    });
+  if (argv.includes('--record')) {
+    const R = read(RECORD);
+    R.honest = {ways: WAYS, subjects: Object.fromEntries(Object.keys(per).map(s => [s, honestSum(per[s])]))};
     fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
   }
 } else if (argv[0] === '--task') {
@@ -931,6 +1293,6 @@ if (argv[0] === '--check') {
     }
   })();
 } else {
-  console.error('usage: refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--baseline v1|live] [--record] | --check');
+  console.error('usage: refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--baseline v1|live] [--record] | anchor <export> [--record] | honest <export> <folds> <report> --out <file> [--record] | shown <export> [--record] | --check');
   process.exit(2);
 }

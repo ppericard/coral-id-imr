@@ -1,9 +1,10 @@
 # Engine refit: one shared drift, the photo parts and the corals' guess, built switched off (REE-478, 2026-12-11)
 
 **Status: the refit is built and switched off. One question goes to Pierre: switch it on? (section 13).** The note
-has two parts. Sections 7 to 13 are the second run, by the recipe Pierre decided on the evening of 2026-12-11; its
-plan (section 7) was committed before the log was read for it (`5181d2dc`). Sections 0 to 6 are the first run, of the
-morning, kept as they were written: nothing of it is served.
+has three parts. Sections 7 to 13 are the second run, by the recipe Pierre decided on the evening of 2026-12-11; its
+plan (section 7) was committed before the log was read for it (`5181d2dc`). Sections 14 to 16 are two follow-ups of
+the same night, declared first (`ab27a2f4`): where the scale is pinned, and why the corals' margin is too sure.
+Sections 0 to 6 are the first run, of the morning, kept as they were written: nothing of it is served.
 
 ## The second run, in plain words
 
@@ -26,15 +27,18 @@ answers. Sea slugs have one such player: nothing can be told for them.
 | The descriptor prior | not tested: no judged ease yet (REE-386) | **passes** (10 / 2) |
 | The computed guess, class rates only | **passes** (10 / 3) | read: does not pass (8 / 4) |
 | The refit against today's numbers | better for 11 players of 13 | better for 10 of 12 |
-| Is the margin honest? (95 forecasts in 100 should fall inside) | **87**, too sure (today 90) | **98**, honest |
-| Levels shown at the switch | **all lower, by 44 to 119 points** (median 67) | median unchanged (−40 to +97) |
+| Is the margin honest? (95 forecasts in 100 should fall inside) | **89**, too sure (today 90) | **98**, honest |
+| Levels shown at the switch | **median unchanged** (−52 to +23), the scale pinned on today's levels | median unchanged (−40 to +97) |
 
 - **Everything that was to be tested passed.** Nothing stayed off for failing its test.
 - **The shared drift is not carried by one player**: leaving out any player keeps it between 0.00006 and 0.0002.
-- **The corals' margin is still too sure of itself**, a little more than today. The refit does not repair it.
-- **Every coral level would read lower at the switch.** This comes from where the scale is pinned, not from the
-  players (section 9.5).
-- **What the sheet serves grows from 17 KB to 398 KB** (section 9.6).
+- **No coral level drops from where the scale sits any more.** As first built, every coral level read 44 to 119
+  points lower. The scale is now pinned on the levels the players have today; a new player still starts at the
+  model's own mean (section 15.1).
+- **The corals' margin is still too sure of itself**, as it is today. It is not the refit's parts: a coral
+  player's results vary from one stretch of play to the next more than the engine holds (section 15.2).
+- **What the sheet serves grows from 17 KB to 398 KB** (section 9.6). Without the fish's part per photo it would be
+  158 KB, for 0.0003 nats an answer lost on the fish (section 15.3).
 - **Nothing is on.** One constant switches it on (section 10). Five agreed parts of the engine are still missing,
   each with its issue (section 12).
 
@@ -611,8 +615,13 @@ and a mean squared z of 1.
   (today's numbers: 90%). The part per photo does not repair it; the computed guess takes two forecasts out. REE-485
   found the same with every drift it tried. What is missing for the corals is not found yet [inferred]. With 108
   forecasts, 87% is about 4 standard errors under 95% [arithmetic; a player's forecasts are not independent].
+- **Read again in section 15.2**, with what two answers share through the pooled side counted: 88.9% for the
+  corals' build, 89.8% under today's numbers.
 
 ### 9.5 The levels players would see at the switch
+
+**This section is the build as it first stood.** The corals' scale has since been pinned on the present levels, and
+their median change is 0: section 15.1.
 
 Each player with 200 answers in a subject (a level shows from 200), replayed under today's served model and under
 the refit's, as the sheet replays them. Neither replay reads the first-launch answers.
@@ -634,7 +643,8 @@ the refit's, as the sheet replays them. Neither replay reads the first-launch an
 - **What follows for play** [inferred, not measured]: the draw aims a photo with the level on this scale. A level
   that reads lower gets slightly easier photos at first, and rises again as the player answers them.
 - **The other way to pin the scale** would keep the long players' levels where they are, and start a new player
-  0.4 logit higher against the photos, which makes a beginner's first questions harder. It was not built: section 13.
+  0.4 logit higher against the photos, which makes a beginner's first questions harder. It was not built at first.
+  It is now, after it was measured against real beginners: section 15.1.
 
 ### 9.6 The size of what the sheet serves
 
@@ -646,8 +656,8 @@ the refit's, as the sheet replays them. Neither replay reads the first-launch an
 | The sheet script (`Code.gs`) | 1.13 MB | 1.53 MB (it holds both tables) |
 
 The app asks for the models at each load and keeps them on the device. Only 57 of the fish's nodes stood 0.1 logit
-from their prior in REE-494's run; serving the fish's prior without its nodes would be about 60 KB, and was not
-tested as a build of its own here.
+from their prior in REE-494's run; serving the fish's prior without its nodes would be 55 KB, and was not
+tested as a build of its own here. What the fish would lose: section 15.3.
 
 ## 10. What is built, and the one switch
 
@@ -656,7 +666,8 @@ tested as a build of its own here.
 
 - **The refit's models** are a second table in the sheet script, `STATE_REFIT_` (`tools/sync/src/staterefit.gs`),
   built by `switchon/served.js` `servedRefit` from the record `tools/studies/ree395/refit/state.json`, by the same
-  functions that build today's. Corals `mbk1fe2`, fish `mtn3rpc`, sea slugs `mjd7i9l`.
+  functions that build today's. Corals `my6llv5` (`mbk1fe2` before the scale of section 15.1), fish `mtn3rpc`, sea
+  slugs `mjd7i9l`.
 - **What each carries.**
 
   | | Corals | Fish | Sea slugs |
@@ -667,7 +678,8 @@ tested as a build of its own here.
   | The part per photo | 1,772 nodes | 5,954 nodes | none |
   | The descriptor prior | none (no judged ease yet) | the ease, the seven tags, the crop: 25 weights | none |
   | The computed guess, class rates | yes | no (read: does not pass) | no |
-  | First-launch priors, the readers' typical level, the time block | each answer at the model's own mean; the level and the block as today | the same | the same |
+  | First-launch priors, the time block | each answer at the model's own mean; the block as today | the same | the same |
+  | The readers' typical level | 0.9087, pinned on the present levels (section 15.1; today 0.5712) | 1.591, as today | 0.6328, as today |
 
 - **The fish's format level is new in their model.** The formats are a part of every fit (PR 5), served when their
   spread is above the boundary (PR 6's rule). On rows 4268 to 11748 the fish's was 0.006; on whole histories it is
@@ -813,12 +825,14 @@ sea slugs together.
 - **The engine knows again that some photos are harder than others**: each photo's own difficulty for the corals
   and the fish, and for the fish where it starts from before any answer (the judged ease and tags).
 - **Corals: a right answer counts for less when the wrong names offered were easy to rule out.**
-- **Every coral level shown falls at the switch**, by 44 to 119 points (median 67), for the ten players who see
-  one. Nobody got worse: the scale is pinned to the average player of the whole log, and today's long players now sit
-  under that average. Fish levels stay where they are in the median (from −40 to +97).
+- **No level drops from where the scale sits** (section 15.1). The ten coral players who see a level keep it in
+  the median: five read a little higher, five a little lower, from −52 to +23 points, each inside their own margin.
+  Fish levels stay where they are in the median (from −40 to +97; the three who move by 50 points or more all rise).
+- **A new coral player starts a little higher against the photos**: 0.34 logit, the model's own mean. Real
+  beginners stood higher still on their first 30 answers, so the first photos stay easier than the aim.
 - Levels are recalculated silently (Pierre, 2026-12-10).
 
-**What it does not fix.** The corals' margin stays too sure of itself (87 forecasts in 100 inside, where it says 95;
+**What it does not fix.** The corals' margin stays too sure of itself (89 forecasts in 100 inside, where it says 95;
 today 90). Five agreed parts of the engine are still missing (section 12.4).
 
 **What could not be checked from here.** Whether Google's script accepts a file a third larger, how long a fish
@@ -830,10 +844,23 @@ fish account complete on the live sheet under it. The engine predicts players be
 coral players of 13 and 10 fish players of 12, and it is the first refit that carries the photo knowledge agreed on
 2026-12-05. **Fallback: it stays off**, and nothing changes for anyone.
 
-**A second question, only if the coral drop is not wanted.** The scale could be pinned on today's long players
-instead, so that their levels do not move at the switch. A new player would then start 0.4 logit higher against the
-photos, so a beginner's first questions would be harder. Not built. Recommendation: keep the scale as it is, since
-beginners matter more than a one-time drop that the next answers take back [inferred]. Fallback: as built.
+**The coral drop is gone from the build** (section 15.1). It was a second question here. The integrator asked for
+it to be settled before the switch is put to Pierre, reading his words of 2026-12-11 (quoted in section 14; they
+were about his fish level falling after a few wrong answers) as covering a drop that comes from the scale. The scale is pinned on the present levels by the rule
+declared in section 14.1, and the way chosen passed each of its three checks. If Pierre prefers the scale as it was
+first built, it is one line of `state.json`.
+
+**Two smaller questions, neither blocks the switch.**
+
+1. **The fish's part per photo, or its descriptor prior alone?** As built the fish's model is 295 KB. With the
+   prior alone it would be 55 KB, and the fish would lose 0.0003 nats an answer (9 players of 12 predicted better
+   with the nodes; section 15.3). Recommendation: keep the nodes, since they passed their test and the size is what
+   could not be checked from here, not a known problem. Fallback: as built.
+2. **The corals' margin: a part for how much a player varies from one session to the next?** The margin is too
+   sure because a coral player's results over 50 answers vary more than the engine holds, and the variation does not
+   carry over (section 15.2). No number of today's engine repairs it. A new part could, estimated from the log and
+   tested like the others. Recommendation: open it as an issue beside REE-496 to REE-500, and do not hold the switch
+   for it: the margin is as sure under today's numbers. Fallback: nothing changes.
 
 ## 14. Two follow-ups, declared before their rows are read (rule L11)
 
@@ -944,3 +971,192 @@ it. The forecast of a count is a linear approximation.
 
 Read from section 9.2 and from the models built, no new row: what the fish lose with the descriptor prior alone
 instead of the prior and the nodes, in nats and in players, and the size of each.
+
+## 15. The follow-ups' results [measured unless marked]
+
+Read on the same export as section 8, by `refit.js anchor` and `refit.js honest`; recorded in `refit.json` (`anchor`,
+`honest`). The plan of section 14 was committed first (`ab27a2f4`).
+
+### 15.1 Where the scale is pinned
+
+**In short.** The corals' scale is now pinned on the levels their players have today (way B). No coral level moves
+from the scale any more: the median change at the switch is 0, and each of the ten players stays inside their own
+band. A new player still starts at the model's own pooled mean. The fish keep their scale: no way of pinning it
+keeps one fish player inside their band, and that player's move is a rise that comes from the refit, not from the
+scale.
+
+**Two groups of players.** *Shown a level*: 200 answers in the subject (10 coral players, 10 fish players, no sea
+slug player). *Beginners*: the players whose first answer in the subject today's scorer scores, with 30 scored
+answers (15 for the corals, 13 for the fish, 1 for the sea slugs: cannot tell).
+
+**Where real beginners stand.** The level that fits a beginner's first 30 answers best, on the photos' scale:
+
+| | Corals | Fish |
+| --- | --- | --- |
+| Beginners | 15 | 13 |
+| Their median level | **1.96** (from −0.06 to 3.05) | **1.77** (from −3.99 to 5.99; three sit at a bound of the search) |
+| Today's start for a new player | 0.57 | 1.59 |
+| A beginner's success on a four-choice question aimed at 80% for today's start | 94% | 82% |
+
+Real beginners did better on their first 30 answers than today's start expects: by 1.4 logit for the corals, by 0.2
+for the fish. A limit: those answers were asked on units the game had just taught, on photos the Elo engine drew from
+its own start. So the figure says how beginners did on their first photos, not on any photo [inferred].
+
+**The corals, the four ways.**
+
+| Way | The root's start | The typical level t0 | Levels shown: median change, lowest, highest | Inside their own band | A new player starts at | Away from the beginners | A beginner's success | What the start costs the beginners' first 50 answers | Kept |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| A, as it was built | 0.966, the fit's | 0.5712, today's | −67.5, −119, −44 | 5 of 10 | 0.57 (1114 points) | 1.38 under | 94% | the fit's start | **no**: the levels |
+| **B, pinned on the present levels** | 0.966, the fit's | **0.9087** | **0, −52, +23** | **10 of 10** | 0.91 (1182 points) | 1.05 under | 92% | the fit's start | **yes** |
+| C, B with the start from the data | 1.4374 | 1.2737 | −0.5, −53, +31 | 10 of 10 | 1.27 (1255 points) | 0.68 under | 88% | −0.0013 nats an answer, 7 players better and 8 worse, p 0.27 for worse | yes |
+| D, today's start kept | 0.5241 | 0.5712, today's | 0, −51, +17 | 10 of 10 | 0.57 (1114 points) | 1.38 under | 94% | −0.0045 nats, 6 better and 9 worse, **p 0.029 for worse** | **no**: the start predicts worse |
+
+- **B is built**: the first way kept, in the order fixed in section 14.1 (B, D, C).
+- **The ten changes under B**, in points, sorted: −52, −34, −31, −8, −5, +5, +8, +13, +15, +23. The bands are ±63
+  to ±80. One player moves by 50 points or more (nine under A). All ten also stay inside the band they are shown
+  today (±73 to ±85).
+- **What is left is the refit, not the scale.** Five players read a little higher, five a little lower. A new
+  estimate of every number moves each player a little; none of it is a common drop.
+- **A new coral player starts 0.34 logit higher against the photos than today** (1182 points against 1114). That is
+  where the model's own pooled mean sits once the scale is pinned on the present players. It is still 1.05 logit
+  under where real beginners stood, and closer to them than today's start. The first photos drawn are a little
+  harder: a beginner's expected success on a question aimed at 80% goes from 94% to 92%.
+- **D fails on the beginners.** Keeping today's start means starting a new player 0.44 logit under the model's own
+  mean, and that predicts the beginners' first 50 answers worse than the fit's start (p 0.029).
+- **C does not earn its extra number.** The start that fits the beginners best is 0.47 logit above the pooled mean,
+  but it does not predict a beginner left out better (7 better, 8 worse).
+
+**The fish, the four ways.**
+
+| Way | The root's start | The typical level t0 | Levels shown: median change, lowest, highest | Inside their own band | A new player starts at | Away from the beginners | What the start costs | Kept |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **A, as built** | 1.3649, the fit's | 1.591, today's | +5, −40, +97 | 9 of 10 | 1.59 (1318 points) | 0.18 under | the fit's start | no: the levels |
+| B | 1.3649 | 1.566 | 0, −45, +92 | 9 of 10 | 1.57 (1313 points) | 0.20 under | the fit's start | no: the levels, and a start further from the beginners than today's |
+| C | 1.7387 | 1.876 | 0, −46, +93 | 9 of 10 | 1.88 (1375 points) | 0.11 over | −0.0025 nats, 7 better and 6 worse, p 0.22 for worse | no: the levels |
+| D | 1.3943 | 1.591 | 0, −45, +92 | 9 of 10 | 1.59 (1318 points) | 0.18 under | +0.000002 nats, 7 better and 6 worse | no: the levels |
+
+- **No way is kept, so the fish stay as built (A)**, by the rule of section 14.1. The fish's scale was never the
+  problem: its median change is +5 points, and pinning it again would move every level by 5.
+- **One fish player is outside their band under every way**: a rise of 97 points (92 under B, C and D) against a
+  band of ±78 under the refit. It is inside the band that player is shown today (±129). The rise comes from the
+  refit: with a drift 13 times smaller, a level keeps more of the player's whole history [inferred].
+- **The three fish players who move by 50 points or more all rise** (+62, +73, +97).
+
+**The sea slugs** keep their scale: no player is shown a level. Their model is pooled from the corals' and the
+fish's fits before any scale is applied, so the corals' new typical level does not reach them.
+
+**What changed in the build.** `state.json` records the corals' scale (`scale: {c: 0.966, t0: 0.9087}`),
+`served.js` applies it (`rescale`), and the corals' refitted model has a new version, `my6llv5`. The levels read
+again through the served copy (`refit.js shown`): corals 1135 today and 1135 under the refit, change 0 in the
+median, from −52 to +23; fish unchanged from section 9.5.
+
+### 15.2 Why the corals' band is too sure
+
+**In short.** Part of the gap was the reading's own: it left out what two answers share through the pooled
+side. With that counted, 88.9% of the corals' forecasts fall inside under the refit (87.0% before), against 89.8%
+under today's numbers: one forecast of 108 apart. The rest is not the unit's drift, the part per photo, the guess
+or the memory. A coral player's results over 50 answers vary more than any number of the state holds, and little of
+it carries to the next 50. Nothing was changed in the engine: the rule of section 14.2 allows no fix for this.
+
+**Step 1, the reading completed.** Forecasts inside their 95% interval, and the mean squared z (1 when honest), as
+each source of what two answers share is added. Corals 108 forecasts, fish 140.
+
+| | Each answer's chance alone | + the player's parts (section 9.4) | + the pooled nodes | + the memory |
+| --- | --- | --- | --- | --- |
+| Corals, today's numbers | 84.3%, 1.87 | 89.8%, 1.47 | 89.8%, 1.36 | 89.8%, 1.36 |
+| Corals, the base with the shared noises | 85.2%, 1.89 | 88.9%, 1.56 | 88.9%, 1.44 | 88.9%, 1.44 |
+| Corals, the base and the guess | 84.3%, 1.91 | 85.2%, 1.60 | 88.9%, 1.50 | 88.9%, 1.50 |
+| Corals, the base and the part per photo | 86.1%, 1.88 | 88.9%, 1.57 | 88.9%, 1.46 | 88.9%, 1.46 |
+| **Corals, the refit's build** | 82.4%, 1.89 | 87.0%, 1.60 | **88.9%, 1.50** | **88.9%, 1.50** |
+| Fish, today's numbers | 94.3%, 1.19 | 97.9%, 0.71 | 97.9%, 0.70 | 97.9%, 0.70 |
+| **Fish, the refit's build** | 93.6%, 1.16 | 97.9%, 0.95 | **97.9%, 0.92** | **97.9%, 0.92** |
+
+- The pooled nodes bring two forecasts back inside for the corals' build. The memory brings none: two answers of a
+  block rarely show the same colony.
+- The mean z is positive everywhere (corals' build +0.15, fish's +0.25): players do a little better over the next 50
+  answers than forecast. It is a small part of the gap (0.3 of the 15.2 below).
+
+**Step 2, one thing taken out of the corals' build at a time**, under the completed reading (the build: 96 inside
+of 108, 88.9%, z² 1.50):
+
+| Taken out | Inside | z² |
+| --- | --- | --- |
+| The unit's drift (set to 0) | 96 = 88.9% | 1.50 |
+| The level's drift (none) | 97 = 89.8% | 1.56 |
+| The memory | 95 = 88.0% | 1.54 |
+| The part per photo | 96 = 88.9% | 1.50 |
+| The guess | 96 = 88.9% | 1.46 |
+
+No part moves the coverage by more than one forecast. None is the cause.
+
+**Where the gap is.** In answers of a block of 50, the mean over the forecasts:
+
+| | The count's error, mean square | The forecast's variance | of which: the answers' own chance, the player's parts, the pooled nodes, the memory | Error over variance |
+| --- | --- | --- | --- | --- |
+| Corals, today's numbers | 15.6 | 11.6 | 8.49, 2.30, 0.79, 0.03 | 1.28 |
+| Corals, the refit's build | 15.2 | 10.5 | 8.27, 1.53, 0.65, 0.02 | 1.42 |
+| Fish, today's numbers | 8.6 | 11.7 | 6.78, 4.61, 0.29, 0 | 0.69 |
+| Fish, the refit's build | 8.4 | 8.7 | 6.80, 1.59, 0.27, 0 | 0.90 |
+
+(Error over variance is read around the mean error.)
+
+- **The corals' forecasts miss by the same amount under both sets of numbers** (15.2 and 15.6). The refit's
+  interval is narrower by 1.1: 0.8 from the player's parts (the shared drift is a third of today's corals' drift),
+  0.2 from the answers' own chance (the guess), 0.1 from the pooled nodes. That is the whole of "a little more
+  overconfident".
+- **About 4.4 answers² are missing for the corals** (14.9 around the mean error, against 10.5). Put on the level
+  alone, the band would need to be about twice as wide [arithmetic: (1.53 + 4.4) / 1.53 in variance; not a
+  proposal].
+- **It does not carry over.** A forecast's error tells little about the same player's next one: the lag-1 share
+  is 0.07 for the build (0.09 under today's numbers). A level that had really moved would keep its error. So the
+  missing part behaves like a variation from one stretch of play to the next, not like a drift [inferred]. That is
+  why the drift, estimated to predict the next answer, stays small, and why no drift repairs the band (REE-485 found
+  the same).
+- **It is concentrated.** One coral player holds 6 of the 12 forecasts outside (29 forecasts). The fish have no such
+  player (3 outside of 140).
+- **The fish are honest with the same engine and the same drift.** So the cause is in the corals' answers, not in a
+  number shared by the subjects [inferred].
+
+**What was fixed, and what was not.** By the rule of section 14.2:
+
+- The reading is completed: the corals' coverage under the refit is **88.9%** (96 of 108), the fish's 97.9%.
+- No number was found to be estimated under another model than the one served. Nothing was estimated again.
+- The cause is in what the level's variance does not hold. A term for it (how much a player's results vary from one
+  session to the next) would be a new part of the engine, estimated from the log and tested by the gate. It is not
+  built here. It goes to Pierre in section 13.
+
+### 15.3 The fish's part per photo against its size
+
+| | The prior and the nodes (as built) | The descriptor prior alone |
+| --- | --- | --- |
+| The fish's model | 295 KB (294,940 bytes) | 55 KB (55,099 bytes) |
+| The `?stm=1` reply, the three models | 398 KB | 158 KB |
+| Prediction, against the base | +0.00067 nats an answer | +0.00037 (10 players better, 2 worse, p 0.004) |
+
+- **What the fish lose without the nodes: 0.00030 nats an answer** [0.00005, 0.00056], 9 players of 12 predicted
+  better with the nodes and 3 worse, p 0.015 (section 9.2, the part per photo on top of the prior).
+- **For scale**: the whole refit gains 0.0010 nats on the fish against today's numbers on the same pooled side
+  (section 9.3). The nodes are about a third of that.
+- **Where the bytes are**: the 5,954 nodes are 240 KB. Of the 55 KB left, 47 KB are the units' centres (1,623
+  centres, 62 distinct values).
+- **Not measured**: a model built with the prior alone from the start. The sizes above are the built model with its
+  nodes taken out; the shared noises were estimated with the nodes in.
+- The corals' nodes (1,772) are in a model of 102 KB, with no prior to fall back on yet.
+
+## 16. Departures of the follow-ups
+
+- **A beginner needs 30 scored answers.** Section 14.1 named "their first 30 scored answers" and did not say what a
+  shorter history gives. Players with fewer are left out of the beginners (fixed before the reading). The cost of a
+  start is read on a beginner's first 50 answers the state scores, or on all of them when they have fewer.
+- **Way C's start is estimated on the beginners' judged answers, all of them**, each weighing the same, as the words
+  of section 14.1 say; the cost is read on their first 50.
+- **The secant that solves a typical level or a start** stops when the median change is under half a point, and
+  keeps the closest try. Way C ends at −0.5.
+- **Three readings were added after the first results, descriptive**: each source's mean variance against the
+  count's error, how much of a forecast's error carries to the next (lag 1), and the most forecasts outside held by
+  one player (section 15.2, "Where the gap is"). They chose nothing.
+- **"Inside the band shown today"** (section 15.1) is a second reading beside the declared one (the band shown
+  under the way). The choice uses the declared one only.
+- **The two readings took no machine slot.** Each is one process on one core and searches nothing heavy: no fit,
+  no worker. The refit run of section 9 took the slot.
+- **Not done**: the draw's response to a level that reads higher is still not simulated (section 14.1's limit).

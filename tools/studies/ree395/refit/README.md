@@ -13,6 +13,8 @@ today's models until `core.js` `STATE_REFIT` is set.
     node tools/studies/ree395/refit/prep.js <export-ob.json> <export-refit.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export-refit.json> <folds.json> --variants pure,photo,fish:desc,fish:photod --cross [--jobs n]
     node tools/studies/ree395/refit/refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--record]
+    node tools/studies/ree395/refit/refit.js anchor <export-refit.json> [--record]
+    node tools/studies/ree395/refit/refit.js honest <export-refit.json> <folds.json> <report.json> --out <honest.json> [--record]
     node tools/studies/ree395/switchon/served.js --fix
     node tools/studies/ree395/refit/refit.js shown <export-refit.json> [--record]
     node tools/studies/ree395/refit/refit.js --check
@@ -53,18 +55,31 @@ The extract, the exports, the folds and the report stay outside the repository a
 4. **The honesty of the band** (`honesty`): every 50 scored answers from the 100th, the state is frozen and the
    number right among the next 50 is forecast with its 95% interval, from `core.js` `statePredict` and `stateValue`.
 5. **The served numbers**, on every player, under the build the gates chose (`finalOf`), and the record.
+6. **Where the scale is pinned** (`anchor`, `anchorOf`; the note's sections 14.1 and 15.1). A level shown is counted
+   from the value the model starts a player at, which reads as the subject's typical level. Four ways of choosing
+   the two are read: the levels of the players shown one against today's, where a new player then starts against
+   the photos, and what the start costs the prediction of real beginners. The first way kept by the declared rule
+   (`ANCHOR`) is written to `state.json` as the subject's `scale`; none kept, the subject keeps the fit's own.
+7. **The band read again** (`honest`, `honestyWays`; sections 14.2 and 15.2): the same forecasts with the count's
+   variance computed four ways, each adding one source of what two answers share (the player's parts, the pooled
+   nodes, the memory), on every arm and on the build with one thing taken out at a time. It reads the private
+   report's fold numbers and searches nothing.
 
 ## The record
 
 - `refit.json`: the rows, the rule, the parts, the numbers (shared, under the base, each subject alone), and per
   subject its judged players, each test with its gains (unlabelled, sorted), the readings, the honesty of the band,
-  the band's floors and the model's sizes. No player.
+  the band's floors and the model's sizes; `anchor` (each way's scale, changes of the levels shown, start and
+  cost, and the way chosen) and `honest` (per arm and per way: the forecasts inside, z², and each source's mean
+  variance). No player.
 - `state.json`: what `served.js` `servedRefit` reads to build `tools/sync/src/staterefit.gs`: per subject its fit
   (`model`, `levels`), its photo memory (`mem`), its photo level (`photo`: the fit's two levels, each unit's centre,
-  each node's prior mean) and its computed guess (`gs`). One node per line.
+  each node's prior mean), its computed guess (`gs`) and, when a way was chosen, its `scale` (`c`: where a root
+  starts, `t0`: the typical level; `served.js` `rescale`). One node per line.
 - `refit.js --check` (no data needed): the rule and the parts are the tool's; each recorded test gives its recorded
   figures and verdict when the rule is applied again to its gains; a part on passed; `state.json` holds exactly the
-  parts on; no player label.
+  parts on and the scale of the way chosen, which is the first kept; the band read again gives the run's own
+  reading on its second way; no player label.
 
 ## Switching it on
 
@@ -75,6 +90,7 @@ player is replayed silently. Then `python3 tools/sync_core.py --fix` and a sheet
 
 Tests: `tests/staterefit.test.js` (the served copy against the record, the switch off and on in the core and in the
 sheet script, the photo records a replay reads, the gate's arithmetic on made-up players, the honesty reading's
-question against the replay's own, `--check`).
+question against the replay's own and its four ways, the scale of the way chosen and the four ways on a made-up
+player, `--check`).
 
 **Limits.** The note's section 7.9.

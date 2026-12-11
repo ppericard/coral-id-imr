@@ -957,11 +957,11 @@
    "coral": {
     "players": 10,
     "before": 1135,
-    "after": 1067.5,
-    "change": -67.5,
-    "drop": -119,
-    "rise": -44,
-    "moved50": 9,
+    "after": 1135,
+    "change": 0,
+    "drop": -52,
+    "rise": 23,
+    "moved50": 1,
     "band": [
      76,
      68
@@ -1004,6 +1004,1252 @@
     "coral": 102364,
     "fish": 294940,
     "seaslug": 185
+   }
+  }
+ },
+ "honest": {
+  "ways": [
+   "own",
+   "player",
+   "pooled",
+   "memory"
+  ],
+  "subjects": {
+   "coral": {
+    "before": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 91,
+       "share": 0.842593,
+       "z2": 1.866079,
+       "z": 0.263553
+      },
+      "player": {
+       "inside": 97,
+       "share": 0.898148,
+       "z2": 1.470722,
+       "z": 0.23651
+      },
+      "pooled": {
+       "inside": 97,
+       "share": 0.898148,
+       "z2": 1.364098,
+       "z": 0.225241
+      },
+      "memory": {
+       "inside": 97,
+       "share": 0.898148,
+       "z2": 1.361769,
+       "z": 0.225166
+      }
+     },
+     "error": [
+      0.837145,
+      15.579191
+     ],
+     "variance": {
+      "own": 8.487966,
+      "player": 2.298673,
+      "pooled": 0.792315,
+      "memory": 0.025385
+     },
+     "lag1": 0.092631,
+     "most_outside": 4
+    },
+    "pure": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 92,
+       "share": 0.851852,
+       "z2": 1.8863,
+       "z": 0.267861
+      },
+      "player": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.558266,
+       "z": 0.250046
+      },
+      "pooled": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.440941,
+       "z": 0.237581
+      },
+      "memory": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.438507,
+       "z": 0.237489
+      }
+     },
+     "error": [
+      0.85665,
+      15.786505
+     ],
+     "variance": {
+      "own": 8.499356,
+      "player": 1.802331,
+      "pooled": 0.794533,
+      "memory": 0.022983
+     },
+     "lag1": 0.147943,
+     "most_outside": 5
+    },
+    "pure+gs": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 91,
+       "share": 0.842593,
+       "z2": 1.91259,
+       "z": 0.151972
+      },
+      "player": {
+       "inside": 92,
+       "share": 0.851852,
+       "z2": 1.601118,
+       "z": 0.143056
+      },
+      "pooled": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.499451,
+       "z": 0.133752
+      },
+      "memory": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.497242,
+       "z": 0.133652
+      }
+     },
+     "error": [
+      0.519568,
+      15.257251
+     ],
+     "variance": {
+      "own": 8.24824,
+      "player": 1.630671,
+      "pooled": 0.674126,
+      "memory": 0.020492
+     },
+     "lag1": 0.066582,
+     "most_outside": 6
+    },
+    "photo": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 93,
+       "share": 0.861111,
+       "z2": 1.880577,
+       "z": 0.288463
+      },
+      "player": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.57274,
+       "z": 0.270113
+      },
+      "pooled": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.458061,
+       "z": 0.257652
+      },
+      "memory": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.45573,
+       "z": 0.257549
+      }
+     },
+     "error": [
+      0.913911,
+      15.807631
+     ],
+     "variance": {
+      "own": 8.530148,
+      "player": 1.693363,
+      "pooled": 0.765062,
+      "memory": 0.021303
+     },
+     "lag1": 0.156652,
+     "most_outside": 5
+    },
+    "photo+gs": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 89,
+       "share": 0.824074,
+       "z2": 1.894281,
+       "z": 0.166443
+      },
+      "player": {
+       "inside": 94,
+       "share": 0.87037,
+       "z2": 1.602383,
+       "z": 0.157147
+      },
+      "pooled": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.502968,
+       "z": 0.147895
+      },
+      "memory": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.500833,
+       "z": 0.14779
+      }
+     },
+     "error": [
+      0.556322,
+      15.177786
+     ],
+     "variance": {
+      "own": 8.271158,
+      "player": 1.533347,
+      "pooled": 0.652459,
+      "memory": 0.019074
+     },
+     "lag1": 0.070987,
+     "most_outside": 6
+    },
+    "build-unit-drift": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 89,
+       "share": 0.824074,
+       "z2": 1.894675,
+       "z": 0.166128
+      },
+      "player": {
+       "inside": 94,
+       "share": 0.87037,
+       "z2": 1.604031,
+       "z": 0.157059
+      },
+      "pooled": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.504197,
+       "z": 0.147754
+      },
+      "memory": {
+       "inside": 96,
+       "share": 0.888889,
+       "z2": 1.50205,
+       "z": 0.147649
+      }
+     },
+     "error": [
+      0.555475,
+      15.175953
+     ],
+     "variance": {
+      "own": 8.270169,
+      "player": 1.52623,
+      "pooled": 0.653161,
+      "memory": 0.019113
+     },
+     "lag1": 0.071408,
+     "most_outside": 6
+    },
+    "build-level-drift": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 91,
+       "share": 0.842593,
+       "z2": 1.911662,
+       "z": 0.18321
+      },
+      "player": {
+       "inside": 95,
+       "share": 0.87963,
+       "z2": 1.670649,
+       "z": 0.179012
+      },
+      "pooled": {
+       "inside": 97,
+       "share": 0.898148,
+       "z2": 1.564426,
+       "z": 0.168624
+      },
+      "memory": {
+       "inside": 97,
+       "share": 0.898148,
+       "z2": 1.562165,
+       "z": 0.168534
+      }
+     },
+     "error": [
+      0.610582,
+      15.311011
+     ],
+     "variance": {
+      "own": 8.293725,
+      "player": 1.181186,
+      "pooled": 0.653289,
+      "memory": 0.01911
+     },
+     "lag1": 0.111081,
+     "most_outside": 5
+    },
+    "build-memory": {
+     "forecasts": 108,
+     "ways": {
+      "own": {
+       "inside": 88,
+       "share": 0.814815,
+       "z2": 1.977533,
+       "z": 0.042288
+      },
+      "player": {
+       "inside": 94,
+       "share": 0.87037,
+       "z2": 1.633295,
+       "z": 0.045536
+      },
+      "pooled": {
+       "inside": 95,
+       "share": 0.87963,
+       "z2": 1.538392,
+       "z": 0.039719
+      },
+      "memory": {
+       "inside": 95,
+       "share": 0.87963,
+       "z2": 1.538392,
+       "z": 0.039719
+      }
+     },
+     "error": [
+      0.226944,
+      15.221346
+     ],
+     "variance": {
+      "own": 8.084222,
+      "player": 1.715355,
+      "pooled": 0.633363,
+      "memory": 0
+     },
+     "lag1": 0.068873,
+     "most_outside": 5
+    }
+   },
+   "fish": {
+    "before": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 132,
+       "share": 0.942857,
+       "z2": 1.186351,
+       "z": 0.261877
+      },
+      "player": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.713505,
+       "z": 0.197993
+      },
+      "pooled": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.697062,
+       "z": 0.195504
+      },
+      "memory": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.697062,
+       "z": 0.195504
+      }
+     },
+     "error": [
+      0.717001,
+      8.584986
+     ],
+     "variance": {
+      "own": 6.780186,
+      "player": 4.609344,
+      "pooled": 0.285991,
+      "memory": 0
+     },
+     "lag1": 0.017029,
+     "most_outside": 1
+    },
+    "pure": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 131,
+       "share": 0.935714,
+       "z2": 1.130031,
+       "z": 0.254115
+      },
+      "player": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.920714,
+       "z": 0.225427
+      },
+      "pooled": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.889616,
+       "z": 0.22075
+      },
+      "memory": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.889616,
+       "z": 0.22075
+      }
+     },
+     "error": [
+      0.695945,
+      8.047963
+     ],
+     "variance": {
+      "own": 6.754535,
+      "player": 1.583483,
+      "pooled": 0.297581,
+      "memory": 0
+     },
+     "lag1": 0.182192,
+     "most_outside": 1
+    },
+    "desc": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 131,
+       "share": 0.935714,
+       "z2": 1.159659,
+       "z": 0.263925
+      },
+      "player": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.943742,
+       "z": 0.234107
+      },
+      "pooled": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.913965,
+       "z": 0.229668
+      },
+      "memory": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.913965,
+       "z": 0.229668
+      }
+     },
+     "error": [
+      0.728534,
+      8.337591
+     ],
+     "variance": {
+      "own": 6.769242,
+      "player": 1.598246,
+      "pooled": 0.275745,
+      "memory": 0
+     },
+     "lag1": 0.192698,
+     "most_outside": 1
+    },
+    "photo": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 132,
+       "share": 0.942857,
+       "z2": 1.131688,
+       "z": 0.276282
+      },
+      "player": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.923039,
+       "z": 0.245605
+      },
+      "pooled": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.892091,
+       "z": 0.240708
+      },
+      "memory": {
+       "inside": 136,
+       "share": 0.971429,
+       "z2": 0.892091,
+       "z": 0.240708
+      }
+     },
+     "error": [
+      0.747502,
+      8.097283
+     ],
+     "variance": {
+      "own": 6.793587,
+      "player": 1.579013,
+      "pooled": 0.296222,
+      "memory": 0
+     },
+     "lag1": 0.187809,
+     "most_outside": 1
+    },
+    "photod": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 131,
+       "share": 0.935714,
+       "z2": 1.161041,
+       "z": 0.283116
+      },
+      "player": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.945792,
+       "z": 0.251546
+      },
+      "pooled": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.916169,
+       "z": 0.246939
+      },
+      "memory": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.916169,
+       "z": 0.246939
+      }
+     },
+     "error": [
+      0.77263,
+      8.378323
+     ],
+     "variance": {
+      "own": 6.803166,
+      "player": 1.594602,
+      "pooled": 0.274424,
+      "memory": 0
+     },
+     "lag1": 0.197455,
+     "most_outside": 1
+    },
+    "build-unit-drift": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 131,
+       "share": 0.935714,
+       "z2": 1.160382,
+       "z": 0.281601
+      },
+      "player": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.945681,
+       "z": 0.250241
+      },
+      "pooled": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.915965,
+       "z": 0.245634
+      },
+      "memory": {
+       "inside": 137,
+       "share": 0.978571,
+       "z2": 0.915965,
+       "z": 0.245634
+      }
+     },
+     "error": [
+      0.768694,
+      8.370504
+     ],
+     "variance": {
+      "own": 6.801289,
+      "player": 1.588921,
+      "pooled": 0.275346,
+      "memory": 0
+     },
+     "lag1": 0.196386,
+     "most_outside": 1
+    },
+    "build-level-drift": {
+     "forecasts": 140,
+     "ways": {
+      "own": {
+       "inside": 131,
+       "share": 0.935714,
+       "z2": 1.186958,
+       "z": 0.29539
+      },
+      "player": {
+       "inside": 133,
+       "share": 0.95,
+       "z2": 1.022567,
+       "z": 0.270414
+      },
+      "pooled": {
+       "inside": 133,
+       "share": 0.95,
+       "z2": 0.987956,
+       "z": 0.264613
+      },
+      "memory": {
+       "inside": 133,
+       "share": 0.95,
+       "z2": 0.987956,
+       "z": 0.264613
+      }
+     },
+     "error": [
+      0.826289,
+      8.657319
+     ],
+     "variance": {
+      "own": 6.817586,
+      "player": 1.140378,
+      "pooled": 0.278517,
+      "memory": 0
+     },
+     "lag1": 0.256996,
+     "most_outside": 3
+    }
+   }
+  }
+ },
+ "anchor": {
+  "rule": {
+   "first": 30,
+   "cost": 50,
+   "aim": 0.8,
+   "choices": 4,
+   "range": [
+    -4,
+    6
+   ],
+   "search": [
+    -3,
+    3
+   ],
+   "order": [
+    "B",
+    "D",
+    "C"
+   ],
+   "players": 5
+  },
+  "subjects": {
+   "coral": {
+    "today": {
+     "c": 0.6058,
+     "t0": 0.5712,
+     "k": 1.1748
+    },
+    "fit": {
+     "c": 0.966,
+     "t0": 0.5712,
+     "k": 1.0781
+    },
+    "shown": 10,
+    "beginners": {
+     "players": 15,
+     "level": 1.9556,
+     "levels": [
+      -0.0561,
+      0.1759,
+      0.4153,
+      0.7406,
+      1.1589,
+      1.4221,
+      1.4294,
+      1.9556,
+      2.173,
+      2.173,
+      2.3311,
+      2.7376,
+      2.8381,
+      3.0007,
+      3.051
+     ]
+    },
+    "ways": {
+     "A": {
+      "c": 0.966,
+      "t0": 0.5712,
+      "levels": {
+       "median": -67.5,
+       "lowest": -119,
+       "highest": -44,
+       "within": 5,
+       "band": 68,
+       "changes": [
+        -119,
+        -101,
+        -99,
+        -76,
+        -73,
+        -62,
+        -60,
+        -55,
+        -53,
+        -44
+       ]
+      },
+      "start": {
+       "level": 0.5712,
+       "shown": 1114,
+       "from_today": 0,
+       "from_beginners": -1.3844,
+       "success": 0.9374
+      },
+      "cost": null,
+      "kept": {
+       "levels": false,
+       "start": true,
+       "cost": true
+      }
+     },
+     "B": {
+      "c": 0.966,
+      "t0": 0.9087,
+      "levels": {
+       "median": 0,
+       "lowest": -52,
+       "highest": 23,
+       "within": 10,
+       "band": 68,
+       "changes": [
+        -52,
+        -34,
+        -31,
+        -8,
+        -5,
+        5,
+        8,
+        13,
+        15,
+        23
+       ]
+      },
+      "start": {
+       "level": 0.9087,
+       "shown": 1182,
+       "from_today": 0.3375,
+       "from_beginners": -1.0469,
+       "success": 0.9151
+      },
+      "cost": null,
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     },
+     "C": {
+      "c": 1.4374,
+      "t0": 1.2737,
+      "levels": {
+       "median": -0.5,
+       "lowest": -53,
+       "highest": 31,
+       "within": 10,
+       "band": 69,
+       "changes": [
+        -53,
+        -35,
+        -33,
+        -10,
+        -7,
+        6,
+        8,
+        13,
+        14,
+        31
+       ]
+      },
+      "start": {
+       "level": 1.2737,
+       "shown": 1255,
+       "from_today": 0.7025,
+       "from_beginners": -0.6819,
+       "success": 0.8835
+      },
+      "cost": {
+       "players": 15,
+       "gain": -0.001347,
+       "better": 7,
+       "worse": 8,
+       "p1_better": 0.727753,
+       "p1_worse": 0.272278,
+       "gains": [
+        -0.0200484,
+        -0.0140443,
+        -0.00699522,
+        -0.00550683,
+        -0.00404864,
+        -0.00332626,
+        -0.00268864,
+        -0.00135583,
+        0.00118504,
+        0.00262389,
+        0.00308885,
+        0.00607914,
+        0.00676125,
+        0.0079305,
+        0.0101333
+       ]
+      },
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     },
+     "D": {
+      "c": 0.5241,
+      "t0": 0.5712,
+      "levels": {
+       "median": 0,
+       "lowest": -51,
+       "highest": 17,
+       "within": 10,
+       "band": 68,
+       "changes": [
+        -51,
+        -32,
+        -28,
+        -6,
+        -4,
+        4,
+        8,
+        12,
+        16,
+        17
+       ]
+      },
+      "start": {
+       "level": 0.5712,
+       "shown": 1114,
+       "from_today": 0,
+       "from_beginners": -1.3844,
+       "success": 0.9374
+      },
+      "cost": {
+       "players": 15,
+       "gain": -0.004498,
+       "better": 6,
+       "worse": 9,
+       "p1_better": 0.971497,
+       "p1_worse": 0.028534,
+       "gains": [
+        -0.01984,
+        -0.0195103,
+        -0.0116305,
+        -0.00941701,
+        -0.00845368,
+        -0.00620092,
+        -0.00593351,
+        -0.00495464,
+        -0.000936667,
+        0.0002432,
+        0.00090411,
+        0.00103125,
+        0.00246491,
+        0.00571231,
+        0.00905226
+       ]
+      },
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": false
+      }
+     }
+    },
+    "start_today": {
+     "level": 0.5712,
+     "shown": 1114,
+     "from_beginners": -1.3844,
+     "success": 0.9374
+    },
+    "chosen": "B"
+   },
+   "fish": {
+    "today": {
+     "c": 1.5704,
+     "t0": 1.591,
+     "k": 1
+    },
+    "fit": {
+     "c": 1.3649,
+     "t0": 1.591,
+     "k": 1
+    },
+    "shown": 10,
+    "beginners": {
+     "players": 13,
+     "level": 1.7665,
+     "levels": [
+      -3.9881,
+      -3.9881,
+      -1.8522,
+      -0.099,
+      0.0444,
+      1.116,
+      1.7665,
+      2.2927,
+      2.3311,
+      2.6371,
+      3.0628,
+      3.0747,
+      5.9881
+     ]
+    },
+    "ways": {
+     "A": {
+      "c": 1.3649,
+      "t0": 1.591,
+      "levels": {
+       "median": 5,
+       "lowest": -40,
+       "highest": 97,
+       "within": 9,
+       "band": 72,
+       "changes": [
+        -40,
+        -16,
+        -10,
+        3,
+        4,
+        6,
+        28,
+        62,
+        73,
+        97
+       ]
+      },
+      "start": {
+       "level": 1.591,
+       "shown": 1318,
+       "from_today": 0,
+       "from_beginners": -0.1755,
+       "success": 0.8247
+      },
+      "cost": null,
+      "kept": {
+       "levels": false,
+       "start": true,
+       "cost": true
+      }
+     },
+     "B": {
+      "c": 1.3649,
+      "t0": 1.566,
+      "levels": {
+       "median": 0,
+       "lowest": -45,
+       "highest": 92,
+       "within": 9,
+       "band": 72,
+       "changes": [
+        -45,
+        -21,
+        -15,
+        -2,
+        -1,
+        1,
+        23,
+        57,
+        68,
+        92
+       ]
+      },
+      "start": {
+       "level": 1.566,
+       "shown": 1313,
+       "from_today": -0.025,
+       "from_beginners": -0.2005,
+       "success": 0.828
+      },
+      "cost": null,
+      "kept": {
+       "levels": false,
+       "start": false,
+       "cost": true
+      }
+     },
+     "C": {
+      "c": 1.7387,
+      "t0": 1.876,
+      "levels": {
+       "median": 0,
+       "lowest": -46,
+       "highest": 93,
+       "within": 9,
+       "band": 72,
+       "changes": [
+        -46,
+        -20,
+        -14,
+        -3,
+        0,
+        0,
+        21,
+        55,
+        68,
+        93
+       ]
+      },
+      "start": {
+       "level": 1.876,
+       "shown": 1375,
+       "from_today": 0.285,
+       "from_beginners": 0.1095,
+       "success": 0.7835
+      },
+      "cost": {
+       "players": 13,
+       "gain": -0.002541,
+       "better": 7,
+       "worse": 6,
+       "p1_better": 0.777954,
+       "p1_worse": 0.222168,
+       "gains": [
+        -0.0207435,
+        -0.0197995,
+        -0.0189981,
+        -0.00988214,
+        -0.00771849,
+        -0.00397893,
+        0.00315602,
+        0.00386567,
+        0.00667269,
+        0.00694799,
+        0.00721448,
+        0.00917959,
+        0.0110555
+       ]
+      },
+      "kept": {
+       "levels": false,
+       "start": true,
+       "cost": true
+      }
+     },
+     "D": {
+      "c": 1.3943,
+      "t0": 1.591,
+      "levels": {
+       "median": 0,
+       "lowest": -45,
+       "highest": 92,
+       "within": 9,
+       "band": 72,
+       "changes": [
+        -45,
+        -21,
+        -15,
+        -1,
+        -1,
+        1,
+        23,
+        57,
+        69,
+        92
+       ]
+      },
+      "start": {
+       "level": 1.591,
+       "shown": 1318,
+       "from_today": 0,
+       "from_beginners": -0.1755,
+       "success": 0.8247
+      },
+      "cost": {
+       "players": 13,
+       "gain": 0.000002,
+       "better": 7,
+       "worse": 6,
+       "p1_better": 0.497314,
+       "p1_worse": 0.502808,
+       "gains": [
+        -0.00141221,
+        -0.00133923,
+        -0.00114528,
+        -0.000794642,
+        -0.000413025,
+        -0.000267426,
+        0.000268966,
+        0.000433369,
+        0.000582576,
+        0.000772779,
+        0.000867246,
+        0.00108968,
+        0.00137817
+       ]
+      },
+      "kept": {
+       "levels": false,
+       "start": true,
+       "cost": true
+      }
+     }
+    },
+    "start_today": {
+     "level": 1.591,
+     "shown": 1318,
+     "from_beginners": -0.1755,
+     "success": 0.8247
+    },
+    "chosen": "A"
+   },
+   "seaslug": {
+    "today": {
+     "c": 1.0881,
+     "t0": 0.6328,
+     "k": 1
+    },
+    "fit": {
+     "c": 1.1654,
+     "t0": 0.6328,
+     "k": 1
+    },
+    "shown": 0,
+    "beginners": {
+     "players": 1,
+     "level": null,
+     "levels": [
+      1.4413
+     ]
+    },
+    "ways": {
+     "A": {
+      "c": 1.1654,
+      "t0": 0.6328,
+      "levels": {
+       "median": null,
+       "lowest": null,
+       "highest": null,
+       "within": 0,
+       "band": null,
+       "changes": []
+      },
+      "start": {
+       "level": 0.6328,
+       "shown": 1127,
+       "from_today": 0,
+       "from_beginners": null,
+       "success": null
+      },
+      "cost": null,
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     },
+     "B": {
+      "c": 1.1654,
+      "t0": 0.6328,
+      "levels": {
+       "median": null,
+       "lowest": null,
+       "highest": null,
+       "within": 0,
+       "band": null,
+       "changes": []
+      },
+      "start": {
+       "level": 0.6328,
+       "shown": 1127,
+       "from_today": 0,
+       "from_beginners": null,
+       "success": null
+      },
+      "cost": null,
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     },
+     "C": {
+      "c": 1.3024,
+      "t0": 0.6328,
+      "levels": {
+       "median": null,
+       "lowest": null,
+       "highest": null,
+       "within": 0,
+       "band": null,
+       "changes": []
+      },
+      "start": {
+       "level": 0.6328,
+       "shown": 1127,
+       "from_today": 0,
+       "from_beginners": null,
+       "success": null
+      },
+      "cost": null,
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     },
+     "D": {
+      "c": 1.1654,
+      "t0": 0.6328,
+      "levels": {
+       "median": null,
+       "lowest": null,
+       "highest": null,
+       "within": 0,
+       "band": null,
+       "changes": []
+      },
+      "start": {
+       "level": 0.6328,
+       "shown": 1127,
+       "from_today": 0,
+       "from_beginners": null,
+       "success": null
+      },
+      "cost": null,
+      "kept": {
+       "levels": true,
+       "start": true,
+       "cost": true
+      }
+     }
+    },
+    "start_today": {
+     "level": 0.6328,
+     "shown": 1127,
+     "from_beginners": null,
+     "success": null
+    },
+    "chosen": "A"
    }
   }
  }
