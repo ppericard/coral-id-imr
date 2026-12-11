@@ -738,6 +738,7 @@ const DOC_MARKS = {
   'tools/studies/ree395/bracket-real/README.md': [3, 130], // new, 2026-12-10: the bracket read on the real log, its inputs
   'tools/sheetdata/README.md': [5, 160], // new, 2026-12-11: the answer log's one extraction tool for every study (REE-482)
   'tools/studies/ree395/photo-part/README.md': [11, 480], // new, 2026-12-10: REE-437's photo part of the offline fit; its levels' table has long rows
+  'tools/studies/ree395/photo-prior/README.md': [9, 130], // new, 2026-12-11: REE-494's descriptor prior of the offline fit, its family, record and runs
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
   'tools/studies/ree474/README.md': [7, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds
   'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them

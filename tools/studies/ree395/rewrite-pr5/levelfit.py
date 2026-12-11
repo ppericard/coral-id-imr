@@ -35,6 +35,8 @@ gain is the player's mean next-answer log-loss without the level minus with it. 
         the level's family by Westfall and Young's step-down max-T (the lineage ranks of a subject are one family, its
         tags another; see maxt), is at RULE alpha.
 A level whose partition of the answers is one already in the model, or that has a single node, has nothing to estimate.
+A regression part (regression: the photos' descriptors as the prior mean of a photo part, REE-494, judged by
+../photo-prior/priorfit.py) is tested the same way; no level of params.json is one.
 Each step of a family's selection records what the decision rests on at full precision (each open level's spread and
 per-player gains), so --check applies the rule again to it exactly (check_selection).
 
@@ -137,6 +139,17 @@ def factor(name):
     raise ValueError(name)
 
 
+def regression(name):
+    """A regression part (REE-494; ../photo-prior/README.md): (sign in eta, a row's {column: value}), or None for a
+    factor. Each column takes a fitted weight, and the weights of one part are drawn around 0 with one fitted spread,
+    as a level's nodes are (a weight the answers do not support stays near 0). It gives the prior mean a level's nodes
+    deviate from. desc: the descriptors of the photos shown (../photo-prior/prep.js gives a row its z), a difficulty;
+    a row without one takes nothing from it."""
+    if name == 'desc':
+        return -1.0, lambda r: r.get('z') or {}
+    return None
+
+
 def weight(name):
     """What a row weighs on its node of a factor: None for 1, every level's. A player's own slope (slope:<count>, REE-474:
     ../../ree474/README.md) weighs the log of 1 + that count of the row (np: the player's earlier answers in the subject;
@@ -183,6 +196,23 @@ def build(rows, facs):
     col = len(FIXED)
     blocks = []
     for name in facs:
+        reg = regression(name)
+        if reg:  # a regression part: one column per descriptor, the row's value on it; one spread for its weights
+            sign, feats = reg
+            cols = {}
+            for i, r in enumerate(rows):
+                for k, v in feats(r).items():
+                    if not v:
+                        continue
+                    if k not in cols:
+                        cols[k] = len(cols)
+                    I.append(i)
+                    J.append(col + cols[k])
+                    V.append(sign * v)
+            if cols:
+                blocks.append({'name': name, 'start': col, 'q': len(cols), 'levels': list(cols), 'par': name})
+                col += len(cols)
+            continue
         sign, keys = factor(name)
         wt = weight(name)
         lv = {}
@@ -238,6 +268,12 @@ def fit_sd(Q, D, clock=None, start=None):
     }
 
 
+def reg_mean(r, M, name):
+    """What a regression part gives a row at the fit M: the sum of its weights times the row's columns (0 without one)."""
+    w = M['effects'].get(name, {})
+    return sum(w.get(k, 0.0) * v for k, v in regression(name)[1](r).items())
+
+
 def variances(D, M, name):
     """The posterior variance of each node of a factor at the mode: the diagonal of the inverse curvature."""
     import numpy as np
@@ -264,6 +300,9 @@ def pooled_eta(r, M, facs):
     eta = sum(b * v for b, v in zip(M['fixed'], fixed_vals(r)))
     for name in facs:
         if player_side(name):
+            continue
+        if regression(name):
+            eta += regression(name)[0] * reg_mean(r, M, name)
             continue
         sign, keys = factor(name)
         eff = M['effects'].get(name, {})
@@ -458,6 +497,8 @@ class Study:
         nodes, on the same answers), or None."""
         _, ka = factor(name)
         for o in others:
+            if regression(o):  # a regression part has no nodes: it splits no answers
+                continue
             _, kb = factor(o)
             ab, ba, ok = {}, {}, True
             for r in self.rows:
@@ -473,6 +514,8 @@ class Study:
     def test_level(self, base, name, tested=()):
         """One level on top of base: its spread on the whole log and its held-out gain per player. tested: the levels
         of its family already tested (a level with the partition of one of them is that level: tested once)."""
+        if regression(name):
+            return self.test_reg(base, name)
         nodes = self.nodes_of(name)
         res = {'id': name, 'nodes_seen': len(nodes), 'answers': sum(nodes.values()), 'tested_players': len(self.test)}
         pooled = [f for f in base if not nuisance(f)] + list(tested)
@@ -484,6 +527,33 @@ class Study:
         M = self.fit_full(with_, self.fit_full(base)['psi'])
         res['tau'] = M['sd'][name]
         res['ci95'] = self.interval(M, name)
+        return self.compare(res, base, with_)
+
+    def test_reg(self, base, name):
+        """One regression part (regression) on top of base, judged like a level. The figure RULE reads as its spread
+        (tau) is the standard deviation, over the answers that have a column, of what the part gives them at the fit
+        on the whole log: under RULE sd_floor the model is the one without it. (Its weights' own spread, weights_sd, is
+        in logits per unit of a column, not what a question takes from the part.)"""
+        _, feats = regression(name)
+        cols, mine = {}, []
+        for r in self.rows:
+            z = {k: v for k, v in feats(r).items() if v}
+            if z:
+                mine.append(r)
+            for k in z:
+                cols[k] = cols.get(k, 0) + 1
+        res = {'id': name, 'nodes_seen': len(cols), 'answers': len(mine), 'tested_players': len(self.test)}
+        if not cols:
+            res.update({'on': False, 'why': 'no descriptor: nothing to estimate', 'skip': True})
+            return res
+        with_ = list(base) + [name]
+        M = self.fit_full(with_, self.fit_full(base)['psi'])
+        m = [reg_mean(r, M, name) for r in mine]
+        mu = sum(m) / len(m)
+        res['tau'] = math.sqrt(sum((x - mu) ** 2 for x in m) / len(m))
+        var = variances(M['D'], M, name)
+        res['weights'] = {k: [w, var[k]] for k, w in M['effects'][name].items()}
+        res['weights_sd'] = [M['sd'][name], self.interval(M, name)]
         return self.compare(res, base, with_)
 
     def compare(self, res, base, with_):
