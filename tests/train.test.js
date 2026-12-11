@@ -440,7 +440,7 @@ test('main moving during the build stops the train before pushing', () => {
   const f = fixture();
   try {
     f.setState({main_moved_during_build: f.heads[2]});
-    const r = f.train('--sha', f.heads[1], '1');
+    const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /main moved to \w+ while building the train: nothing pushed/);
     assert.deepStrictEqual(f.trains(), []);
@@ -459,7 +459,7 @@ test('main or the pinned head moving during CI stops the train before any merge'
     const f = fixture();
     try {
       f.setState({move_during_ci: {[ref]: f.heads[2]}});
-      const r = f.train('--sha', f.heads[1], '1');
+      const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
       assert.strictEqual(r.status, 1, r.stdout + r.stderr);
       assert.match(r.stdout, message);
       assert.strictEqual(f.trains().length, 1);
@@ -1239,6 +1239,7 @@ const prCI = (f, n, {merge, tree, run = {}, job = {}, drop = [], note, cost = tr
   };
 };
 const ON = {TRAIN_REUSE: 'on'};
+const SHADOW = {TRAIN_REUSE: 'shadow'};
 const audit = r => (r.stdout.match(/^Reuse audit .*$/m) || [''])[0];
 
 test('(a) a one-PR train on the tree its PR run tested reuses Checks and answer cost, runs the browser matrix, merges', () => {
@@ -1317,11 +1318,11 @@ test('(a) a one-PR train on the tree its PR run tested reuses Checks and answer 
   }
 });
 
-test('(a) shadow, the default: it says what it would reuse, runs every job, and says whether the train agreed', () => {
+test('(a) TRAIN_REUSE=shadow: it says what it would reuse, runs every job, and says whether the train agreed', () => {
   const f = fixture();
   try {
     f.setState(prCI(f, 1));
-    const r = f.train('--sha', f.heads[1], '1');
+    const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(
       audit(r),
@@ -1344,7 +1345,7 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
       ],
       jobs: {...ci.jobs, 11: [{name: 'unit tests (2/2)', conclusion: 'failure'}]}
     });
-    const r = g.train('--sha', g.heads[1], '1');
+    const r = g.trainEnv(SHADOW, '--sha', g.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /^Reuse shadow DISAGREES: the train failed a job it would have reused: Checks › unit tests \(2\/2\): failure$/m);
     assert.ok(!g.calls().some(c => c.startsWith('PUT')), 'nothing merged');
@@ -1363,7 +1364,7 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
       ],
       jobs: {...ci.jobs, 11: []}
     });
-    const r = k.train('--sha', k.heads[1], '1');
+    const r = k.trainEnv(SHADOW, '--sha', k.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(
       r.stdout,
@@ -1373,6 +1374,19 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
     assert.ok(!k.calls().some(c => c.startsWith('PUT')), 'nothing merged');
   } finally {
     k.done();
+  }
+});
+
+test('(a) the default is on: with no TRAIN_REUSE set the train reuses what the PR run proved', () => {
+  const f = fixture();
+  try {
+    f.setState(prCI(f, 1));
+    const r = f.train('--sha', f.heads[1], '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(audit(r), /^Reuse audit \(on\) #1 /);
+    assert.match(f.trains()[0], /^refs\/heads\/train\/\d{8}-\d{6}-reuse-checks-reuse-cost$/);
+  } finally {
+    f.done();
   }
 });
 
