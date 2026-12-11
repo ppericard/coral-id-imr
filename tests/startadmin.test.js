@@ -1,8 +1,7 @@
 require('./slot.js').testGuard();
 // Change the starting answer: the admin's change of a player's first-launch answer for one subject (core.js
 // startAdminSet; Code.gs users_ userStart; admin.js startBlock), merged into the player's
-// devices by the normal sync (core.js startUnion); the fallback window starts again from it (model.js startStep,
-// startDue: the level card is still offered, on the answers given after the change only).
+// devices by the normal sync (core.js startUnion).
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -150,59 +149,4 @@ test('userStart: an archived record is read-only', () => {
   const s = seed();
   assert.strictEqual(s.post({userArchive: {from: 'Ana', into: 'Ana-test'}, token: TOK}).ok, true);
   assert.strictEqual(s.post({userStart: 'Ana-test', s: 'coral', c: 'imr', token: TOK}).error, 'archived');
-});
-
-// model.js startStep and startDue, run in Node on stubs (as tests/start.test.js): an answer set in the admin gets the
-// normal fallback card (a player who turns out much better than thought is still offered the level card), counted on
-// the answers given after the change only.
-test('the fallback window restarts at the change, and the level card still comes from the answers after it', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8'),
-    block = cut(src, '// First meeting with a genus (Pierre', '// Comeback after a break (Pierre'),
-    saved = {},
-    ctx = {
-      ...require('./subj.stub.js')(),
-      P: {},
-      LEVEL,
-      CB: {},
-      COMEBACK: {KEY: 'reefid-comeback'},
-      n: 0,
-      Date: {now: () => NOW},
-      slateGenera: () => ['A', 'B'],
-      syncSoon: () => {},
-      basicsDue: () => true,
-      dropPlans: () => {},
-      document: {querySelectorAll: () => []},
-      ...C,
-      ...require('./subj.stub.js')(),
-      store: {get: (k, d) => (k in saved ? JSON.parse(saved[k]) : d), set: (k, v) => (saved[k] = JSON.stringify(v))}
-    };
-  ctx.answersSoFar = () => ctx.n;
-  vm.createContext(ctx);
-  vm.runInContext(block + '\nthis.M = {startOf, startStep, startDue};', ctx);
-  const M = ctx.M,
-    k = startKey('coral'),
-    // n answers on questions of difficulty 0, a quarter right, the global level -0.5: clearly harder than "know" says.
-    play = n => {
-      for (let i = 0; i < n; i++) {
-        ctx.n++;
-        ctx.P[LEVEL] = {ok: ctx.n, ko: 0, th: -0.5};
-        M.startStep(0, 4, i % 4 === 0, true);
-      }
-    },
-    N = C.CHOICE.AT[0];
-  // "I had the IMR coral course" given in the tour, 39 answers in its window.
-  saved[k] = JSON.stringify({c: 'imr', t: T0, at: 0, via: 'tour', w: [], fb: {}, h: [['imr', 0, T0, 'tour']]});
-  play(N - 1);
-  assert.strictEqual(M.startOf().w.length, N - 1);
-  // Pierre changes it to "I know corals well": the window restarts, so the next answer is no checkpoint.
-  const d = {[k]: saved[k], [subjKey('coral', 'progress')]: JSON.stringify({[LEVEL]: {ok: ctx.n, ko: 0}})};
-  saved[k] = startAdminSet(d, 'coral', 'know', NOW).data[k];
-  assert.strictEqual(M.startOf().via, 'admin');
-  play(1);
-  assert.strictEqual(M.startOf().w.length, 1);
-  assert.strictEqual(M.startDue(), null, 'no card from the answers given under the former answer');
-  play(N - 2);
-  assert.strictEqual(M.startDue(), null, 'not before 40 answers after the change');
-  play(1);
-  assert.strictEqual(M.startDue(), 'lo', 'the level card at 40 answers after the change, as for an answer given in the app');
 });

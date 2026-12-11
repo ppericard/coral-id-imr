@@ -127,7 +127,10 @@
   }
   // A species unit's know at the start (sp.hi when it knows it, else lo).
   const spKnow = (prof, known, id) => (prof.sp && known.has(id) ? prof.sp.hi : prof.lo);
-  const X = {PROFILES, defaults, profOf, partOf, choiceOf, knownUnits, genKnown, knownSpecies, spKnow};
+  // The names a profile ticks on the names card (quiz.js namesAskShow; learnsim answers it): the common names always, the
+  // scientific names unless the profile wants the common names only.
+  const namesTicks = prof => (prof.names === 'common' ? ['sp'] : ['sp', 'sci']);
+  const X = {PROFILES, defaults, profOf, partOf, choiceOf, namesTicks, knownUnits, genKnown, knownSpecies, spKnow};
   if (typeof module === 'object' && module.exports) module.exports = X;
   else root.LEARNPROF = X;
 })(this);
