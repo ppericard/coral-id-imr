@@ -111,8 +111,13 @@ test('the card pairs: a juvenile beside an adult of its species, a male beside a
   assert.strictEqual(C.phaseExamples(L[4], noAdult)[1].f, 'mal');
   assert.strictEqual(other({f: 'j2', sp: 's9', ph: 'juvenile'}), null);
   assert.strictEqual(C.phaseExamples(L[4], [L[4]])[1], null);
-  // The photo that brought the card stays when nothing compares better (tests/comparephotos.test.js: the choice).
+  // The photo that brought the card stays when nothing compares better (tests/comparephotos.test.js: the choice), and
+  // takes part even when it is not in the pool (filtered since it was shown).
   assert.strictEqual(C.phaseExamples(L[4], L)[0], L[4]);
+  assert.deepStrictEqual(
+    C.phaseExamples(L[4], [L[2]]).map(p => p.f),
+    ['juv', 'ad']
+  );
 });
 
 // A fish unit's pool: 40 observations with no phase (ease 4) and 40 variant photos at ease 5 with the reference look, so

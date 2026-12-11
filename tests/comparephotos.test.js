@@ -89,27 +89,6 @@ test('no hand-set threshold: both photos are at least as easy as the best of the
   assert.strictEqual(comparePair([untagged, far], [fem])[0].f, 'far');
 });
 
-test('phaseExamples: the same species only, the first phase that has a photo, [p, null] when none', () => {
-  const j = ph('j', 'juvenile', 'p1g0sl1j', 4),
-    ad = ph('ad', '', 'p1g0sl1', 4),
-    m = ph('m', 'male', 'p1g0sl1', 4),
-    other = {f: 'o', sp: 's2', jt: 'p1g0sl1', e: 5},
-    L = [other, m, ad, j];
-  assert.deepStrictEqual(
-    phaseExamples(j, L).map(p => p.f),
-    ['j', 'ad'],
-    'an adult first, never another species'
-  );
-  assert.deepStrictEqual(
-    phaseExamples(j, [other, m, j]).map(p => p.f),
-    ['j', 'm']
-  );
-  assert.deepStrictEqual(phaseExamples(j, [other, j]), [j, null]);
-  assert.strictEqual(phaseOf(phaseExamples(ph('i', 'intermediate', 'p1g0sl1', 4), L)[1]), 'male');
-  // the photo shown is not in the pool (filtered since): it still takes part
-  assert.strictEqual(phaseExamples(j, [ad])[0], j);
-});
-
 test('the real Parapercis clathrata: a male in blue beside the female brings two photos of true colours', () => {
   const G = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'fish-game.json'), 'utf8')).photos,
     pool = Object.values(G)
