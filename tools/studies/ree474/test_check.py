@@ -17,6 +17,9 @@ spec = importlib.util.spec_from_file_location('learnfit', os.path.join(DIR, 'lea
 F = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(F)
 L = F.levelfit()
+spec_b = importlib.util.spec_from_file_location('studyb', os.path.join(DIR, 'studyb.py'))
+B = importlib.util.module_from_spec(spec_b)
+spec_b.loader.exec_module(B)
 
 PLAYERS, ANSWERS, UNITS = 10, 320, 10
 
@@ -55,6 +58,17 @@ def main():
     R.filt('base', M, mine, {'q': (0.01, 0.0), 'trace': lambda i, r, S: seen.setdefault('va1', []).append(S['va'])})
     out['filter'] = {'same': plain == zero, 'answers': len(plain), 'va_last': [seen['va0'][-1], seen['va1'][-1]],
                      'falls': all(b <= a for a, b in zip(seen['va0'], seen['va0'][1:]))}
+    # 1b. study B's growth (REE-480): no slope is the filter above; the pooled etas given are the same numbers; a slope
+    # at the root raises every later chance, and the first answer is scored at the start
+    F.set_variant(L, 'base')
+    eta = [L.pooled_eta(r, M, M['facs']) for r in mine]
+    g0 = L.predict(mine, M, M['facs'], {'grow': (0.0, 0.0), 'eta': eta})
+    g1 = L.predict(mine, M, M['facs'], {'grow': (0.3, 0.0)})
+    out['grow'] = {'same': g0 == plain, 'first_same': g1[0] == plain[0], 'later_higher': all(b > a for a, b in zip(plain[1:], g1[1:]))}
+    out['studyb'] = {'recipes': [len(B.recipes(0.001)), len(B.recipes(0.0))],
+                     'tie': [B.better((0.5, (1, 1, 0.0, 0.0)), (0.5, (2, 1, 0.0, 0.0))), B.better((0.5, (2, 1, 0.0, 0.0)), (0.5, (1, 1, 0.0, 0.0))),
+                             B.better((0.5, (1, 1, 0.02, 0.0)), (0.5, (1, 1, 0.0, 0.05))), B.better((0.49, (4, 4, 0.4, 0.4)), (0.5, (1, 1, 0.0, 0.0)))],
+                     'loss_clip': [round(B.loss(0.0, 1), 3), round(B.loss(1.0, 0), 3)]}
     # 2. planted learning: the players' own rate is found, passes the gate, and their level rises under it
     G = F.gate(R)
     full = R.model('grow_u')
