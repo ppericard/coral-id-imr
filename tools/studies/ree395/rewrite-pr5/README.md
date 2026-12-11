@@ -5,21 +5,19 @@ The scripts of PR 5 of the engine rewrite (the ordered PR list on REE-395, 2026-
 Offline only: nothing here is served, changes the app, writes the sheet or reaches it from a test (rules D1, L11, L12).
 No file the game or the sheet loads reads `params.json` yet (`levelfit.py --check` fails if one names it).
 
-**Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet ("IMR Coral ID – RA progress" <!-- rename-app: keep -->),
-read read-only through the Google Sheets connector, the replies saved in a folder outside the repository and deleted
-after the run: columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`), Y (`y-*.json`) and A (`a-*.json`), in
-any row chunks, from the tab's first answer. Never read: B (Time), P (Typed), Q (Retyped right) and X (Rejected tries),
-the players' typed text. **The player is the unit** (REE-481; rule D2 lets agents read the names, only what is committed
-is anonymous): column A keys each row to its player, each name becoming P1, P2... in memory, in order of first
-appearance (`prep.js` `playerKey`), so a player's devices are one player and the rows logged before the Device column
-count. No name reaches the export, a file, a log or a commit. Without `a-*.json`, each device id stands in as D1, D2...
-and rows without a device are left out (the runs before REE-481). The export records the rows read, kept and dropped by
-reason (`read`), printed at each run; `prep.js --check <export.json>` fails when that record is missing or does not add
-up.
+**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab
+("IMR Coral ID – RA progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md) from
+its fixed fetch plan through the Google Sheets connector, outside the repository and deleted after the run: every row from the first answer,
+those before the Device column included, never P (Typed), Q (Retyped right) or X (Rejected tries). **The player is the
+unit** (REE-481, REE-482; rule D2 lets agents read the names, only what is committed is anonymous): each answer is
+linked to its player as P1, P2..., a player's devices joined (`prep.js` `playerKey`); no name reaches the export. Of the
+extract `prep.js` reads columns C to G, L and R to V. The export records the rows read, kept and dropped by reason
+(`read`, the extract's own beside it), printed at each run; `prep.js --check <export.json>` fails when that record is
+missing or does not add up.
 **Public inputs**, from the checkout: `data.json` through `core.js` `gameOf` (the slate and the bonus genera),
 `curation.json`, `quality.json`, `data/metrics.json`, `fish-game.json`, and `tools/taxonomy.json` `lineage`.
 
-    node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr5/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py run <export.json> <report.json> [--subject <id>] [--params <params.json>]
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py --check
 
@@ -116,9 +114,9 @@ moi, le temps des réponses informe surtout sur la difficulté (générale ou po
 une question juste, sauf si on est dans un mode time attack». **A player-side link (L_right, L_wrong, gamma) whose test
 passes here is recorded "on", and goes back to Pierre (Q2) before anything switches it on in the engine.**
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <pr6 export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <pr6 export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <pr6 export.json> <folds.json>
-    node tools/studies/ree395/rewrite-pr5/timeprep.js <raw dir> <folds.json> <time export.json>
+    node tools/studies/ree395/rewrite-pr5/timeprep.js <extract.json> <folds.json> <time export.json>
     python3 tools/studies/ree395/rewrite-pr5/timefit.py run <time export.json> [--params <params.json>] [--subject <id>] [--jobs N]
     python3 tools/studies/ree395/rewrite-pr5/timefit.py --selftest
 
@@ -242,7 +240,7 @@ through a refit of the levels (`levelfit.py run`) and a rules version, later.
   record, give none. Each observer is an anonymous id (`o:` and 12 hex digits of a hash): the map from photos to ids
   stays private like the export, and a node is written only for a level switched on.
 
-    node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr5/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr5/observers.py <export.json> <observers.json>
     python3 tools/studies/ree395/rewrite-pr5/levelfit.py inert <export.json> <report.json> --observers <observers.json> [--subject <id>] [--params <params.json>]
 
