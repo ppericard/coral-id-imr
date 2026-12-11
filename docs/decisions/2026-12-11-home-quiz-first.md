@@ -44,6 +44,8 @@ playing on another device? Sign in", replaces the tour's sign-in step; the Home 
   was never on the tour since #1909.
 - `UNITS[id].pick` and `UNITS[id].tour` are gone (the welcome card has no line per subject); `door` now holds `play`, the
   quiz door's title, and the Identify tile's words for a subject whose key is coming.
-- Not built, and left to the integrator to decide with Pierre: a "Quiz on these families" button on Learn pages (the mockups
-  show it for all three variants; mockup A as Pierre's words define it does not list it), and mockup A's one "Start here"
-  bubble on Play after a welcome card closed with Escape.
+- Not built, the integrator's call: a "Quiz on these families" button on Learn pages (the mockups show it for all three
+  variants) and mockup A's one "Start here" bubble on Play after a welcome card closed with Escape. Both are left out of A as
+  Pierre defined it (14:49); easy to add; follow-up noted on REE-488.
+- Closing the welcome card with Escape no longer offers the sign-in card once, the integrator's call: the guest card (#1924,
+  REE-487) replaces the nudges, so the sign-in behaviour is settled there.
