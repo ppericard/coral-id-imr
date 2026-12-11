@@ -839,13 +839,28 @@ FROM = 100  # the first forecast starts after this many answers
 BINS = 10  # the calibration's bins of predicted chance (0 to 1 in tenths)
 
 
+def count_var(mu, d1, cv):
+    """The variance of the number right among answers y_i whose chance p_i depends on one uncertain latent state: the
+    answers are independent given the state, mu_i = E[p_i] and d1_i = dE[p_i]/d(state), cv(i, j) the state's covariance
+    as it loads on answers i and j. By the law of total variance, Var(y_i) = E[p_i(1 - p_i)] + Var(p_i) = mu_i(1 - mu_i)
+    exactly (a 0/1 answer), so the state's uncertainty is already in each answer's own term; for i != j, Cov(y_i, y_j) =
+    Cov(p_i, p_j) ~ d1_i d1_j cv(i, j) (the linear approximation). Var(sum y) = sum mu_i(1 - mu_i) + the i != j terms only
+    (Codex on #1922: the diagonal was counted twice before)."""
+    var = sum(x * (1 - x) for x in mu)
+    for i in range(len(mu)):
+        for j in range(len(mu)):
+            if i != j:
+                var += d1[i] * d1[j] * cv(i, j)
+    return var
+
+
 def evaluate(W, entry, side, dirn, away):
     """One way to set the drift on one held-out history: its mean loss; its chances (P); per tenth of predicted chance
     [answers, the sum of the chances, the right answers] (bins); the mean half-width of the level's 95% band past FROM,
     in points (band); and the honesty of its uncertainty on forecasts (cover): at answers FROM, FROM + BLOCK, ... the
-    filter's state is frozen and the number right among the next BLOCK answers is forecast, with its variance (the
-    answers' own chance, plus what the filter says it does not know: the level's, the units' and the learned parts'
-    variances and the drift to come, as they load on those answers). cover: [forecasts, those whose count falls inside
+    filter's state is frozen and the number right among the next BLOCK answers is forecast, with its variance (count_var:
+    each answer's own mu(1 - mu), plus, between two answers, what the filter says it does not know: the level's, the
+    units' and the learned parts' variances and the drift to come, as they load on both). cover: [forecasts, those whose count falls inside
     the forecast's central 95%, the sum of their squared z]. An honest filter: 95% inside, a mean squared z of 1."""
     rows, M, etas, s = entry
     L, snaps = W.L, {}
@@ -885,14 +900,12 @@ def evaluate(W, entry, side, dirn, away):
             mu.append(g + (1 - g) * sg)
             d1.append((1 - g) * sg * (1 - sg) / sc)
             add.append(cum)
-        var = sum(x * (1 - x) for x in mu)
-        for i, ri in enumerate(blk):
-            for j, rj in enumerate(blk):
-                cv = va + add[min(i, j)] + sum(v[1] * ws[k](ri) * ws[k](rj) for k, v in slopes.items())
-                if ri['u'] == rj['u']:
-                    cv += vd.get(ri['u'], vu0)
-                var += d1[i] * d1[j] * cv
-        z = (sum(r['y'] for r in blk) - sum(mu)) / math.sqrt(var)
+        def cv(i, j):
+            ri, rj = blk[i], blk[j]
+            c = va + add[min(i, j)] + sum(v[1] * ws[k](ri) * ws[k](rj) for k, v in slopes.items())
+            return c + vd.get(ri['u'], vu0) if ri['u'] == rj['u'] else c
+
+        z = (sum(r['y'] for r in blk) - sum(mu)) / math.sqrt(count_var(mu, d1, cv))
         cover[0] += 1
         cover[1] += abs(z) <= 1.96
         cover[2] += z * z

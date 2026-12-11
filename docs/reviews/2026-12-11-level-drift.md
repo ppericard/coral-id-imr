@@ -118,7 +118,7 @@ players, each the same in both subjects.
   any long player is 31 points instead of 117.
 - **Is the margin honest?** For the fish, yes, at every drift, even none: forecasts of the next 50 answers fall
   inside the margin 96 to 98 times in 100. For the corals no way is fully honest: 87 to 89 times in 100 with a small
-  drift, 91 to 94 with a large or a learned one. A larger drift does not repair it. Something else about the corals
+  drift, 89 to 94 with a larger or a learned one. A larger drift does not repair it. Something else about the corals
   is not modelled [inferred].
 
 **Recommendation: one fixed drift for every subject, estimated with every answer weighing the same.** In the
@@ -707,34 +707,42 @@ times the same. Five numbers, estimated on the other players of both subjects to
 ### 5.3 Is the uncertainty honest?
 
 Every 50 answers from the 100th, the filter is frozen and the number right among the next 50 answers is forecast
-with its own 95% interval (the answers' own chance, plus what the filter says it does not know). An honest filter
-has 95% of the counts inside and a mean squared z of 1; above 1, it is too sure. 108 coral forecasts of 12 players,
-138 fish forecasts of 11. "Gap" is the calibration of the chances by tenths. [measured]
+with its own 95% interval (each answer's own chance, mu(1 − mu), which already holds what the filter does not know
+about that answer, plus, between two answers, what the filter does not know as it loads on both: `drift.py`
+`count_var`). An honest filter has 95% of the counts inside and a mean squared z of 1; above 1, it is too sure. 108
+coral forecasts of 12 players, 138 fish forecasts of 11. "Gap" is the calibration of the chances by tenths. [measured]
+
+**Corrected after Codex on #1922.** The first run counted the filter's uncertainty twice on each answer's own term
+(the diagonal), so every interval was a little too wide. Re-run on the same rows (the same extract counts, every arm's
+losses, numbers and gate unchanged to the last digit), only the coverage and z² moved: z² rose by 0.01 to 0.03 for
+every arm, and five arms lost one forecast inside of 108 or 138 (coral `vol`, `dir`, `vol15`, `stable`, `stable2`;
+fish `stable2`). No reading below changes direction.
 
 | Arm | Corals: inside, z², mean band, gap | Fish |
 | --- | --- | --- |
-| `none` | 87.0%, 1.74, ±74, 0.010 | **95.7%, 1.01**, ±72, 0.012 |
-| `served` | 88.9%, 1.51, ±90, 0.007 | 97.8%, 0.69, ±129, 0.010 |
-| `shared_re` | 88.0%, 1.46, ±99, 0.006 | 97.8%, 0.80, ±102, 0.009 |
-| `stable` | 90.7%, 1.30, ±109, 0.006 | 97.8%, 0.77, ±95, 0.009 |
-| `stable2` | 88.9%, 1.57, ±75, 0.008 | 96.4%, 0.86, ±74, 0.009 |
-| `shared` | 91.7%, 1.27, ±122, 0.006 | 97.8%, 0.69, ±126, 0.010 |
-| `dir` | 89.8%, 1.27, ±123, 0.010 | 97.8%, 0.68, ±127, 0.008 |
-| `subject` | 90.7%, 1.12, ±144, 0.006 | 97.8%, 0.88, ±88, 0.010 |
-| `vol15` | 92.6%, 1.21, ±147, 0.007 | 97.8%, 0.78, ±113, 0.008 |
-| `vol` | 94.4%, 1.16, ±152, 0.010 | 97.8%, 0.72, ±135, 0.010 |
+| `none` | 87.0%, 1.77, ±74, 0.010 | **95.7%, 1.03**, ±72, 0.012 |
+| `served` | 88.9%, 1.53, ±90, 0.007 | 97.8%, 0.70, ±129, 0.010 |
+| `shared_re` | 88.0%, 1.48, ±99, 0.006 | 97.8%, 0.81, ±102, 0.009 |
+| `stable` | 89.8%, 1.32, ±109, 0.006 | 97.8%, 0.78, ±95, 0.009 |
+| `stable2` | 88.0%, 1.60, ±75, 0.008 | 95.7%, 0.87, ±74, 0.009 |
+| `shared` | 91.7%, 1.29, ±122, 0.006 | 97.8%, 0.70, ±126, 0.010 |
+| `dir` | 88.9%, 1.29, ±123, 0.010 | 97.8%, 0.70, ±127, 0.008 |
+| `subject` | 90.7%, 1.14, ±144, 0.006 | 97.8%, 0.90, ±88, 0.010 |
+| `vol15` | 91.7%, 1.23, ±147, 0.007 | 97.8%, 0.80, ±113, 0.008 |
+| `vol` | 93.5%, 1.18, ±152, 0.010 | 97.8%, 0.74, ±135, 0.010 |
 
 - **The fish's uncertainty is honest at every drift, none included.** With no drift at all the forecasts are
-  covered 95.7% of the time with a squared z of 1.01; every drift above it is wider than it needs (0.69 to 0.88).
-  Today's served band (±129 here) is about a fifth too wide [arithmetic: the root of 0.69].
+  covered 95.7% of the time with a squared z of 1.03; every drift above it is wider than it needs (0.70 to 0.90).
+  Today's served band (±129 here) is about a fifth too wide [arithmetic: the root of 0.70].
 - **The corals' is too sure under every arm**, the narrow ones most: 87% to 89% inside for the drifts under 0.0005.
   Sixteen times more drift (`subject`, ±144) brings 90.7%. With 108 forecasts, 88% is 3 standard errors under 95%
   and 91% is 2 [arithmetic; forecasts of one player are not independent]. The level's drift is not what is missing
   [inferred]: candidates are the photo's own difficulty (REE-437), the formats (C6) and the returns after a break
   (κ), none of them tested as a cure here.
 - **Calibration of the chances** is within 0.006 to 0.012 for every arm: it does not separate them.
-- **`stable` is narrower than `shared` for the same or better coverage** in both subjects (±109 against ±122,
-  ±95 against ±126).
+- **`stable` is narrower than `shared`** in both subjects (±109 against ±122, ±95 against ±126): for the fish at the
+  same coverage (97.8%), for the corals at a little less (89.8% against 91.7%, z² 1.32 against 1.29; one forecast
+  of 108 is 0.9 points).
 
 ### 5.4 A few misses, on long players
 
@@ -947,7 +955,8 @@ Nothing here argues against building his model in the state, switched off, and j
 - **The numbers of each arm are estimated with the pooled side held**, on players whose answers are already in it,
   with players equal among histories of 100 answers or more; `shared_re` alone uses the random-effects weights.
 - **The honesty reading** forecasts 50 answers with a linear approximation of the count's variance, and treats a
-  player's forecasts as independent. It was not checked on simulated players.
+  player's forecasts as independent. Its variance formula is checked against an exact enumeration on a made-up case
+  (`test_check.py`); the reading itself was not checked on simulated players.
 - **The simulation** is our own made-up players: three kinds, no breaks (so `stable`'s time away is idle there), a
   pooled side known exactly. Not the rated world.
 - **The misses** are read in the fit's filter, not in the app's state; the level shown by the app also carries the

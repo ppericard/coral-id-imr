@@ -104,6 +104,23 @@ def main(seed):
     r2 = random.Random(1)
     d = [0.004, 0.006, 0.002, 0.008, 0.005, 0.007, 0.003, 0.006, 0.004, 0.005]
     out['power'] = [D.power(d, 0.0, r2), D.power(d, 0.005, r2)]
+    # the forecast's variance (count_var) on a case with a known answer: a state of -1 or +1 with equal chances
+    # (variance 1), three answers with chances linear in it (p_i = a_i + b_i * state, so the linear loading is exact),
+    # independent given the state; the exact variance of the number right by enumerating every state and every answer
+    a, b = [0.5, 0.7, 0.4], [0.2, 0.1, 0.3]
+    dist = {}
+    for st in (-1, 1):
+        p = [ai + bi * st for ai, bi in zip(a, b)]
+        for k in range(8):
+            ys = [(k >> i) & 1 for i in range(3)]
+            pr = 0.5 * math.prod(pi if y else 1 - pi for pi, y in zip(p, ys))
+            dist[sum(ys)] = dist.get(sum(ys), 0.0) + pr
+    m = sum(n * pr for n, pr in dist.items())
+    out['count_var'] = {
+        'exact': sum((n - m) ** 2 * pr for n, pr in dist.items()),
+        'formula': D.count_var(a, b, lambda i, j: 1.0),
+        'diagonal_twice': D.count_var(a, b, lambda i, j: 1.0) + sum(x * x for x in b),
+    }
     print(json.dumps(out))
 
 

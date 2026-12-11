@@ -40,6 +40,12 @@ test('the filter with its two new keys, the volatility step, the search, the gat
   assert.ok(Math.abs(X.floor - 119) < 1, 'floor ' + X.floor);
   // the power: about the level with no true gain, near 1 with a clear one
   assert.ok(X.power[0] < 0.1 && X.power[1] > 0.95, JSON.stringify(X.power));
+  // the forecast's variance: each answer's own mu(1 - mu) plus the state's covariance between distinct answers only,
+  // the exact variance on a case enumerated in test_check.py (0.70 + 2 * (0.02 + 0.06 + 0.03) = 0.92); the diagonal
+  // counted twice, as before Codex's finding on #1922, is 0.14 too wide (1.06)
+  assert.ok(Math.abs(X.count_var.exact - 0.92) < 1e-12, JSON.stringify(X.count_var));
+  assert.ok(Math.abs(X.count_var.formula - X.count_var.exact) < 1e-12, JSON.stringify(X.count_var));
+  assert.ok(Math.abs(X.count_var.diagonal_twice - X.count_var.exact - 0.14) < 1e-12, JSON.stringify(X.count_var));
 });
 
 test('the committed record gives its own figures again, and holds no player label', () => {
