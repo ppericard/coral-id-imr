@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v292 (2026-12-11)
+
+The core block gains `stateValue` and `stateFall`, the player state's arithmetic for the value draw in shadow (`model.js` `valueDraw`; Pierre, 2026-12-11 09:51 Manila: «ok» to launching PR 9 in shadow, REE-479; docs/decisions/2026-12-11-value-draw-shadow.md): for each offer, the fall its answer would bring to the variance of every unit's fresh-specimen prediction, covariance kept. New functions only: the sheet script calls neither, and nothing it does changes. No rules version (rule D5), no gate (rule D4)
+
 ## v291 (2026-12-11)
 
 The opening hold no longer counts a coral answer's format twice under the player state (REE-472, within REE-436's plan): `hold_` sums `core.js` `holdE` of each row, which now reads an answer whose scoring record says `b` (the player state scored it with a format part of its own, `core.js` `stateFmt`) as its `Expected` alone, without the format offset `o`, since that offset was fitted on the Elo's expectation, which held no format; every other row reads as before. The scoring record keeps `b` (`core.js` `scoreRec`). The app reads the same from this version on (`core.js` `HOLD_STATE_SHEET`, rule D4). No new column, request or reply field, and no rules version (rule D5)

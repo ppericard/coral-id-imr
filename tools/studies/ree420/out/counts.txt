@@ -1,0 +1,52 @@
+== Corals in play (the game lists of core.js applySlots, every game genus) ==
+game photos 1721
+by view: wide 1030, medium 407, macro 284
+by quality: Fair 1137, Good 549, Poor 35
+by quality and who rated: Fair/Pierre 58, Fair/automatic 207, Good/Pierre 17, Good/auto-sort 218, Good/automatic 314, Fair/auto-sort 717, Fair/default 155, Poor/automatic 26, Poor/Pierre 9
+Poor by view: wide 20, medium 11, macro 4
+colonies (observations) in play 1284 ; IMR lecture photos count one colony each: 116
+three-level genera, colonies by the views they hold: wide 504, wide+medium 105, wide+macro 23, medium+macro 19, medium 160, macro 40, wide+medium+macro 47
+two-level genera, colonies by the views they hold: wide+macro 31, wide 205, macro 33,  1
+colonies with more than one photo in one view: no 1162, yes 122
+
+== Coral candidates (data/cand.json) and the judging pass (data/suggest.json cand) ==
+candidates listed 1573
+state: rejected 495, waiting 1043, excluded 35
+judged: judged 1419, not judged 154
+what autoSure says, every listed candidate: sure reject: dup 299, alt: his 158, unsure: his 342, sure add (best, Fair or Good) 412, sure reject: multi 63, sure reject: poor 111, sure exclude 34, not judged 154
+what autoSure says, the waiting ones: sure add (best, Fair or Good) 409, alt: his 155, unsure: his 314, sure reject: dup 26, sure reject: multi 4, not judged 124, sure exclude 2, sure reject: poor 9
+sure alt, one coral (any quality) 162 ; of them Fair or Good 158 ; his own 90
+  their state: rejected 6, waiting 156
+  their view: wide 53, medium 54, macro 55
+sure Poor, one coral, best or alt 111 ; his own 0
+  their keep: best 107, alt 4
+  their state: rejected 102, waiting 9
+  their view: wide 85, medium 18, macro 8
+judged quality of every judged candidate: Fair 1018, Good 189, Poor 212
+keep of every judged candidate: dup 306, alt 201, best 853, aside 59
+judged candidate observations by views (dup aside): wide 483, medium 73, macro+wide 23, macro+medium+wide 77, medium+wide 29, macro+medium 7, macro 25
+the corals' auto log (curation.json auto): r 469, a 1004, ?r 28, ?a 73, x 35, ?x 4
+
+== Fish: candidates (data/fish-cand.json), judgments (data/suggest.json fish), play (fish-game.json) ==
+candidates listed 36470 ; judged 36459
+what treeSure says: sure reject: unclear 1055, sure add: best 23207, sure reject: dup 9389, sure add: alt 1442, his (unsure or not sorted) 105, sure reject: other species 614, sure reject: out of water 647, not judged 11
+ease of the sure adds: 1 2958, 2 6568, 3 8335, 4 5675, 5 1113
+clarity of the sure adds: s 20066, b 1870, m 2713
+the auto log: a 6046, r 11093, ?a 1271, ?r 607, b 94
+photos in play 26655 ; observations 25260
+by route: ref 2112, his add 6016, cand 18527
+by ease: 1 2951, 2 6654, 3 8876, 4 6479, 5 1695
+by clarity: s 21966, m 2811, b 1878
+observations by photos in play: 1 24054, 2 1049, 3 135, 4+ 22
+
+== Sea slugs: candidates (data/seaslug-cand.json), judgments (data/suggest.json seaslug), play (seaslug-game.json) ==
+candidates listed 7742 ; judged 5202
+what treeSure says: sure add: best 5101, sure reject: unclear 33, not judged 2540, sure reject: out of water 21, his (unsure or not sorted) 11, sure add: alt 22, sure reject: dup 6, sure reject: egg 8
+ease of the sure adds: 1 429, 2 636, 3 1087, 4 1476, 5 1495
+clarity of the sure adds: m 1302, s 3717, b 104
+the auto log: 
+photos in play 5121 ; observations 5099
+by route: cand 5121
+by ease: 1 429, 2 634, 3 1087, 4 1476, 5 1495
+by clarity: s 3715, m 1302, b 104
+observations by photos in play: 1 5079, 2 18, 3 2

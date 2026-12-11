@@ -112,6 +112,8 @@
     stateChance,
     stateGuess,
     statePredict,
+    stateValue,
+    stateFall,
     stateStep,
     stateObs,
     stateLink,
