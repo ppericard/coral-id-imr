@@ -8,7 +8,7 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   vm = require('vm'),
-  block = require('./block.js'),
+  {load} = require('./load.js'),
   {loadCodeGs} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
@@ -99,6 +99,30 @@ test("the admin's own reads (av=admin) are never counted, with or without an idf
   assert.deepStrictEqual(counts(s), [c[0] + 1, c[1]], 'an app that sends no idform is old');
   s.get({stats: '1'});
   assert.deepStrictEqual(counts(s), [c[0] + 2, c[1]], 'so is a read without an app version');
+});
+
+test('the monitors that read the sheet (the hourly health probe, the session brief) are never counted: their real requests', () => {
+  // The query each sends, read from its own source, so a change of its av shows here.
+  const query = (file, re) => {
+    const m = re.exec(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+    assert.ok(m, file + ' no longer sends the request this test reads');
+    return Object.fromEntries(new URLSearchParams(m[1]));
+  };
+  const probes = {
+    health: query('tools/health.py', /get, url \+ '\?(stats=1&av=health)'/),
+    brief: query('tools/brief.py', /STATS_QUERY = '\?(stats=1&av=brief)'/)
+  };
+  const s = loadCodeGs(),
+    c = counts(s);
+  Object.entries(probes).forEach(([k, q]) => {
+    assert.strictEqual(q.av, k);
+    assert.ok(!('idform' in q), k + ' sends no idform, as the app would');
+    s.get(q);
+  });
+  assert.deepStrictEqual(counts(s), c, 'neither probe counts as an old app');
+  assert.deepStrictEqual(run(s, 'IDF.NOAPP').slice().sort(), ['admin', 'brief', 'health'], 'the one list');
+  s.get({stats: '1', av: '12345-abcdef'});
+  assert.deepStrictEqual(counts(s), [c[0] + 1, c[1]], 'the same read from an app build is old');
 });
 
 test('what carries no units, or fails before it is a request of an app, is not counted', () => {
@@ -252,16 +276,10 @@ test('readInfra serves the days: admin only, no name or id, nothing written', ()
 
 // ---- the admin's row ----
 test("the admin's row of old apps: today and 14 days, the day counting began, no warning", () => {
-  const ctx = {};
-  vm.createContext(ctx);
-  vm.runInContext(
-    block(fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'), 'const INFRA = ', '\nlet INF = null;', {file: 'admin.js'}) +
-      '\nthis.row = infraOldApps; this.rows = infraRows;',
-    ctx
-  );
+  const {app} = load(['autosort.js', 'admin.js']);
   const NOW = Date.parse('2026-12-20T05:00:00Z'), // 13:00 Manila, the 20th
     D = (day, old, n) => ({day, old, new: n});
-  const row = (days, since) => JSON.parse(JSON.stringify(ctx.row({days, since}, NOW)));
+  const row = (days, since) => JSON.parse(JSON.stringify(app.infraOldApps({days, since}, NOW)));
   assert.deepStrictEqual(
     row(
       [D('2026-12-20', 0, 40), D('2026-12-19', 2, 300), D('2026-12-06', 5, 1), D('2026-12-07', 1, 9)],
@@ -277,7 +295,7 @@ test("the admin's row of old apps: today and 14 days, the day counting began, no
   assert.strictEqual(row([], null).text, 'no request counted yet');
   // In the card: after the slowest operations, before the backup; an older script's reply (no idform) has no such row.
   const base = {cells: {total: 1, limit: 1e7, tabs: 1}, answers: {}, tim: {days: 7, ops: []}, backup: {saved: NOW, last: null}};
-  const labels = j => [...ctx.rows(j, NOW)].map(r => r.label);
+  const labels = j => [...app.infraRows(j, NOW)].map(r => r.label);
   assert.deepStrictEqual(labels({...base, idform: {days: [], since: null}}), ['Sheet cells', 'Answers tab', 'Old apps', 'pCloud backup']);
   assert.deepStrictEqual(labels(base), ['Sheet cells', 'Answers tab', 'pCloud backup']);
 });
