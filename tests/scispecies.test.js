@@ -401,13 +401,10 @@ test('a locked scientific species takes a live answer as evidence without openin
       Date: {now: () => 1.8e12},
       slateGenera: () => [],
       syncSoon: () => {},
-      ...(({CHOICE, startOpt, startVars, startCheck, startNext, startInfer}) => ({
+      ...(({CHOICE, startOpt, startVars}) => ({
         CHOICE,
         startOpt,
-        startVars,
-        startCheck,
-        startNext,
-        startInfer
+        startVars
       }))(C),
       basicsDone: () => false,
       document: {querySelectorAll: () => []},
