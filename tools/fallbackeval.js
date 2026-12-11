@@ -26,7 +26,7 @@ const LP = require('./learnprof.js');
 const {idRowsIn} = require(path.join(W, 'idin.js'));
 const ORDER = ['new', 'imr', 'know'],
   END = Math.max(...C.CHOICE.AT);
-const gOf = m => (/\|t/.test(m) ? 0 : /\|k(\d+)/.test(m) ? 1 / Number(/\|k(\d+)/.exec(m)[1]) : /^quiz-duel/.test(m) ? 0.5 : 0.25);
+const gOf = (m, ch) => C.guessOf(m, ch);
 const dOf = (e, th, g) => {
   const q = Math.min(0.995, Math.max(0.005, (e - g) / (1 - g)));
   return th - Math.log(q / (1 - q));
@@ -38,7 +38,7 @@ function verdict(tr, c) {
   for (const a of tr) {
     if (w.length >= END) break;
     if (typeof a.e !== 'number' || typeof a.th !== 'number') continue;
-    const g = gOf(a.m);
+    const g = gOf(a.m, a.ch);
     w.push([Math.round(dOf(a.e, a.th, g) * 100) / 100, g, a.ok, a.first]);
     hd = hd || a.held;
     const v = C.startCheck(w, c, a.lv, a.met, hd);
@@ -172,7 +172,7 @@ if (LOGF) {
       seen.add(r[2]);
       if (first) firsts.push(r[4]);
       h = Math.max(0, Math.round((h + (r[7] || 0) - r[4] - 0.1) * 1000) / 1000);
-      return {ok: r[4], e: r[7], th: r[8], m: r[5], first: first ? 1 : 0, held: h >= 1.5 ? 1 : 0, met: seen.size};
+      return {ok: r[4], e: r[7], th: r[8], m: r[5], ch: r[10], first: first ? 1 : 0, held: h >= 1.5 ? 1 : 0, met: seen.size};
     });
     const cells = ORDER.map(c => {
       const start = {c, t: 0, h: [[c, 0, 0, 'tour']]},

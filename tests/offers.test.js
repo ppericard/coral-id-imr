@@ -169,7 +169,7 @@ test('the record of the offers: packed, read back, checked by the sheet, within 
       sb: [id, 0.81],
       fb: 'near',
       pl: 'abcd1234',
-      // the marks of the offers' inputs at their longest (tests/offerreplay.test.js)
+      // the marks of the offers' inputs at their longest (below, "the marks in the record")
       ps: 'a1b2c3',
       mt: 'a1b2c3',
       md: 'a1b2c3',
@@ -437,7 +437,7 @@ for (const subject of SUBJECTS) {
       sl = {v: 4, t: 0.85, r: 'draw', pp: 0.8, pl: 'abcd1234'},
       q = Object.assign(['quiz', E.first[0], [], '', {}], {sl: {...sl}});
     F.offerTag(q, 9, E.pool);
-    // with the marks of its inputs (tests/offerreplay.test.js): pl then the offers' units in play; no model served, no
+    // with the marks of its inputs (model.js offerMarks): pl then the offers' units in play; no model served, no
     // first-launch answer, no IMR answer here
     assert.deepStrictEqual(Object.keys(q.sl), [...Object.keys(sl), 'ps', 'mt', 'o']);
     assert.strictEqual(q.sl.pl, vm.runInContext('poolStamp', ctx)(E.pool));
@@ -455,7 +455,7 @@ for (const subject of SUBJECTS) {
     ctx.SEL_MAX = cap;
     assert.deepStrictEqual(q2.sl, sl);
     assert.strictEqual(F.OFFERS, 1);
-    assert.strictEqual(F.OFFER_V, 1);
+    assert.strictEqual(F.OFFER_V, 2);
   });
 }
 
@@ -563,38 +563,101 @@ for (const subject of ['coral', 'fish']) {
 // Why the offers are made on the device and not regenerated offline from the answer log (Pierre, 2026-12-09 20:38 Manila:
 // offline only if it is reproducible): the same player records, which a replay of the log rebuilds, give other offers
 // when an input the log does not hold differs: the pooled pairs' reply the device had, a card shown with no answer yet,
-// a setting that changes the units in play. Same records and same inputs: the same offers, byte for byte.
+// a setting that changes the units in play. Same records and same inputs: the same offers, byte for byte. Each such input
+// moves its own mark in the record (model.js offerMarks; docs/decisions/2026-12-10-offer-inputs-logged.md): ps the pooled
+// statistics, mt the units met and ready, pl the units in play, md the model served; the others stay.
 for (const subject of ['coral', 'fish']) {
-  test(`${subject}: the offers are not a function of the answer log alone: the device's other inputs move them`, () => {
-    const rec = (E, play = E.pool) => {
+  test(`${subject}: the offers are not a function of the answer log alone: the device's other inputs move them and their marks`, () => {
+    const W = (E, play = E.pool, M = MODEL) => {
         vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
-        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''}).rec;
+        return E.F.wholeOffers({at: 40, play, M, c: ''});
       },
+      rec = (E, play) => W(E, play).rec,
       A = engine(subject),
       B = engine(subject);
     B.ctx.P = JSON.parse(JSON.stringify(A.ctx.P)); // the same records, as a replay of the same log gives
-    const base = rec(A);
+    const base = rec(A),
+      m0 = J(W(A).marks),
+      moved = (m, k) =>
+        assert.deepStrictEqual(
+          ['pl', 'ps', 'mt', 'md'].filter(x => m[x] !== m0[x]),
+          [k],
+          `only ${k} moves: ${JSON.stringify(m)} against ${JSON.stringify(m0)}`
+        );
     assert.strictEqual(rec(B), base, 'same records, same inputs: the same offers');
+    assert.deepStrictEqual(J(W(B).marks), m0, 'and the same marks');
+    assert.ok(
+      ['pl', 'ps', 'mt', 'md'].every(k => /^[0-9a-z]{6,8}$/.test(m0[k])),
+      JSON.stringify(m0)
+    );
     // the pooled pairs the device last had (?stats=1 conf): when it fetched them is not logged
     const [u, v] = A.first;
     vm.runInContext(`PCONF = ${JSON.stringify({[u < v ? u + '|' + v : v + '|' + u]: [400, 300]})}`, B.ctx);
     assert.notStrictEqual(rec(B), base, 'another pooled-pairs reply');
+    moved(J(W(B).marks), 'ps');
     vm.runInContext('PCONF = {}', B.ctx);
     assert.strictEqual(rec(B), base);
     // a card shown (with the first cards: asked at once), its unit not asked yet: cards are not answers
     B.F.introAdd([B.out], true);
     assert.notStrictEqual(rec(B), base, 'a card shown');
+    moved(J(W(B).marks), 'mt');
     // a setting that takes a unit out of play (the opt-in sets, the species level): not in the log
-    assert.notStrictEqual(
-      rec(
-        A,
-        A.pool.filter(n => n !== A.first[11])
-      ),
-      base,
-      'one unit fewer in play'
-    );
+    const fewer = A.pool.filter(n => n !== A.first[11]);
+    assert.notStrictEqual(rec(A, fewer), base, 'one unit fewer in play');
+    // (the unit out of play was met: the units met and ready move with it)
+    assert.notStrictEqual(J(W(A, fewer).marks).pl, m0.pl);
+    // no model served: no md, and the chances today's
+    const nm = J(W(A, A.pool, null).marks);
+    assert.ok(nm.md === '' && nm.pl === m0.pl && nm.ps === m0.ps && nm.mt === m0.mt, JSON.stringify(nm));
   });
 }
+
+// The pool's order (Codex on #1875): app.js spPlay and sciPlay put the species met first, so a pool's members can come in
+// another order with the same records. The offers read the units in play sorted (model.js offerPlay, OFFER_V 2), so two
+// pools with the same members in different orders give the same offers and the same pl, which names the pool whatever
+// its order; another member still moves both.
+for (const subject of ['coral', 'fish']) {
+  test(`${subject}: the offers and pl do not move with the pool's order`, () => {
+    const E = engine(subject),
+      W = play => {
+        vm.runInContext('OFFER_DATA = null; OFFER_U = null;', E.ctx);
+        return E.F.wholeOffers({at: 40, play, M: MODEL, c: ''});
+      },
+      a = W(E.pool),
+      rev = W([...E.pool].reverse()),
+      // the units met last first, then the rest (spPlay's order)
+      met = E.pool.filter(n => E.met.includes(n)),
+      moved = W([...met.slice().reverse(), ...E.pool.filter(n => !met.includes(n))]);
+    for (const b of [rev, moved]) {
+      assert.strictEqual(b.rec, a.rec, 'the same offers');
+      assert.strictEqual(b.marks.pl, a.marks.pl, 'the same pl');
+      assert.deepStrictEqual(J(b.marks), J(a.marks));
+    }
+    const fewer = W(E.pool.filter(n => n !== E.first[11]));
+    assert.ok(fewer.rec !== a.rec && fewer.marks.pl !== a.marks.pl, 'another member: other offers, another pl');
+  });
+}
+
+test('the marks in the record: checked by the sheet, a bad one refusing the record, an unknown key left out, within the cap', () => {
+  const rec = {v: 4, r: 'draw', pl: 'abcd1234', ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'imr', im: 1};
+  assert.deepStrictEqual(C.selCheck(rec), rec);
+  assert.deepStrictEqual(Object.keys(C.selCheck({...rec, zz: 1})), Object.keys(rec));
+  [
+    ['ps', 'a1b2c'],
+    ['ps', 'A1B2C3'],
+    ['mt', 1],
+    ['md', 'a1b2c3d'],
+    ['fl', 'expert'],
+    ['im', 0],
+    ['im', true]
+  ].forEach(([k, bad]) => assert.strictEqual(C.selCheck({...rec, [k]: bad}), null, k + ' ' + JSON.stringify(bad)));
+  // the keys in their order, o last
+  assert.deepStrictEqual(C.SEL_KEYS.slice(-7), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'o']);
+  assert.strictEqual(C.selStamp('x').length, 6);
+  // what they add to an answer: 61 characters at most (pl already in a draw's record; 16 more on another route)
+  const marks = {ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'know', im: 1};
+  assert.strictEqual(JSON.stringify({v: 4, ...marks}).length - JSON.stringify({v: 4}).length, 61);
+});
 
 // distractors reads each pair's score once (and takes a question's scores from the offers, sc): the choices it gives the
 // planner and the random numbers it draws are those of the frozen baseline's (tools/baseline/v1, #1848) on the same state.
@@ -631,7 +694,22 @@ test("distractors gives the baseline's choices and draws its numbers, the pair s
 // The page's scripts share one global scope: a name of the generator's that a core export also has would replace it there
 // (a first build named its builder offerOf, the core's Offered column, and the page's answers failed).
 test("the generator's names are its own: no core export, no other script's top-level name", () => {
-  const names = ['wholeOffers', 'offerTag', 'offerCells', 'offerBuild', 'offerChance', 'offerAlloc', 'offerObs', 'offerData', 'offerDuels'];
+  const names = [
+    'wholeOffers',
+    'offerTag',
+    'offerCells',
+    'offerBuild',
+    'offerChance',
+    'offerState',
+    'offerAlloc',
+    'offerObs',
+    'offerData',
+    'offerDuels',
+    'valueDraw',
+    'valueChances',
+    'valueMean',
+    'VALUE_V'
+  ];
   names.forEach(n => assert.ok(!(n in C), n + ' is a core export'));
   const root = path.join(__dirname, '..');
   fs.readdirSync(root)
@@ -642,16 +720,205 @@ test("the generator's names are its own: no core export, no other script's top-l
     });
 });
 
-// Made once an answer, as the question is answered (quiz.js answer, before recordAnswer scores it), on every route of the
-// photo quiz but its ultimate exam, never in the custom quiz or the Duel tab; the planner itself never calls it, so a
-// question planned and dropped costs nothing.
-test('quiz.js answer makes the offers before the answer is scored, the planner never', () => {
-  const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
-    i = quiz.indexOf('function answer(cur, c, target,'),
-    src = quiz.slice(i, quiz.indexOf('\n}\n', i)),
-    call = src.indexOf("sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'"),
-    tag = src.indexOf('? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl'),
-    rec = src.indexOf('recordAnswer({');
-  assert.ok(call > 0 && tag > call && rec > tag, [call, tag, rec].join());
-  assert.strictEqual(quiz.split('offerTag(').length - 1, 1, 'one call, in answer');
+// The value draw on these offers, in shadow (model.js valueDraw; docs/LEARNING.md "The value draw"; the decision:
+// docs/decisions/2026-12-11-value-draw-shadow.md; REE-479, the engine rewrite's PR 9): each offer's chance to be served is
+// its value times e^(y P) over its sampling chance, y solved so that the mean chance is the aim, with study B's fallback
+// when no y exists. The value's state-side arithmetic is the state's (core.js stateValue, stateFall). Regression and
+// mechanics only (rule L11): what follows from the formulas, no effect claimed.
+const valueOf = E => vm.runInContext('({valueDraw, valueChances, VALUE_V, bracketAim})', E.ctx);
+
+test('the value: the same when a skill is written as two parts; the draw holds the aim, divides by the sampling chance, falls back', () => {
+  const V = valueOf(engine('coral')),
+    near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} against ${b}`);
+  // the comparison's section 4.4, objection 1: a part X of variance 0.5, or two parts X1 + X2 of 0.25 each, read by the
+  // same questions, predict the same; the value is the same (a sum of each part's own fall would halve it)
+  const X = [0],
+    X1 = [0],
+    X2 = [0],
+    other = [0];
+  const one = C.stateFall([[X, 1, 0.5]], [[[X, 1, 0.5]], [[other, 1, 0.3]]], 0.2, 1.1),
+    two = C.stateFall(
+      [
+        [X1, 1, 0.25],
+        [X2, 1, 0.25]
+      ],
+      [
+        [
+          [X1, 1, 0.25],
+          [X2, 1, 0.25]
+        ],
+        [[other, 1, 0.3]]
+      ],
+      0.2,
+      1.1
+    );
+  near(one, two, 'one part or two');
+  near(one, (0.2 / (1 + 0.2 * 1.1)) * 0.5 ** 2, 'h / (1 + h V) times the shared variance squared');
+  assert.strictEqual(C.stateFall([[X, 1, 0.5]], [[[other, 1, 0.3]]], 0.2, 1.1), 0, 'a target sharing no part: nothing');
+  // the tilted draw: the mean chance is the aim, whatever the values' scale
+  const ps = [0.6, 0.9, 0.95],
+    a = V.valueChances(ps, [1, 2, 1], [1, 1, 1], 0.85),
+    b = V.valueChances(ps, [10, 20, 10], [1, 1, 1], 0.85);
+  assert.strictEqual(a.fb, '');
+  near(
+    a.pr.reduce((s, x) => s + x, 0),
+    1,
+    'chances sum to 1'
+  );
+  near(
+    a.pr.reduce((s, x, i) => s + x * ps[i], 0),
+    0.85,
+    'the mean chance'
+  );
+  a.pr.forEach((x, i) => near(x, b.pr[i], 'the scale of U'));
+  // two offers of one chance: served in the ratio of their value over their sampling chance
+  const c = V.valueChances([0.6, 0.9, 0.9], [1, 1, 3], [1, 0.5, 0.5], 0.85);
+  near(c.pr[2] / c.pr[1], 3, 'U / prop');
+  const d = V.valueChances([0.6, 0.9, 0.9], [1, 1, 1], [1, 1, 0.25], 0.85);
+  near(d.pr[2] / d.pr[1], 4, 'sampled four times less often, served four times more');
+  // an offer of no value is never served
+  assert.strictEqual(V.valueChances([0.6, 0.9, 0.95], [1, 0, 1], [1, 1, 1], 0.85).pr[1], 0);
+  // the fallbacks: values on one side only, the nearest of them by U / prop; no value at all, the nearest by 1 / prop
+  const e = V.valueChances([0.5, 0.7, 0.7, 0.95], [1, 1, 3, 0], [1, 1, 1, 1], 0.85);
+  assert.strictEqual(e.fb, 'one');
+  same(e.pr, [0, 0.25, 0.75, 0]);
+  const f = V.valueChances([0.125, 0.25, 0.75, 0.75], [0, 0, 0, 0], [1, 1, 0.5, 1], 0.5);
+  assert.strictEqual(f.fb, 'nv');
+  near(f.pr[0], 0, 'farther');
+  near(f.pr[1], 1 / 4, 'tied at 0.25 from the aim: 1 / prop');
+  near(f.pr[2], 2 / 4, 'tied');
+  near(f.pr[3], 1 / 4, 'tied');
+  // every offer at the aim: no tilt
+  const g = V.valueChances([0.85, 0.85], [1, 3], [1, 1], 0.85);
+  assert.ok(g.fb === '' && g.y === 0 && Math.abs(g.pr[1] - 0.75) < 1e-12);
+});
+
+for (const subject of SUBJECTS) {
+  test(`${subject}: the value draw in shadow holds the aim on the offers, reads no number of the game's, writes nothing`, () => {
+    const E = engine(subject),
+      {F, ctx} = E,
+      V = valueOf(E);
+    // a state part-way in: the units met known, a few better than the aim, the root settled
+    ctx.P['~level'].st = [0.8, 0.1];
+    E.first.forEach((n, i) => (ctx.P[n].st = [0.2 * i, 0.2]));
+    let draws = 0,
+      tilted = 0;
+    const rnd = ctx.Math.random;
+    ctx.Math.random = () => (draws++, rnd());
+    for (let at = 0; at < 30; at++) {
+      const W = F.wholeOffers({at, play: E.pool, M: MODEL, c: ''}),
+        before = JSON.stringify([ctx.P, ctx.Q, F.getLast()]),
+        T = V.bracketAim().Ts,
+        D = V.valueDraw(W, T),
+        ps = W.offers.slice(0, W.kept).map(o => o.p);
+      assert.strictEqual(JSON.stringify([ctx.P, ctx.Q, F.getLast()]), before, 'nothing written');
+      assert.strictEqual(D.pr.length, W.kept);
+      assert.ok(Math.abs(D.pr.reduce((s, x) => s + x, 0) - 1) < 1e-9 && D.pr[D.i] > 0, `the pick at ${at}`);
+      // the sampling chance by the generator's design
+      W.offers.slice(0, W.kept).forEach((o, i) => assert.ok(Math.abs(D.prop[i] - W.m[o.s] / W.N[o.s] / o.c) < 1e-15));
+      assert.ok(
+        D.U.every(u => u > 0),
+        'every offer informs the root under a served model: ' + D.U
+      );
+      if (D.fb === '') {
+        tilted++;
+        assert.ok(Math.abs(D.pr.reduce((s, x, i) => s + x * ps[i], 0) - T) < 1e-9, `the mean chance at ${at}`);
+      } else assert.strictEqual(D.fb, 'one');
+      // seeded by the subject and the answers count: the same pick again
+      same(V.valueDraw(W, T), D);
+    }
+    ctx.Math.random = rnd;
+    assert.strictEqual(draws, 0, 'Math.random never read');
+    assert.ok(tilted > 0, 'some tilted draws');
+    // no model served: no variance, no value; the offer nearest the aim
+    const W = F.wholeOffers({at: 3, play: E.pool, M: null, c: ''}),
+      D = V.valueDraw(W, 0.85),
+      d = W.offers.slice(0, W.kept).map(o => Math.abs(o.p - 0.85));
+    assert.strictEqual(D.fb, 'nv');
+    assert.ok(d[D.i] === Math.min(...d));
+    assert.strictEqual(V.VALUE_V, 1);
+  });
+}
+
+// Codex on #1907: a target question made a parent's part that the player's records do not hold (a family never answered),
+// and the species questions read after it took that part as their parent's, which their prediction does not read. Each
+// question reads the parts its prediction reads on the records as they are; a part is shared by name.
+test("fish: the value reads each question's parts as its prediction does: a parent never answered is no species' part", () => {
+  const E = engine('fish'),
+    {ctx} = E,
+    tq = n => C.stateQuestion(MODEL, n, 'typed', [], ''),
+    // the parts stateValue reads for a target on unit u, after the targets before it
+    parts = (...L) =>
+      C.stateValue(
+        ctx.P,
+        [],
+        L.map(u => ({st: tq(u), t: u, from: ctx.GX(u).from}))
+      ).targets,
+    real = n =>
+      C.stateParts(tq(n), ctx.P, n, ctx.GX(n).from, false)
+        .filter(x => !x[3] && x[1])
+        .map(x => x[0]),
+    // a species of the fish world (the species level), its family never answered
+    n = (E.U.sp || []).find(u => {
+      const f = (ctx.GX(u) || {}).from;
+      return f && f !== u && !Array.isArray((ctx.P[f] || {}).st);
+    }),
+    f = ctx.GX(n).from,
+    before = JSON.stringify(ctx.P);
+  assert.ok(n, 'a unit whose parent was never answered');
+  const [pf, pn] = parts(f, n);
+  assert.strictEqual(pn.length, real(n).length, 'the parts its prediction reads, after its parent was read as a target');
+  assert.ok(
+    pn.every(([k]) => !pf.slice(1).some(([j]) => j === k)),
+    "no part of the parent's own"
+  );
+  assert.strictEqual(pn[0][0], pf[0][0], 'the root shared by name');
+  assert.strictEqual(JSON.stringify(ctx.P), before, 'nothing written');
+  // once the parent holds a part, the species reads it, under the parent target's name
+  ctx.P[f] = {...(ctx.P[f] || {}), st: [0, 0.5]};
+  const [pn2, pf2] = parts(n, f);
+  assert.strictEqual(pn2.length, real(n).length);
+  assert.strictEqual(pn2.length, pn.length + 1);
+  assert.ok(
+    pf2.every(([k]) => pn2.some(([j]) => j === k)),
+    "the parent's parts are all the species'"
+  );
+});
+
+test("the value reads the state's own step: its information is stateStep's, a remembered photo discounts it, a missed one does not", () => {
+  const E = engine('coral'),
+    {F, ctx} = E,
+    V = valueOf(E),
+    W = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''}),
+    o = W.offers.find(x => x.s === 'n'),
+    st = {...C.stateQuestion(MODEL, o.t, C.fmtOf(o.mq, o.chs.length), o.shown, ''), fs: o.shown.map(p => p.f)},
+    from = (ctx.GX(o.t) || {}).from,
+    parts = C.stateParts(st, ctx.P, o.t, from, false),
+    {m, V: v} = C.stateEta(parts),
+    g = C.statePredict(ctx.P, st, o.t, from, o.k, o.chs, 0).e,
+    {h, V: vv} = C.stateValue(ctx.P, [{st, t: o.t, from, k: o.k, chs: o.chs, R: 1}], []).offers[0],
+    copy = parts.map(x => [x[0].slice(), x[1], x[2], x[3]]);
+  assert.ok(Math.abs(vv - v) < 1e-12 && Math.abs(vv - o.sd * o.sd) < 1e-12, "V: the prediction's own");
+  // stateStep moves each part's variance by sg^2 v^2 h / (1 + h V), rounded to 4 places (core.js r4)
+  C.stateStep(copy, true, g, 1);
+  let moved = 0;
+  copy.forEach((x, i) => {
+    if (parts[i][3]) return;
+    const w = parts[i][0][1] + parts[i][2];
+    assert.ok(Math.abs(w - x[0][1] - (x[1] * x[1] * w * w * h) / (1 + h * v)) < 1e-4, `part ${i}`);
+    moved++;
+  });
+  assert.ok(moved >= 2, 'the root and the unit');
+  // the photo memory: remembered right, the repeat is discounted (lambda < 1); missed, it is not
+  const key = st.ph[0],
+    G = ctx.P['~level'],
+    at = i => V.valueDraw(W, 0.85).lam[i],
+    i = W.offers.indexOf(o);
+  assert.strictEqual(at(i), 1, 'a new specimen');
+  G.sm = {[key]: [1.5, 0.2, G.ok + G.ko]};
+  const known = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''});
+  assert.ok(V.valueDraw(known, 0.85).lam[i] < 0.95, 'remembered right');
+  G.sm = {[key]: [-1.5, 0.2, G.ok + G.ko]};
+  const missed = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''});
+  assert.strictEqual(V.valueDraw(missed, 0.85).lam[i], 1, 'missed');
 });

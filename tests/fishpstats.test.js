@@ -56,6 +56,157 @@ test('pstatsBands: every photo in one band of answers, none included', () => {
   ]);
 });
 
+test('pstatsOf: one builder, the same numbers for a flat subject and a tree subject, one row per other rank of the tree', () => {
+  const code = block(read('admin.js'), 'function pstatsOf(S, here) {', '\n}\n', {file: 'admin.js', through: true}),
+    ans = {ready: () => true, bad: () => '', of: () => ({n: x => x.p.n, miss: x => x.p.n > 4, answered: 'a', flag: {t: 'F'}})},
+    build = (S, T) => {
+      const ctx = {
+        S,
+        T,
+        $v: {},
+        render() {},
+        PSTATS_ANS: {rated: ans, log: ans},
+        PSTATS_DATA: {flat: {ready: () => true, read: () => T}, tree: {ready: () => true, read: () => T}},
+        treeShape: s => (s.flat ? 'flat' : 'tree'),
+        ranksOf: s => s.ranks,
+        unitRankOf: s => s.unitRank,
+        subjWords: s => ({one: s.one, many: s.many, obs: s.admin.obs}),
+        origin: p => p.o,
+        distOf: C.distOf,
+        RATE: {MIN: 3}
+      };
+      vm.runInNewContext(`${code}\nthis.M = pstatsOf(S, () => true);`, ctx);
+      return JSON.parse(JSON.stringify(ctx.M));
+    },
+    adm = {
+      obs: 'Observations',
+      origins: [
+        ['own', 'Pierre'],
+        ['imr', 'IMR']
+      ]
+    },
+    unit = (id, k, o = {}) => ({id, name: id, k, obs: k, html: id, ...o}),
+    ph = (o, n) => ({o, n});
+  // a flat subject with one rank (the corals): no other rank, a card for its views, a unit without a view counted apart
+  const flat = build(
+    {
+      flat: true,
+      offsets: true,
+      one: 'genus',
+      many: 'genera',
+      admin: adm,
+      ranks: ['genus'],
+      unitRank: 'genus',
+      views: [
+        ['wide', 'Colony'],
+        ['medium', 'Close-up']
+      ]
+    },
+    {
+      play: [
+        {p: ph('own', 3), u: 'A', v: 'wide'},
+        {p: ph('own', 0), u: 'A', v: 'medium'},
+        {p: ph('imr', 5), u: 'B', v: 'wide'}
+      ],
+      units: [unit('A', 2, {views: ['wide', 'medium']}), unit('B', 1, {views: ['wide', 'medium']})],
+      ranks: {},
+      wait: 4,
+      pool: [['In play', 3]],
+      offLine: ''
+    }
+  );
+  assert.deepStrictEqual(flat.spread, []);
+  assert.deepStrictEqual(
+    flat.parts.map(P => [P.h, P.rows.map(r => [r.t, r.k, r.none, r.of])]),
+    [
+      [
+        'Views',
+        [
+          ['Colony', 2, 0, 2],
+          ['Close-up', 1, 1, 2]
+        ]
+      ]
+    ]
+  );
+  assert.deepStrictEqual(
+    flat.rated.map(r => [r.key, r.k, r.a, r.f]),
+    [
+      ['A', 2, 1, 0],
+      ['B', 1, 1, 1]
+    ]
+  );
+  assert.deepStrictEqual(flat.A, [3, 0, 5]);
+  assert.deepStrictEqual(flat.kpis, [['Candidates', 4]]);
+  assert.deepStrictEqual(
+    flat.sources.map(s => [s.t, s.k, s.with]),
+    [
+      ['Pierre', 2, 1],
+      ['IMR', 1, 1]
+    ]
+  );
+  // a tree subject whose units are its families: a row for each other rank, a card for its circles, no card for one view
+  const tree = {
+    offsets: false,
+    one: 'family',
+    many: 'families',
+    admin: adm,
+    ranks: ['family', 'genus', 'species'],
+    unitRank: 'family',
+    views: [['wide', 'Photo']],
+    structure: {circle: {of: [1, 2]}}
+  };
+  const T = {
+    play: [
+      {p: ph('own', 1), u: 'F1', v: ''},
+      {p: ph('imr', 9), u: 'F1', v: ''}
+    ],
+    units: [unit('F1', 2, {circle: 1}), unit('F2', 0, {circle: 2})],
+    ranks: {family: [2, 0], genus: [1, 1, 0], species: [1, 1, 0, 0]},
+    wait: 0,
+    pool: [['In play', 2]],
+    offLine: ''
+  };
+  const fam = build(tree, T);
+  assert.deepStrictEqual(
+    fam.spread.map(r => r[0]),
+    ['Photos per genus', 'Photos per species']
+  );
+  assert.deepStrictEqual(
+    fam.parts.map(P => [P.h, P.rows.map(r => [r.t, r.k, r.none, r.of])]),
+    [
+      [
+        'Circles',
+        [
+          ['Circle 1', 2, 0, 1],
+          ['Circle 2', 0, 1, 1]
+        ]
+      ]
+    ]
+  );
+  // units that are its genera: its families are the other rank
+  const gen = build({...tree, unitRank: 'genus'}, T);
+  assert.deepStrictEqual(
+    gen.spread.map(r => r[0]),
+    ['Photos per family', 'Photos per species']
+  );
+  assert.strictEqual(gen.answered, 'a');
+  // a subject with both circles and several views has both cards
+  const both = build(
+    {
+      ...tree,
+      views: [
+        ['wide', 'A'],
+        ['macro', 'B']
+      ]
+    },
+    {...T, units: T.units.map(u => ({...u, views: ['wide']}))}
+  );
+  assert.deepStrictEqual(
+    both.parts.map(P => P.h),
+    ['Circles', 'Views']
+  );
+});
+
 test('the fish admin has Photo stats › Overview, drawn by the one page renderer in its own words; not Difficulty', () => {
   const fish = C.subjectOf('fish');
   assert.ok(fish.admin.pages.includes('photos/stats/overview'));
@@ -63,9 +214,26 @@ test('the fish admin has Photo stats › Overview, drawn by the one page rendere
   // its words come from its data: unit names, observations, origins, circles
   assert.ok(fish.one && fish.many && fish.admin.obs && fish.admin.origins.length && fish.structure.circle.of.length);
   const src = read('admin.js');
-  assert.match(src, /M = S\.sheets \? pstatsFish\(S, here\) : pstatsCoral\(here\);\n {2}if \(M\) \$v\.innerHTML = pstatsHtml\(M\);/);
+  // one builder for every subject: no builder of the corals' or of the fish's own is left
+  assert.match(src, /M = pstatsOf\(S, here\);\n {2}if \(M\) \$v\.innerHTML = pstatsHtml\(M\);/);
+  assert.doesNotMatch(src, /pstatsCoral|pstatsFish/);
   assert.match(src, /'photos\/stats\/overview': ASUBJ\.sheets \? 'fishpstats' : 'pstats'/);
-  // the fish page's cards name no coral word and no photo difficulty
-  const fn = block(src, 'function pstatsFish(S, here) {', '\n}\n', {file: 'admin.js', through: true});
-  assert.doesNotMatch(fn, /genusHref|recBadge|STATS\[|#photos\/stats\/difficulty/);
+  // the builder names no subject, no shape and no coral word: what differs is declared in the two tables it reads (the data
+  // shape's reader, PSTATS_DATA by treeShape; where the answers come from, PSTATS_ANS by the subject's offsets)
+  const fn = block(src, 'function pstatsOf(S, here) {', '\n}\n', {file: 'admin.js', through: true});
+  assert.doesNotMatch(fn, /genusHref|recBadge|\bSTATS\b|poolStats|FISHC|\bANS\b|\.sheets|\.flat|\bASUBJ\b|'genus'|'species'|'family'/);
+  assert.match(fn, /PSTATS_ANS\[S\.offsets \? 'rated' : 'log'\]/);
+  assert.match(fn, /PSTATS_DATA\[treeShape\(S\)\]/);
+  // every rank of the subject's tree but its unit's has its row on Per <unit> (ranksOf), the cards of circles and views follow
+  // what its units carry
+  assert.match(fn, /ranksOf\(S\)\s*\.filter\(r => r !== unitRankOf\(S\)\)/);
+  // the builder takes its words from the subject's record (SUBJECTS one, many, admin obs), none writes one itself, and the
+  // corals declare theirs like the tree subjects (rule L3: a colony is an observation)
+  assert.match(fn, /\.\.\.subjWords\(S\)/);
+  assert.doesNotMatch(fn, /\b(?:one|many|obs): '/);
+  assert.match(src, /const subjWords = S => \(\{one: S\.one, many: S\.many, obs: S\.admin\.obs\}\);/);
+  for (const S of C.SUBJECTS) assert.ok(S.admin.obs && S.admin.cell && S.one && S.many, `${S.id} declares its words`);
+  // one first paragraph of the help for every subject, in the subject's words
+  assert.doesNotMatch(src, /^ {2}(?:fish)?pstats: `<p>General numbers/m);
+  assert.match(src, /\(PSTATS_FROM\[m\] \? pstatsHeadOf\(ASUBJ, m\) : ''\)/);
 });

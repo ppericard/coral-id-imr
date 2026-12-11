@@ -9,7 +9,7 @@ const test = require('node:test'),
 const A = require('../analysis.js');
 const {near} = require('./analysisfix.js');
 
-test('guessOf is the same as core.js (Code.gs guess_)', () => {
+test('guessOf is the same as core.js (the sheet and the Analyses read core.js modeFlags)', () => {
   const C = require('../core.js');
   for (const [m, ch] of [
     ['quiz', 'A B C D'],
@@ -23,9 +23,12 @@ test('guessOf is the same as core.js (Code.gs guess_)', () => {
     ['quiz-duel|A|B', 'A B'],
     ['quiz|s|t', ''],
     ['quiz|c|k2', 'A B C D'],
-    ['quiz|x', 'A B C D']
+    ['quiz|x', 'A B C D'],
+    ['quiz|k3|x', 'A B C D']
   ])
     assert.strictEqual(A.guessOf(m, ch), C.guessOf(m, ch), m + ' ' + ch);
+  assert.strictEqual(A.guessOf, C.guessOf, 'one function, not a copy');
+  assert.strictEqual(A.fmtOf, C.fmtOf, 'one function, not a copy');
 });
 
 test('formats read from the mode and the choices; core.js fmtOf (the per-format offsets of the sheet and the app) reads them as analysis.js', () => {

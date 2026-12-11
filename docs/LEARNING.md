@@ -467,7 +467,18 @@ photo's aim takes it (`aimOff(k, df)`), so a 2-choice question that is right mor
 over-credits the ability. Each subject the sheet does not rate (`SUBJECTS` `offsets` false) scores and aims with every
 offset at 0 (`model.js` `pfmt`). The opening hold reads the logged e with the offset the answer was scored with (its
 scoring record's `o`: `core.js` `holdE`; "First meeting with a genus", "Held while the player falls behind"), so the hold
-and the ability steps expect the same question.
+and the ability steps expect the same question. **Under the player state the offset is added only where the state has no
+format part of its own** (REE-472): a served model with a pooled level on the format (the corals': `fmt` in `M.b`) gives a
+chance that already holds the format, while the offsets were fitted on the Elo's e, which held none, so adding them
+counted the format twice. The scorer marks such an answer in its scoring record (`b`, `core.js` `stateFmt`), and `holdE`
+then reads its e alone: the prediction as scored (`pd`) and the opening hold. A model without a format level (the fish's
+and the sea slugs' today) keeps the offset. The record still logs `o`, which the domain-score bar replays with. Read on
+the real log on 2026-12-11 (rule L12): since the state was switched on, 60 coral answers were scored under it (one
+device, all duels, logged `o` +0.08: +0.009 on e, +0.54 on that device's hold over the 60); the offsets the sheet serves
+now (v290: `k2` +1.22, `k3` +1.13, `k4` +0.29, `duel` +0.21, `qduel` +0.15, `again` +0.05, `typed` −0.74) would add +0.09 to
++0.18 to a 2- or 3-plausible question's expectation at e from 0.6 to 0.85, +0.03 to +0.05 to a 4-plausible one and −0.12
+to −0.18 to a typed one, each answer's worth added to the hold's sum, on top of the state's own format part (`k2` +0.74,
+`k3` +0.24, `k4` +0.01, `typed` −0.51 in model `mcq3aw4`). Too few coral answers to read the calibration of either.
 
 ### What a question shows
 
@@ -762,9 +773,12 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   its real photos and choices. At most 29 offers.
 - **The chance of an offer** (`fullP`): the scorer's expectation with the format's offset, `g + (1 − g)·R·σ(θ − d − m + o)`:
   the unit's ability, the question's difficulty and photo memory (`famOf`), the format's guess rate and offset. The offer
-  predictor sets the personal mix-up cost to 0 (a candidate has no choices yet). The served question's planned chance `pp` has
-  every term (`plannedP`, built by `scoreInputs`, so no term is counted twice); `pd` is the scorer's `e` with its offset as
-  `holdE` reads a logged row, taken when the answer is scored (`quiz.js` `answer`).
+  predictor sets the personal mix-up cost to 0 (a candidate has no choices yet). The served question's planned chance `pp` is
+  the prediction its answer will be scored with (`planP`, from `SEL_V` 5): the player state's (`offerChance`, `core.js`
+  `statePredict`) while the subject's state is on and its model served, else every term of today's scorer (`plannedP`,
+  built by `scoreInputs`, so no term is counted twice). The selectors A and B still compare today's offer predictor across
+  units. `pd` is the scorer's `e` with its offset as `holdE` reads a logged row, taken when the answer is scored
+  (`quiz.js` `answer`): the state's chance itself where the state has a format part of its own ("Per-format offsets").
 - **The aim.** T is `aimP`; while the opening hold eases, T' is T moved up on log-odds by the hold's ease, to T + 0.10 at
   most (`ta`). Both selectors read T'.
 - **A, the soft reach weight** (`selectA`). An offer weighs `exp(−z²/2)`, z its distance from T' in logits over its photos'
@@ -786,7 +800,7 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   (on one of the first cards, or due after its card), `again`, `duel` (one slipped into the quiz, and the Duel tab's,
   `planDuel`), `findx`, `exam` (a mastery exam question, and the ultimate exam's, `quizUltimate`: its mode's `|u` tells
   them apart), `comeback`, `custom`; an ordinary draw with a card of its own beside it is `draw` with no shadow. Its `pp`
-  is `plannedP` with the format's offset read from the mode the answer will carry and a comeback's recall. A kept question
+  is the planned chance (`planP`, above), the format read from the mode the answer will carry, with a comeback's recall. A kept question
   keeps its record (`pendRec`, `pendBuild`). The answer adds `pd` and logs the record as the entry's `sl` (`recordAnswer`;
   `SELQ` holds the record of the question on screen); the sheet keeps it in the Answers' Context as `s` (`core.js`
   `selCheck`; docs/spec/answer.md "Context"), no new column. Like the shadow, `selPlan` writes nothing and draws no random
@@ -796,7 +810,9 @@ it: the game keeps asking what the draw above chose. Every question carries a se
 - **The policy versions** (`SEL_V`; rows of two versions are never pooled): 1, the served policy the record started
   with; 2, the photo memory factor in the draw capped at 1 ("Photo memory", "Spread the repeats"); 3, the reserve's
   take-back in the draw ("The reserve in the game"); 4, the bracket served ("The bracket"): from it, `sa` and `sb` read
-  a question the bracket chose, and the selectors themselves are unchanged.
+  a question the bracket chose, and the selectors themselves are unchanged; 5, the bracket picks on the prediction the
+  answer is scored with (REE-436; "The bracket", "Its chance"): `pp` and `of` are the state's chance while the subject's
+  state is on.
 - **The generator's record** `g` (REE-395 step 2, [the decision](decisions/2026-12-07-selection-record-generator.md)):
   a question the bracket builds as several offers also logs, in one text (`core.js` `genPack`, `genRead`), the
   generator's version (`model.js` `GEN_V`, left out while it is 1) and, one entry an offer, its observation tag, its
@@ -804,8 +820,8 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   multiplies, from which the reader computes that chance), its chance to be
   served given them
   (`servedChances`), its photo memory bucket, and a mark on a calibration question, so a reading can weigh each
-  first-met answer by both sources of randomness; `tools/studies/ree395/selrecord.js` reads them back from a row. Logged only: nothing served moves, `SEL_V`
-  stays 4.
+  first-met answer by both sources of randomness; `tools/studies/ree395/selrecord.js` reads them back from a row. Logged only: nothing served moves, so
+  `SEL_V` was not raised for it.
 - **The reading** (rule L12) is the note's section 6, its gate included; its "Context `v` ≥ `SL_SHEET`" is the script
   that keeps the record, v267, since no app gate is built ([the decision](decisions/2026-12-04-selection-record-logged.md)).
 - **Cost.** About 29 predictions of a few named calls each, two weighted picks and the shortlist over reach values already
@@ -831,8 +847,17 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   draw is their own.
 - **The offers.** A question is built as up to 1 + `SHADOW_OBS` complete offers: the same unit, format and choices, each
   on another observation drawn by the photo draw's own weights (`photoSet` `alt`; the first is the one draw's own, so the
-  baseline's question is always among them). Each is scored with the full prediction (`quiz.js` `selPP`, `plannedP`'s
-  `pp`: what the scorer will expect of it).
+  baseline's question is always among them).
+- **Its chance** (`SEL_V` 5, REE-436; the status review's drift D1). Each offer's chance is the prediction its answer
+  will be scored with (`quiz.js` `selPP`, `model.js` `planP`): the player state's (`offerChance`, `core.js`
+  `statePredict`) while the subject's state is on and its model served, else today's full prediction (`plannedP`'s `pp`).
+  Under `SEL_V` 4 the bracket read `plannedP` while the state scored, a gap measured on the real log
+  (docs/reviews/2026-12-10-bracket-real-log.md section 4): `pd` − `pp` +0.015 on average, 0.059 in size, its sign the
+  format's (4 names +0.038, an Again −0.024, a duel −0.023, an exam +0.078). Offers of equal chance leave nothing to pick
+  and the first, the photo draw's own, is served: so it is for every offer of a fish or sea slug question while their
+  served models have no part for the photo or the specimen (the fit's test has not passed one for them: #1891), and the
+  bracket then decides only whether an Again or a duel is served. The corals' model reads the species and the photo
+  memory, so their offers differ. The photo draw itself still aims with the photo ratings (`photoSet`), as before.
 - **The target.** Ts is the aim in force (T', the opening hold's ease in it), question by question (`bracketAim`):
   nothing is carried from one question to the next, and the photo draw is aimed as ever. A running balance (the sum of
   aim − chance served, moving the next target) was built first and cut under rule W27: Codex found three faults in it
@@ -856,7 +881,7 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   served of this question (the same photo draw on the same state); `bf`: why no offer was in the band (`hard`, `easy`,
   `gap`; none when one was). When the baseline rule would have served an Again or a duel proposed before and not
   served, `r0` is its route and `s0` its `[unit, chance]`. `tb` (the target off the aim) is no longer sent since the
-  balance was cut; the sheet still keeps it. `SEL_V` 4.
+  balance was cut; the sheet still keeps it. `SEL_V` 4, then 5 from REE-436 (`pp` and `of` the state's chance).
 - **The question and the checks** (rule L11). Mechanics: after a miss, is the chance served at the aim?
   `tests/bracket.test.js` plays a simulated beginner under both rules, with the failure declared before running (a mean
   gap of 0.05, half the gap the diagnosis measured): the bracket serves no Again under the band and within 0.04 of the
@@ -866,17 +891,32 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   the same question, which the baseline would have served. The test plays frozen data only (`tests/fixtures/bracket/`,
   written by `tools/bracket_fixture.js`), so no Publish and no refill of the candidate photos moves its one seed. The
   simulated player is the model's own: this says what follows from the rule, not what players learn. Regression: the unit
-  tests, the draw and fish smokes and the answer cost.
+  tests, the draw and fish smokes and the answer cost. `SEL_V` 5 (regression, one seed, the state scoring every answer):
+  every question is planned and served, the chance the bracket picks on is the scorer's `e` to 1e-9 (reading
+  `plannedP` misses it by more than 0.02), no Again under the band (`tests/bracket.test.js`, a made-up model); the
+  draw smoke plays 160 answers with the served models held and checks each record's `pp` against its `pd`.
 - **The reading** (rule L12; players as the unit, `SEL_V` 3 against 4, never pooled): per player, the mean `pd` against
   `t`, the right rate against `t`, and the share of the questions within two answers of a miss that are an Again or a
   duel; beside them the share of `bf` `hard` and what the baseline would have served (`of`'s first chance against `pp`,
   and the questions with an `r0`). Gate, rule
   L11's default: about 1,500 answers under `SEL_V` 4 from at least 5 players with at least 100 each. What it should
   show: `pd` within 0.03 of `t` where `bf` is not `hard`, and the right rate moving with it; a claim that the rule
-  teaches more is not read from this (the comparison, PR #1822, section 4.5).
+  teaches more is not read from this (the comparison, PR #1822, section 4.5). Read on 2026-12-10
+  (docs/reviews/2026-12-10-bracket-real-log.md): fish only, one day; 1 device of the 4 read hits.
+- **The reading of `SEL_V` 5** (rule L12; declared on 2026-12-11, before any row under it; step 1's reading again, on
+  its columns and rules, `SEL_V` 4 rows scored by the state read beside, never pooled; per device, per subject). Gate:
+  about 1,500 answers under `SEL_V` 5 from at least 5 players with at least 100 each, a subject read alone once it
+  reaches it. (1) The gap: per device and per format, the mean `pd` − `pp` and its mean size; expected 0 to the
+  record's rounding (0.005) wherever no format offset is served or the state has its own format part (the corals', from
+  REE-472: their `pd` is the state's chance). (2) Step 1's question 1: per device, the mean `pd` − target where an
+  offer was in the band, a hit within ±0.03; the count of devices that hit, beside step 1's 1 of 4. (3) What players
+  meet: per device, the share of questions served in the band, and the share of the Agains and duels proposed and not
+  served (`r0` on the question served in their place), against `SEL_V` 4. (4) Calibration: right − `pd` per device
+  and format. The unit drawn first and the one-sided picks are PR 9's and PR 10's: not read as this rule's.
 - **Cost.** One photo draw a question as before; each other offer adds one weighted pick and the read of its photos'
-  terms (`offerP`: the first offer's prediction with the other photos), the offers' choices are made once, and the shadow
-  reads the prediction the bracket read. An Again or a duel drawn and not served costs its own photo draw before the
+  terms (`offerP`: the first offer's prediction with the other photos; under the state, one `statePredict` an offer,
+  about a quarter to a half of a `plannedP`'s time in Node), the offers' choices are made once, and the shadow
+  reads the prediction the bracket read (under the state, its selectors read `plannedP` once more for the served offer). An Again or a duel drawn and not served costs its own photo draw before the
   ordinary one. An Again not served holds no Find the X back, so under the bracket a Find the X draws its chance before
   it reads every unit in play (`planFind` `early`). `tools/answercost.js`: every count of the eighteen states under its
   ceiling at seed 1 but the heaviest answer of the sea slugs' longest history, where a miss's questions planned again, a
@@ -889,7 +929,8 @@ The engine rewrite's selection (REE-395, its PR 8; [the decision](decisions/2026
 Pierre's words; the reference model's section 6.7, in the synthesis of 2026-12-05 on the branch claude/ree-395-synthesis)
 chooses among complete questions, with no unit drawn first: O, a bounded set of complete offers sampled over
 the whole universe, each with the chance it was sampled with. This builds O in shadow on every photo-quiz question and logs
-it; nothing is served from it, and the bracket above still serves. The value draw to come (PR 9) is judged on these offers.
+it; nothing is served from it, and the bracket above still serves. The value draw ("The value draw, in shadow", below) is
+computed on these offers.
 
 - **Where.** Every photo-quiz question, whatever route chose it, as it is answered (`quiz.js` `answer`, `model.js`
   `offerTag`), on the state it was answered on and before the answer moves anything: once an answer, whatever the
@@ -914,7 +955,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   count. The numbers come from a generator of their own (`seededRng`), seeded by the subject and the answers count,
   never by the unit served: nothing is drawn first, and the offers do not move with what was served. The builders read
   `Math.random` (`distractors`), so the game's own generator is set aside while they run and given back as it was: the
-  served sequence on a seed is the same with the offers made or not.
+  served sequence on a seed is the same with the offers made or not. The units in play are read sorted (`offerPlay`,
+  `OFFER_V` 2, Codex on #1875): the offers do not move with the pool's order, so `pl` names the pool they read.
 - **The chance.** The player state's when the subject's model is served (`stateM`): the same inputs as the scorer's
   (`stateQuestion`, the photos' files), the parts read without moving them (`core.js` `statePredict`, the chance
   `stateScore` gives before the answer), the computed guess when the model carries
@@ -924,8 +966,8 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   generator's version (`OFFER_V`) and the chances' source, the universe's size per stratum, and per offer its format, its
   unit's and observation's tags (and the other unit's for an Again or a duel), its chance, its spread, the observations
   it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 720,
-  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` stays 4:
-  nothing served moves.
+  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` was not
+  raised for it: nothing served moves.
 - **The question and the checks** (rule L11). Regression and mechanics, what follows from the rules alone:
   `tests/offers.test.js` holds, for the corals, the fish and the sea slugs' settings, that the universe is every unit met
   and in play in every format, that every cell is sampled and each stratum gives its share uniformly, that the offers do
@@ -944,10 +986,10 @@ it; nothing is served from it, and the bracket above still serves. The value dra
 - **The inputs' marks** ([the decision](decisions/2026-12-10-offer-inputs-logged.md); Pierre, 2026-12-10 06:05: «s'il
   suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, … si ça prend pas beaucoup de place»).
   Beside `o` the record logs the marks of those inputs (`model.js` `offerMarks`): `pl` the units in play, `ps` the pooled
-  statistics held, `mt` the units met and ready, `md` the served model, `fl` the first-launch answer, `im` the IMR answer
-  (docs/spec/answer.md "Context"), about 55 characters an answer. `tools/studies/ree395/offerreplay.js` rebuilds the
-  offers from a record and the inputs kept by its marks and compares them with `o`; `tests/offerreplay.test.js` rebuilds
-  two devices' offers byte for byte on a third engine, and another input under one mark gives other offers. The model,
+  statistics held, `mt` the effective sets of the units met and ready, `md` the served model, `fl` the first-launch
+  answer, `im` the IMR answer (docs/spec/answer.md "Context"), about 55 characters an answer; each such input moves its
+  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from a record and the inputs kept by its marks is
+  REE-462, cut from #1875 under rule W27 (rebuild in the app's own code; a comeback's recall has no mark yet). The model,
   the first-launch and IMR answers, the content and the code are then named by the log; the units met and ready stay on
   the phone, and the units in play and the pooled statistics have no version: their marks say which was read, and a
   rebuild of real rows needs them kept (the decision's open points).
@@ -958,6 +1000,54 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   reads each pair once). Then for each of the 8 offers its alternatives (`distractors` for a names or a Find the X
   offer), one observation and its prediction. About 250 characters a record. `tools/answercost.js`: the figures and the
   ceilings are in `tools/answercost-budget.json`'s `about`.
+
+### The value draw, in shadow
+
+The engine rewrite's PR 9 (REE-479; [the decision](decisions/2026-12-11-value-draw-shadow.md), with Pierre's words): study
+A's draw with its value corrected and a fallback, the third selector the comparison of the two syntheses recommends
+(docs/reviews/2026-12-07-engine-reference-model-comparison.md section 4.4 and its question 8 (a); the synthesis's section
+6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`).
+
+- **The draw.** Among the offers a question's record holds (`o`), each is served with the chance
+  U_a · e^(y · P_a) / prop(a), normalised: P_a its chance, the state's as its answer would be scored (`offerChance`);
+  prop(a) the chance it was sampled with, m / N of its stratum times 1 / c of its observations (the generator's design);
+  y solved at each question so that the mean chance over the draw is the aim in force, the bracket's Ts (`bracketAim`),
+  by halving an interval that holds it until it stops shrinking (`valueChances`): no number is set.
+- **The value** (stage 0, the state served). How much the offer's answer would narrow the predictions the objective is
+  made of, the player naming a fresh specimen of each unit in play unaided (typed, no photo memory), covariance kept:
+  U_a = λ_a · ι_a · h_a / (1 + h_a · V_a) · Σ_n w_n · (Σ_k s_k(a) · s_k(n) · v_k)², the fall a rank-one step of the
+  state (`core.js` `stateStep`) brings to the variance of each target's logit: the state's own arithmetic, in its home
+  (`core.js` `stateValue`, `stateFall`; the game reaches the state through it, never by its parts). k runs over the
+  parts both questions read that an answer moves (the player's root, unit and the unit it starts from; the pooled parts
+  are fixed on the device; the photo memory is left out), s their loadings, v their variances with the step's noise; h_a
+  the information of the answer and V_a the variance of its logit, as `stateStep` weighs them (held to it by the
+  tests). This is the comparison's correction (section 4.4, objection 1): a sum of each part's own fall changes when
+  a skill is written as two parts; this does not, and it counts a pair's part only as far as it changes the naming.
+- **Each term's source.** λ_a = min(1, P_a with the specimen taken as new / P_a), the discount of a repeat (the
+  synthesis's section 6.7, from S4): the state's prediction with the specimen's observations read as never seen, so 1
+  while the served model has no photo memory part (today's: "The player state"), and the value draw never reads the
+  memory itself; ι_a = 1, the photos' ceiling, which nothing builds yet (section 6.3: 1 structurally); w_n equal over
+  the units in play, no edition weights being declared (section 4: "equally otherwise"; a common factor, which the draw
+  does not read); one band, no condition descriptor being built. Each question's parts are read on fresh copies of the
+  records, so it reads the parts its own prediction reads and nothing is written; two questions share a part by the
+  record and field that hold it.
+- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer). With offers of value
+  on one side of the aim only, no y exists: the draw is its own limit, the offers of value nearest the aim, each by U /
+  prop (`fb` `one`). With no offer of value (no state served, so no variance; or nothing left to narrow), the offers
+  nearest the aim, each by 1 / prop (`nv`).
+- **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
+  the game's numbers and the offers' are untouched.
+- **Not logged yet.** The pick and each offer's chance to be served given the set go in a key of the selection record of
+  their own, `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md)),
+  added in a follow-up once the open sheet-script change (REE-478) has merged. Until then `offerTag` does not call the
+  draw and the answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling
+  chances.
+- **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
+  holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
+  of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
+  `stateStep`'s, that a photo remembered right discounts the offer and a missed one does not, and that it reads no number
+  of the game's and writes nothing, for the three subjects. No effect is claimed; the reading on the real log comes with
+  the logged field (rule L12: per player, the expected chance against the aim, beside the bracket's and today's rule's).
 
 ### Which genus comes next: the progressive path
 
@@ -1063,7 +1153,9 @@ it shows.
   g the guess rate (`guessOf`: the mode and the choices), the share clamped to 1-99%, o the offset in the answer's scoring
   record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"), R the recall of a
   comeback question (the record's r, 1 without one), kept outside the sigmoid as the scorer logs e, so the offset never
-  lifts e past g + (1 − g) R. An answer with no offset reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
+  lifts e past g + (1 − g) R. An answer with no offset reads its e as before, and so does one the player state scored
+  with a format part of its own (its record's `b`; REE-472, "Per-format offsets"), from the script of `core.js`
+  `HOLD_STATE_SHEET` on (rule D4). Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
   than the app thought (2 plausible choices among 4 shown: about +1.2 logits) was expected to be answered less well than
   it was, and the hold ran short: on the first evening of the 2026-12-01 cohort, P1's hold was on for 44 of 203
   answers on the logged e and 98 on the full prediction (REE-376, rule L12: the real log read through the connector and
@@ -1921,8 +2013,10 @@ every value is the code's, and the code wins where this text and it differ. The 
 with their dates, are in the notebook: [docs/archive/learning-notebook.md](archive/learning-notebook.md).
 
 Code: `Code.gs` `stats_` (one pass over a subject's answers, oldest first) and `statsStep_` (one answer), run whole or
-a few rows at a time by `statsFold_`; the browser's copy for the admin and the tests is `core.js` `eloReplay`
-(`trustOf`, `eloOf`, `genusOffsetsOf`, `confusionOf`), kept in step with the sheet (`tests/core.test.js` compares them).
+a few rows at a time by `statsFold_`. The photo Elo of one answer is `core.js` `photoEloStep`, the one step of the sheet
+and of the admin's and the tools' replay, `core.js` `eloReplay` (`trustOf`, `eloOf`, `genusOffsetsOf`, `photoMemOf`;
+`confusionOf` shares `confAdd`), given the ids the admin left out and, where the games' pools are read, the photo check
+(`tests/core.test.js` compares them with the sheet).
 How the statistics are built, cached and served (the fold, the snapshot, one fold per subject): docs/spec/sync.md
 "Pooled photo statistics". `?stats=1` serves `photos` (with each photo's time term: "The photo's time term"), `gd`,
 `mem`, `memn`, `conf` and `fmt`. They set how hard each
@@ -1987,7 +2081,7 @@ Pierre, 2026-11-20: the time of an answer carries difficulty, experts included, 
 (Q449-Q451): a separate time term per photo that fades by the information of its answers, not by their number, checked
 without wrong answers, the enlargement its own term; 06:20, option A: each answer weighs by how steady the times of
 players of its level are. Decision record: docs/decisions/2026-11-21-photo-time-term.md. Code: `core.js` `PTIME`,
-`ptimeStep`, `ptimeOut`, `ptimeInto`, `ptimeOff` (one implementation, called by `Code.gs` `statsStep_` and by `eloReplay`).
+`ptimeStep`, `ptimeOut`, `ptimeInto`, `ptimeOff` (one implementation, called by `core.js` `photoEloStep`, the step of `Code.gs` `statsStep_` and of `eloReplay`).
 
 - **z** of a right answer: its log seconds against the player's own median as `rtWeight` takes it ("Response time"), but
   over their earlier timed right answers only (a player who misses often has slow misses in an all-answer median, which
@@ -2152,7 +2246,8 @@ docs/decisions/2026-11-21-rt-net-photo.md. Code: `core.js` `rtWeight` (its `ti`)
 
 A photo a player has already been shown is easier for them than for a player meeting it the first time: in a unit with
 few photos the same ones come back, and players learn the photos rather than the unit. One rule, in the
-sheet, the admin and the app (`core.js` `MEM`, `memBucket`, `memFam`, `eloReplay`; `Code.gs` `stats_` in step):
+sheet, the admin and the app (`core.js` `MEM`, `memBucket`, `memFam`, `photoEloStep`, run by `Code.gs` `stats_` and by
+`eloReplay`):
 
 - **Buckets** of the player's history with a photo, [shown, right] (the sheet's `H`, the app's `s.ps`): new, shown never
   right, right once, right twice or more. A question's memory is the mean offset of its photos seen when answering.

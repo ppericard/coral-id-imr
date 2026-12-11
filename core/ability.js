@@ -47,20 +47,6 @@
     const e = x => 1 / k + (1 - 1 / k) * R * sigm(x);
     return fam >= 0 ? 1 : Math.min(1, e(th - d) / e(th - d - fam));
   }
-  // Number of choices as the app scored an answer, from its log row: a typed answer (|t, quiz.js answer) none to guess
-  // from (Infinity, model.js TYPED.k: no 1/k floor, as guessOf), |kN in the mode (the plausible choices, logged when
-  // fewer than the buttons), a duel 2, else the genera offered (2-3), else 4.
-  const kOf = (mode, choices) => {
-    if (TYPED_RE.test(String(mode || ''))) return Infinity;
-    const kq = /\|k(\d)/.exec(String(mode || ''));
-    if (kq) return Number(kq[1]);
-    if (/duel|\|d(\||$)/.test(String(mode || ''))) return 2;
-    const n = String(choices || '')
-      .split(/\s+/)
-      .filter(Boolean).length;
-    return n >= 2 && n < 4 ? n : 4;
-  };
-
   // Player ability per unit (s.th), on the photo-difficulty scale: an Elo step after each answer (docs/LEARNING.md
   // "Ability per genus (Elo) and the global level", which gives the answer model, the volatility s.vr and each ELO
   // constant). Here, not in model.js, so the full replay (replayProgress) rebuilds the ability with the app's own step;
@@ -295,6 +281,17 @@
       );
     return parts;
   }
+  // Whether the state's chance of a question holds its format (REE-472): the model has a pooled level on the format (an
+  // M.b level of id fmt, stateKeys' fmt key) and the question a key on it, which stateParts then reads. The sheet's
+  // format offsets were fitted on the Elo's expectation, which holds no format, so the full prediction adds them only where
+  // this is false (scoreLog b, holdE).
+  const stateFmt = st =>
+    !!st &&
+    isObj(st.M) &&
+    Array.isArray(st.M.b) &&
+    st.M.b.some(L => isObj(L) && L.id === 'fmt') &&
+    typeof (st.keys || {}).fmt === 'string' &&
+    !!st.keys.fmt;
   // The time block of a model (M.t; REE-406, docs/decisions/2026-12-08-response-time-in-the-state.md): an answer is
   // observed twice, right or wrong and its seconds (or its enlarging mark), each with its own likelihood, both reading the
   // same eta (docs/reviews/2026-12-08-response-time-dimension.md section 3, the offline fit's timefit.py step):
@@ -600,6 +597,59 @@
       gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
     return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
   }
+  // What answering each of some questions would tell about the predictions of others, under the state (model.js valueDraw:
+  // the value draw in shadow, docs/LEARNING.md "The value draw, in shadow"; docs/decisions/2026-12-11-value-draw-shadow.md):
+  // for each question q of qs ({st, t, from, k, chs, R}: its state inputs as stateQuestion makes them, as statePredict reads
+  // them), the fall a rank-one step on its answer brings to the variance of each target's logit, summed over the targets
+  // ts ({st, t, from}: the player naming a fresh specimen of a unit unaided), covariance kept:
+  //   u = h / (1 + h V) sum_n (sum_k s_k(q) s_k(n) v_k)^2
+  // k the parts both read that an answer moves (not fixed, a loading on the chance; the photo memory left out), s their
+  // loadings, v their variances with the step's noise; h the information of the right-or-wrong answer and V the variance
+  // of the question's logit, as stateStep weighs them (stateStep's h: the chance g + (1 - g) R sig(m), g the guess part).
+  // Each question's parts are read on fresh copies of the records (nothing written; a part another question would make is
+  // never seen, so each reads what its own prediction reads) and named by the record and field that hold them (a part no
+  // record holds yet under the name it will have), so two questions share a part when they read the same name. Returns
+  // {offers: [{u, h, V, parts}], targets: [parts]}, parts as [[name, loading, variance]] (stateFall's).
+  function stateValue(P, qs, ts) {
+    const named = (st, t, from) => {
+      const own = {},
+        S = new Proxy(own, {
+          get: (o, n) =>
+            Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P[n] && typeof P[n] === 'object' ? (o[n] = {...P[n]}) : undefined
+        }),
+        parts = stateParts({...st, ph: []}, S, t, from, true),
+        names = new Map();
+      for (const n of Object.keys(own))
+        for (const f of Object.keys(own[n])) if (Array.isArray(own[n][f]) && !names.has(own[n][f])) names.set(own[n][f], n + '\n' + f);
+      return parts.filter(x => !x[3] && x[1]).map(x => [names.has(x[0]) ? names.get(x[0]) : x[0], x[1], x[0][1] + x[2]]);
+    };
+    const targets = ts.map(x => named(x.st, x.t, x.from));
+    const offers = qs.map(q => {
+      const R = typeof q.R === 'number' ? q.R : 1,
+        {m, V} = stateEta(stateParts(q.st, P, q.t, q.from, false)),
+        // the guess part as statePredict reads it: the chance with no recall
+        g = statePredict(P, q.st, q.t, q.from, q.k, q.chs, 0).e,
+        s = sigm(m),
+        p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+        d1 = (1 - g) * R * s * (1 - s),
+        h = (d1 * d1) / (p * (1 - p)),
+        parts = named(q.st, q.t, q.from);
+      return {u: stateFall(parts, targets, h, V), h, V, parts};
+    });
+    return {offers, targets};
+  }
+  // The fall in the targets' predictions of stateValue for a question of parts A, over the targets' parts Ts (each
+  // [[name, loading, variance]]), h and V its answer's information and its logit's variance: h / (1 + h V) sum_n (sum_k
+  // shared s_k(a) s_k(n) v_k)^2. The same when a part is written as two that every question reads together.
+  function stateFall(A, Ts, h, V) {
+    let s = 0;
+    for (const T of Ts) {
+      let cv = 0;
+      for (const [x, sa, v] of A) for (const [y, sn] of T) if (x === y) cv += sa * sn * v;
+      s += cv * cv;
+    }
+    return (h / (1 + h * V)) * s;
+  }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
   // "Response time"): a right answer's two ability steps (the unit shown and the global level) are taken times w =
@@ -817,8 +867,10 @@
   // R, g Rc, h the hint revealed after the answer, o df (the sheet's fmt as the game had it, so a replay never takes
   // today's offsets for an answer scored with others; f, c, r, g, h and o left out at their default: 0, 0, 1, 1, none,
   // 0); m, n, t, s the domain-score bar's; z the kind of a smaller fault (PART: 'cn' or 'g'); i the photos' time term
-  // the answer's time was netted of (kept even at 0; absent: a row logged before it). Numbers to 3 decimals, as the
-  // game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it has no d.
+  // the answer's time was netted of (kept even at 0; absent: a row logged before it); b 1 when e is the player state's
+  // chance and holds the format already (stateFmt), so the full prediction is e itself (holdE; left out otherwise). Numbers
+  // to 3 decimals, as the game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it
+  // has no d.
   const SC_MAX = 50;
   const r3 = x => Math.round(x * 1000) / 1000;
   const scNum = x => (typeof x === 'number' && isFinite(x) && Math.abs(x) <= SC_MAX ? r3(x) : null);
@@ -851,6 +903,7 @@
     // z: the kind of a smaller fault (PART: cn, g; Q394), left out for any other answer.
     if (typeof o.z === 'string' && Object.prototype.hasOwnProperty.call(PART, o.z)) out.z = o.z;
     if (scNum(o.i) !== null) out.i = scNum(o.i);
+    if (o.b === 1 || o.b === true) out.b = 1;
     return out;
   }
   // The game's inputs rounded as they are logged (scoreRec), before it scores with them.
@@ -944,6 +997,7 @@
       t: q.dt,
       s: q.S,
       z: q.z,
-      i: q.ti
+      i: q.ti,
+      b: stateFmt(q.st) ? 1 : undefined
     });
 

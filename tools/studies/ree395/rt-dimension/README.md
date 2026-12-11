@@ -33,9 +33,9 @@ X (Rejected tries). Each device id becomes D1, D2... in memory and never reaches
 **The acceptance test** is the fit's ([rewrite-pr5](../rewrite-pr5/README.md): Westfall and Young's step-down max-T
 within a family, forward selection): `rtfit.py` calls `levelfit.py`'s own `maxt`.
 
-**Tests:** `tests/ree406rt.test.js` runs `rtfit.py --selftest` on made-up players: the joint update with the answer
+**Tests:** `node --test tools/studies/ree395/rt-dimension/rtfit.test.js` runs `rtfit.py --selftest` on made-up players: the joint update with the answer
 alone is `stateStep`'s, a planted link is found on the other players and passes, and no link is switched on where
-none was planted.
+none was planted. It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
 
 **Limits.** The device is the players' stand-in. Rows logged before the Device column (sheet row 4268) are not read.
 The state judged is PR 6's, without the photo-memory part being built. The links are estimated with the pooled side

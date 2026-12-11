@@ -55,5 +55,5 @@ EB's and GEB's priors are fitted once on the end of the log and applied to every
 have); GEB's fit treats a fractional excess as a count. The plausible choices of a `|k2`/`|k3` question are not logged: G
 takes the one picked as plausible and spreads the rest evenly.
 
-Tests: `tests/ree26count.test.js` (a synthetic extract: the copy equals `replayProgress`, the counts, the exam's pass,
-the scientific-name picks, the refusals).
+Tests: `node --test tools/studies/ree26/count.test.js` (a synthetic extract: the copy equals `replayProgress`, the counts, the exam's pass,
+the scientific-name picks, the refusals). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.

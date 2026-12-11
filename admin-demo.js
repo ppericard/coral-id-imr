@@ -203,8 +203,8 @@
         }
         run = r[4] ? run + 1 : 0;
         if (run === 10 && !ach.run10) ach.run10 = r[1];
-        if (r[4] && /^quiz-duel/.test(r[5]) && !ach.duel) ach.duel = r[1];
-        if (r[4] && /\|x$/.test(r[5]) && !ach.learn1) ach.learn1 = r[1];
+        if (r[4] && modeFlags(r[5]).duel && !ach.duel) ach.duel = r[1];
+        if (r[4] && modeFlags(r[5]).x && !ach.learn1) ach.learn1 = r[1];
       });
       if (name === 'Carla Demo') ach.pct25 = mine[mine.length - 12][1];
       const learned = Object.values(P).filter(s => s.pg >= 0.6).length;
@@ -1372,15 +1372,17 @@
         p = (right + 1) / (n + 2);
       ras[k] = [Math.round(Math.log(p / (1 - p)) * 100) / 100, n];
     });
-    // The per-format offsets (core.js fmtOffsetsOf).
+    // The per-format offsets (core.js fmtOffsetsOf). The players left out of the statistics rate nothing, as in the sheet
+    // (core.js trustOf ex; the photo check needs the games' pools, which the demo does not read).
+    const o = {ex: S.excluded};
     return {
       ok: true,
-      photos: eloOf(A),
+      photos: eloOf(A, o),
       ras,
-      conf: confusionOf(A).pair,
-      ...photoMemOf(A),
-      gd: genusOffsetsOf(A),
-      fmt: fmtOffsetsOf(A)
+      conf: confusionOf(A, o).pair,
+      ...photoMemOf(A, o),
+      gd: genusOffsetsOf(A, o),
+      fmt: fmtOffsetsOf(A, o)
     };
   }
   // ?stats=1&s=<subject> (Code.gs statsSubjects_): a subject with ratings of its own (core.js SUBJECTS stats) from the script
@@ -1391,7 +1393,7 @@
       L = S.fana[id];
     if (!X || !X.stats || !L) return stats();
     const rows = L.map(r => [aid(r[0]), ...r.slice(1)]);
-    return {ok: true, s: id, photos: eloOf(rows), conf: {}, gd: genusOffsetsOf(rows)};
+    return {ok: true, s: id, photos: eloOf(rows, {ex: S.excluded}), conf: {}, gd: genusOffsetsOf(rows, {ex: S.excluded})};
   }
   // The admin's POST readStats with s (Code.gs statsAdmin_(s)): the subject's own ratings with its players' made-up
   // calibration ratings, from their answers in it, as stats() makes the corals'.
@@ -1462,7 +1464,7 @@
       const k = lc(u.name),
         t = r[1],
         good = r[4],
-        mode = String(r[5]).split('|')[0] || '?';
+        mode = modeFlags(r[5]).game || '?';
       u.answers++;
       u.right += good;
       if (!u.first || t < u.first) u.first = t;

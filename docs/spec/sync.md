@@ -134,7 +134,8 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   smaller fault `z`: `cn` a common name typed for a species' scientific name, `g` its genus alone, `core.js` `PART`,
   Q394 A; a miss weighed half or a quarter, never a gain; the photos' time term `i` a right answer's time was netted of,
   `core.js` `rtWeight` ti, kept even at 0: a row without it is netted by the terms served
-  when it is replayed, LEARNING.md "The player's time net of the photo's"); read by its
+  when it is replayed, LEARNING.md "The player's time net of the photo's"; `b` 1 when the player state scored it with a
+  format part of its own, so the hold reads its Expected without `o`: `core.js` `stateFmt`, `holdE`, REE-472); read by its
   name (`SC_COL`, column W); `readAnswers` index 22, an object, and the same index in the replay's rows (`rowOf_`,
   `logRow`, `core.js` `LOG_SC`); blank when the app sent none (LEARNING.md "One scorer").
 - **Rejected tries**: the texts a typed answer refused before it, a JSON list (at most 10, each cut to 40 characters).
@@ -193,13 +194,16 @@ met earlier in the same send (`newIds_`, which also counts it once against the c
 first 20 characters).
 
 **Mode** is the game: `quiz` the photo quiz, `quiz-duel` the Duel tab, `live` a live game's answer and `wink` a
-surprise card's (below); then the suffixes, in this order (`quiz.js` `answer`): `|s` the custom quiz (right after
+surprise card's (below); then the suffixes, each after a `|`, in this order (`quiz.js` `answer`), read wherever they
+stand by one reader, `core.js` `modeFlags` (`core/mode.js`: `kOf`, `guessOf`, `fmtOf`; the app, the admin, the
+Analyses Worker, the sheet through `CORE_` and the tools; `tests/modeflags.test.js` fails on a pattern on them anywhere
+else): `|s` the custom quiz (right after
 `quiz`, rated as the photo quiz); `|d` a duel slipped into the photo quiz; `|f` a Find the X (the photo tapped in
 `pa`; its format offset `find`, `core.js` `fmtOf`); `|c` a comeback question after a break (its `e` recall-adjusted, counted in the hold); `|w` a question of the
 gentle restart (logged on one day only, left out of the hold); `|h` a photo of the player's reserve (asked by the exam only); `|e` a question whose typed chance came from the typed
 trial (`model.js` `TYPED_TRIAL`; information only, no score or replay reads it); `|kN` the
-number of plausible choices (always last but `|t` and `|x`); `|t` a typed question (the player typed the unit: rated
-with no guess rate, `guess_` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
+number of plausible choices (always last but `|t` and `|x`; the scorer's k and the guess rate 1/k of the sheet's photo Elo, trust test, format fit and hold alike); `|t` a typed question (the player typed the unit: rated
+with no guess rate, `guessOf` 0; Answered is the unit read, empty for "I don't know", the raw text in Typed; Choices
 empty); `|x` a mastery exam question. `|u`, an ultimate exam question (`quiz.js` `quizUltimate`; before `|kN`),
 is read by `core.js` `fmtOf` as its own format `ultimate` (a typed one reads `typed`). What each mode counts: [quiz.md](quiz.md#what-each-mode-counts).
 
@@ -404,9 +408,8 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   unprefixed `rv` and `replay`, the plain `?stats=1`, which now names the subjects the app holds in the scheme too) and a
   blank Subject cell, which is theirs.
   The device's side is in [storage.md](storage.md).
-- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`,
-  `tests/idswitchfishsheet.test.js` and `tests/idswitchcoralsheet.test.js` (the sea slugs', the fish's and the corals' switch,
-  the script run with the switch off and on),
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`
+  (the sea slugs', the fish's and the corals' switch, one suite run for each subject: the script with the switch off and on),
   `tests/idswitch.test.js` (the engine, the routes), `tests/idswitchfish.test.js` and `tests/idswitchcoral.test.js` (the
   closing scan of the device's stores, the content and the copies).
 
@@ -554,6 +557,16 @@ click confirms when answers are unsent), so the next player starts empty and lef
 else's account.
 
 ## Saving and loading
+
+**One merge table.** How each saved key merges when two records of one person meet is one table, `core.js`
+`SAVED_MERGE` (`savedRule`, `savedJoin`), read by the devices' merge at a sync (`sync.js` `mergeSavedIn`), a sign-in
+to a known account (`signIn`) and the admin's merge of two accounts (`mergeUsers`): the achievements (both records:
+every achievement with its earliest date, the best run, the feats), the leaderboard choice (the newer by its time), the
+notices told, the first-launch records and the surprise cards met give one result on every path; where accounts and
+devices differ (the progress: different answers added up, or one history merged three ways; the quiz settings; the
+rules version) the table names each path's rule and why. `tests/savedmerge.test.js` fails when a key the app saves has
+no rule (REE-426; Pierre, 2026-12-10). The achievements merge on every path as the devices always have (`mergeAch`
+with `ACH_V`); how a merge treats records of other versions is a separate part (branch `claude/ach-versions-in-merge`).
 
 **Devices on one account.** Every change triggers a pull, a three-way merge (against `SYNC.base`), then a send. The app
 also pulls and merges, without writing, on start-up, when it comes back to the screen (30 s throttle) and when back
@@ -735,7 +748,9 @@ full prediction from v251** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hol
 `Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
 with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
 `core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
-alone before it. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
+alone before it. From v291 a row whose `Scoring` says `b` (the player state scored it with a format part of its own)
+reads its `Expected` alone (REE-472), and the app the same from `core.js` `HOLD_STATE_SHEET` on; the script before
+drops `b` when it logs the row, so such a row keeps the offset there. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
 card opens and how far the photos aim lower, never the progress, so no replay changes (`tests/holdfull.test.js`: the
 device and the sheet sum the same hold on the same log). The app adopts each subject's own
 (`sync.js` `holdOf`, `holdAdopt`, as that subject, [record](../decisions/2026-11-20-one-hold-path-app.md)) from `holds`
@@ -971,8 +986,9 @@ answers changes trust, the ids left out change, a game pool changes for a photo 
 is rewritten (`statsDirty_` from `relabel_`, `dropRows_`, `anonDelete`, a one-shot migration: a sign-in's anonymous
 answers, a merge, a delete), the script version changes, the snapshot is missing or unreadable, or its cursor disagrees
 with the Script Property `STATS_FOLD` or its row no longer holds the answer id it read. `stats_` and the fold run one
-step (`statsStep_`, `statsOut_`; `core.js` `fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum;
-`ptimeStep` and `ptimeInto` for the photos' time terms), so a change to the statistics changes both at once.
+step (`statsStep_`, `statsOut_`; `core.js` `photoEloStep` for the photo Elo, the admin's `eloReplay` the same;
+`fmtPoint` and `fmtFit` for the format offsets, `fmtOffsetsOf` their sum; `ptimeStep` and `ptimeInto` for the photos'
+time terms), so a change to the statistics changes both at once.
 
 **The photos' time terms.** A photo with a time term carries three more numbers in its `photos` entry, after the five:
 the time term, the enlargement term and the information its rating has gathered (`core.js` `ptimeInto`, `ptimeOut`;
@@ -1524,7 +1540,8 @@ are lost. Recovery time: not measurable here
 
 ## Tests
 
-- `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
+- `node tests/run.js --changed` runs the `tests/*.test.js` that cover the branch's changes (`tests/changed.js`, rule W14),
+  the fast tier before a push; `node tests/run.js` runs every `tests/*.test.js` not tagged `// @slow` under `node --test`, in the machine slot of
   `tests/slot.js` (rule W24); `--all` adds the slow statistical ones, which CI runs. The first line of every test file, `require('./slot.js').testGuard();`, takes the slot for the `node --test`
   runner in a several-file run, so even a bare `node --test tests/*.test.js` waits (one file stays unlocked;
   `tests/slotguard.test.js` fails on a file without it). CI runs `node --test tests/*.test.js`.

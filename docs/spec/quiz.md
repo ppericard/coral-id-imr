@@ -57,7 +57,7 @@ differences and their reasons (sources, and those left to fix: [the modes audit]
 
 Free-text answers: `model.js` `TYPED`, `typedP`, `examTyped`; `quiz.js` `typeForm`, `typeBind`, `typeRead`,
 `typeNames`, `typeMatch`, `TYPEDQ`; `core.js` `TYPE`, `typeDist`, `typeNorm`, `typeNamesOf`, `typeMatchIn`,
-`typedShare`, `TYPED_RE`.
+`typedShare`; the mode's `|t`, `modeFlags`.
 
 - **When.** In the photo quiz (`planPhoto`), a question on unit g is asked typed (a field, Check, I don't know; no
   suggestions, autocorrect and capitals off, no autofocus on touch screens, `enterkeyhint`) with the chance
@@ -233,7 +233,7 @@ about the units in play (Open all, the back card, the bonus genera) are not made
 (fewer than 2: `plausibleK`, as the photo quiz scores easy choices). Planned questions are keyed on the selection too
 (`planPool`). Every answer is a photo-quiz answer (the progress, the Elo, the hold, the achievements but the runs and
 Sharp eye, the sheet), logged `quiz|s` first (`quiz|s|d|k2`, `quiz|s|k3`, `quiz|s|t`), which the sheet
-stores and rates as a photo-quiz answer (`guess_` reads `|kN` at the end and `|t` anywhere; the mode split `quiz`). The
+stores and rates as a photo-quiz answer (`core.js` `modeFlags`, `guessOf`: the flags wherever they stand; the game `quiz`). The
 admin: Activity's Recent sessions count it as **custom**, the player journey has a "Custom quiz (genera picked)" row
 under Games and the sessions with it in "When they played". Its reminder of the units waiting in the Quiz:
 [cards.md](cards.md#the-custom-quizs-reminder-of-the-units-waiting-in-the-quiz).

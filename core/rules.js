@@ -395,6 +395,11 @@
   // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
   // version (rule D5).
   const HOLD_SHEET = 251;
+  // The hold reads an answer the player state scored with a format part of its own (its scoring record's b) as its e
+  // alone, without the sheet's format offset (holdE; REE-472), from the script whose hold_ sums it so (rule D4): the
+  // device's holdRead does so only from there; before, with the offset, as the script before it sums. No rules version
+  // (rule D5).
+  const HOLD_STATE_SHEET = 291;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -480,9 +485,9 @@
   // served given the offers and its photo memory bucket, and a mark on a calibration question (rule L3's exploring share).
   // The offers over the whole tree in shadow (model.js wholeOffers; REE-395) add o, one text (offPack, offRead), last, and
   // before it the marks of the inputs they read that the answer log does not hold (model.js offerMarks; Pierre, 2026-12-10
-  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them
-  // (tools/studies/ree395/offerreplay.js): pl the pool's stamp (then on every record with o), ps the pooled statistics'
-  // stamp, mt the stamp of the units met and ready, md the served state model's stamp (none with no model), fl the
+  // 06:05; docs/decisions/2026-12-10-offer-inputs-logged.md), so an offline replay can rebuild them (REE-462, to come):
+  // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
+  // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
   // characters of a hash (SEL_STAMP).
   // selCheck: the record as the sheet keeps it, each key checked, an

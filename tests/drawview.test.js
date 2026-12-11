@@ -20,24 +20,13 @@ const test = require('node:test'),
   vm = require('vm');
 const cut = require('./block.js'),
   C = require('../core.js'),
-  {memStorage} = require('./kept.js');
+  {memStorage} = require('./kept.js'),
+  {load} = require('./load.js');
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
   MODEL = src('model.js'),
   APP = src('app.js');
-// The page's model.js code, from its source (a mutant's, below).
-const modelCode = model =>
-  [
-    cut(model, 'const PICKD = {', '// The next exam question of genus n', {file: 'model.js'}),
-    cut(model, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-    cut(model, 'const PMEM0 = memOf();', '\n// Per-format offsets', {file: 'model.js'}),
-    cut(model, 'const PFMT0 = ', '\n// Progress saved before the photo memory', {file: 'model.js'}),
-    cut(model, 'function wpick(', '\n}\n', {through: 1, file: 'model.js'}),
-    cut(model, 'const RECENT = ', '\n', {file: 'model.js'})
-  ].join('\n');
-const MODEL_CODE = modelCode(MODEL);
 const BUMP = "const stateBump = (rec, sid) => {\n  STATE_V++;\n  if (rec !== 'rec') return void DATA_V++;";
-const APP_CODE = cut(APP, 'let STATE_V = 0;', 'const store = {', {file: 'app.js'});
 
 // The draw before the data view (model.js photoSet and varOf), verbatim but for the names and the comment lines.
 const REF = `function photoSet0(n, skip, shift = 0, k = 4, f = '', keep = null) {
@@ -189,11 +178,11 @@ const calBonus0 = p => 1 + CAL.B / (1 + nAnswers(p) / CAL.N);
 const calSd0 = (p, u = calU()) => Math.sqrt(PICKD.SIGMA ** 2 + u / (1 + nAnswers(p) / CAL.N));
 const setBonus0 = p => (setFiles().has(p.f) && nAnswers(p) < CSET.N ? CSET.B : 1);
 function photoDiff0(n, p) {
-  const prior = gdOff(n) + (p.e ? (easeMid(n) - p.e) * calibOf(SUBJ).ease : 0),
+  const prior = offsetAt(PGD, n) + (p.e ? (easeMid(n) - p.e) * calibOf(SUBJ).ease : 0),
     o = PSTAT[p.f],
     tm = ptimeOff(PTM[p.f], PDIFF.W);
   if (!o) return prior + tm;
-  const d = o[4] && o[4] !== n ? o[0] - gdOff(o[4]) + gdOff(n) : o[0];
+  const d = o[4] && o[4] !== n ? o[0] - offsetAt(PGD, o[4]) + offsetAt(PGD, n) : o[0];
   return (o[1] * d + PDIFF.W * prior) / (o[1] + PDIFF.W) + tm;
 }`;
 
@@ -254,9 +243,8 @@ function unitsOf(r) {
 }
 
 // The page: app.js's versions (STATE_V, DATA_V, stateBump, the views), model.js's draw, the reference. check: VIEW_CHECK
-// on. mutate: a change to app.js's block; model: model.js's code (a mutant's). The stubs are the parameters of a function
-// around the code (tests/rareease.js).
-function page(subject, seed, check, mutate = s => s, model = MODEL_CODE) {
+// on. mutate: a change to app.js; model: model.js's source (a mutant's). app.js and model.js run whole (tests/load.js).
+function page(subject, seed, check, mutate = s => s, model = MODEL) {
   const r = rng(seed),
     U = unitsOf(r);
   let s = 1;
@@ -267,40 +255,13 @@ function page(subject, seed, check, mutate = s => s, model = MODEL_CODE) {
     later = [],
     MET = new Set(),
     refused = new Set(Object.values(U.B.views).flatMap(L => L.filter((p, i) => i % 3 === 0).map(p => p.f)));
-  const app = mutate(APP_CODE);
-  assert.ok(APP_CODE.includes(BUMP), 'app.js stateBump as the mutation expects it');
+  assert.ok(APP.includes(BUMP), 'app.js stateBump as the mutation expects it');
   const stubs = {
     Math: M,
-    window: {VIEW_CHECK_ON: check},
-    localStorage: memStorage(),
-    setTimeout: f => later.push(f),
-    SUBJECTS: C.SUBJECTS,
-    subjKey: C.subjKey,
-    startKey: C.startKey,
-    keyGet: C.keyGet,
-    keyRename: C.keyRename,
+    VIEW_CHECK_ON: check,
     SUBJ,
     calibOf: S => (S === SUBJ ? box.cal : C.calibOf(S)),
-    unitRankOf: C.unitRankOf,
-    refLevel: C.refLevel,
-    phaseOf: C.phaseOf,
-    varKindOf: C.varKindOf,
-    VAR_AT: C.VAR_AT,
-    varRamp: C.varRamp,
-    memBucket: C.memBucket,
-    aimOf: C.aimOf,
-    DOM: C.DOM,
-    TARGET_P: C.TARGET_P,
-    AIM: C.AIM,
     LEVEL: '_level',
-    P: {},
-    PSTAT: {},
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    PGD: {},
-    PMEM: [0, -0.45, -1.1, -1.7],
-    memOf: C.memOf,
-    PFMT: {},
     fmtOff: (F, f) => (f === 'duel' ? 0.3 : 0),
     GX: n => U[n],
     introduced: n => MET.has(n),
@@ -308,7 +269,6 @@ function page(subject, seed, check, mutate = s => s, model = MODEL_CODE) {
     gamePics: (n, v) => U[n].views[v] || [],
     // the views and the reserve, read by model.js easeMid (a judged photo's prior centred on its unit's mean ease)
     VIEWS: [['wide'], ['medium'], ['macro']],
-    heldOf: C.heldOf,
     gamePhotoOk: (n, p) => !refused.has(p.f),
     level: n => [(P0(n) || {}).lv || 'new'],
     rankOf: n => (n.startsWith('g:') ? 'genus' : ''),
@@ -321,16 +281,20 @@ function page(subject, seed, check, mutate = s => s, model = MODEL_CODE) {
   };
   // P0: a record of the page's P (the object the code's P names), set once the page is made.
   let P0 = () => null;
-  const ctx = vm.createContext({...stubs}),
-    names = Object.keys(stubs),
-    make = vm.runInContext(
-      `(function (${names.join(', ')}) {\n${app}\n${model}\n${REF}\n` +
-        `const set = (k, v) => k === 'PSTAT' ? (PSTAT = v) : k === 'PGD' ? (PGD = v) : k === 'PTM' ? (PTM = v) : k === 'CALSET' ? (CALSET = v) : null;\n` +
-        `return {photoSet, photoSet0, varOf, varOf0, drawPhotos, stateBump, seenAdd, set, P, ver: () => STATE_V, dver: () => DATA_V,\n` +
-        `  photoDiff, calSd, calBonus, setBonus, photoDiff0, calSd0, calBonus0, setBonus0, varHome, mimIn};\n})`,
-      ctx
-    );
-  const T = make(...names.map(k => stubs[k]));
+  const {app: A, page: pg} = load(['app.js', 'model.js'], {stubs, edit: {'app.js': mutate, 'model.js': () => model}});
+  pg.run(REF, 'the reference');
+  // the page's state, and its timers from now on (a VIEW_CHECK difference is thrown later), as the draw meets them
+  Object.assign(A, {P: {}, PSTAT: {}, PTM: {}, PGD: {}, PMEM: [0, -0.45, -1.1, -1.7], PFMT: {}, setTimeout: f => later.push(f)});
+  const T = {
+    ...Object.fromEntries(
+      'photoSet photoSet0 varOf varOf0 drawPhotos stateBump seenAdd P photoDiff calSd calBonus setBonus photoDiff0 calSd0 calBonus0 setBonus0 varHome mimIn'
+        .split(' ')
+        .map(k => [k, A[k]])
+    ),
+    set: (k, v) => (['PSTAT', 'PGD', 'PTM', 'CALSET'].includes(k) ? (A[k] = v) : null),
+    ver: () => A.STATE_V,
+    dver: () => A.DATA_V
+  };
   P0 = n => T.P[n];
   return {T, U, MET, box, later, st: stubs, seed: v => (s = v), rnd: () => s, r};
 }
@@ -589,7 +553,7 @@ test('mutation: the unit’s reads made once, each read wrong, are caught entry 
   ];
   for (const [what, from, to] of MUT) {
     assert.strictEqual(MODEL.split(from).length, 2, `${what}: the mutated text occurs once`);
-    const model = modelCode(MODEL.replace(from, to));
+    const model = MODEL.replace(from, to);
     let caught = '';
     for (const [subject, seed] of [
       ['fish', 1],

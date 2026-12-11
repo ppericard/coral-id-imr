@@ -46,7 +46,9 @@ the circle-1 entries (`--circle` for the other circles).
   species, not only those `fish.json` `present.own` counted at its last build, so a species he identified since gets
   them too, and for a species with no room left: `own_prefetch`, `run --own`, which the refill runs first). Every one is
   taken with every usable photo, whatever the room and the cap ([record](../decisions/2026-11-24-own-observations-everywhere.md));
-  their cost still comes off the species' room, so a full species takes no other observer's photo; then, for a species confirmed near Dauin (`present.near`), photos from anywhere in the Philippines and the
+  they are a bonus outside every cap (REE-412): they take none of the species' room (`species_room` counts them apart,
+  as `bc`; `select` gives them cost 0 and counts no variety for them), so the other observers fill it as if his were not
+  there; then, for a species confirmed near Dauin (`present.near`), photos from anywhere in the Philippines and the
   Indo-West Pacific, not by distance; for any other species, the Philippines first, nearest first (within 40 km of
   Dauin, within 250 km, the rest of the country), and abroad only for a species confirmed in the Philippines
   (`present.ph`, rule C8) once the Philippines are exhausted.
@@ -500,7 +502,9 @@ Every fish photo in play is hosted on R2, whatever its route in; Pierre's curati
   of their photos in play, his covers (at any rank), featured photos and own adds (not the auto-sort's) and the surprise
   card's photos (`fish.json` `wink.photos`, which `quiz.js` `winkPhoto` draws from) always, then the best in `core.js`
   `easyRank`'s order, a new observation first; the rest leaves `fish-game.json`. The candidate tools stop at 5 for them
-  too (`tools/fetch_fish.py` `WINK_CAP`).
+  too (`tools/fetch_fish.py` `WINK_CAP`). Pierre's own photos sit outside the 5, as outside every cap (REE-412,
+  [the decision](../decisions/2026-12-09-own-photos-bonus.md); `wink_trim` asks `autosort.js` `towardTarget`): all of
+  his are kept, and the other observers' fill the 5.
 
 ### Download and the runs
 

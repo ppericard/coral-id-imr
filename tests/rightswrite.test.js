@@ -270,74 +270,6 @@ test("a live game is hosted with live at the game's subject: a fish trainer host
   );
 });
 
-test('a Rights cell written by hand before the roles migration gives only what the script takes; the migration keeps exactly that; then the cell is read by nothing', () => {
-  const s = loadCodeGs();
-  ['Ana', 'Ben', 'Cy'].forEach(n => save(s, n));
-  // The groups as the rights migration left them (their Rights cells), the roles migration not run yet.
-  s.props.ONCE_groups = s.props.ONCE_rights = '1';
-  const hash = n => rows(s, 'RAs').find(r => r[0] === n)[6];
-  run(s, 'gdefTab_(); groupsTab_()');
-  const sh = s.sheets['Group settings'],
-    g = 'g:aaaaaaaa',
-    h = 'g:bbbbbbbb';
-  sh.rows.push([
-    g,
-    'Curators, fish',
-    0,
-    0,
-    '',
-    new Date(),
-    'content@subject:fish, players@subject:fish, grant@instance:other, platform@platform'
-  ]);
-  sh.rows.push([h, 'Mixed', 0, 0, '', new Date(), 'live@subject:fish, content@instance:imr']);
-  s.sheets.Groups.rows.push([g, 'Ana', new Date(), hash('Ana')], [h, 'Ben', new Date(), hash('Ben')]);
-  const check = () => {
-    for (const sc of SCOPES) for (const r of ['players', 'grant', 'platform', 'settings']) assert.ok(!can(s, 'Ana', r, sc), `${r} ${sc}`);
-    assert.ok(can(s, 'Ana', 'content', AT_FISH) && !can(s, 'Ana', 'content', IMR));
-    // A cell mixing scopes: each entry at its own scope, never more.
-    assert.ok(can(s, 'Ben', 'live', AT_FISH) && !can(s, 'Ben', 'live', IMR) && !can(s, 'Ben', 'live', AT_CORAL));
-    assert.ok(can(s, 'Ben', 'content', AT_CORAL));
-  };
-  check();
-  const log = deployLog(s);
-  assert.ok(
-    log.some(l =>
-      l.startsWith(
-        `Roles: group ${g}: its Rights cell holds entries that give nothing (players@subject:fish, grant@instance:other, platform@platform)`
-      )
-    ),
-    log.join('\n')
-  );
-  assert.ok(
-    log.some(l => l === `Roles: group ${h}: its Rights cell holds more than one scope`),
-    log.join('\n')
-  );
-  // The first rights change makes the roles: the same rights, each scope's set its own role and assignment.
-  assert.ok(make(s, 'Staff', {board: 1}).ok);
-  assert.ok(s.props.ONCE_roles);
-  check();
-  assert.deepStrictEqual(
-    rows(s, 'Assignments').map(r => [r[0], r[2]]),
-    [
-      [g, AT_FISH],
-      [h, IMR],
-      [h, AT_FISH]
-    ]
-  );
-  // From then the cell is read by nothing: written by hand, it gives nothing; a rename or a setting never writes it.
-  sh.rows[1][6] = R('grant');
-  assert.ok(!can(s, 'Ana', 'grant'));
-  assert.ok(edit(s, g, {n: 'Fish curators', board: 1}).ok);
-  assert.strictEqual(sh.rows[1][6], R('grant'));
-  // A rights edit changes the group's own role (Q4), never the cell; a group holding two roles answers moved.
-  assert.ok(edit(s, g, {rights: [R('content', AT_FISH), R('live', AT_FISH)]}).ok);
-  assert.ok(can(s, 'Ana', 'live', AT_FISH));
-  assert.strictEqual(sh.rows[1][6], R('grant'));
-  assert.strictEqual(edit(s, h, {rights: [R('content')]}).error, 'moved');
-  assert.ok(can(s, 'Ben', 'live', AT_FISH), 'nothing changed');
-  assert.deepStrictEqual(audit(s).at(-1).slice(1, 4), ['groupEdit', IMR, 'moved'], 'audited as a refusal');
-});
-
 test('the Audit rows say who, what, when, at which scope, about whom, and before and after (two columns)', () => {
   const s = loadCodeGs();
   ['Ana', 'Ben'].forEach(n => save(s, n));
@@ -929,34 +861,6 @@ test('no rights change bypasses the one write: every request, every write traced
   );
 });
 
-test('the migration from the roles writes through the one write too', () => {
-  const s = loadCodeGs();
-  ['Pat', 'Eda', 'Ben'].forEach(n => save(s, n));
-  const out = trace(s);
-  const legacy = (n, role) =>
-    run(
-      s,
-      `(ra => sheet_(ROLES.TAB, ROLES.HEAD).appendRow([${JSON.stringify(n)}, '${role}', '${role === 'admin' ? 'platform' : IMR}', new Date('2026-11-10T00:00:00Z'), String(ra.getRange(find_(ra, ${JSON.stringify(n)}), 7).getValue())]))(sheet_('RAs', HEAD))`
-    );
-  // The rows written as an earlier script did (by hand here): not traced.
-  out.length = 0;
-  legacy('Pat', 'admin');
-  legacy('Eda', 'editor');
-  legacy('Ben', 'trainer');
-  out.length = 0;
-  s.props.ONCE_groups = '1';
-  steps(s, [
-    ['the migration', () => run(s, 'ONCE_.rights()')],
-    ['the roles migration', () => run(s, 'ONCE_.roles()')]
-  ]);
-  assert.ok(out.length >= 8, String(out.length));
-  assert.deepStrictEqual(
-    out.filter(x => !x[2]),
-    []
-  );
-  assert.ok(can(s, 'Eda', 'content') && can(s, 'Ben', 'live', AT_FISH));
-});
-
 // The next write of a tab's range that pred(row, col) picks throws once, as a Sheets service error does.
 const failWrite = (s, tab, pred) => {
   const sh = s.sheets[tab],
@@ -973,24 +877,10 @@ const failWrite = (s, tab, pred) => {
   };
 };
 
-test('a role group whose Rights cell could not be written is given its rights at the retry (the rights migration)', () => {
+test('the Rights cell is written by nothing once the roles are made; the seed whose rows failed is finished at the next read', () => {
   const s = loadCodeGs();
-  ['Pat', 'Eda'].forEach(n => save(s, n));
-  run(
-    s,
-    "(ra => sheet_(ROLES.TAB, ROLES.HEAD).appendRow(['Eda', 'editor', 'instance:imr', new Date('2026-11-10T00:00:00Z'), String(ra.getRange(find_(ra, 'Eda'), 7).getValue())]))(sheet_('RAs', HEAD))"
-  );
-  s.props.ONCE_groups = '1';
-  run(s, 'gdefTab_()');
-  failWrite(s, 'Group settings', (r, c) => c === 7);
-  assert.throws(() => run(s, 'ONCE_.rights()'), /it could not be written; nothing changed/);
-  assert.ok(!s.props.ONCE_rights);
-  assert.match(run(s, 'ONCE_.rights()'), /^0 groups made from the roles \(\), 1 membership added/);
-  assert.ok(can(s, 'Eda', 'content'));
-  // The roles migration then reads it: the Curators' role of its own.
-  assert.match(run(s, 'ONCE_.roles()'), /^1 role made from the groups' rights \(Curator\), 1 assignment, 1 account holding a right/);
-  assert.ok(can(s, 'Eda', 'content'));
-  // From then the Rights cell is never written again, not even by the rights migration's path.
+  save(s, 'Pat');
+  s.props.ONCE_groups = s.props.ONCE_rights = s.props.ONCE_roles = '1';
   assert.throws(
     () => run(s, "rightsWrite_('script', {cell: 'r:editor', to: ['grant@instance:imr']})"),
     /read by nothing since the roles migration/

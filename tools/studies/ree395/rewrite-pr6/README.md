@@ -7,9 +7,12 @@ The state itself is in `core/ability.js` (`stateParts`, `stateStep`, `stateScore
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet ("IMR Coral ID – RA progress" <!-- rename-app: keep -->),
 read read-only through the Google Sheets connector, the replies saved in a folder outside the repository and deleted
-after the run: columns B to O (`bo-*.json`), R to W (`rw-*.json`) and Y (`y-*.json`), in any row chunks. Never read:
-column A (Name), P (Typed), Q (Retyped right) and X (Rejected tries). Each device id becomes D1, D2... in memory, in
-order of first appearance, and never reaches a committed file; rows without a device are left out.
+after the run: columns B to O (`bo-*.json`), R to W (`rw-*.json`), Y (`y-*.json`) and A (`a-*.json`), in any row
+chunks, from the tab's first answer. Never read: P (Typed), Q (Retyped right) and X (Rejected tries), the players' typed
+text. The player is the unit: column A keys each row to its player as P1, P2... in memory (PR 5's `prep.js`
+`playerKey`, REE-481), a player's devices joined and the rows before the Device column kept; no name reaches a file.
+Without `a-*.json`, devices stand in as D1, D2... and rows without one are left out. The export records the rows read,
+kept and dropped by reason (`read`); `prep.js --check <export.json>` checks it.
 **Public inputs**, from the checkout: PR 5's `../rewrite-pr5/params.json` and `levelfit.py`, `core.js`, `data.json`,
 `fish.json`, `seaslug.json`.
 

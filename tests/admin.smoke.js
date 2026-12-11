@@ -168,17 +168,21 @@ const calmed = (q, fails, label, {tail = 300, groups = false, held = false, draf
     )
     .then(() => q.waitForTimeout(tail))
     .catch(async () => fails.push(`${typeof label === 'function' ? await label() : label}: never settled`));
-// No control of the admin is a bare cross (Pierre, 2026-12-10: a × makes him wonder what it does; every one says Remove,
-// Skip, Close, Dismiss...): the controls on the page, and its open help and lightbox, whose whole text is a cross glyph, or
-// that have no text and an icon only while their name says close, remove, dismiss, delete or clear. Returns what it finds,
-// one description a control, '' when none: a label that shows a cross beside its words (✕ Reject) is a labelled button.
+// No bare cross takes a decision or stores information (Pierre, 2026-12-10 05:55 and 07:59: a × that closes a panel or hides
+// a note is normal; one that removes, deletes or clears says so in a word): the controls on the page, and its open help and
+// lightbox, whose whole text is a cross glyph, or that have no text and an icon only, unless their name says only close,
+// dismiss or hide. Returns what it finds, one description a control, '' when none: a label that shows a cross beside its
+// words (✕ Reject) is a labelled button.
 const crossOnly = q =>
   q.evaluate(() =>
     [...document.querySelectorAll('button, a, summary, [role="button"], input[type="button"]')]
       .filter(e => {
         const t = (e.value || e.textContent || '').replace(/\s+/g, ''),
-          name = `${e.getAttribute('aria-label') || ''} ${e.title || ''}`;
-        return /^[×✕✖✗✘⨯╳]+$/.test(t) || (!t && !!e.querySelector('svg, img') && /close|remove|dismiss|delete|clear/i.test(name));
+          name = `${e.getAttribute('aria-label') || ''} ${e.title || ''}`.trim(),
+          hides = /^(close|dismiss|hide)\b/i.test(name) && !/remove|delete|clear|reject|discard/i.test(name);
+        return (
+          (/^[×✕✖✗✘⨯╳]+$/.test(t) || (!t && !!e.querySelector('svg, img') && /close|remove|dismiss|delete|clear/i.test(name))) && !hides
+        );
       })
       .map(
         e =>
@@ -1067,7 +1071,11 @@ async function lazyPart(b, base, fails) {
       ];
       const org = await p.evaluate(() => ({
         ORG,
-        help: Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+        // Photo stats › Overview's help is its first paragraph (pstatsHeadOf, in the subject's words) and its cards
+        help: {
+          ...Object.fromEntries(Object.keys(HELP).map(k => [k, typeof HELP[k] === 'function' ? HELP[k]() : HELP[k]])),
+          pstats: pstatsHeadOf(SUBJECTS[0], 'pstats') + HELP.pstats
+        },
         origin: ORIGIN_T.imr,
         rights: RIGHTS_L.imr,
         tag: [fuImr({imr: 'Boxfish'}), fuImr({imrWith: 'Soapfishes'})]
@@ -1181,10 +1189,14 @@ async function lazyPart(b, base, fails) {
           };
         });
         if (hf.bottom > hf.vh || !hf.scrolls || !hf.reach) fails.push(`${vw}x${vh} admin ? help: ${JSON.stringify(hf)}`);
-        // its close control says Close (a cross never does), and closes it
-        const hc = await q.evaluate(() => (document.querySelector('#admhelp > button.adm-link') || {}).textContent);
+        // its close control is a × named Close help (it only closes: a bare cross is fine), and closes it
+        const hc = await q.evaluate(() => {
+          const b = document.querySelector('#admhelp > button.adm-link') || {};
+          return `${b.textContent}|${b.getAttribute && b.getAttribute('aria-label')}`;
+        });
         const hb = await crossOnly(q);
-        if (hc !== 'Close' || hb) fails.push(`${vw}x${vh} admin ? help: its close control reads "${hc}" (bare crosses: ${hb || 'none'})`);
+        if (hc !== '×|Close help' || hb)
+          fails.push(`${vw}x${vh} admin ? help: its close control reads "${hc}" (bare crosses: ${hb || 'none'})`);
         await q.evaluate(() => {
           document.getElementById('admhelp').scrollTop = 0;
           const m = document.querySelector('.adm-more');
@@ -1983,17 +1995,16 @@ async function lazyPart(b, base, fails) {
           if (dr.miss.length) fails.push(`${w}px Tree tags: Draft misses a photo edit ${JSON.stringify(dr)}`);
         }
         // What the game plays is what the admin counts (fish-game.json, whatever the route: the sure candidates and the
-        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations.
+        // reference photos too, not curation.json's adds alone): each species' obs/target is at least the game's observations
+        // toward the target (towardTarget: Pierre's own count toward none, REE-412).
         await go(other.hash + 'photos/tree/key/' + encodeURIComponent('f:Damselfishes'));
         const gp = await p.evaluate(() => {
           const rows = [...document.querySelectorAll('.adm-fgen .adm-row[data-sid]')].map(r => {
             const sid = r.dataset.sid,
               F = DRAFT.fish || {},
-              obs = new Set(
-                FISHC.plays
-                  .filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
-                  .map(q => q.o || q.f)
-              ).size,
+              obs = towardObs(
+                FISHC.plays.filter(q => q.sp === sid && q.auto && !(F.seen || {})[q.f] && !(F.exclude || {})[q.f] && !(F.out || {})[q.f])
+              ),
               m = /(\d+)\/(\d+)/.exec((r.querySelector('h3 b') || {}).textContent || '');
             return {sid, obs, shown: m ? +m[1] : -1, auto: FISHC.plays.filter(q => q.sp === sid && q.auto).length};
           });
@@ -4112,6 +4123,29 @@ async function lazyPart(b, base, fails) {
       // Each tab reopens its view used last, each header group its tab used last (kept in the store, as other admin prefs),
       // except Players, which always opens Activity (fixed group, Pierre 2026-11-05), List having been used before.
       await go('inbox/coverage/sheets-id-key');
+      // Every coverage cell comes from one constructor (admin.js covCell): a finite count toward the cap in each cell of
+      // both tabs, so no level, thin count, sort or tooltip reads NaN or undefined (REE-412).
+      const kc = await p.evaluate(() => {
+        const t = document.querySelector('.adm-cov') || document.body,
+          titles = [...t.querySelectorAll('td.cov-c[title]')].map(e => e.title),
+          levels = [...t.querySelectorAll('td.cov-c')].map(e => (/cov-(\d)/.exec(e.className) || [])[1]).filter(Boolean);
+        return {
+          cells: titles.length,
+          bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3),
+          text: /undefined|NaN/.test(t.textContent),
+          lifted: levels.filter(x => x !== '0').length
+        };
+      });
+      if (!kc.cells || kc.bad.length || kc.text || !kc.lifted)
+        fails.push(`${w}px Sheets & ID Key: cells not counted ${JSON.stringify(kc)}`);
+      if (process.env.SMOKE_SHOT && w === 1280) await p.screenshot({path: process.env.SMOKE_SHOT, fullPage: false});
+      await go('inbox/coverage/games');
+      const gc = await p.evaluate(() => {
+        const titles = [...document.querySelectorAll('td.cov-c[title]')].map(e => e.title);
+        return {cells: titles.length, bad: titles.filter(x => /undefined|NaN/.test(x)).slice(0, 3)};
+      });
+      if (!gc.cells || gc.bad.length) fails.push(`${w}px Games coverage: cells not counted ${JSON.stringify(gc)}`);
+      await go('inbox/coverage/sheets-id-key');
       await go('inbox/todo/reports');
       const mem = await p.evaluate(() => ({
         cov: (document.querySelector('#subnav .adm-subtabs a:nth-child(2)') || {}).getAttribute?.('href'),
@@ -5885,15 +5919,18 @@ async function lazyPart(b, base, fails) {
             };
           });
           let g = await page();
-          // the chips' Remove and the note's Dismiss are words, never a cross
+          // the chips' Remove is a word (a cross there takes a decision); the note's × only hides it, named Dismiss
           const gx = {out: await q.evaluate(() => [...document.querySelectorAll('.adm-gx')].map(b => b.textContent))};
           await q.evaluate(() => {
             gNote = {text: 'The sheet did not answer.', body: null, ok: null, name: null};
             render();
           });
           await calm();
-          gx.no = await q.evaluate(() => (document.querySelector('[data-gnote-no]') || {}).textContent);
-          if (!gx.out.length || gx.out.some(t => t !== 'Remove') || gx.no !== 'Dismiss' || (await crossOnly(q)))
+          gx.no = await q.evaluate(() => {
+            const b = document.querySelector('[data-gnote-no]') || {};
+            return `${b.textContent}|${b.getAttribute && b.getAttribute('aria-label')}`;
+          });
+          if (!gx.out.length || gx.out.some(t => t !== 'Remove') || gx.no !== '×|Dismiss' || (await crossOnly(q)))
             fails.push(`${w}px rights groups: the chips' and the note's controls ${JSON.stringify(gx)} ${await crossOnly(q)}`);
           await q.click('[data-gnote-no]');
           await calm();
@@ -6376,6 +6413,22 @@ async function lazyPart(b, base, fails) {
       });
       if (jo.h !== 'Ana Demo' || jo.charts < 3 || !jo.rows || !jo.ordered || !jo.lists || jo.tab !== 'List' || jo.small)
         fails.push(`${w}px journey: ${JSON.stringify(jo)}`);
+      // The level curve (REE-459): the Elo after each answer with its 95% band, drawn once its replay is done (its points:
+      // tests/journeylevel.test.js).
+      await p.waitForSelector('#view [data-jlevel] svg.adm-jl path.lvcurve', {timeout: 15000}).catch(() => {});
+      const jl = await p.evaluate(() => {
+        const v = document.getElementById('view'),
+          s = v.querySelector('[data-jlevel] svg.adm-jl'),
+          elo = v.querySelector('.adm-kpis .adm-elo');
+        return {
+          line: !!(s && s.querySelector('path.lvcurve')),
+          band: !!(s && s.querySelector('path.lvband')),
+          waiting: /Replaying the level/.test(v.innerText),
+          key: /Level\s+Elo\s*95% margin/.test(v.innerText),
+          kpi: !!elo
+        };
+      });
+      if (!jl.line || !jl.band || jl.waiting || !jl.key || !jl.kpi) fails.push(`${w}px journey level chart: ${JSON.stringify(jl)}`);
       if (once) {
         // Once: the journey's cards, learned genera, Carla's, sorts, sheets opened; Errors & feedback; To do › Reports.
         // The first-meeting cards from the player's saved progress (userData): Ana's first cards and single cards; Carla
@@ -6459,7 +6512,8 @@ async function lazyPart(b, base, fails) {
           !/after asked/.test(sa.t) ||
           !/Learn/.test(sa.t) ||
           !/4 visits recorded/.test(sa.t) ||
-          !/Quiz \(Fish\) 7 min \(2×\)/.test(sa.t) || // a fish page (fish.practice.quiz) read back in its words, with its subject
+          !/most time on Quiz 52 min \(13×\), Genus sheets 3 min \(9×\)/.test(sa.t) ||
+          /\(Fish\)/.test(sa.t) || // the corals' list holds the corals' pages only: a fish page is the fish journey's (jPagesOf)
           /practice\.quiz|learn\.(units|sheet)\b/.test(sa.t) // never a raw page key
         )
           fails.push(`${w}px journey sheets (Ana): ${JSON.stringify(sa)}`);
@@ -8937,6 +8991,8 @@ async function lazyPart(b, base, fails) {
           jo.wide > 0
         )
           fe.push(`Journey ${JSON.stringify(jo)}`);
+        // The level curve, the fish's too (one chart for every subject, REE-459).
+        await fq.waitForSelector('#view [data-jlevel] svg.adm-jl path.lvband', {timeout: 15000}).catch(() => fe.push('no level chart'));
         const dkJ = await darkCards(fq, '.adm-journey .adm-scard');
         if (dkJ) fe.push(`dark theme: still light ${dkJ}`);
         if (process.env.SHOTS)
@@ -8948,16 +9004,23 @@ async function lazyPart(b, base, fails) {
         // Its last session unfolds (admin-journey.js sessionSummary): the units it met by name too.
         await fq.click('.adm-journey [data-recent] [data-sopen]');
         await fq.waitForSelector('.adm-journey [data-sdet] .adm-sess', {timeout: 10000}).catch(() => fe.push('a session does not unfold'));
+        // its level curve (the session's own replay, from the state before it), filled in once read
+        await fq.waitForSelector('.adm-journey [data-sdet] [data-jlevel] svg.adm-jl path.lvband', {timeout: 15000}).catch(() => {});
         const ss = await fq.evaluate(() => {
           const S = document.querySelector('.adm-journey [data-sdet]'),
             html = S ? S.innerHTML.replace(/ href="[^"]*"/g, '') : '';
           return {
             ids: (html.match(/\b[fgs]:[A-Z]\w*/g) || []).slice(0, 3),
             genus: /Amphiprion/.test(html),
+            level: !!(
+              S &&
+              S.querySelector('[data-jlevel] svg.adm-jl path.lvcurve') &&
+              S.querySelector('[data-jlevel] svg.adm-jl path.lvband')
+            ),
             wide: document.documentElement.scrollWidth - innerWidth
           };
         });
-        if (ss.ids.length || !ss.genus || ss.wide > 0) fe.push(`the session unfolded ${JSON.stringify(ss)}`);
+        if (ss.ids.length || !ss.genus || !ss.level || ss.wide > 0) fe.push(`the session unfolded ${JSON.stringify(ss)}`);
         const dkS = await darkCards(fq, '.adm-journey [data-sdet] .adm-sess');
         if (dkS) fe.push(`the session unfolded, dark theme: still light ${dkS}`);
         if (process.env.SHOTS)
@@ -11227,11 +11290,25 @@ async function lazyPart(b, base, fails) {
           Q = candQueue(CSRC),
           x = candQueue('all').find(y => y.full && isGame(y.n));
         if (!x) return {none: true};
-        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full;
+        const shownFull = cur && (Q.find(y => y.p.f === cur.dataset.f) || {}).full,
+          // Pierre's own candidates are outside the room (ownBonus): never full, even in a full cell.
+          mine = candQueue('all').filter(y => y.p.own && gameable(y.p) && VIEWS.some(v => v[0] === cellView(y.n, y.p))),
+          ownFull = mine.filter(y => y.full).length,
+          // The full cell's candidate x, made his for a moment (the auto-sort now takes his sure ones whatever the cap,
+          // so the real data need hold none waiting there): it is no longer full, then restored.
+          ownInFull = (was => {
+            x.p.own = true;
+            const r = candQueue('all').find(y => y.p.f === x.p.f);
+            if (was === undefined) delete x.p.own;
+            else x.p.own = was;
+            return r && cellFull(r.n, cellView(r.n, r.p), r.p.o) && !r.full ? 1 : 0;
+          })(x.p.own);
         CREPL = {n: x.n, f: x.p.f, w: cellView(x.n, x.p)};
         render();
         return {
           shownFull,
+          ownFull,
+          ownInFull,
           n: x.n,
           f: x.p.f,
           w: CREPL.w,
@@ -11248,6 +11325,8 @@ async function lazyPart(b, base, fails) {
       if (cap.none) fails.push(`${w}px Cap: no candidate waits in a full cell (expected with the real data)`);
       else {
         if (cap.shownFull) fails.push(`${w}px Cap: the swiper shows a candidate of a full cell`);
+        if (cap.ownFull) fails.push(`${w}px Cap: ${cap.ownFull} of Pierre's own candidates marked full (outside the room: never)`);
+        if (!cap.ownInFull) fails.push(`${w}px Cap: a candidate of a full cell made Pierre's own is still marked full`);
         if (cap.tiles < 10) fails.push(`${w}px Cap: replace screen shows ${cap.tiles} colonies`);
         if (!/^(s[ok]*|k+)$/.test(cap.order) || /k.*o/.test(cap.order))
           fails.push(`${w}px Cap: suggested colony not first or kept ones not last (${cap.order})`);
@@ -11368,8 +11447,8 @@ async function lazyPart(b, base, fails) {
         fails.push(`${w}px Auto: the Check is not applied, logged or in the queue (${JSON.stringify(au)})`);
       const chkQ = await p.evaluate(C => (DRAFT.quality || {})[C] === undefined && (DRAFT.gf || {})[C] === undefined, CHK);
       if (!chkQ) fails.push(`${w}px Auto: an applied Check wrote its quality or form (its card would not be blind)`);
-      // No source priority in a cell with fewer free slots than sure adds (rule P1, Pierre 2026-11-18): at the same
-      // place (Dauin), another observer's Good photo takes the last slot ahead of Pierre's own Fair one.
+      // A cell with one free slot and two sure adds: another observer's photo takes the last slot, and Pierre's own goes
+      // in too, outside the cap (rule P1, REE-412: his take no room and no cap limits his).
       const pri = await p.evaluate(() => {
         const free = m => cands(m).filter(x => !x.from && !aOf(x.f) && !autoCheck(x.f) && !rejected(x.f) && !(entry(m).add || {})[x.f]),
           n = [...GAME].find(m => free(m).length >= 2),
@@ -11384,16 +11463,20 @@ async function lazyPart(b, base, fails) {
         delete a.mf;
         delete b.mf;
         memoReset();
-        CELL_MAX = covOf(n, 'wide').obs + 1;
-        const R = autoRun(),
+        CELL_MAX = covOf(n, 'wide').cap + 1;
+        // After an action of the admin a run is no Undo step (saveRun): the draft is put back as it was instead.
+        const D0 = JSON.stringify(DRAFT),
+          R = autoRun(),
           r = {n, R, other: !!(entry(n).add || {})[a.f], mine: !!(entry(n).add || {})[b.f]};
-        if (R && R.add + R.reject + R.exclude + R.check) undo();
+        DRAFT = JSON.parse(D0);
+        saveDraft();
         CELL_MAX = cm;
         keep.forEach(([x, o]) => Object.entries(o).forEach(([k, v]) => (v === undefined ? delete x[k] : (x[k] = v))));
         memoReset();
         return r;
       });
-      if (pri.mine || !pri.other) fails.push(`${w}px Auto: source priority in a nearly full cell ${JSON.stringify(pri)}`);
+      if (!pri.mine || !pri.other)
+        fails.push(`${w}px Auto: the last slot to the other observer and his own outside the cap ${JSON.stringify(pri)}`);
       // The Check card: tagged, blind (no judgment line, no suggested view, no dashed quality), answered like any other;
       // rated Good where the pass said Fair, form not given (so not compared).
       await go('photos/candidates');

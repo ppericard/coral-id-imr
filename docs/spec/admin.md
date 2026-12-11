@@ -126,6 +126,13 @@ Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine nev
   difficulty, and Look-alikes;
 - `todo`, the sections of its To do besides the reports, flags and errors every subject has (the corals' `rule`, `sa`,
   `poor`, `sug`: their photo sections, never shown on another side; the fish's `photos`: its photo work in All);
+- `obs` and `cell`, its words for an observation ("Observations" on every side: a colony is the corals' observation,
+  rule L3) and for what its photo caps count (the corals' genus × view cells, the tree subjects' species). With the subject's `one` and `many`, they are the only place a label for an observation or a unit takes its
+  word: Photo stats › Overview and its help (`admin.js` `subjWords`, `pstatsHeadOf`), the Candidates chip of the
+  units already at their target (`fullWords`), the Done button of a flagged photo's tile (`TILE_DONE`), the sheets' page
+  name (`sheetsLabel`). `tests/subject-words.test.js` fails on a word written out in the admin, except the ones it
+  lists as the coral-only or tree-only pages the study's lanes remove
+  ([2026-12-10-coral-only-paths.md](../reviews/2026-12-10-coral-only-paths.md));
 - `files`, for a subject with sheets at several ranks, the public files the admin reads its units and photos from (`f`
   its tree, `ph` its first photos when it has some, `gm` its game photos, `cand` its candidate photos; `reports.js`
   `repReg`). Each subject's go into its own registry once one of its reports or flags shows (`admin.js` `unitAdmin`,
@@ -212,6 +219,15 @@ kept for the other pages; `#fish/players/list` lands on `#players/list`). A link
 markup (a player's journey from Activity) keeps the subject on screen when it has that page; the switch's own links say which subject, and so does
 a link marked `data-own` (the list's journey links, a journey's own toggle); on a player's page the switch keeps the
 player (`playerPage`).
+
+**The level curve** (a Journey's Progress card, and a session's summary on Activity and the Journey): the player's Elo after
+each answer, a line, with its 95% margin, a band, for every subject through the one `jLevelSlot` / `jLevelChart`
+(`admin-journey.js`). It is the state replay of the Elo and its ± in the KPIs (`jStateLv`), taken one answer at a time
+(`jLevelGen` in `admin-journey-pure.js`: `core.js` `replayProgress` on each answer, going on from the state of the one
+before), so the last point is the KPI's Elo. The session's curve goes on from the state before its first answer
+(`sessProg`). A long log is replayed in slices and the chart fills in when done. The state has process noise on the level
+(a small variance added before every answer) and **no growth or drift term**: the band flattens at a floor instead of
+reaching 0, and learning shows only as the line moving. The chart's help (`HELP.journey`) says so.
 
 ### The tree subjects
 

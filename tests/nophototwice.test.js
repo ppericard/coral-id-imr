@@ -12,23 +12,9 @@ const test = require('node:test'),
   vm = require('vm');
 const cut = require('./block.js');
 const C = require('../core.js');
+const {load, modelAlone, fakeDocument, element} = require('./load.js');
 const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-const model = read('model.js'),
-  quiz = read('quiz.js');
-const code = [
-  cut(model, 'const PICKD = {', '// The next exam question of genus n', {file: 'model.js'}),
-  cut(model, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-  cut(model, 'const PMEM0 = memOf();', '\n// Per-format offsets', {file: 'model.js'}),
-  cut(model, 'const PFMT0 = ', '\n// Progress saved before the photo memory', {file: 'model.js'}),
-  cut(model, 'function wpick(', '\n}\n', {through: 1, file: 'model.js'}),
-  cut(model, 'const RECENT = ', '\n', {file: 'model.js'}),
-  cut(model, '// The next exam question of genus n', '\n}\n', {through: 1, file: 'model.js'}),
-  cut(model, 'const EXAM = {', '\n', {file: 'model.js'}),
-  // The planner: the queue (AHEAD, NEXTQ, planNext, takePlan), the photo quiz's and the Duel tab's questions.
-  cut(quiz, 'const AHEAD = 3;', 'let SHOWNQ = null;', {file: 'quiz.js'}),
-  cut(quiz, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {through: 1, file: 'quiz.js'}),
-  cut(quiz, 'function planDuel(a, b)', '\n}\n', {through: 1, file: 'quiz.js'})
-].join('\n');
+const quiz = read('quiz.js');
 
 // The game: units of nObs observations each (one photo each, the Colony view), all the photos of a unit far harder than
 // a beginner's aim but its first one (`${n}0`), at the aim: the draw then favours that one strongly, as an easy Porites
@@ -47,35 +33,11 @@ function game({units = {Porites: 20, Lobophyllia: 20, Plerogyra: 20, Acropora: 2
   });
   const names = Object.keys(units),
     turn = [...seq];
-  const ctx = {
+  let app = null;
+  const stubs = {
     Math: M,
-    SUBJ: C.subjectOf('coral'),
-    calibOf: C.calibOf,
-    unitRankOf: C.unitRankOf,
-    refLevel: C.refLevel,
-    phaseOf: C.phaseOf,
-    varKindOf: C.varKindOf,
-    VAR_AT: C.VAR_AT,
-    varRamp: C.varRamp,
-    VAR_GROUPS: C.VAR_GROUPS,
-    varGroup: C.varGroup,
-    varUnit: C.varUnit,
-    varLeftOf: C.varLeftOf,
-    heldOf: C.heldOf,
-    memBucket: C.memBucket,
-    aimOf: C.aimOf,
-    DOM: C.DOM,
-    TARGET_P: C.TARGET_P,
-    AIM: C.AIM,
     LEVEL: '~level',
-    P: Object.fromEntries(names.map(n => [n, {ok: 1, ko: 0}])),
-    PSTAT,
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    PGD: {},
-    PMEM: [0, -0.45, -1.1, -1.7],
-    memOf: C.memOf,
-    PFMT: {},
+    last: null, // app.js: the unit last asked
     fmtOff: () => 0,
     GX: n => ({levels: 3, views: {wide: L[n]}}),
     imrFormsOf: () => ['a'],
@@ -94,10 +56,10 @@ function game({units = {Porites: 20, Lobophyllia: 20, Plerogyra: 20, Acropora: 2
     mimTrap: (t, ch) => ch, // no look-alike drill
     // The planner's world: the photo quiz with every unit met, no card, no comeback, no duel, no exam, no typed question.
     n: 6,
-    answersSoFar: () => ctx.n,
+    answersSoFar: () => app.n,
     photoQuiz: cur => cur === 'quiz',
-    document: {querySelector: () => null},
-    $v: {querySelector: () => ({})}, // a question on screen, not answered yet
+    document: {...fakeDocument(), querySelector: () => null},
+    $v: {...element(), querySelector: () => ({})}, // a question on screen, not answered yet
     CUSTOM_H: 'practice/custom/play',
     customSel: () => null,
     pool: () => names,
@@ -108,7 +70,9 @@ function game({units = {Porites: 20, Lobophyllia: 20, Plerogyra: 20, Acropora: 2
     introStart: () => [],
     noOpen: () => true,
     introReady: () => true,
+    introReadyFn: () => () => true, // model.js: introReady for the units in play at once
     introduced: () => true,
+    introducedFn: () => () => true,
     cbIn: () => false,
     openRecent: () => [],
     openDue: () => [],
@@ -137,13 +101,35 @@ function game({units = {Porites: 20, Lobophyllia: 20, Plerogyra: 20, Acropora: 2
     AWAY: false,
     Image: function () {}
   };
-  vm.createContext(ctx);
-  vm.runInContext(
-    `let SHOWNQ = null, last = null, lastQs = [], rematch = [], twoAt = -Infinity, twoPair = '';\n${code}\n` +
-      `this.M = {planNext, takePlan, planDuel, photoSet, examSet, seenAdd, plans: () => { const L = []; for (let x = NEXTQ; x; x = x.next) L.push(x.args); return L; }, show: q => (SHOWNQ = q, seenAdd(q))};`,
-    ctx
-  );
-  return Object.assign(ctx.M, {ctx, L});
+  const pg = load(['model.js', 'quiz.js'], {stubs: {...modelAlone(C.subjectOf('coral')), ...stubs}});
+  app = pg.app;
+  Object.assign(app, {
+    P: Object.fromEntries(names.map(n => [n, {ok: 1, ko: 0}])),
+    PSTAT,
+    PTM: {},
+    PGD: {},
+    PMEM: [0, -0.45, -1.1, -1.7],
+    PFMT: {}
+  });
+  const plans = () => {
+    const Q = [];
+    for (let x = app.NEXTQ; x; x = x.next) Q.push(x.args);
+    return Q;
+  };
+  const {planNext, takePlan, planDuel, photoSet, examSet, seenAdd} = app;
+  return {
+    planNext,
+    takePlan,
+    planDuel,
+    photoSet,
+    examSet,
+    seenAdd,
+    plans,
+    show: q => ((app.SHOWNQ = q), seenAdd(q)),
+    ctx: pg.page.ctx,
+    app,
+    L
+  };
 }
 const obsOf = q => q[4].shown[0].o;
 
@@ -171,7 +157,7 @@ test('a question shown, then the next ones planned and shown: no colony twice wi
   const G = game({units: {Porites: 12, Acropora: 4, Lobophyllia: 4, Plerogyra: 4}, seq: Array(30).fill('Porites')}),
     shown = [];
   for (let i = 0; i < 24; i++) {
-    G.ctx.n = i;
+    G.app.n = i;
     const q = G.takePlan('quiz') || G.plans()[0] || ['quiz', 'Porites', ['Porites', 'Acropora', 'x', 'y'], '', G.photoSet('Porites')];
     G.show(q);
     shown.push(obsOf(q));
@@ -233,8 +219,8 @@ test('the Duel tab: the duel planned while one is on screen never shows its colo
   let same = 0;
   for (let seed = 1; seed <= 40; seed++) {
     const G = game({seed});
-    G.ctx.photoQuiz = () => false;
-    G.ctx.duelPick = () => ['Porites', 'Porites'];
+    G.app.photoQuiz = () => false;
+    G.app.duelPick = () => ['Porites', 'Porites'];
     const q = G.planDuel();
     G.show(q);
     G.planNext('quiz-duel');
@@ -247,7 +233,7 @@ test('the Duel tab: the duel planned while one is on screen never shows its colo
 test('the mastery exam never asks a photo shown or planned in the window while another is left', () => {
   const G = game({units: {Porites: 4, Acropora: 4}});
   // Porites2 is the hardest: the exam's pick among the photos never shown. Planned just before, it is not in s.ps yet.
-  G.ctx.PSTAT.Porites2 = [5, 400];
+  G.app.PSTAT.Porites2 = [5, 400];
   assert.strictEqual(G.examSet('Porites').shown[0].f, 'Porites2');
   G.seenAdd(['quiz', 'Porites', [], '', {shown: [G.L.Porites[2]]}]);
   for (let i = 0; i < 10; i++) assert.notStrictEqual(G.examSet('Porites').shown[0].f, 'Porites2');
