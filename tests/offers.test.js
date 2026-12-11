@@ -707,11 +707,7 @@ test("the generator's names are its own: no core export, no other script's top-l
     'offerDuels',
     'valueDraw',
     'valueChances',
-    'valueGain',
-    'valueInfo',
     'valueMean',
-    'valueParts',
-    'valueRecs',
     'VALUE_V'
   ];
   names.forEach(n => assert.ok(!(n in C), n + ' is a core export'));
@@ -727,8 +723,9 @@ test("the generator's names are its own: no core export, no other script's top-l
 // The value draw on these offers, in shadow (model.js valueDraw; docs/LEARNING.md "The value draw"; the decision:
 // docs/decisions/2026-12-11-value-draw-shadow.md; REE-479, the engine rewrite's PR 9): each offer's chance to be served is
 // its value times e^(y P) over its sampling chance, y solved so that the mean chance is the aim, with study B's fallback
-// when no y exists. Regression and mechanics only (rule L11): what follows from the formulas, no effect claimed.
-const valueOf = E => vm.runInContext('({valueDraw, valueChances, valueGain, valueInfo, VALUE_V, bracketAim})', E.ctx);
+// when no y exists. The value's state-side arithmetic is the state's (core.js stateValue, stateFall). Regression and
+// mechanics only (rule L11): what follows from the formulas, no effect claimed.
+const valueOf = E => vm.runInContext('({valueDraw, valueChances, VALUE_V, bracketAim})', E.ctx);
 
 test('the value: the same when a skill is written as two parts; the draw holds the aim, divides by the sampling chance, falls back', () => {
   const V = valueOf(engine('coral')),
@@ -739,8 +736,8 @@ test('the value: the same when a skill is written as two parts; the draw holds t
     X1 = [0],
     X2 = [0],
     other = [0];
-  const one = V.valueGain([[X, 1, 0.5]], [[[X, 1, 0.5]], [[other, 1, 0.3]]], 0.2, 1.1),
-    two = V.valueGain(
+  const one = C.stateFall([[X, 1, 0.5]], [[[X, 1, 0.5]], [[other, 1, 0.3]]], 0.2, 1.1),
+    two = C.stateFall(
       [
         [X1, 1, 0.25],
         [X2, 1, 0.25]
@@ -757,7 +754,7 @@ test('the value: the same when a skill is written as two parts; the draw holds t
     );
   near(one, two, 'one part or two');
   near(one, (0.2 / (1 + 0.2 * 1.1)) * 0.5 ** 2, 'h / (1 + h V) times the shared variance squared');
-  assert.strictEqual(V.valueGain([[X, 1, 0.5]], [[[other, 1, 0.3]]], 0.2, 1.1), 0, 'a target sharing no part: nothing');
+  assert.strictEqual(C.stateFall([[X, 1, 0.5]], [[[other, 1, 0.3]]], 0.2, 1.1), 0, 'a target sharing no part: nothing');
   // the tilted draw: the mean chance is the aim, whatever the values' scale
   const ps = [0.6, 0.9, 0.95],
     a = V.valueChances(ps, [1, 2, 1], [1, 1, 1], 0.85),
@@ -849,8 +846,14 @@ for (const subject of SUBJECTS) {
 test("fish: the value reads each question's parts as its prediction does: a parent never answered is no species' part", () => {
   const E = engine('fish'),
     {ctx} = E,
-    V = vm.runInContext('({valueParts})', ctx),
     tq = n => C.stateQuestion(MODEL, n, 'typed', [], ''),
+    // the parts stateValue reads for a target on unit u, after the targets before it
+    parts = (...L) =>
+      C.stateValue(
+        ctx.P,
+        [],
+        L.map(u => ({st: tq(u), t: u, from: ctx.GX(u).from}))
+      ).targets,
     real = n =>
       C.stateParts(tq(n), ctx.P, n, ctx.GX(n).from, false)
         .filter(x => !x[3] && x[1])
@@ -863,8 +866,7 @@ test("fish: the value reads each question's parts as its prediction does: a pare
     f = ctx.GX(n).from,
     before = JSON.stringify(ctx.P);
   assert.ok(n, 'a unit whose parent was never answered');
-  const pf = V.valueParts(ctx.P, tq(f), f),
-    pn = V.valueParts(ctx.P, tq(n), n);
+  const [pf, pn] = parts(f, n);
   assert.strictEqual(pn.length, real(n).length, 'the parts its prediction reads, after its parent was read as a target');
   assert.ok(
     pn.every(([k]) => !pf.slice(1).some(([j]) => j === k)),
@@ -874,8 +876,7 @@ test("fish: the value reads each question's parts as its prediction does: a pare
   assert.strictEqual(JSON.stringify(ctx.P), before, 'nothing written');
   // once the parent holds a part, the species reads it, under the parent target's name
   ctx.P[f] = {...(ctx.P[f] || {}), st: [0, 0.5]};
-  const pn2 = V.valueParts(ctx.P, tq(n), n),
-    pf2 = V.valueParts(ctx.P, tq(f), f);
+  const [pn2, pf2] = parts(n, f);
   assert.strictEqual(pn2.length, real(n).length);
   assert.strictEqual(pn2.length, pn.length + 1);
   assert.ok(
@@ -895,8 +896,9 @@ test("the value reads the state's own step: its information is stateStep's, a re
     parts = C.stateParts(st, ctx.P, o.t, from, false),
     {m, V: v} = C.stateEta(parts),
     g = C.statePredict(ctx.P, st, o.t, from, o.k, o.chs, 0).e,
-    h = V.valueInfo(m, g, 1),
+    {h, V: vv} = C.stateValue(ctx.P, [{st, t: o.t, from, k: o.k, chs: o.chs, R: 1}], []).offers[0],
     copy = parts.map(x => [x[0].slice(), x[1], x[2], x[3]]);
+  assert.ok(Math.abs(vv - v) < 1e-12 && Math.abs(vv - o.sd * o.sd) < 1e-12, "V: the prediction's own");
   // stateStep moves each part's variance by sg^2 v^2 h / (1 + h V), rounded to 4 places (core.js r4)
   C.stateStep(copy, true, g, 1);
   let moved = 0;

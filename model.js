@@ -3004,8 +3004,9 @@ function offerTag(q, at, play, R = null) {
 //     U_a = lambda_a iota_a h_a / (1 + h_a V_a) sum_n w_n (sum_k s_k(a) s_k(n) v_k)^2
 //   k the parts both questions read that an answer moves (the player's: the root, the unit, the unit it starts from; the
 //   pooled parts are fixed on the device, the photo memory left out), s their loadings, v their variances with the step's
-//   noise; h_a the information of its right-or-wrong answer and V_a the variance of its logit, as core.js stateStep weighs
-//   them: the rank-one step's fall in the variance of every target's logit;
+//   noise; h_a the information of its right-or-wrong answer and V_a the variance of its logit, as the state's step weighs
+//   them: the rank-one step's fall in the variance of every target's logit, the state's own arithmetic (core.js
+//   stateValue, in the state's home);
 //   lambda_a = min(1, P_a with the specimen taken as new / P_a) the discount of a repeat [S4]; iota_a, the photos' ceiling,
 //   1 (none is built: the synthesis's section 6.3); w_n equal over the units in play (no edition weights are declared:
 //   the synthesis's section 4, "equally otherwise"), a factor the draw does not read; one band (no condition descriptor).
@@ -3018,47 +3019,6 @@ function offerTag(q, at, play, R = null) {
 // added once the sheet script's open change has merged (the decision). VALUE_V: the value draw's version, raised whenever
 // its value, its draw or its fallbacks change.
 const VALUE_V = 1;
-// The parts of a question on unit t that an answer moves and that load on its chance: [[name, loading, variance with the
-// step's noise]], read (core.js stateParts) on fresh copies of the player's records P0 (valueRecs), so the question reads
-// the parts its prediction reads on P0 (a part another question made is never seen: a unit's own part made for one
-// question would otherwise make it a parent part of its children's), and nothing is written. A part is named by the record
-// and the field that hold it (a part no record holds yet is made there, under the name it will have), so two questions
-// share a part when they read the same name.
-const valueParts = (P0, st, t) => {
-  const own = {},
-    S = valueRecs(P0, own),
-    parts = stateParts({...st, ph: []}, S, t, (GX(t) || {}).from, true),
-    names = new Map();
-  for (const n of Object.keys(own))
-    for (const f of Object.keys(own[n])) if (Array.isArray(own[n][f]) && !names.has(own[n][f])) names.set(own[n][f], n + '\n' + f);
-  return parts.filter(x => !x[3] && x[1]).map(x => [names.has(x[0]) ? names.get(x[0]) : x[0], x[1], x[0][1] + x[2]]);
-};
-// P0's records seen through shallow copies kept in own, made on first read: stateParts writes the parts it makes into the
-// copies, never into P0.
-const valueRecs = (P0, own) =>
-  new Proxy(own, {
-    get: (o, n) =>
-      Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P0[n] && typeof P0[n] === 'object' ? (o[n] = {...P0[n]}) : undefined
-  });
-// The value's sum for an offer whose moving parts are A, over the targets' parts Ts (each a list as valueParts gives it),
-// h its answer's information and V the variance of its logit: h / (1 + h V) sum_n (sum_k shared s_k(a) s_k(n) v_k)^2.
-const valueGain = (A, Ts, h, V) => {
-  let s = 0;
-  for (const T of Ts) {
-    let cv = 0;
-    for (const [x, sa, v] of A) for (const [y, sn] of T) if (x === y) cv += sa * sn * v;
-    s += cv * cv;
-  }
-  return (h / (1 + h * V)) * s;
-};
-// The information of a right-or-wrong answer on a question's logit at mean m (core.js stateStep's h: the chance g + (1 - g)
-// R sig(m), g its guess part, R the recall); tests/offers.test.js holds it to stateStep's own fall in a part's variance.
-const valueInfo = (m, g, R) => {
-  const s = sig(m),
-    p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
-    d1 = (1 - g) * R * s * (1 - s);
-  return (d1 * d1) / (p * (1 - p));
-};
 // The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
 const valueMean = (ps, lw, y) => {
   const z = ps.map((p, i) => lw[i] + y * p),
@@ -3127,20 +3087,17 @@ function valueDraw(W, T = bracketAim().Ts) {
     U = L.map(() => 0),
     lam = L.map(() => 1);
   if (M) {
-    const Ts = offerPlay(W.play).map(n => valueParts(P, stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), n));
-    L.forEach((o, i) => {
-      const st = offerState(o, M, c),
-        from = (GX(o.t) || {}).from,
-        R = W.R ? W.R(o.t) : 1,
-        {m, V} = stateEta(stateParts(st, P, o.t, from, false)),
-        // the guess part as the state reads it: the chance with no recall
-        g = statePredict(P, st, o.t, from, o.k, o.chs, 0).e,
-        // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an
-        // observation's id or a photo file, neither holding a line break) turned into one no answer ever wrote; the state
-        // reads it as unseen when its served model has a photo memory, and reads no key when it has none (lambda 1)
-        pn = statePredict(P, {...st, ph: st.ph.map(k => k + '\n')}, o.t, from, o.k, o.chs, R).e;
-      lam[i] = o.p > 0 ? Math.min(1, pn / o.p) : 1;
-      U[i] = lam[i] * valueGain(valueParts(P, st, o.t), Ts, valueInfo(m, g, R), V);
+    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them
+    const qs = L.map(o => ({st: offerState(o, M, c), t: o.t, from: (GX(o.t) || {}).from, k: o.k, chs: o.chs, R: W.R ? W.R(o.t) : 1})),
+      ts = offerPlay(W.play).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
+      F = stateValue(P, qs, ts).offers;
+    qs.forEach((q, i) => {
+      // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an
+      // observation's id or a photo file, neither holding a line break) turned into one no answer ever wrote; the state
+      // reads it as unseen when its served model has a photo memory, and reads no key when it has none (lambda 1)
+      const pn = statePredict(P, {...q.st, ph: q.st.ph.map(k => k + '\n')}, q.t, q.from, q.k, q.chs, q.R).e;
+      lam[i] = L[i].p > 0 ? Math.min(1, pn / L[i].p) : 1;
+      U[i] = lam[i] * F[i].u;
     });
   }
   const X = valueChances(
