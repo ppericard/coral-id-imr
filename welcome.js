@@ -43,9 +43,6 @@
   };
   window.welcomeShow = function () {
     if (typeof DATA === 'undefined' || !DATA || document.querySelector('.unlock.welcome')) return;
-    try {
-      store.raw(KEY, '1');
-    } catch (e) {}
     $helpbox.hidden = true;
     $help.setAttribute('aria-expanded', 'false');
     toured = true; // app.js fromHome: the first page opened from Home is the card's, not the player's own choice
@@ -67,6 +64,14 @@
       primary: {text: `${PLAY}Start the quiz`, attr: 'data-wgo', stay: true, on: () => start(d)},
       note: SYNC_URL && !SYNC ? 'Already playing on another device? <button type="button" class="linkish" data-wsign>Sign in</button>' : '',
       focus: 'h3', // never a button: a reflex Enter answers nothing
+      // Seen once the player has dealt with it (Start the quiz, Sign in, Escape), never when the page changed under it
+      // (route) or it was swapped for the next subject's: a card lost that way comes back on the next visit.
+      onClose: how => {
+        if (!['go', 'sign', 'esc', 'enter', 'tap'].includes(how)) return;
+        try {
+          store.raw(KEY, '1');
+        } catch (e) {}
+      },
       bind: dd => {
         dd.querySelector('h3').tabIndex = -1;
         const btn = dd.querySelector('[data-wgo]');
@@ -115,7 +120,17 @@
     try {
       seen = !!localStorage.getItem(KEY);
     } catch (e) {}
-    if (/[?&]tour\b/.test(location.search) || (!seen && !HAS_ADMIN_TOKEN)) welcomeShow();
+    if (!(/[?&]tour\b/.test(location.search) || (!seen && !HAS_ADMIN_TOKEN))) return;
+    // Over the page the first route settled on: a link to a page of a later tier (#coral/practice/quiz) is drawn once its files
+    // are in (route waits for them, then closes every card of the page it left), so the card waits for that (window.ROUTED is
+    // the page drawn: app.js route). Tried for 30 s, then shown anyway.
+    let n = 0;
+    (function when() {
+      if (window.ROUTED !== hashNow() && ++n <= 200) return void setTimeout(when, 150);
+      // Another card already open (the quiz's own first-launch question, on a first visit by a link to the quiz): the
+      // player is being welcomed there, one card at a time; the welcome stays unseen and comes on a later load.
+      if (!document.querySelector('.unlock')) welcomeShow();
+    })();
   };
   // Replay from the ? help of any page.
   document.getElementById('helpbox').addEventListener('click', e => {

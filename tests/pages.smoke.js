@@ -6615,7 +6615,7 @@ async function welcomeCheck(b, base) {
     errs = [];
   // mode: 'plain' (fish and the sea slugs back to a group: one subject), 'all' (fish open to all, signed out), 'names' ('all' on
   // a device that has heard a sheet script with the species level: the fish names step would be on offer, rule D4).
-  const open = async mode => {
+  const open = async (mode, hash = '', wait = true) => {
     const c = await b.newContext({viewport: {width: 390, height: 844}, serviceWorkers: 'block'});
     await c.route(
       u => !u.href.startsWith(base),
@@ -6644,8 +6644,9 @@ async function welcomeCheck(b, base) {
     }, mode);
     const p = await c.newPage();
     p.on('pageerror', e => errs.push(`${mode}: ${e.message}`));
-    await p.goto(base);
-    await p.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.welcome'), null, {timeout: 30000});
+    await p.goto(base + hash);
+    if (wait) await p.waitForFunction(() => window.APP_READY && document.querySelector('.unlock.welcome'), null, {timeout: 30000});
+    else await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     return [c, p];
   };
   // The card as it is: its subject buttons (id, pressed, beta tag), its question's answers, its button.
@@ -6770,6 +6771,29 @@ async function welcomeCheck(b, base) {
     if (at.subj !== 'fish' || at.hash !== '' || at.cards.length !== 1 || !/welcome/.test(at.cards[0]))
       fails.push(`welcome replayed over the quiz, Fish picked: ${JSON.stringify(at)}`);
     await c.close();
+  }
+  // 5. A first visit by a link to a page of a later tier: the card waits for the page the first route settles on, and stays
+  // (route closes every card of the page it leaves: Codex review #1931); it is marked seen only once the player closes it.
+  // By a link to the quiz, the quiz's own first-launch question is the one card, and the welcome is left for a later load.
+  {
+    const [c, p] = await open('all', '#coral/learn/genera');
+    await p.waitForTimeout(1500);
+    const seen0 = await p.evaluate(() => ({card: !!document.querySelector('.unlock.welcome'), mark: localStorage.getItem('reefid-tour')}));
+    await p.keyboard.press('Escape');
+    const seen1 = await p.evaluate(() => ({card: !!document.querySelector('.unlock.welcome'), mark: localStorage.getItem('reefid-tour')}));
+    if (!seen0.card || seen0.mark || seen1.card || !seen1.mark)
+      fails.push(`welcome, first visit on a Learn link: ${JSON.stringify({seen0, seen1})}`);
+    await c.close();
+    const [c2, p2] = await open('all', '#coral/practice/quiz', false);
+    await p2.waitForSelector('.unlock', {timeout: 20000}).catch(() => {});
+    await p2.waitForTimeout(1500);
+    const q = await p2.evaluate(() => ({
+      cards: [...document.querySelectorAll('.unlock')].map(d => d.className),
+      mark: localStorage.getItem('reefid-tour')
+    }));
+    if (q.cards.length !== 1 || /welcome/.test(q.cards[0]) || q.mark)
+      fails.push(`welcome, first visit on a quiz link: ${JSON.stringify(q)}`);
+    await c2.close();
   }
   if (errs.length) fails.push(`welcome: page errors ${errs.slice(0, 3).join(' | ')}`);
   return fails;

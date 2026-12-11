@@ -77,10 +77,10 @@ welcome: the card is offered again at 20 answers, and from the header's Sign in 
 **Keys and focus.** The focus is on the title (`tabIndex -1`), never on a button, so a reflex Enter answers nothing. Escape
 closes the card with nothing answered; the quiz then asks the question on its own card when it opens (`quiz.js`
 `startAskShow`, [below](#the-first-launch-question)). A card that is not answered is not asked again by the welcome: the
-seen mark is written when the card is shown (`reefid-tour`, a device key that kept the tour's name; backups and resets leave it
+seen mark is written once the player has dealt with the card (Start the quiz, Sign in, Escape; never when the page changed under it: `reefid-tour`, a device key that kept the tour's name; backups and resets leave it
 alone, [storage.md](storage.md)).
 
-**When.** Once the data is in (`app.js` calls `welcomeFirst`), for a browser with no `reefid-tour` mark, never on its own for
+**When.** Once the data is in and the first route has settled (`app.js` calls `welcomeFirst`; a link to a later tier's page is drawn when its files are in, and that route closes the cards of the page it leaves, so the card waits for `window.ROUTED`; if another card is open by then, the quiz's own question on a link to the quiz, the welcome waits for a later load), for a browser with no `reefid-tour` mark, never on its own for
 the admin browser; `?tour` in the address shows it again, and the ? help of a page with explanations carries "Show the
 welcome card again" (`data-tour`). It sets `toured`, so the first page opened from Home (`fromHome`) carries `tr: 1` in the
 visit log. What the tour taught (where to switch subjects, the games, My progress, help) is on each page's ? help.
