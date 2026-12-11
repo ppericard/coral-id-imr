@@ -111,6 +111,13 @@ def factor(name):
         return 1.0, lambda r: [r['fmt']]
     if name.startswith('slope:'):  # a player's own slope on a count of their practice (REE-474): one node per player, weighted (weight)
         return 1.0, lambda r: [r['p']]
+    if name.startswith('own:'):  # a player's own part at each node the row's own[<key>] names (REE-496, REE-498: ../../ree495/README.md)
+        k = name[4:]
+        return 1.0, lambda r: [r['p'] + '|' + x for x in (r.get('own') or {}).get(k, [])]
+    if name == 'pair':  # the pooled closeness of each pair offered, the mean the player's own part deviates from (REE-496)
+        return -1.0, lambda r: list((r.get('own') or {}).get('pair', []))
+    if name == 'kind':  # a kind (life stage, sex, phase) under its unit, when the photos carry one (REE-500)
+        return -1.0, lambda r: [r['kind']] if r.get('kind') else []
     if name.startswith('fmt-'):  # the formats, one of them read as the one it would be the same as (FMT_AS): no node of its own
         f = name[4:]
         return 1.0, lambda r: [FMT_AS[f] if r['fmt'] == f else r['fmt']]
@@ -149,7 +156,7 @@ def weight(name):
 
 def player_side(name):
     """A factor of the player's own side: the held-out filter starts it at 0 and moves it with the player's answers."""
-    return name in ('player', 'pu') or name.startswith('slope:')
+    return name in ('player', 'pu') or name.startswith('slope:') or name.startswith('own:')
 
 
 def nuisance(name):
@@ -279,6 +286,8 @@ def predict(rows, M, facs, side=None):
     uncertainty left (the logistic-normal approximation eta / sqrt(1 + pi V / 8)).
     A player's own slopes (the factors slope:<count> among facs; REE-474) are parts like the level: each starts at 0
     with its spread, loads its row's weight (weight) on eta, and takes its share of the same surprise.
+    A player's own parts at other nodes (the factors own:<key>; REE-496, REE-498) are parts like their unit deviations:
+    one per node the row names, from 0 with the level's spread at its first answer, moved by the same surprise.
     side (none: the filter above, to the last digit): {q: (root, unit), the process noise a part's variance grows by
     before each answer that reads it (the state's answer clock, core.js stateStep); trace: a function called after each
     answer with (its index, its row, {a, va, d, vd, slopes: {factor: [mean, variance]}, h}), the filter's own state,
@@ -293,6 +302,7 @@ def predict(rows, M, facs, side=None):
     bs, bu = (side or {}).get('grow') or (0.0, 0.0)
     eta0 = (side or {}).get('eta')
     slopes = [(n, weight(n), [0.0, M['sd'].get(n, 0.0) ** 2]) for n in facs if n.startswith('slope:')]
+    owns = [(factor(n)[1], M['sd'].get(n, 0.0) ** 2, {}) for n in facs if n.startswith('own:')]
     a, d, vd, out, nu = 0.0, {}, {}, [], {}
     for i, r in enumerate(rows):
         g, u = guess(r), r['u']
@@ -301,6 +311,9 @@ def predict(rows, M, facs, side=None):
         m = (pooled_eta(r, M, facs) if eta0 is None else eta0[i]) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
         vu = vd.get(u, vu0) + q[1]
         V = va + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
+        # a player's own parts (own:<key>), each [mean, variance] from 0 and its level's spread at its first answer
+        mine = [st.setdefault(k, [0.0, v0]) for keys, v0, st in owns for k in keys(r)]
+        m, V = m + sum(x[0] for x in mine), V + sum(x[1] for x in mine)
         out.append(g + (1 - g) * sig(m / math.sqrt(1 + math.pi * V / 8)))
         s = sig(m)
         p = min(max(g + (1 - g) * s, 1e-12), 1 - 1e-12)
@@ -321,6 +334,8 @@ def predict(rows, M, facs, side=None):
             a += bs * math.log((i + 2) / (i + 1))
             d[u] += bu * math.log((n + 2) / (n + 1))
             nu[u] = n + 1
+        for x in mine:
+            x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
         if trace:
             trace(i, r, {'a': a, 'va': va, 'd': d, 'vd': vd, 'slopes': {x[0]: x[2] for x in slopes}, 'h': h})
     return out
