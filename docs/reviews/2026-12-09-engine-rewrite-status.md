@@ -418,3 +418,21 @@ reading before it serves, as the switch-on did; REE-400 is rebuilt from a design
   served model, the fit's sign-flip code. D1 rests on that reading; its size on real answers is not measured.
 - **"Carried nowhere"** means: no open Linear issue created since 2026-12-04 and no open PR names it. An older issue
   may hold a part of it.
+
+## 9. 2026-12-11
+
+Facts from `main` and Linear on 2026-12-11 (about 11:45 Manila). Nothing above is rewritten; where this section differs
+from a status above, this section is the later one.
+
+- **Step 2 is merged:** the bracket picks on the state's prediction, `SEL_V` 5 (REE-436, #1896).
+- **The coral format double count is fixed:** the hold and `pd` count the format once under the player state (REE-472,
+  #1904, merged).
+- **The learning study is merged:** why the player state misses learning, the noise floor, the start and the photo
+  difficulty served (REE-474, #1905).
+- **PR 9, the corrected value draw on the whole-tree offers, in shadow beside the bracket (REE-479, #1907):** the PR is
+  open and the issue In Progress.
+- **The refit (REE-478):** the coral specimen level, the coral computed guess (class rates only) and the served noise
+  estimated again, one PR, one rules version. Pierre said «ok» on 2026-12-11 09:51 to launching it with PR 9; Linear
+  shows the issue in Backlog at the time of writing.
+- **The player-link fix:** REE-481 (In Progress; #1908, open) makes the study prep link answers by player and keep the
+  rows before the Device column; REE-482 (Backlog) is the one sheet-data extraction tool for every study.
