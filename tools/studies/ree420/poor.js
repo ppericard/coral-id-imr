@@ -113,7 +113,8 @@ const rowsOf = s =>
     .map(r => ({
       dev: r[1],
       ok: Number(r[H.Right]) ? 1 : 0,
-      e: Number(r[H.Expected]),
+      // The app's full prediction: the logged e with the format offset of the row's Scoring record (core.js holdE)
+      e: C.holdE(Number(r[H.Expected]), String(r[H.Mode]), r[H.Choices], r[H.Scoring]),
       mode: String(r[H.Mode]),
       fs: String(r[H.Photos]).split(/\s+/).filter(Boolean),
       g: C.guessOf(String(r[H.Mode]), r[H.Choices]),

@@ -314,6 +314,13 @@ photos).
 | Fair or mixed | 4,417 | 79.5% | 73.1% | +6.4 points | 13 |
 | All Good | 1,971 | 81.0% | 73.8% | +7.2 points | 10 |
 
+**Known limit of the Expected column [read, REE-472]:** the tables of R2 and part 3.4, and the paired-device figures
+below them, used the logged Expected as it is, without the answer's format offset (`core.js` `holdE`). `poor.js` now
+applies `holdE` with the row's Scoring record, but these figures were computed before and are not regenerated here: the
+private answers file they read is outside the repository. Read their "Right − expected" columns as biased toward
+positive values, and the Poor-against-other differences as unsettled until the script is rerun on a fresh extract. The
+conclusion ("not enough data yet") does not rest on them.
+
 12 devices answered a Poor photo; their answers on Poor: 24, 22, 15, 14, 12, 9, 6, 6, 4, 3, 2, 1. Paired by device,
 Poor less Fair, with 10 answers or more on each side: 5 devices, −2.2 points [−18.0, +13.5].
 
