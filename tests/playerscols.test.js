@@ -4,7 +4,7 @@ require('./slot.js').testGuard();
 // "–" last in both directions), the columns Pierre picks and the widths he drags, as the device keeps them.
 const test = require('node:test'),
   assert = require('node:assert'),
-  {PCOL, pcMissing, pcSort, pcClamp, pcPrefs, pcShown, pcSet, pcWidth, pcSpans} = require('../admin-players-pure.js');
+  {PCOL, PCDATE, pcFirst, pcMissing, pcSort, pcClamp, pcPrefs, pcShown, pcSet, pcWidth, pcSpans} = require('../admin-players-pure.js');
 
 const names = L => L.map(r => r.n);
 
@@ -59,6 +59,21 @@ test('a tie is settled by the tie breaker, in either direction, and missing valu
   const recent = (a, b) => b.at - a.at;
   assert.deepStrictEqual(names(pcSort(rows, r => r.v, 'asc', recent)), ['new', 'mid', 'old', 'gone1', 'gone2']);
   assert.deepStrictEqual(names(pcSort(rows, r => r.v, 'desc', recent)), ['new', 'mid', 'old', 'gone1', 'gone2']);
+});
+
+test('a date column sorts most recent first on its first click, every other column up first', () => {
+  ['last', 'coral:at', 'fish:at', 'seaslug:at'].forEach(k => assert.strictEqual(pcFirst(k), 'desc', k));
+  ['name', 'dev', 'groups', 'coral:n', 'coral:right', 'fish:lv', 'coral:sess', 'coral:photos', 'coral:spread'].forEach(k =>
+    assert.strictEqual(pcFirst(k), 'asc', k)
+  );
+  assert.deepStrictEqual(PCDATE, ['last', 'at']);
+  // "–" (no date) still goes last on the first click
+  const rows = [
+    {n: 'none', v: null},
+    {n: 'old', v: 1},
+    {n: 'new', v: 9}
+  ];
+  assert.deepStrictEqual(names(pcSort(rows, r => r.v, pcFirst('last'))), ['new', 'old', 'none']);
 });
 
 test('the key is read once for each row (a level is replayed, not looked up)', () => {

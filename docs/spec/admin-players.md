@@ -103,7 +103,9 @@ one page to see, sort and manage the players, names joined to the anonymous stat
 - **Every column sorts, shows or hides, and resizes** (REE-484; Pierre, 2026-12-11 10:29 and 10:30 Manila: «une colonne
   avec les ELO score et leur incertitude pour chaque matiere, et un tableau dynamique ou je peux selectionner les
   colonnes a afficher, et redimensionner la taille des colonnes», «et trier sur chaque colonne bien sur»). A title
-  sorts up on the first click and down on the next (`SF.us` / `SF.ud`, kept with the other Players filters); numbers sort
+  sorts up on the first click and down on the next (`SF.us` / `SF.ud`, kept with the other Players filters), except a
+  **date column** (Last, and each subject's Last answer), which brings the most recent first on its first click and the
+  oldest on the next (`pcFirst`; the integrator's call after the merge train, easy to correct); numbers sort
   as numbers and "–" goes last in both directions (`pcSort`, `admin-players-pure.js`, tested in
   `tests/playerscols.test.js`). **Columns**, in the table's header, opens a chooser: a chip per column and one per group
   (the player's own, then each subject's) showing or hiding it, the name always shown; **Reset** brings every column

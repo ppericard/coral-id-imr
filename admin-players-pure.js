@@ -23,6 +23,11 @@
       return mx || my ? (mx && my ? t(a, b) : mx ? 1 : -1) : pcCmp(x, y) * s || t(a, b);
     });
   }
+  // The direction a column sorts in on its first click (the integrator's call after the merge train, REE-484): a date
+  // column (Last, and each subject's Last answer: PCDATE, the part of the key after the subject's "id:") brings the most
+  // recent first, then the oldest; every other column goes up first (numbers ascending, text A to Z) and then down.
+  const PCDATE = ['last', 'at'];
+  const pcFirst = k => (PCDATE.includes(String(k).split(':').pop()) ? 'desc' : 'asc');
   // What the device kept, in the one form the page reads: hide, the keys of the columns left out (so a column added later
   // shows until Pierre hides it), and w, {key: width in px}. Anything else in the saved value is dropped.
   const pcClamp = px => Math.min(PCOL.MAX, Math.max(PCOL.MIN, Math.round(px)));
@@ -58,7 +63,7 @@
     });
     return out;
   }
-  const API = {PCOL, pcMissing, pcSort, pcClamp, pcPrefs, pcShown, pcSet, pcWidth, pcSpans};
+  const API = {PCOL, PCDATE, pcFirst, pcMissing, pcSort, pcClamp, pcPrefs, pcShown, pcSet, pcWidth, pcSpans};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);
