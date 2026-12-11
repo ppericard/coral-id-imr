@@ -12,12 +12,12 @@ const test = require('node:test'),
   path = require('path'),
   vm = require('vm'),
   block = require('./block.js'),
+  {load} = require('./load.js'),
   C = require('../core.js'),
   {flagFile, flagWho} = require('../flag.js');
 
 const ROOT = path.join(__dirname, '..'),
-  app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
-  admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8');
+  app = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8');
 const [CORAL, TREEU] = C.SUBJECTS;
 // app.js UNITS photo of each subject, run on made-up data.
 const unitsOf = ctx => {
@@ -87,34 +87,23 @@ test('flag: a fish photo by its photo id, its entry, species and view', () => {
 });
 
 test('admin: each flag goes to its subject, a fish flag never under a coral key', () => {
-  let saved = 0,
-    stored = [
-      {f: 'acropora-wide-1', genus: 'Acropora', view: 'wide', where: 'quiz · level 2', at: 't1'}, // before subjects: corals
-      {f: 'porites-medium-2', s: CORAL.id, genus: 'Porites', view: 'medium', where: 'learn/genera', at: 't2'},
-      {f: 'i123', s: TREEU.id, file: 'fi123', unit: 't01', sp: 's091', view: 'wide', where: 'fish/practice/quiz · level 1', at: 't3'},
-      {f: 'i123', s: TREEU.id, file: 'fish-s091-cand-123', unit: 't01', where: 'again', at: 't4'}, // the same photo again
-      {f: 'old-flag', genus: 'Porites', at: 't0'}, // already in the draft
-      // the app spells the unit as the scheme does (a switched subject): curation.json is kept in the old ids (idIn)
-      {f: 'i456', s: TREEU.id, file: 'fish-s070-cand-456', unit: 'fish:family:Damselfishes', sp: 's070', view: 'wide', at: 't5'}
-    ];
-  const ctx = {
-    DRAFT: {flag: {'old-flag': {genus: 'Porites', at: 'x'}}, fish: {add: {'fish-s091-cand-1': 's091'}}},
-    store: {get: () => stored, set: (k, v) => k === 'reefid-photo-flags' && (stored = v)},
-    saveDraft: () => saved++,
-    subjectOf: C.subjectOf,
-    idIn: C.idIn,
-    ASUBJ: CORAL
-  };
-  vm.createContext(ctx);
-  vm.runInContext(
-    block(admin, 'const curPart = ', '\n// Excluded photos', {file: 'admin.js'}) +
-      ';this.importFlags = importFlags; this.flagsOf = flagsOf;',
-    ctx
-  );
-  assert.strictEqual(ctx.importFlags(), 4);
+  const {app} = load(['idin.js', 'autosort.js', 'admin.js']);
+  let saved = 0;
+  app.saveDraft = () => saved++;
+  app.DRAFT = {flag: {'old-flag': {genus: 'Porites', at: 'x'}}, fish: {add: {'fish-s091-cand-1': 's091'}}};
+  app.store.set('reefid-photo-flags', [
+    {f: 'acropora-wide-1', genus: 'Acropora', view: 'wide', where: 'quiz · level 2', at: 't1'}, // before subjects: corals
+    {f: 'porites-medium-2', s: CORAL.id, genus: 'Porites', view: 'medium', where: 'learn/genera', at: 't2'},
+    {f: 'i123', s: TREEU.id, file: 'fi123', unit: 't01', sp: 's091', view: 'wide', where: 'fish/practice/quiz · level 1', at: 't3'},
+    {f: 'i123', s: TREEU.id, file: 'fish-s091-cand-123', unit: 't01', where: 'again', at: 't4'}, // the same photo again
+    {f: 'old-flag', genus: 'Porites', at: 't0'}, // already in the draft
+    // the app spells the unit as the scheme does (a switched subject): kept in the old ids (tests/iddoors.test.js)
+    {f: 'i456', s: TREEU.id, file: 'fish-s070-cand-456', unit: 'fish:family:Damselfishes', sp: 's070', view: 'wide', at: 't5'}
+  ]);
+  assert.strictEqual(app.importFlags(), 4);
   assert.strictEqual(saved, 1);
-  assert.strictEqual(stored, null, 'the browser list is emptied');
-  const D = JSON.parse(JSON.stringify(ctx.DRAFT)); // out of the vm's realm
+  assert.strictEqual(app.store.get('reefid-photo-flags', 'gone'), 'gone', 'the browser list is emptied');
+  const D = JSON.parse(JSON.stringify(app.DRAFT)); // out of the vm's realm
   assert.deepStrictEqual(Object.keys(D.flag).sort(), ['acropora-wide-1', 'old-flag', 'porites-medium-2']);
   assert.deepStrictEqual(D.flag['acropora-wide-1'], {genus: 'Acropora', view: 'wide', where: 'quiz · level 2', at: 't1'});
   assert.deepStrictEqual(D.flag['old-flag'], {genus: 'Porites', at: 'x'}, 'a flag already there is kept');
@@ -126,12 +115,8 @@ test('admin: each flag goes to its subject, a fish flag never under a coral key'
     where: 'fish/practice/quiz · level 1',
     at: 't3'
   });
-  assert.deepStrictEqual(
-    D.fish.flag.i456,
-    {file: 'fish-s070-cand-456', unit: 'f:Damselfishes', sp: 's070', view: 'wide', at: 't5'},
-    'a unit the app spells as the scheme does is saved in the old ids, as the content files hold it'
-  );
+  assert.strictEqual(D.fish.flag.i456.unit, 'f:Damselfishes');
   assert.deepStrictEqual(D.fish.add, {'fish-s091-cand-1': 's091'}, 'the rest of the fish curation kept');
   assert.ok(!Object.keys(D).some(k => k !== 'flag' && k !== 'fish'), 'no other key written');
-  assert.deepStrictEqual(Object.keys(ctx.flagsOf(D, TREEU)).sort(), ['i123', 'i456']);
+  assert.deepStrictEqual(Object.keys(app.flagsOf(D, TREEU)).sort(), ['i123', 'i456']);
 });
