@@ -11473,7 +11473,7 @@ const levelCell = (u, S) => levelPick(u, S).html;
 const LVQ = {q: new Map(), on: false, done: 0};
 function levelQueue(u, S) {
   const k = S.id + '|' + u.id;
-  if (!S.replay && !unitsOf(S) && !UPWAIT.has(S.id)) {
+  if (!unitsOf(S) && !UPWAIT.has(S.id)) {
     UPWAIT.add(S.id);
     regLoad(S).then(() => cur === 'players/list' && render());
   }
