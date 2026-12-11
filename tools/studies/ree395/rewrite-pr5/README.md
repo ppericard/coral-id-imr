@@ -5,9 +5,9 @@ The scripts of PR 5 of the engine rewrite (the ordered PR list on REE-395, 2026-
 Offline only: nothing here is served, changes the app, writes the sheet or reaches it from a test (rules D1, L11, L12).
 No file the game or the sheet loads reads `params.json` yet (`levelfit.py --check` fails if one names it).
 
-**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab ("IMR Coral ID – RA
-progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md) from its fixed fetch plan
-through the Google Sheets connector, outside the repository and deleted after the run: every row from the first answer,
+**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab
+("IMR Coral ID – RA progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md) from
+its fixed fetch plan through the Google Sheets connector, outside the repository and deleted after the run: every row from the first answer,
 those before the Device column included, never P (Typed), Q (Retyped right) or X (Rejected tries). **The player is the
 unit** (REE-481, REE-482; rule D2 lets agents read the names, only what is committed is anonymous): each answer is
 linked to its player as P1, P2..., a player's devices joined (`prep.js` `playerKey`); no name reaches the export. Of the
