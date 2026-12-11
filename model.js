@@ -1136,11 +1136,11 @@ const openDue = (at, list, soon = []) =>
 function openRight(at = answersSoFar()) {
   return at > answersSoFar() || !((P[LEVEL] || {}).h || '').endsWith('0');
 }
-// Whether the player ever answered "I'm at IMR" to the subject's first-launch question, whatever the answer in force now
-// (docs/decisions/2026-11-18-decisions-from-app-comments.md): an imr answer in the record's history (the card, the tour,
-// the fallback card; h: core.js startEvents, startUnion, merged as a union across devices), or a fallback card shown on
-// an imr answer (fb, keyed by the imr answer then its direction). An inferred answer (startInfer) and the ease events
-// are no answer.
+// Whether the player ever said they are in IMR's Research Assistant programme (the first-launch question, core.js MEMBER;
+// a record of the former level question: "I'm at IMR", docs/decisions/2026-11-18-decisions-from-app-comments.md), whatever
+// the answer in force now: an imr answer in the record's history (h: core.js startEvents, startUnion, merged as a union
+// across devices), or a fallback card shown on an imr answer (fb, keyed by the imr answer then its direction, kept from the
+// former question). An inferred answer and the ease events are no answer.
 // Read for every unit: the stored record parsed once while it stays the same (sync.js keptBy).
 const imrOf = o =>
   startEventsOf(o).some(x => x[0] === 'imr' && x[3] !== 'ease' && x[3] !== 'inferred') ||
@@ -1724,8 +1724,9 @@ function introMerge(m, o) {
     tt = x => Math.max(x.t || 0, x.bt || 0);
   if (o && typeof o === 'object' && (!here || tt(o) > tt(here))) store.set(INTRO.OFFER.KEY, o);
 }
-// at: a progress reset made on another device (its time, sync.js mergeSubject); none: made here.
-const introReset = at => {
+// A progress reset (made here, or on another device: sync.js mergeSubject). The first-launch answer is kept: it is about
+// the player, not the progress.
+const introReset = () => {
   INTROS = {};
   HOLDS = 0; // the opening hold starts over with the progress (holdStep, below; called after this file has run)
   store.set(HOLDK(), 0);
@@ -1733,25 +1734,24 @@ const introReset = at => {
   store.set(COMEBACK.KEY, CB);
   store.set(INTRO.KEY, {});
   store.set(INTRO.OFFER.KEY, null);
-  // The first-launch question's answer is kept; its fallback window starts over with the answers (each subject's own: a
-  // fish reset leaves the corals' window, which counts coral answers).
-  if (startOn()) startRestart(at);
 };
-// The first-launch question (core.js CHOICE; docs/LEARNING.md "The first-launch question"), one per subject (SUBJECTS
-// start). The answer is kept in reefid-sync-<subject>-start (startK; synced): {c the choice, t its time, at the answers
-// count then, via (tour, card, fallback, inferred), ease the silent band below taken with Coral basics on the "lower"
-// card ([c, answers, time], startEase), n and s the fallback window (answers counted since the choice, up to the last of
-// CHOICE.AT, and the sum of their surprise, right - e), fb the fallback cards shown ({'<choice>-lo' / '-hi': [answers,
-// time]}), h the choices made [c, at, t, via], for the admin's player journey}. Only its variables (startV) reach the
-// model: the level a genus never answered starts from (ability, core.js playerStart).
+// The first-launch question (core.js CHOICE, MEMBER; docs/LEARNING.md "The first-launch question"): "Are you in IMR's
+// Research Assistant programme?", one per subject (SUBJECTS start). The answer is kept in reefid-sync-<subject>-start (startK;
+// synced): {c the choice (yes is imr, no is new: core.js MEMBER), t its time, at the answers count then, via (member, or in
+// a record of the former level question tour, card, fallback, inferred, admin), h the choices made [c, at, t, via], for the
+// admin's player journey; a record of the former level question may also hold ease, the silent band below, n, s, w, v, hd
+// and wt, its fallback window, and fb, the fallback cards shown}. Only its variables (startV) reach the model: the level a
+// genus never answered starts from (ability, core.js playerStart).
 const startS = () => SUBJ || SUBJECTS[0]; // the subject on screen
 const startK = () => startKey(startS().id); // its record (core.js startKey)
 const startRec = o => (o && typeof o === 'object' && startOpt(o.c) ? o : null);
 const startOf = () => startRec(store.get(startK(), null));
-// A subject without a question of its own (no SUBJECTS start) plays as the default player.
+// A subject without a record of the first-launch question (no SUBJECTS start) plays as the default player.
 const startOn = () => !!startS().start;
-// The variables in force: the answer given, or the band below it once the gentle "lower" card's Coral basics was taken
-// (startEase: ease [c, answers, time], kept apart from the answer, which is never relabelled).
+// Whether the subject on screen asks the IMR question (core.js startAsks): the sea slugs, with no IMR content, do not.
+const memberOn = () => startAsks(startS().id);
+// The variables in force: the answer given, or the band below it in a record that holds a silent ease (the former
+// fallback card's: ease [c, answers, time], kept apart from the answer, which is never relabelled).
 const startEff = o => (o && Array.isArray(o.ease) && startOpt(o.ease[0]) ? o.ease[0] : o && o.c);
 // Read for every unit (ability, startP): the answer in force kept while the stored record stays the same (sync.js keptBy).
 const startEffOf = o => startEff(startRec(o));
@@ -1760,100 +1760,20 @@ const startV = () => {
   const k = startK();
   return startVars(typeof keptBy === 'function' ? keptBy(k, null, 'startV', startEffOf) : startEffOf(store.get(k, null)));
 };
-// The gentle "lower" card's Coral basics (quiz.js startFbShow): the start variables move silently one band down from
-// those in force (know -> IMR course values, IMR course -> new: the prior); the answer stays.
-function startEase() {
-  const o = startOf(),
-    d = o && startNext(startEff(o), 'lo')[0];
-  if (!d) return;
-  // An ease event in the history (core.js startEvents): from now until the next answer given, bound to this answer's
-  // choice event (its time).
-  store.set(
-    startK(),
-    startNorm({...o, h: startEventsOf({...o, h: [...startEvents(o), [d, answersSoFar(), Date.now(), 'ease', o.c, o.t]]})})
-  );
-  if (typeof dropPlans === 'function') dropPlans();
-  if (typeof syncSoon === 'function') syncSoon();
-}
 function startSet(c, via) {
   if (!startOpt(c)) return;
   const o = startOf(),
     a = answersSoFar(),
     t = Date.now();
   // A choice event appended to the history (core.js startEvents; an earlier ease does not carry over: startNorm).
-  store.set(
-    startK(),
-    startNorm({c, t, at: a, via, w: [], fb: (o && o.fb) || {}, h: startEventsOf({h: [...startEvents(o), [c, a, t, via]]})})
-  );
+  store.set(startK(), startNorm({c, t, at: a, via, fb: (o && o.fb) || {}, h: startEventsOf({h: [...startEvents(o), [c, a, t, via]]})}));
   // The questions chosen ahead were planned with the old starting level.
   if (typeof dropPlans === 'function') dropPlans();
   if (typeof syncSoon === 'function') syncSoon();
 }
-// A progress reset: the answer stays (it is about the player, not the progress), its window counts from 0 again, from a
-// new epoch wt, so a window saved before the reset never wins a merge over the new one. A reset made
-// here starts a new epoch now; one made on another device (at: its time) takes that time as the epoch, and leaves a
-// window already counted since it (merged from that device by startMerge) as it is: never a newer epoch than the
-// reset's, which would win back on the device that made it and empty the window it has counted since.
-function startRestart(at) {
-  const o = startOf();
-  if (!o) return;
-  const e = typeof at === 'number' && isFinite(at) ? at : Math.max(Date.now(), startWt(o) + 1);
-  if (startWt(o) >= e) return; // the window already counts from that reset, or from an answer given after it
-  store.set(startK(), {...o, at: 0, w: [], v: null, hd: 0, wt: e});
-}
-// startWt, the window's epoch: core.js.
-// The fallback window (quiz.js answer): each answer after the choice, up to the last of CHOICE.AT, as [its difficulty (dm, as the
-// ability step takes it), the guess rate 1 / k, right, the genus's first answer]; hd once the opening hold has been on
-// at one of them. At each checkpoint (CHOICE.AT: 40 and 60 answers) the verdict (core.js startCheck), on the global level and
-// the slate genera met then, is kept as v until its card shows (startDue).
-function startStep(d, k, good, first) {
-  const o = startOf();
-  if (!o || !startOn() || typeof d !== 'number' || !isFinite(d)) return; // an answer of the subject on screen (startK)
-  const w = Array.isArray(o.w) ? o.w : [];
-  if (w.length >= Math.max(...CHOICE.AT)) return;
-  const W = [...w, [Math.round(d * 100) / 100, k > 0 && isFinite(k) ? Math.round(1000 / k) / 1000 : 0, good ? 1 : 0, first ? 1 : 0]],
-    hd = o.hd || (introHold() ? 1 : 0),
-    v = startCheck(W, o.c, (P[LEVEL] || {}).th, slateGenera().filter(introduced).length, hd);
-  store.set(startK(), {...o, w: W, hd, ...(v ? {v} : {})});
-}
-// The fallback card due: 'lo' (clearly harder than the choice predicts) or 'hi' (clearly easier), once per inconsistency:
-// once per answer and direction (fb '<choice>-lo'), so a player who moved from "I know corals well" to "I had the IMR
-// coral course" and still struggles is told once more, never twice about the same answer; and only when it has
-// something to offer: a lower choice or Coral basics not done yet ('lo'), a higher choice ('hi').
-// Never for a subject whose units say startFb false (app.js UNITS: the fish, until their level is better calibrated;
-// docs/FISH_PATH.md).
-const startDue = () => {
-  if (!startOn() || (typeof UNITS === 'object' && (UNITS[startS().id] || {}).startFb === false)) return null;
-  const o = startOf(),
-    d = o && o.v;
-  // An inferred answer (an existing player, never asked) is not checked: the player said nothing to correct. After an
-  // answer changed on a fallback card, never the other way back (simulated, a lecture-level RA moved up at 60 answers was
-  // then told to go back down on the harder genera opened next: a contradiction, not a correction).
-  if (!d || o.via === 'inferred' || (o.fb || {})[o.c + '-' + d] || startBack(o, d)) return null;
-  // 'lo' is the basics offer (quiz.js startFbShow): none once it is done, nor for a subject without one (app.js basicsDue);
-  // 'hi' offers the higher answers.
-  return d === 'lo' ? (basicsDue() ? d : null) : startNext(o.c, d).length ? d : null;
-};
-// The opposite of the last move made on a fallback card ('lo' after moving up, 'hi' after moving down, the silent
-// move down of Coral basics on the "lower" card included).
-const startBack = (o, d) => {
-  if (d === 'hi' && Array.isArray(o.ease)) return true;
-  const h = startEvents(o).filter(x => x[3] !== 'ease'), // the answers given (core.js startEvents)
-    i = c => CHOICE.opts.findIndex(x => x[0] === c),
-    a = h[h.length - 2],
-    b = h[h.length - 1];
-  if (!a || !b || b[3] !== 'fallback') return false;
-  return d === (i(b[0]) > i(a[0]) ? 'lo' : 'hi');
-};
-// Marked when shown, so it never comes again even if left unanswered.
-const startShown = d => {
-  const o = startOf();
-  if (o) store.set(startK(), {...o, v: null, fb: {...(o.fb || {}), [o.c + '-' + d]: [answersSoFar(), Date.now()]}});
-};
 // Another device's record (sync.js mergeSaved): the union of the two histories (core.js startUnion: the latest answer,
 // the ease in force on it, every earlier answer and ease kept with its time, so the replay keeps each one's prior; the
-// window of the record that holds the current answer, on the same answer the later reset epoch then the longer window;
-// the fallback cards shown on either). The questions planned ahead are dropped when the variables in force change.
+// fallback cards shown on either). The questions planned ahead are dropped when the variables in force change.
 // id: the subject whose record it is (each has its own, core.js startKey), the one on screen by default.
 function startMerge(json, id = startS().id) {
   let r = null;
