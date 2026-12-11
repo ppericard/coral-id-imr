@@ -1,6 +1,10 @@
 # Engine refit: the coral specimen, the coral computed guess, the served noise estimated again (REE-478, 2026-12-11)
 
-**Status: the refit is done; one of its three parts goes to Pierre (section 0).** Section 1 is the plan, committed
+**Status: a second recipe is declared (section 7) and not run yet.** Sections 0 to 6 are the first run of this refit
+(the morning of 2026-12-11), kept as they were written. Pierre answered its open question the same evening (section
+7.1), so the refit is run again with the recipe he decided. Nothing of the first run is served.
+
+**The first run.** Section 1 is its plan, committed
 before any row of the log was read for this refit (rule L11, `f970373d`), and amended before any fit (section 1.9,
 `1e7e8c05`). Part of REE-395; REE-437, REE-438 and REE-474 bring the three items together. Written against
 `origin/main` at `2de12aa1`. No player is named (rule D2): players appear only as local labels P1, P2... (since
@@ -313,3 +317,153 @@ The PR is built as declared. Two other readings are possible:
 
 The fish are not in question: both weightings agree there (0.000148 or 0.000128), and their band narrows from ±119 to
 ±66.
+
+## 7. The second recipe, declared before the log is read again (rule L11)
+
+Written on 2026-12-11 at about 18:45 Manila, against `origin/main` at `11cc3741` with three branches merged in:
+`claude/ree481-player-link` (#1908, the extraction tool), `claude/ree485-drift` (#1922, the drift study) and
+`claude/ree494-photo-prior` (#1925, the photo part, built switched off). This section is committed before the Answers
+tab is fetched for this run. Nothing below is changed after the rows are read. A departure is named in section 11,
+where it happens. Sections 1 to 6 stand as the record of the first run; where this section differs, this one holds.
+
+### 7.1 Pierre's decisions this run carries out
+
+All on 2026-12-11, Manila time, unless dated otherwise.
+
+- **One shared drift, each answer weighing the same.** 18:21, «Aaaaah. Ok alors», after the integrator explained
+  REE-485's finding (the drift says how fast a person's level changes, which belongs to how people learn and not to
+  the subject). This answers section 6: the fit with each player weighing the same is dropped.
+- **Who is judged.** 18:17, «oui» to «Pour juger le guess et les éléments suivants, on ne compte que les joueurs ayant
+  au moins 100 réponses ?».
+- **The corals' photo memory is kept.** 2026-12-08 07:39, «Ok pour b»; REE-485's study confirms the memory is real
+  (+4.4 points on photos seen again, 8 players of 12).
+- **The photo's prior knowledge comes back into the state.** 15:06 to 15:08, «Je croyais qu'on avait gardé notre a
+  priori dans notre nouveau moteur bayesien???» … «oui!». The parts are REE-494's (#1925): for the fish the descriptor
+  prior and the part per photo, for the corals the part per photo.
+- **The corals' computed guess, class rates only.** 2026-12-10 06:46, «ok pour ta recommandation»: on once it passes.
+- **Levels are recalculated silently** while the app is in alpha (2026-12-10).
+- **One engine.** 13:36, «Le moteur doit fonctionner pareil partout».
+
+**Words.** The *drift* (process noise) is how far the engine lets a level move between two answers. The *photo memory*
+is what a player holds of a colony or a fish they were shown before. The *part per photo* is how hard each photo is
+for everyone, learned from the answers. The *descriptor prior* is where that part starts before any answer: what the
+photo's judged ease, judged tags and crop say. The *computed guess* is the chance of a right answer by luck, worked
+out from which wrong names were offered.
+
+### 7.2 The rows
+
+- The whole Answers tab from row 2 to its last row when fetched, by the fixed plan of `tools/sheetdata/extract.js`:
+  columns A, B to O, R to W and Y. **Never read**: P (Typed), Q (Retyped right), X (Rejected tries), the Activity tab.
+- Each answer is linked to its player (P1, P2...), a player's devices joined. Rows of a device never signed in and of
+  a deleted account are dropped by the extract, with their counts (this is the correction REE-478 asked for after the
+  first run).
+- The replies, the extract, the exports, the folds, the reports and the name map stay in a private folder outside the
+  repository and are deleted after the runs.
+
+### 7.3 The players
+
+- **A test player** has at least 100 answers the fit reads in the subject (`levelfit.py` `RULE`). Each is left out in
+  turn: no number that predicts their answers has seen them.
+- **A judged answer** is one the state's replay scores (a logged Expected and a scoring record) on a format the fit
+  reads or on a Find the X: the rows of the computed guess's judge (`rewrite-pr7/replay.js` `judgedRow`).
+- **A judged player** is a test player with at least 100 judged answers (7.1). Every gate below reads the judged
+  players only. Under 5 judged players a subject reads "the measure cannot tell".
+
+### 7.4 The pooled side
+
+`rewrite-pr6/folds.py`, PR 5's model and estimator, on every player and without each test player. The pooled levels on
+stay as `params.json` records them (corals: units and species; fish: units): the selection is not run again (section
+1.2). The practice curve stays out: the first run judged it this morning on these rows and kept the build without it
+(section 3.4), and judging it again would be one more look at the same rows.
+
+Four fits per subject at most, for the gates of 7.6:
+
+| Fit | Levels beside the base |
+| --- | --- |
+| `pure` | none |
+| `photo` | the part per photo shown (step 3's `photo` level) |
+| `desc` | the descriptor prior alone (REE-494's regression part), fish only |
+| `photod` | both, fish only |
+
+The corals' descriptors (view, quality, crop) did not pass REE-494's gate today on the same rows, and their photos
+have no judged ease yet (REE-386). They are not fitted again. The sea slugs have one test player.
+
+### 7.5 The numbers estimated in the state's own replay
+
+Every replay here runs the served form: `core.js` `replayProgress` with `stateOpt`, the subject's photo records, the
+pooled side read as served, the model assembled by `switchon/served.js`. This is how the sheet replays a player. The
+first run's judge let a test player's answers move the pooled side; a device never does.
+
+- **The two process noises (level, unit), shared by every subject.** The pair that gives the lowest next-answer
+  log-loss over the judged answers of the corals' and the fish's players together, each answer weighing the same,
+  each subject under its own model, the pooled side held. The search is `rewrite-pr6/replay.js` `noises`' (a
+  golden section on log10 from 10⁻⁶ to 1, each in turn, twice, 0 tried too).
+- **The corals' photo memory (spread, rate)**, the arm without the shrinkage (Pierre's «Ok pour b»): the pair that
+  predicts the corals' returns best (answers that show an observation the player had met), each answer weighing the
+  same, searched with the two noises as `photo-memory/replay.js` `estimate` does.
+- **For a gate**, these numbers are estimated on the other players: for a test player of a subject, every answer of
+  that player is left out, in both subjects. They are estimated under the base fit (`pure`) and held for every arm of
+  that player, so a gain is the part's own.
+- **For the served models**, they are estimated on every player, under the build the gates chose.
+- **The sea slugs** keep the corals' and the fish's pooled (`served.js` `pooledOf`); the shared noises are theirs too.
+
+### 7.6 The parts and their gates
+
+**The rule, for every part** (PR 5's for a part): the gain is a judged player's mean next-answer log-loss without the
+part minus with it, on their judged answers. A part passes when the mean gain over the judged players is positive and
+the one-sided exact sign-flip test over them is at 5%. Two parts tested on the same base are corrected by Holm. A part
+that fails stays off.
+
+**The candidates are the parts Pierre decided (7.1), per subject, in this order:**
+
+| Subject | Base | Then, each on top of what is on |
+| --- | --- | --- |
+| Corals | `pure`, the shared noises, the photo memory (kept by decision: its figures are reported, its gate does not switch it) | 1. the part per photo (`photo` against `pure`). 2. the computed guess, class rates only, estimated on the others (`rewrite-pr7/guess.js`, mode `classOnly`) |
+| Fish | `pure`, the shared noises | 1. the part per photo and the descriptor prior, by forward selection as REE-494 ran it: both tested on the base (Holm), the passing one with the smaller p goes on, the other is tested on top of it |
+| Sea slugs | the two others pooled | nothing can be told with one test player |
+
+**Read the same way, reported, not served** (no decision covers them): the fish's photo memory and the fish's
+computed guess. If one passes, it goes to Pierre as a question.
+
+**The noise is a value, not a part.** Its own reading is reported beside: each judged player under the shared noises
+against no noise, and against the noises of their own subject alone.
+
+**The build against today's scorer** (PR 6's judge: the frozen baseline `v1`, and the logged Expected), per judged
+player, reported.
+
+### 7.7 The readings beside the gates (descriptive, no verdict)
+
+- **The band's floor**, as section 1.6: the 95% half-width the level settles at under a noise, in points shown, for
+  the mean information per answer of the judged players past their 500th answer. Under today's served noise, the
+  first run's and this run's.
+- **Is the band honest?** REE-485's reading, in the state's own replay: every 50 scored answers from the 100th, a
+  judged player's state is frozen and the number right among their next 50 scored answers is forecast with its 95%
+  interval. Each answer's chance and its uncertainty come from `core.js` `statePredict`; what two answers share comes
+  from the player's parts both read (`stateValue`), with the drift to come added. Reported: the share of forecasts
+  inside and the mean squared z (1 for an honest band), for the corals and the fish, under today's served numbers on
+  the same pooled side and under the refit's build.
+- **The models' numbers**, today's against the refit's, and the size of the reply that serves them.
+
+### 7.8 What each result leads to
+
+- **Everything is built switched off.** The sheet keeps serving today's models. The refit's models, with the parts
+  that passed, are written beside them. One switch turns them on: it appends one rules version per subject naming its
+  refit model (`RVS`, `FISH_RVS`, `SEASLUG_RVS`, `msg: null`; rule D5), and the sheet then serves the model each
+  subject's rules name. "Switch the refit on" goes to Pierre with the figures.
+- One sheet changes file (rule D3); the sheet's `VERSION` is the integrator's.
+- A checklist of every element of the agreed engine (the synthesis of 2026-12-05, sections 6.3 and 6.4 and the
+  choices it marks "Taken"): built and on, built and off, deferred, or missing with its issue.
+
+### 7.9 Limits known before the run
+
+- **Not an independent look.** These rows were read this morning by the first run, by REE-485's study and by
+  REE-494's. This run applies a recipe decided on their results. Its gates are a confirmation on known ground. The
+  next answers are the fresh proof.
+- The state's replay scores only the answers with a logged Expected and a scoring record: the corals' first weeks are
+  outside it (about 1,964 answers, REE-485).
+- The pooled side is fitted on the whole period. The noises and the memory are estimated with the pooled side held.
+- The descriptors are read from today's content files, not those of the day of each answer.
+- The honesty reading leaves out what two answers share through the pooled side's own uncertainty, and a memory moved
+  inside a block of 50.
+- One clock per run, rule L11's 40-minute cap, each under the machine slot (rule W24). A run stopped by the clock
+  reads "the measure cannot tell". A run is repeated only for a fault in the tools, named in section 11.
