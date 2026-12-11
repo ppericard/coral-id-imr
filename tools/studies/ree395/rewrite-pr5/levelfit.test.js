@@ -131,28 +131,31 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   assert.deepStrictEqual(X.nodes, {'l:3': {name: 'Aaa', rank: 'Genus'}, 'l:2': {name: 'F', rank: 'Family'}});
 });
 
-test('prep.js keys a row to its player by column A: a player’s devices are one, a row before the Device column counts, the counts add up (REE-481)', () => {
+test('prep.js reads the canonical extract: a player’s devices are one, a row before the Device column counts, the counts add up (REE-481, REE-482)', () => {
   const S = {
     C: {...C, gameOf: () => ['Aaa'], unitIn: (s, id) => id, subjectOf: s => ({id: s})},
     A: {photoMeta: () => ({}), photoMetaFish: () => ({})},
     rd: f => (f === 'tools/taxonomy.json' ? {lineage: {coral: {root: 1, nodes: {1: {name: 'R', rank: 'Phylum'}}, gen: {}}}} : f === 'data.json' ? {gen: {}} : {})
   };
-  const B = {cg: new Map(), l: new Map(), rv: new Map(), y: new Map(), a: new Map()};
+  // made-up replies of the plan's column groups, turned into the extract by tools/sheetdata/extract.js
+  const SD = require(path.join(ROOT, 'tools', 'sheetdata', 'extract.js'));
+  const R = {a: new Map(), bo: new Map(), rw: new Map(), y: new Map()};
   const put = (r, mode, dev, name) => {
-    B.cg.set(r, ['Aaa', 'Aaa', '1', mode, 'a1']);
-    B.l.set(r, ['Aaa Bbb Ccc Ddd']);
-    B.rv.set(r, ['coral', 'genus', '', '', '']);
-    B.y.set(r, dev ? [dev] : []);
-    B.a.set(r, name ? [name] : []);
+    R.bo.set(r, ['', 'Aaa', 'Aaa', '1', mode, 'a1', '', '', '', '', 'Aaa Bbb Ccc Ddd']);
+    R.rw.set(r, ['coral', 'genus', '', '', '']);
+    R.y.set(r, dev ? [dev] : []);
+    R.a.set(r, name ? [name] : []);
   };
-  B.cg.set(1, ['Genus shown']); // the header: not an answer read
+  R.bo.set(1, ['Time', 'Genus shown']); // the header: not an answer read
   put(2, 'quiz', '', 'Made-up Player One'); // logged before the Device column
   put(3, 'quiz', 'raw-device-one', 'Made-up Player One');
   put(4, 'quiz', 'raw-device-two', 'Made-up Player One'); // the same player on another device
   put(5, 'quiz', 'raw-device-two', 'Made-up Player Two');
-  put(6, 'quiz', 'raw-device-two', ''); // no name: dropped and counted
-  put(7, 'wink', 'raw-device-one', 'Made-up Player Two'); // no quiz question: dropped and counted
-  const X = Pr.rowsOf(B, S),
+  put(6, 'quiz', 'raw-device-two', ''); // no name: dropped by the extract and counted there
+  put(7, 'wink', 'raw-device-one', 'Made-up Player Two'); // no quiz question: dropped by the fit and counted
+  const E = SD.extract(R).X;
+  assert.deepStrictEqual(E.read.dropped, {noname: 1});
+  const X = Pr.rowsOf(SD.blocks(E), S),
     out = JSON.stringify(X);
   assert.ok(!/Made-up|raw-device/.test(out), 'no name and no device id leaves the loader');
   assert.deepStrictEqual(
@@ -166,20 +169,20 @@ test('prep.js keys a row to its player by column A: a player’s devices are one
     "a player's earlier answers run across their devices"
   );
   assert.deepStrictEqual(X.read, {
-    rows: 6,
+    rows: 5,
     kept: 4,
-    dropped: {noname: 1, subject: 0, format: 1},
+    dropped: {noname: 0, subject: 0, format: 1},
     players: 2,
     keyed_by: 'name',
-    counts: {noname: 1, format: 1, subject: 0, nolineage: 4, notaxon: 4}
+    counts: {noname: 0, format: 1, subject: 0, nolineage: 4, notaxon: 4}
   });
   assert.strictEqual(Pr.checkRead({rows: X.rows, read: X.read}), X.read);
   assert.ok(Pr.checkRead({rows: X.rows}) instanceof Error, 'an export without its record fails');
   assert.ok(Pr.checkRead({rows: X.rows, read: {...X.read, rows: 7}}) instanceof Error, 'counts that do not add up fail');
   assert.ok(Pr.checkRead({rows: X.rows.slice(1), read: X.read}) instanceof Error, 'a kept count that is not the rows fails');
-  // without column A, the device stands in, as before: the row with no device is dropped
-  const D = Pr.rowsOf({...B, a: new Map()}, S);
-  assert.deepStrictEqual([D.read.keyed_by, D.read.dropped.nodev, D.rows.map(r => r.p)], ['device', 1, ['D1', 'D2', 'D2', 'D2']]);
+  // without the player (a made-up block), the device stands in, as before: the row with no device is dropped
+  const D = Pr.rowsOf({...SD.blocks(E), p: new Map()}, S);
+  assert.deepStrictEqual([D.read.keyed_by, D.read.dropped.nodev, D.rows.map(r => r.p)], ['device', 1, ['D1', 'D2', 'D2']]);
 });
 
 test('prep.js reads every subject’s species from its photos, only a confirmed one, as the core does (REE-395)', () => {

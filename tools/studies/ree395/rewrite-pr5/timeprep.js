@@ -1,12 +1,10 @@
 // REE-395 rewrite, the time block of the offline fit (REE-406): the answer log as the rows timefit.py reads, with the
 // seconds, the enlarging mark and the state's chance before each answer (tools/studies/ree395/rewrite-pr5/README.md,
-// "The time block"). Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private
-// directory outside the repository (rewrite-pr6/prep.js's files: bo-*.json, rw-*.json, y-*.json) and PR 6's folds
-// (rewrite-pr6/folds.py, private too); it writes one export, outside the repository. Never read: P (Typed), Q (Retyped
-// right), X (Rejected tries). Each player becomes P1, P2... in memory from column A when given (a-*.json), else each
-// device D1, D2... (rewrite-pr5/prep.js playerKey); the labels are local to one extract.
+// "The time block"). Read-only. It reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside
+// the repository: players as P1, P2..., never P, Q or X) through rewrite-pr6/prep.js, and PR 6's folds
+// (rewrite-pr6/folds.py, private too); it writes one export, outside the repository.
 //
-//   node tools/studies/ree395/rewrite-pr5/timeprep.js <raw dir> <folds.json> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr5/timeprep.js <extract.json> <folds.json> <export.json> [--repo <checkout>]
 //
 // Each row of the export: PR 6's fields (r the sheet row, p the device, s the subject, u the unit, fmt, y, sp the species
 // of the photo) and
@@ -31,14 +29,13 @@ const P5 = require('./prep.js'),
 const argv = process.argv.slice(2);
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, FOLDS, OUT] = argv;
-if (!RAW || !FOLDS || !OUT) throw new Error('usage: timeprep.js <raw dir> <folds.json> <export.json> [--repo <checkout>]');
-if ([RAW, FOLDS, OUT].some(f => P5.inside(REPO, f))) throw new Error('the raw replies, the folds and the export stay outside the repository (rule D2)');
+const [SRC, FOLDS, OUT] = argv;
+if (!SRC || !FOLDS || !OUT) throw new Error('usage: timeprep.js <extract.json> <folds.json> <export.json> [--repo <checkout>]');
+if ([SRC, FOLDS, OUT].some(f => P5.inside(REPO, f))) throw new Error('the extract, the folds and the export stay outside the repository (rule D2)');
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/rewrite-pr5/timeprep.js');
 const C = require(path.join(REPO, 'core.js'));
 const S = {C, idRowsIn: require(path.join(REPO, 'idin.js')).idRowsIn, rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))};
-const B = {bo: P5.block(RAW, 'bo-'), rw: P5.block(RAW, 'rw-'), y: P5.block(RAW, 'y-'), a: P5.block(RAW, 'a-')};
-const X = P6.rowsOf(B, S);
+const X = P6.rowsOf(P5.blocksOf(SRC).B, S);
 const F = JSON.parse(fs.readFileSync(FOLDS, 'utf8')).subjects;
 const num = x => (x === '' || x === undefined || x === null || !isFinite(Number(x)) ? null : Number(x));
 const words = x =>
