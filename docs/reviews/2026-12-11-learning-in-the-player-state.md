@@ -250,6 +250,33 @@ learn, and it sets no value.
   «une vingtaine et peut-être au maximum une cinquantaine de questions»). **What the expert is asked is the cause**
   when the capped arm's median found is at least twice the arm at the aim's. Otherwise the note says which fails.
 
+### 1.11 Declared before the re-run on whole histories (REE-481)
+
+Not part of the declaration of 1.1 to 1.8. Written on 2026-12-11 at about 10:40 Manila, after REE-481 found that the
+study tools linked answers by device only and dropped every row before the Device column (sheet row 4268), and before
+any reading below ran on the new extract. The extract was fetched and the shared prep run for its counts only (rows
+read, kept, dropped; players): no outcome was read.
+
+- **The rows**: the Answers tab from row 2 (its first answer) to its last row when read, through the shared prep
+  (`../ree395/rewrite-pr6/prep.js` with column A): **the player is the unit**, each name turned into a local label in
+  memory and never written, a player's devices joined, the rows before the Device column kept. Never read: P, Q, X.
+- **Unchanged**: the parts, the families, the gate and its rule (1.4, 1.5), the readings R0 to R6 as declared or added
+  (1.6, 1.9), R7 at the new base's spreads (1.10), the long-player threshold (1,000 answers, 500 when fewer than 3
+  reach it). Every result of sections 2 to 9 is kept as the device-only run's, and the re-run is reported beside it
+  (section 10), with what changes: the same, changed or reversed.
+- **Rises between windows fixed now** (the cross-check's point; never from the lowest point): for each long player,
+  the first 200 answers are the start (the search for the level, not read as progress). The **early window** is
+  answers 201 to 300; the **late window** is the player's last 100 answers. A curve's rise is the mean of its level
+  over the late window minus over the early window, in points, for the served curve (R1: the root as the Journey
+  shows it) and the fit's filter (R2: the root and the level over the player's units). The band is read as the mean
+  half-width over the late window. The points at the checkpoints stay as before, for description.
+- **The noise, weighed two ways**: the declared `noise` part keeps its search (the pair that predicts the other
+  players' answers best per answer). A second part, `noise_p`, is the same search with each other player weighing the
+  same (the mean of the players' mean log-losses). Each is gated alone on the same base, as a family of one part, and
+  both folds' values are reported. Neither is switched on anywhere.
+- **What is read as a change**: a hypothesis's verdict (1.7) that differs from the device-only run is "reversed"; a
+  verdict that holds with figures that move by more than their interval is "changed"; otherwise "the same".
+
 ## 2. The runs
 
 ### 2.1 The rows
