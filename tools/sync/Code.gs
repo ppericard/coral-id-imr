@@ -1863,6 +1863,9 @@ function statsFold_(o){
     Object.keys(S.R).forEach(x => { if (!(x in S.D)) ras[x] = [Math.round(S.R[x][0] * 100) / 100, S.R[x][1]]; });
     admin = JSON.stringify({ras: ras, skip: S.skip});
   }
+  // The reply kept by its stamp (statsKeepPlan_), prepared before the lock: a delta on the last one kept, or whole.
+  let keep = null;
+  if (served !== null) { try { keep = statsKeepPlan_(tab, served); } catch (e) { keep = null; } }
   // Written under the script lock, which every rewrite of the log and every delete, merge or archive
   // holds: one of them while this run read the log, or now, and nothing is written (what this run folded is stale; the
   // next run rebuilds), so a fold never puts back what a delete just blanked (rule D7). The lock busy: the next run.
@@ -1880,6 +1883,7 @@ function statsFold_(o){
       statsPut_(tab, 4, ['admin', VERSION, at, S.c, S.roster, stamp], admin);
       statsPut_(tab, 2, ['served', VERSION, at, S.c, S.roster, stamp], served);
       try { cacheBigPut_(CacheService.getScriptCache(), KEY, served, STATS.TTL); } catch (e) {}
+      if (keep) { try { statsKeepPut_(tab, keep, S.c, S.roster); } catch (e) {} }  // a failure costs the reply nothing
     }
   } finally { lock.releaseLock(); }
   tim_('stats fold', t0, read, LOG.length);
@@ -1899,6 +1903,95 @@ function statsFoldRun_(log){
       if (r.caught && (r.built === 'missing' || r.built === 'new version')) log('pooled stats (' + name + '): snapshot built for v' + VERSION + ' (' + r.rows + ' answer rows, ' + r.runs + ' run' + (r.runs === 1 ? '' : 's') + ', last one ' + r.ms + ' ms)');
     } catch (e) { log('pooled stats (' + name + ') fold failed: ' + e.message); }
   });
+}
+// The replies kept (REE-516; docs/decisions/2026-12-12-offer-replay-inputs-kept.md). Each reply the fold writes to be served (row 2) is
+// kept once, by its stamp (keptStamp_), in the subject's own tab from row KEPT.FROM down, so an offline replay of the
+// offers (REE-462) can give a device the pooled statistics it held: the selection record's ps (model.js statsStamp)
+// names them. Read offline only (tools/sheetdata/statskept.js): nothing served, scored or replayed reads them.
+// A kept row: Part "kept", Version, Updated (when kept, as ISO text to the millisecond, which a read of formatted
+// values keeps), Rows and Roster (the fold's, as row 2), Note (the stamp, then
+// " on <stamp>" for a delta), then from column G the text as gzip in base64 (zip64_), in cells as row 2's. The text is
+// the reply whole, or a delta on the reply kept just before it (keptDelta_: the photos, pairs and unit offsets that
+// changed or went, the rest whole) when that is under half its length and gives back the reply to the character
+// (keptApply_); whole again after KEPT.CHAIN deltas. Kept KEPT.DAYS days and KEPT.MAX rows a subject at most, the
+// oldest first, a delta never without the row it applies to (but the newest row, always kept). The reply holds no
+// player (rule D2): photo ratings, pairs, offsets, photo memory and format offsets pooled over every answer; a delete,
+// merge or archive leaves the kept rows as they are (rule D7: the pooled photo statistics) and blanks rows 2 to 4.
+// Measured on the sheet: the corals' reply about 200,000 characters, the fish's about 556,000; gzip in base64 takes
+// about 23% of that (the fish's: about 127,000 characters, 3 cells; docs/spec/sync.md "The replies kept").
+const KEPT = {FROM: 5, PART: 'kept', DAYS: 30, MAX: 3000, CHAIN: 24, HALF: 0.5};
+const keptStamp_ = json => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, json, Utilities.Charset.UTF_8)).replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+const zip64_ = t => Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(t, 'application/json')).getBytes());
+// The maps a delta names by entry; every other part of the reply is in it whole.
+const KEPT_MAPS = ['photos', 'conf', 'gd'];
+const keptMap_ = (o, k) => KEPT_MAPS.indexOf(k) >= 0 && !!o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]);
+// b as a delta on a (both parsed replies): {k: b's keys in order, m: {map: [entries set, keys gone]}, o: the rest whole}.
+function keptDelta_(a, b){
+  const d = {k: Object.keys(b), m: {}, o: {}}, has = (o, x) => Object.prototype.hasOwnProperty.call(o, x);
+  d.k.forEach(k => {
+    if (!(keptMap_(a, k) && keptMap_(b, k))) { d.o[k] = b[k]; return; }
+    const A = a[k], B = b[k], set = nul_(), gone = [];
+    Object.keys(B).forEach(x => { if (!has(A, x) || JSON.stringify(A[x]) !== JSON.stringify(B[x])) set[x] = B[x]; });
+    Object.keys(A).forEach(x => { if (!has(B, x)) gone.push(x); });
+    d.m[k] = [set, gone];
+  });
+  return d;
+}
+// The reply a delta d gives on a: each map's entries in a's order, those set changed in place, the new ones after them.
+function keptApply_(a, d){
+  const out = {};
+  d.k.forEach(k => {
+    if (!Object.prototype.hasOwnProperty.call(d.m, k)) { out[k] = d.o[k]; return; }
+    const x = nul_(), A = a[k] || {}, set = d.m[k][0];
+    Object.keys(A).forEach(y => { x[y] = A[y]; });
+    Object.keys(set).forEach(y => { x[y] = set[y]; });
+    d.m[k][1].forEach(y => { delete x[y]; });
+    out[k] = x;
+  });
+  return out;
+}
+// The kept rows of a tab, oldest first: {at: when kept (ms), stamp, on: the stamp a delta applies to ('' when whole)}.
+function statsKeptMeta_(sh){
+  const last = sh ? sh.getLastRow() : 0;
+  if (last < KEPT.FROM) return [];
+  return sh.getRange(KEPT.FROM, 1, last - KEPT.FROM + 1, STATS_DATA).getValues().filter(m => String(m[0]) === KEPT.PART).map(m => {
+    const n = String(m[5]).split(' on ');
+    return {at: new Date(m[2]).getTime() || 0, stamp: n[0], on: n[1] || ''};
+  });
+}
+// What a run keeps of the reply json it is about to serve, made before the lock: null when a row has its stamp, else
+// {stamp, on, z: the text zipped, json}. A delta only on the reply row 2 serves now, when it is the last one kept.
+function statsKeepPlan_(sh, json){
+  const stamp = keptStamp_(json), K = statsKeptMeta_(sh);
+  if (K.some(m => m.stamp === stamp)) return null;
+  const last = K.length ? K[K.length - 1] : null, prev = statsGet_(sh, 2);
+  let chain = 0;
+  for (let i = K.length - 1; i >= 0 && K[i].on; i--) chain++;
+  if (last && chain < KEPT.CHAIN && prev && String(prev.meta[0]) === 'served' && keptStamp_(prev.json) === last.stamp) {
+    try {
+      const a = JSON.parse(prev.json), d = keptDelta_(a, JSON.parse(json)), t = JSON.stringify(d);
+      if (t.length < json.length * KEPT.HALF && JSON.stringify(keptApply_(a, d)) === json) return {stamp: stamp, on: last.stamp, z: zip64_(t), json: json};
+    } catch (e) {}
+  }
+  return {stamp: stamp, on: '', z: zip64_(json), json: json};
+}
+// Writes a plan below the last kept row (under the fold's lock), whole when the row its delta applies to is no longer
+// the last one kept, then drops what is past the retention: the rows older than KEPT.DAYS or beyond KEPT.MAX, and the
+// deltas that applied to them.
+function statsKeepPut_(sh, p, rows, roster){
+  let K = statsKeptMeta_(sh);
+  if (K.some(m => m.stamp === p.stamp)) return;
+  const delta = !!p.on && K.length > 0 && K[K.length - 1].stamp === p.on;
+  statsPut_(sh, Math.max(KEPT.FROM, sh.getLastRow() + 1), [KEPT.PART, VERSION, "'" + new Date().toISOString(), rows, roster,p.stamp + (delta ? ' on ' + p.on : '')], delta || !p.on ? p.z : zip64_(p.json));
+  K = statsKeptMeta_(sh);
+  const now = Date.now();
+  let cut = 0;
+  while (cut < K.length - 1 && (K.length - cut > KEPT.MAX || now - K[cut].at > KEPT.DAYS * 864e5)) cut++;
+  if (cut) while (cut < K.length - 1 && K[cut].on) cut++;
+  if (!cut) return;
+  // the newest left alone as a delta on a row that goes: written whole (it is p, just kept)
+  if (K[cut].on) statsPut_(sh, KEPT.FROM + K.length - 1, [KEPT.PART, VERSION, "'" + new Date(K[cut].at).toISOString(), rows, roster, p.stamp], zip64_(p.json));
+  sh.deleteRows(KEPT.FROM, cut);
 }
 
 // Players' reports: from a game, after the answer, a player says the expected genus is probably wrong (and may say
@@ -15063,7 +15156,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -15094,6 +15189,7 @@ const CORE_ = (function () { const module = {exports: {}};
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -15102,7 +15198,10 @@ const CORE_ = (function () { const module = {exports: {}};
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -15262,6 +15361,7 @@ const CORE_ = (function () { const module = {exports: {}};
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -15276,6 +15376,8 @@ const CORE_ = (function () { const module = {exports: {}};
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at

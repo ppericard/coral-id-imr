@@ -149,6 +149,11 @@ function loadCodeGs(opts = {}) {
         typeof bytes === 'string'
           ? {text: bytes, type, name, getBytes: () => [...Buffer.from(bytes)]}
           : {bytes, type, name, getBytes: () => bytes},
+      // Utilities.gzip: a blob of the gzip of a blob's bytes (signed, as Apps Script gives them).
+      gzip: blob => {
+        const z = [...require('zlib').gzipSync(Buffer.from(blob.getBytes().map(b => b & 255)))].map(b => (b > 127 ? b - 256 : b));
+        return {bytes: z, type: 'application/x-gzip', getBytes: () => z};
+      },
       ungzip: blob => {
         const out = require('zlib').gunzipSync(Buffer.from(blob.bytes.map(b => b & 255)));
         return {getBytes: () => [...out], getDataAsString: () => out.toString('utf8')};

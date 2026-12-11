@@ -3230,3 +3230,12 @@ his remarks that answer no question are left out (the report keeps them).
   with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
   mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
   to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
+
+## 2026-12-12
+
+- **06:24, the offer replay's two missing inputs (REE-516, REE-517).** To "should the sheet keep each pooled-statistics
+  reply it serves, by its stamp?" and "should the answer record add a mark for a comeback's clock?": «si c'est garder
+  des infos en plus … pour permettre de reconstruire mieux les questions passées, oui, il faut le faire». Decides: both
+  are kept. Applied: the Stats tabs keep each reply served from row 5 (`tools/sync/src/stats.gs` `statsKeepPut_`;
+  docs/spec/sync.md "Pooled photo statistics"); the selection record's `ck` (`core.js` `selCheck`; docs/spec/answer.md
+  "Context"); record: docs/decisions/2026-12-12-offer-replay-inputs-kept.md.

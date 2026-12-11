@@ -1021,6 +1021,27 @@ is left out and `anonDelete` blank the fold and the reply at once (rule D7, SECU
 measured in node on the in-memory sheet (Apps Script adds the Sheets reads and writes): a first build 0.2 s at 6,000
 rows and 1.2 s at 50,000; a run with a quarter hour's new rows 0.06 s and 0.3 s.
 
+**The replies kept** (REE-516; [the decision](../decisions/2026-12-12-offer-replay-inputs-kept.md)). From **row 5**
+down, each subject's tab keeps every reply the fold writes to row 2 to be served, once, by its stamp (`keptStamp_`: 12
+letters and digits of the SHA-256 of its text), so an offline replay of the offers can give a device the pooled
+statistics its selection record's `ps` names (docs/spec/answer.md "Context"). A kept row: Part `kept`, Version, Updated
+(ISO text to the millisecond), Rows and Roster (the fold's), Note (the stamp, then ` on <stamp>` for a delta), then the
+text as gzip in base64 from column G (`zip64_`). The text is the reply whole, or a delta on the reply kept just before
+it (`keptDelta_`: the entries of `photos`, `conf` and `gd` that changed or went, the rest whole) when that is under half
+its length and rebuilds the reply to the character (`keptApply_`); whole again after 24 deltas in a row, and whenever
+row 2 no longer holds the last reply kept (after a delete, merge or archive blanked it). Prepared before the fold's
+lock (`statsKeepPlan_`), written under it (`statsKeepPut_`). **Retention**: 30 days and 3,000 rows a subject at most
+(`KEPT`), the oldest cut first, with the deltas that applied to them; the newest is always kept (written whole if its
+row before goes). The kept rows hold no player: a delete, merge or archive blanks rows 2 to 4 and leaves them (rule
+D7's pooled photo statistics). Not kept: a reply `stats_` makes from the whole log while no snapshot may be served
+(after a new script version, until the next trigger run; usually the same text, which the next fold keeps). Size
+(measured on the sheet of 2026-12-12): the corals' reply about 200,000 characters, the fish's about 556,000; gzip in
+base64 takes about 23% of it (the fish's about 127,000 characters, 3 cells) before deltas. Read offline only by
+`tools/sheetdata/statskept.js` (its plan of ranges, the rows rebuilt and checked against their stamps, and the device's
+set of replies found by `ps`); nothing served, scored or replayed reads them. The reply a device stored is the kept one
+translated into the unit ids it held (`core.js` `idStats` with its `idform`): the reader leaves that to the caller.
+Tests: `tests/statskept.test.js`.
+
 **Per subject.** Every subject with game photos (`SUBJECTS` `pool`: the corals, the fish, the sea slugs) has its own
 fold, snapshot and reply, made by the same rules over its own answers (`stats_(read, sid)`, `statsFold_({sid})`,
 `statsServed_(sid)`; `statsSid_`, the corals by default). The fish's are in the tab `Stats Fish` (`statsTab_`), their
