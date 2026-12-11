@@ -7102,7 +7102,7 @@
       "coverage": 0.8796296296296297,
       "coverage_players": 0.9007402718609615,
       "players": 12,
-      "z2": 1.4782422994542115,
+      "z2": 1.4779481442033682,
       "band": 98.66990172450646
      },
      "stable": {
@@ -9139,7 +9139,7 @@
       "coverage": 0.9782608695652174,
       "coverage_players": 0.9860537190082644,
       "players": 11,
-      "z2": 0.8983762065027207,
+      "z2": 0.8982517058968654,
       "band": 88.12309185010953
      },
      "shared": {
@@ -9199,7 +9199,7 @@
       "coverage": 0.9782608695652174,
       "coverage_players": 0.9860537190082644,
       "players": 11,
-      "z2": 0.8141951336755902,
+      "z2": 0.8141594485087627,
       "band": 101.96845990599695
      },
      "stable": {
@@ -10395,7 +10395,7 @@
    "arm": "shared",
    "why": "no learned arm qualifies; shared is not worse than subject in any subject"
   },
-  "seconds": 147.0
+  "seconds": 165.8
  },
  "engine": {
   "declared": {

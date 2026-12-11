@@ -718,13 +718,14 @@ losses, numbers and gate unchanged to the last digit), only the coverage and z²
 every arm, and five arms lost one forecast inside of 108 or 138 (coral `vol`, `dir`, `vol15`, `stable`, `stable2`;
 fish `stable2`). No reading below changes direction.
 
-**A second correction, not re-run yet (Codex on #1922).** Two answers of one forecast on the same unit also share the
-unit drift added through the earlier one, which the covariance left out. `drift.py` `evaluate` now adds it
-(`q1` times the number of answers on the unit through the earlier of the two). Only an arm whose fit has a unit drift
-above zero is touched: the fish `subject` arm. The table below and its coverage figures are the run before this
-change; the sheet's rows are not on the machine that made the correction, so the arm's coverage and z² are to be read
-as a little too sure (intervals a little too narrow) until `drift.py run --part q3` is run again on the extract.
-Every loss, number, gate and recommendation is unaffected: the covariance only enters the forecast's interval.
+**A second correction (Codex on #1922).** Two answers of one forecast on the same unit also share the unit drift
+added through the earlier one, which the covariance left out. `drift.py` `evaluate` now adds it (`q1` times the number
+of answers on the unit through the earlier of the two). Only an arm whose fit has a unit drift above zero is touched.
+`drift.py run --part q3` was run again on the same rows, 2 to 16,225, cut from the extract of rows 2 to 16,343 that
+`tools/sheetdata/` made on 2026-12-11 (the same counts as above: 7,430 coral and 8,523 fish answers, 168 sea slug, 17
+players). Every loss, number, gate, recommendation and count of forecasts inside is identical to the last digit; only
+the squared z of three arms moved, each by less than 0.001 (coral `shared_re` 1.4782 to 1.4779; fish `subject` 0.89838
+to 0.89825 and `shared_re` 0.81420 to 0.81416), so no figure in the table below changes at the precision it is printed with.
 
 | Arm | Corals: inside, z², mean band, gap | Fish |
 | --- | --- | --- |
