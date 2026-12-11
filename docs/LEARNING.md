@@ -1112,22 +1112,22 @@ method).
     aim, and falls with every miss after that. For a player near the aim or under it, the share falls from the first
     misses on. `tests/valueserve.test.js` holds the three cases on a made-up game.
   - **What the runs show** (`tools/value_serve_run.js`: a new player of each subject, 300 answers, three seeds, on the
-    served models of 2026-12-11 and on their refit, #1911; the tables are in #1920). After a missed 2-choice question
-    its pair is back within 10 questions in 4% to 27% of cases for the corals and the fish, and 26% to 44% for the sea
-    slugs (few misses to count there): about as often as after one answered right (9% to 29%). Under the bracket it is
-    81% to 100%, which is the Again. A player who cannot tell one pair apart meets it as a duel 3 to 12 times in 300
-    answers, at most 4 times in 20 questions; the state lowers the chance it gives the pair, and it comes back 14 to 69
-    questions after a miss (the bracket: 2 to 7).
-  - **What it does not brake: how many 2-choice questions are served.** Corals: 38% on the served models and 35% on
-    the refit's, against the bracket's Again and duel together at 23%. Fish: 24% and 10%, against 23% and 19%. Sea
-    slugs: 33% and 31% on average, from 10% to 51% by run, against 20%. The share is highest in the runs where the
-    engine places the player under the aim from start to end. One pair came 8 times in 20 questions in one sea-slug
-    run (6 at most elsewhere; the bracket: 2 to 6). The share comes from the offers, which hold two duels for every
-    look-alike pair and for every pair ever mixed up, and from the aim.
+    models served before the refit of 2026-12-11 and on the refit's, #1911; the tables are in #1920). After a missed
+    2-choice question its pair is back within 10 questions in 6% to 27% of cases by subject: about as often as after
+    one answered right (9% to 24%). Under the bracket it is 81% to 100%, which is the Again. A player who cannot tell
+    one pair apart meets it as a duel 3 to 12 times in 300 answers, at most 4 times in 20 questions; the state lowers
+    the chance it gives the pair, and it comes back 14 to 115 questions after a miss (the bracket: 2 to 8).
+  - **What it does not brake: how many 2-choice questions are served.** Corals: 38% before the refit and 32% on it,
+    against the bracket's Again and duel together at 22% to 23%. Fish: 24% and 22%, against 23% and 20%. Sea slugs:
+    33% and 26% on average, from 15% to 51% by run, against 20%. The share is highest in the runs where the engine
+    places the player under the aim from start to end. One pair came 8 times in 20 questions in one sea-slug run (5 at
+    most elsewhere; the bracket: 2 to 6). The share comes from the offers, which hold two duels for every look-alike
+    pair and for every pair ever mixed up, and from the aim.
   - **Typed questions reach a new player.** No schedule keeps them for later: the draw serves them once the engine
-    thinks the 4-name questions are too easy. Corals: 6% of a new player's answers on the served models, 11% on the
-    refit's. Fish: 20%, and 47% on the refit's. Sea slugs: 13% and 18%, up to 42% in a run. The bracket: 8% at most.
-    With the share of 2-choice questions, it is what Pierre sees before the switch-on (REE-492).
+    thinks the 4-name questions are too easy. Corals: 6% of a new player's answers before the refit, 15% on it. Fish:
+    20%, and 30% on it (8% to 53% over nine runs on its fish model). Sea slugs: 13% and 16%, up to 42% in a run. The
+    bracket: 6% at most on average. With the share of 2-choice questions, it is what Pierre sees before the switch-on
+    (REE-492).
   - **The model's typed chance on a unit just met rests on almost no answer** (the real log to 2026-12-11, 16,239
     answers, 17 players; the refit's model replayed on each player's history, rule L12). Today's schedule asks a typed
     question only on a unit at half progress, so the log's 696 typed answers sit on units already known: 16 earlier
