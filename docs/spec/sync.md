@@ -469,13 +469,13 @@ No gate left: the app always offers it (the script kept it from v212).
 
 ## Accounts and signing in
 
-**Signing in** (`signIn()` in `sync.js`). The welcome tour's sign-in step holds the form (`tour.js`, a `.tsync` box
-filled by `bindSync()`), and a one-time card (`signinNudge()`) offers it again after `NUDGE_AT` (20) answers played
-without an account (`reefid-nudge`; never in the admin-token browser). The account is the app's, not a subject's: the 20
+**Signing in** (`signIn()` in `sync.js`). A one-time card (`signinNudge()`, a `.tsync` box filled by `bindSync()`) offers
+the form after `NUDGE_AT` (20) answers played without an account (`reefid-nudge`; never in the admin-token browser), and
+the header's Sign in opens it at any time. The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its
+sign-in step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once, without
+using up the 20-answer one (`signinNudge(false)`); once signed in there, its button reads "Start playing" and opens the
+photo quiz. Closing the welcome card with Escape offers nothing. The account is the app's, not a subject's: the 20
 answers count in every subject (`sync.js` `answersAll`: each subject's `~level` ok + ko, which sign-out clears).
-Skipping the tour before its sign-in step (Skip or Escape) shows the same card at once, without using up the 20-answer
-one (skipped on the sign-in step itself, the form was seen and dismissed: no card then); once signed in there, its
-button reads "Start playing" and opens the photo quiz.
 
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.

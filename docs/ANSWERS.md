@@ -3207,6 +3207,16 @@ his remarks that answer no question are left out (the report keeps them).
   are a declared subject-path exception (rule S1) that the Scientific names row's Off does not take away. Applied:
   docs/spec/cards.md "The names step"; spec/fish-game.md; FISH_PATH.md "Which names a player learns"; DESIGN.md;
   tests/scigenera.test.js lists the exception; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **14:05 to 14:49, the quiz first and central; one Home for every player (REE-488, step 2).** At 14:05 (voice), on a dive
+  master who went into Learn and Fish basics and never reached the quiz: «il faut pas que la première étape ça soit learn
+  … il faut mettre en avant le quiz, parce que c'est ça l'élément central de l'app. Et la partie learn … elle est là en
+  support». At 14:07: «En fait c'est vrai pour tous les joueurs, incluant IMR. On ne va pas faire de page d'accueil
+  spécifique pour les RAs de IMR (du moins pas encore)». At 14:49, to the integrator's recommendation of mockup A (#1917):
+  «Je suis d'accord avec toi». Decides: Home is one big "Play the quiz" door with Learn, Identify and My progress as small
+  tiles one tap away; Quiz first in the tab bar; the eight-step tour replaced by one welcome card that leads into the quiz;
+  #1909's basics offer kept; one Home for every player, IMR's Research Assistants included. Changes rule U12 (the two
+  doors of 2026-11-03 are replaced). Applied: rules/ui.md U12; DESIGN.md "Home hierarchy", "The welcome card";
+  docs/spec/cards.md "The welcome card"; spec/front-end.md; record: docs/decisions/2026-12-11-home-quiz-first.md; PR #1931.
 - **22:00, the coral grid by view (REE-386, option 1 of the 2026-12-04 proposal).** To "the rewrite by view, plus one
   line: a mushroom coral close-up with only a few teeth in frame and no landmark is one mild shortfall, because the
   tooth size its cues rest on cannot be read there": «Oui, si tu veux, je suis pas complètement convaincu, mais ok,

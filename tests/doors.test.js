@@ -187,31 +187,37 @@ const homeCtx = (out, over = {}) => ({
   ...over
 });
 
-test('home.js viewHome: a subject with no key built has the Learn door alone, no Identify door', () => {
+test('home.js viewHome: a subject with no key built has the Play door and two support tiles, no Identify tile', () => {
   const out = {};
-  const c = homeCtx(out, {SUBJ: {id: 'slug', many: 'genera'}, UNITS: {slug: {door: {before: 'your next dive'}}}});
+  const c = homeCtx(out, {SUBJ: {id: 'slug', one: 'genus', many: 'genera'}, UNITS: {slug: {door: {play: 'Name the sea slugs'}}}});
   vm.createContext(c);
   vm.runInContext(home, c);
   c.window.viewHome();
   const h = out.innerHTML;
-  assert.match(h, /class="hdoors one"/, 'the one door takes the row');
-  assert.strictEqual((h.match(/class="hdoor /g) || []).length, 1, 'one door');
-  assert.match(h, /hdoor learn/);
-  assert.ok(!/identify|Identify|coming soon|not yet/i.test(h), 'no door to a page that is not there');
+  assert.match(h, /class="hdoors"/);
+  assert.strictEqual((h.match(/class="hdoor /g) || []).length, 1, 'one door: the quiz');
+  assert.match(h, /hdoor play/);
+  assert.match(h, /Name the sea slugs/, "the subject's own title");
+  assert.match(h, /class="hsup two"/, 'two tiles take the row');
+  assert.strictEqual((h.match(/class="hs"/g) || []).length, 2, 'Learn and My progress');
+  assert.ok(!/identify|Identify|coming soon|not yet/i.test(h), 'no tile to a page that is not there');
 });
 
-test('home.js viewHome without DATA: the corals doors, the band empty', () => {
+test('home.js viewHome without DATA: the Play door of the corals, the band empty, the three tiles', () => {
   const out = {};
-  const c = homeCtx(out);
+  const c = homeCtx(out, {SUBJ: {id: 'coral', one: 'genus', many: 'genera'}});
   vm.createContext(c);
   vm.runInContext(home, c);
   c.window.viewHome();
   const h = out.innerHTML;
   assert.match(h, /class="hdoors"/);
   assert.match(h, /<span class="hdtiles"><\/span>/, 'the band empty');
-  assert.match(h, /Identify a coral/);
-  assert.ok(!/reefcloud-example/.test(h), "the Identify door's photo waits for the data too (it shared the slow line)");
+  assert.match(h, /Name the corals/);
+  assert.match(h, /<span>Play the quiz<\/span>/, 'the one big button');
+  assert.match(h, /Which genus\?/, "the quiz's question on the band");
+  assert.match(h, /<b>Learn<\/b>[\s\S]*<b>Identify<\/b>[\s\S]*<b>My progress<\/b>/, 'the support tiles, Learn first');
+  assert.ok(!/reefcloud-example/.test(h), 'no photo of the Identify tool on Home any more');
   assert.match(h, /data-subj="coral"/, 'the subject row as once the data is in');
   assert.match(h, /New to corals\?/, 'the basics line, from the device alone');
-  assert.ok(!/hdsoon/.test(h), 'the corals have a key: no "soon" tag');
+  assert.ok(!/soon/.test(h), 'the corals have a key: no "soon" tag');
 });
