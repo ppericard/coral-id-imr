@@ -154,6 +154,16 @@
   };
 
   /* Key features: the generic fish with one detail in --hl */
+  // A unicornfish's scalpel: a fixed oval bony plate on the peduncle's midline (y 97), centred at cx, with its keel, a
+  // thorn rising from the plate whose point hooks forward, past the plate's front edge.
+  const SCUTE = (cx, rx, ry, y = 97) => {
+    const r = n => Math.round(n * 10) / 10,
+      P = (x, yy) => `${r(x)} ${r(yy)}`;
+    return (
+      `<ellipse class="hlf" cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" style="stroke:var(--hl);stroke-width:1.2"/>` +
+      `<path class="mk" d="M${P(cx + rx * 0.85, y + ry * 0.55)}C${P(cx + rx * 0.7, y - ry * 0.6)} ${P(cx - rx * 0.1, y - ry * 1.15)} ${P(cx - rx - 2, y - ry * 1.25)}C${P(cx - rx * 0.4, y - ry * 0.5)} ${P(cx - rx * 0.35, y + ry * 0.1)} ${P(cx - rx * 0.3, y + ry * 0.55)}Z"/>`
+    );
+  };
   const FEAT = {
     scalpel1: () =>
       fish({
@@ -166,9 +176,10 @@
     scalpel2: () =>
       fish({
         vb: '120 20 240 180',
-        name: 'A unicornfish with two scalpels on the tail base',
-        extra:
-          '<path class="mk" d="M208 93L228 87L228 93Z"/><path class="mk" d="M208 104L228 98L228 104Z"/><circle class="ln hl" cx="220" cy="97" r="17" fill="none" stroke-dasharray="4 3"/>',
+        name: 'A unicornfish with two scalpels on the tail base: two fixed bony plates one behind the other, each with a keel pointing forward',
+        // Not folding spines: two fixed oval plates along the peduncle, the front one larger, each with a keel whose
+        // point projects forward (FAO's Randall 2001; Ho, Shen & Chang 2011; the step's view src).
+        extra: `${SCUTE(204, 9, 6)}${SCUTE(223, 7.5, 5)}<ellipse class="ln hl" cx="213" cy="95" rx="25" ry="16" fill="none" stroke-dasharray="4 3"/>`,
         lab: [['two scalpels', 270, 186, 'middle', [268, 176, 236, 116]]]
       }),
     cover: () =>
@@ -219,7 +230,7 @@
       `<path class="fn" d="${G.dorsal}"/><path class="fn" d="${G.caudal}"/><path class="sk" d="${G.body}"/><circle class="ey" cx="68" cy="82" r="7"/>` +
         {
           scalpel1: '<path class="mk" d="M208 98L238 88L238 98Z"/>',
-          scalpel2: '<path class="mk" d="M208 92L238 84L238 92Z"/><path class="mk" d="M208 106L238 98L238 106Z"/>',
+          scalpel2: SCUTE(202, 9, 6) + SCUTE(223, 7.5, 5),
           cover: '<path class="mk" d="M92 122L132 146L98 136Z"/>',
           barbels: '<path class="mk bar" d="M54 106C48 120 44 134 36 146M62 110C60 126 56 140 50 152"/>',
           trigger: '<path class="mk bar" d="M96 50L84 14M112 46L110 14M128 44L136 22"/>'
@@ -243,6 +254,7 @@
   // The public references that fill what the slides' text does not define, named on screen (rules C1, C2).
   const GLOS = 'fishIDER glossary (CSIRO, fishider.org/en/glossary)';
   const FINREF = 'Wikipedia, “Fish fin” (en.wikipedia.org)';
+  const FAO_ACAN = 'FAO species identification guide, Western Central Pacific, Acanthuridae (Randall 2001, fao.org)';
   const STEPS = [
     {
       id: 'shape',
@@ -529,7 +541,8 @@
           icon: featIcon('scalpel1'),
           fig: FEAT.scalpel1,
           say: 'A scalpel on the caudal peduncle, at the base of the tail. One scalpel: the surgeonfish.',
-          eg: 'Surgeonfish.'
+          eg: 'Surgeonfish.',
+          src: `The drawing: ${FAO_ACAN}: surgeonfishes, “a single folding antrorse spine on each side of caudal peduncle”, “a lancet-like spine on each side of caudal peduncle which folds into a deep horizontal groove”.`
         },
         {
           id: 'scalpel2',
@@ -537,7 +550,8 @@
           icon: featIcon('scalpel2'),
           fig: FEAT.scalpel2,
           say: 'Two scalpels on the caudal peduncle: the unicornfish.',
-          eg: 'Unicornfish.'
+          eg: 'Unicornfish.',
+          src: `The drawing: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”.`
         },
         {
           id: 'cover',
