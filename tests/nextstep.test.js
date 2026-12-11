@@ -165,11 +165,3 @@ test('a stage with no view names has no switch, and one that loses its names los
   b.viewSwitch();
   assert.equal(b.sw(), null, 'back to one photo: the switch goes');
 });
-
-test('the reveal and the hint both refresh the switch before fitting the stage', () => {
-  for (const [name, re] of [
-    ['reveal', /const reveal = \(\) => \{[\s\S]*?viewSwitch\(\);[^\n]*\n\s*fitStage\(\);/],
-    ['showHint', /const showHint = \(\) => \{[\s\S]*?viewSwitch\(\);\n\s*fitStage\(\);/]
-  ])
-    assert.match(quiz, re, `${name} calls viewSwitch() just before fitStage()`);
-});

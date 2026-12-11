@@ -1,4 +1,4 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-407's study tool (tools/studies/ree395/learned/learned.js; docs/reviews/2026-12-08-learned-level.md): the estimate
 // it reads off the player state, the rules it compares, the model's own world, and its committed aggregates. Made-up
 // players and models only (rules D1, D2): nothing here reads the answer log.
@@ -7,9 +7,9 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   {execFileSync} = require('child_process');
-const C = require('../core.js');
-const L = require('../tools/studies/ree395/learned/learned.js');
-const TOOL = path.join(__dirname, '..', 'tools', 'studies', 'ree395', 'learned');
+const C = require('../../../../core.js');
+const L = require('./learned.js');
+const TOOL = __dirname;
 const close = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg || ''} ${a} vs ${b}`);
 const sig = x => 1 / (1 + Math.exp(-x));
 // A made-up model in the shape core.js stateParts reads: a unit level, a species level, a photo memory or none.

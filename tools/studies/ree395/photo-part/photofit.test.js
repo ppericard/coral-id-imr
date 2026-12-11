@@ -1,7 +1,7 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // @slow: the photo part fitted on three made-up worlds, each player left out in turn for every level
 // REE-437, step 3 of the engine rewrite: the photo part of the offline fit (tools/studies/ree395/photo-part/photofit.py)
-// on simulated answers (tests/ree437photo_fit.py; with numpy and scipy, tools/requirements.txt, skipped without them).
+// on simulated answers (test_photofit.py; with numpy and scipy, tools/requirements.txt, skipped without them).
 // Made-up players, specimens and photos only (rules D1, D2). Q316_PYTHON: another python3.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -11,7 +11,7 @@ const test = require('node:test'),
 const PY = process.env.Q316_PYTHON || 'python3';
 
 test('a planted specimen spread switches the specimen on, a planted photo spread the photo, nothing planted nothing', t => {
-  const r = spawnSync(PY, ['-B', path.join(__dirname, 'ree437photo_fit.py'), '11'], {encoding: 'utf8', timeout: 480000});
+  const r = spawnSync(PY, ['-B', path.join(__dirname, 'test_photofit.py'), '11'], {encoding: 'utf8', timeout: 480000});
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   if (o.skip) return t.skip('no numpy/scipy');

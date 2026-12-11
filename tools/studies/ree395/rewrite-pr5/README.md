@@ -88,10 +88,10 @@ log-losses), no label, no answer. The cost: `params.json` grows from 25,629 to 3
 
 What is structural and what is a choice: the note's section 2.
 
-Tests: `tests/ree395rw5.test.js` (the loader on made-up rows; `--check` on the committed file and on changed copies,
-the rule applied again to the recorded gains included; the forward selection, `tests/ree395rw5_select.py`; max-T
-against Holm on simulated nested levels, `tests/ree395rw5_maxt.py`; with numpy and scipy, `tests/ree395rw5_check.py`:
-known spreads recovered, a spread of 0 off, a real level on, a level drawn at random rejected).
+Tests: `node --test tools/studies/ree395/rewrite-pr5/levelfit.test.js` (the loader on made-up rows; `--check` on the committed file and on changed copies,
+the rule applied again to the recorded gains included; the forward selection, `test_select.py`; max-T
+against Holm on simulated nested levels, `test_maxt.py`; with numpy and scipy, `test_check.py`:
+known spreads recovered, a spread of 0 off, a real level on, a level drawn at random rejected). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study. The helpers `test_*.py` sit beside it.
 
 ## The time block (REE-406, lane T1)
 
@@ -195,8 +195,8 @@ time intensity on (+0.0383, 9 of 9, 0.004), the rest of the time side and every 
 "the measure cannot tell" (one test player with 10 enlarged answers); sea slugs, "the measure cannot tell". The state
 gave PR 6's chances to the last digit in both subjects. About 40 s on three processes.
 
-Tests: `tests/ree395rw5.test.js` (the file read and written again byte for byte, and without the block what today's
-readers read; `--check` on the committed block and on changed copies), `tests/ree395rw5time.test.js`, tagged slow
+Tests: `levelfit.test.js` (the file read and written again byte for byte, and without the block what today's
+readers read; `--check` on the committed block and on changed copies), `timefit.test.js`, tagged slow
 (`timefit.py --selftest`: the joint update with the answer alone is `stateStep`'s; on made-up players, a planted link
 and a planted unit intensity switch on, every fold finding the link with its sign, and with nothing planted nothing
 switches on; `check_block` accepts both records; a test player who types every answer is left out of the time side's
@@ -268,10 +268,10 @@ node of a level off, or a node that is not a format or an anonymous observer id.
 Every tag stays off beside the observer. The corals' tags have the same own p as the served record (the same rows): the
 source 0.050, now 0.19 after max-T over five levels (0.157 over four). About 270 s under the machine slot.
 
-Tests: `tests/ree395rw5.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
+Tests: `levelfit.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
 another photo logged has none; `observers.py` on made-up records and a made-up client: one batched request, an
 observation's URL and its bare id one observer, the admin's own photo an observer like any other, ids only; `--check`
-on the committed blocks and on changed copies; with numpy and scipy, `tests/ree395rw5_inert.py`: on made-up players, a
+on the committed blocks and on changed copies; with numpy and scipy, `test_inert.py`: on made-up players, a
 planted observer spread and a planted Find the X offset switch on, the node finding the offset, and with nothing
 planted both stay off).
 

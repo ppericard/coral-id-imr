@@ -1,8 +1,8 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-437, step 3 of the engine rewrite: the photo part of the offline fit (tools/studies/ree395/photo-part/): the
 // loader's three keys (prep.js: the specimen, the photos shown, the hand-made Key groups) and the committed record's
 // check (photofit.py --check, standard library only: the fit's rule applied again to the recorded gains). Made-up
-// answers, devices and names only (rules D1, D2). The fit itself on made-up players: tests/ree437photofit.test.js.
+// answers, devices and names only (rules D1, D2). The fit itself on made-up players: photofit.test.js.
 // Q316_PYTHON: another python3.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -11,9 +11,9 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'photo-part'),
-  FIT = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5'),
+const ROOT = path.join(__dirname, '..', '..', '..', '..'),
+  DIR = __dirname,
+  FIT = path.join(__dirname, '..', 'rewrite-pr5'),
   PY = process.env.Q316_PYTHON || 'python3';
 const P5 = require(path.join(FIT, 'prep.js')),
   PP = require(path.join(DIR, 'prep.js')),
