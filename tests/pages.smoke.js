@@ -8021,9 +8021,9 @@ const PARTS = [
           tip: tile ? tile.title : null
         };
       });
-      // "Mystery" tiles (progress.js mysteryOf, app.js UNITS mystery): this player said "I'm new to
-      // corals", so every genus not met yet is a "?" on each view, with no link, no name and no tooltip naming it; a player
-      // who had the IMR course sees every genus as before.
+      // "Mystery" tiles (progress.js mysteryOf): one rule for every player, whatever they answered at the first launch
+      // (REE-475): every genus not met yet is a "?" on each view, with no link, no name and no tooltip naming it, the
+      // same for a player who said "I'm in the IMR programme" (the stored answer is changed below to check it).
       const myst = await q2.evaluate(() => {
         const names = slateGenera(),
           read = () =>
@@ -8053,7 +8053,7 @@ const PARTS = [
           imr
         };
       });
-      if (!myst.left || Object.values(myst.counts).some(k => k !== myst.left) || myst.named || myst.imr)
+      if (!myst.left || Object.values(myst.counts).some(k => k !== myst.left) || myst.named || myst.imr !== myst.left)
         fails.push(`${w}px My progress, mystery tiles: ${JSON.stringify(myst)}`);
       if (mc.badge !== `${mc.met}/${mc.n} genera unlocked` || mc.met + mc.left !== mc.n || /Not seen/.test(mc.tip || '') || !mc.tip)
         fails.push(`${w}px My progress, genera met: ${JSON.stringify(mc)}`);
@@ -8078,9 +8078,8 @@ const PARTS = [
       await q2.evaluate(() => (bonusSet(false), introBack(true)));
       await q2.evaluate(() => (location.hash = 'coral/practice/quiz'));
       await drawn(q2);
-      // The Open all box: on the first cards, except for a player who answered "I'm new to corals".
-      const boxWanted = await q2.evaluate(() => (startOf() || {}).c !== 'new');
-      if (seen.length !== 4 || !seen.every((c, k) => c.img && c.all === boxWanted && c.plain && c.kick.includes(`${k + 1} of 4`)))
+      // The Open all box: on the first cards, for every player whatever they answered (REE-475).
+      if (seen.length !== 4 || !seen.every((c, k) => c.img && c.all && c.plain && c.kick.includes(`${k + 1} of 4`)))
         fails.push(`${w}px first cards: ${JSON.stringify(seen)}`);
       // Not vacuous: the first cards (fixed by INTRO.START and the data) carry a glossary
       // term, or the definition check above and the tap-a-word line below were never checked.
