@@ -55,7 +55,8 @@ nothing is re-run):
    pushes `release`: nobody else does, by hand or from a workflow. If that push is refused it says so (exit 3): main
    is merged and fine, `release` stays where it was and the next train moves it.
 Environment: TRAIN_REPO (default ppericard/coral-id-imr), TRAIN_POLL (seconds between two looks at CI, default 20),
-TRAIN_WAIT (seconds before giving up on CI, default 1800), TRAIN_RETRIES and TRAIN_RETRY_DELAY (a GET that got a 5xx or a
+TRAIN_WAIT (seconds before giving up on CI, default 1800), TRAIN_JOB_WAIT and TRAIN_JOB_POLL (how long, default 60 s, and how
+often, default 10 s, an expected job of a completed run is read again while it has no conclusion, REE-473), TRAIN_RETRIES and TRAIN_RETRY_DELAY (a GET that got a 5xx or a
 connection error is asked again, default 5 times, 5 s doubling, each retry logged; the merge PUT never), TRAIN_BODY_FROM (the first PR number whose description is
 checked, default BODY_FROM), TRAIN_REUSE (off, shadow or on; tools/train_reuse.py), TRAIN_EVIDENCE (a file the
 per-obligation evidence of each pushed train is appended to, one JSON line; the queue gives its own).
@@ -69,6 +70,8 @@ import train_reuse  # tools/train_reuse.py, likewise
 REPO = os.environ.get('TRAIN_REPO', 'ppericard/coral-id-imr')
 POLL = float(os.environ.get('TRAIN_POLL', '20'))
 WAIT = float(os.environ.get('TRAIN_WAIT', '1800'))
+JOB_WAIT = float(os.environ.get('TRAIN_JOB_WAIT', '60'))  # seconds an expected job may lack its conclusion once its run is completed (REE-473)
+JOB_POLL = float(os.environ.get('TRAIN_JOB_POLL', '10'))  # seconds between those re-reads
 RETRIES = int(os.environ.get('TRAIN_RETRIES', '5'))  # more tries of a GET that GitHub or the network failed to answer
 RETRY_DELAY = float(os.environ.get('TRAIN_RETRY_DELAY', '5'))  # seconds before the first retry, doubled each time (5+10+20+40+80)
 # What a transient failure of `gh api` says: a 5xx from GitHub, or the connection (never a 4xx: that is an answer).
@@ -319,7 +322,14 @@ def wait_green(sha, want):
         # Green is not enough: a skipped or absent job is never a pass (REE-121: a browser job skipped on a code train,
         # a unit shard or answer cost missing).
         got = {j['name']: j.get('conclusion') for j in jobs}
-        bad += ['%s › %s: %s' % (w, n, got.get(n) or 'did not run') for n in want[w] if got.get(n) != 'success']
+        # REE-473: a job's conclusion can show up a second after its run's. An expected job with none yet is read again
+        # for a short while, from the same run (a re-read, never a re-run, rule W23); one still without is "did not run".
+        job_end = time.time() + JOB_WAIT
+        while any(not got.get(n) for n in want[w]) and time.time() < job_end:
+            say('%s: no conclusion yet for %s; reading the jobs again' % (w, ', '.join(n for n in want[w] if not got.get(n))))
+            time.sleep(min(POLL, JOB_POLL))
+            got = {j['name']: j.get('conclusion') for j in api('actions/runs/%s/jobs?per_page=100' % runs[w]['id']).get('jobs', [])}
+        bad +=['%s › %s: %s' % (w, n, got.get(n) or 'did not run') for n in want[w] if got.get(n) != 'success']
     return bad
 
 

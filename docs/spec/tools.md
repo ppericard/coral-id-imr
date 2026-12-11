@@ -118,8 +118,9 @@ written with `tools/datajson.py`.
   and jobs successful at attempt 1, `pull_request` event, this repository, at most a day old, the workflow file the
   base's, no job reading its event, and the "Tested commit" annotation each job writes read back through the API
   (parents and tree). The versions check's train mode is the build's `sheet_version.py --check --main`. Anything not
-  proven runs. `TRAIN_REUSE`: `shadow` (default) logs a "Reuse audit" line and runs everything, `on` names the branch
-  `train/<time>-reuse-checks` / `-reuse-cost` so the jobs' `if:` skips them, `off` is the rollback. The browser
+  proven runs. `TRAIN_REUSE`: `on` (default) names the branch
+  `train/<time>-reuse-checks` / `-reuse-cost` so the jobs' `if:` skips them, `shadow` logs a "Reuse audit" line and runs
+  everything, `off` is the rollback (`TRAIN_REUSE=off`). The browser
   matrix is never reused. The queue logs the audit line and appends each train's evidence to `train-evidence.jsonl`.
 - **`smoke_scope.py`**: whether a Smokes run needs the browser matrix (rule W12), in its `browser scope` job. On a train
   push it walks the "Train: …" merges down to the base, checks the base is on `main` and classifies every path of the

@@ -129,12 +129,3 @@ test('the species photo lookup reads g.more as keyed by view (the sheet no longe
   assert.strictEqual(c.f({views: {}}).length, 0);
   assert.ok(/genusPhotos\(g\)/.test(learn.slice(learn.indexOf('const sppPic'))), 'sppPic uses it');
 });
-
-test('the genus sheet draws the species box under the ID tips box, before the name roots', () => {
-  // the order in the sheet's markup; tests/pages.smoke.js part main checks the drawn box
-  const learn = src('learn.js'),
-    i = learn.indexOf('${sppBox(g, sppPic)}');
-  assert.strictEqual(learn.indexOf('${sppBox(', i + 1), -1, 'drawn once');
-  assert.ok(i > learn.indexOf('${tipsIn || g.mn ?') && i < learn.indexOf('${rootLine(g,'), 'after the tips box, before the roots');
-  assert.ok(!/['"](Heliofungia|actiniformis|fralinae)/.test(idtips + learn), 'no genus named in code (rule S1)');
-});

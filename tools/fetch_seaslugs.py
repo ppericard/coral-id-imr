@@ -38,7 +38,8 @@ sea-slug decisions:
   Needs ID, any place, abroad kept inside the Indo-West Pacific) and taken first, as fetch_fish.select takes them, so
   none is left out (docs/decisions/2026-11-24-own-observations-everywhere.md): every one, with every
   usable photo, is taken whatever the list's room, its target and the ceiling `max` (30), since a candidate already
-  there is never removed. They count in the room, so a list they fill takes no one else's. The genus-level lists and the
+  there is never removed. They are a bonus outside every cap (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they count in no
+  room, target or `max` (held, stages), so the other observers fill a list as if his were not there. The genus-level lists and the
   lists of a species with no name take his agreed observations the same way. Never boosted: they wait for the judging
   pass like any candidate, on the same rubric, and play by their judged ease. `own` marks them, `ni` the Needs ID ones
   (as fetch_fish.record).
@@ -178,10 +179,11 @@ def held(L, gone=frozenset(), only=None):
     """The room the candidates of list L take against its target: those still usable (every one but those in gone: a
     Gone, or a set of egg masses), weighted per observation as the fish's cap counts them (fetch_fish.species_room,
     obs_cost): an observation's first usable photo in list order counts 1, each further one EXTRA_W. only: a test of a
-    record; only the ones it accepts are summed, the weights still follow the observation."""
+    record; only the ones it accepts are summed, the weights still follow the observation. Pierre's own take no room:
+    a bonus outside every cap (rule P1, REE-412)."""
     n, room = Counter(), 0
     for p in L:
-        if p["f"] in gone:
+        if p["f"] in gone or p.get("own"):
             continue
         k = obs_cost(n[p["o"]], 1)
         n[p["o"]] += 1
@@ -201,10 +203,11 @@ def kept_of(L, gone=frozenset()):
 
 
 def stages(L):
-    """Counter of ("s", life stage) over the observations of list L (one count per observation, as select counts them)."""
+    """Counter of ("s", life stage) over the observations of list L (one count per observation, as select counts them);
+    never Pierre's own, outside every cap (REE-412: select counts no variety for his either)."""
     n, seen = Counter(), set()
     for p in L:
-        if p["o"] not in seen:
+        if p["o"] not in seen and not p.get("own"):
             seen.add(p["o"])
             n["s", p.get("st", "")] += 1
     return n
@@ -236,8 +239,9 @@ def usable(o, pairs, used=frozenset()):
 
 def pick(items, room, n, used, kept):
     """Up to `room` of room taken from items, in photos, by the fish's own order (fetch_fish.select with photos=True):
-    Pierre's own first, every one and every usable photo of it whatever the room (rule P1; their cost still comes off
-    it, and a genus-level list or one of a species with no name takes his like any other), then the least represented
+    Pierre's own first, every one and every usable photo of it whatever the room (rule P1; a bonus outside every cap,
+    REE-412: they cost nothing and count in no variety, in every list, a genus-level one and one of a species with no
+    name included), then the least represented
     observer, then life stage (n: Counter of ("u", login) and ("s", stage) already in the list, updated here), then the
     licence (open first), then the fixed hash. An observation brings every usable photo it has left, its first for 1 of
     room and each further one for EXTRA_W (obs_cost), cut to the room left. used (photo ids) and kept (kept_of: the photos
@@ -626,7 +630,7 @@ def topup_jobs(have, inf, only=()):
 def fill(net, s, L, T, pairs, used, own_only=False, gone=frozenset(), known=frozenset(), taken=None):
     """The new candidates of species s (L: its candidates already there), in room as the fish's cap counts it (held): Pierre's
     own first (his search, every one usable and every usable photo of it, whatever the room and the ceiling `max`: rule P1,
-    the fish's select takes his first; they count in the room, so a full list takes no one else's), then the juvenile
+    the fish's select takes his first; a bonus outside every cap, REE-412: they take none of the room), then the juvenile
     room (Life Stage: Juvenile observations, the Philippines then abroad), then the rest (the Philippines, then abroad
     when their search was read to its end and room is left). An observation among the candidates brings its other photos,
     at their weight. own_only: his only, nothing else asked. gone: the candidates that count against nothing (Gone:
@@ -646,10 +650,9 @@ def fill(net, s, L, T, pairs, used, own_only=False, gone=frozenset(), known=froz
     got = pick([x for x in it(own_obs["results"]) if x["own"]], 0, n, used, kept)
     if own_only:
         return got, {}
-    have = held(L, gone) + spent(got)
+    have = held(L, gone)  # his (got) take no room: spent(got) is 0
     juvenile = lambda st: "juvenile" in (st or "").split("/")  # noqa: E731
-    jr = whole(max(0, min(juv - held(L, gone, lambda p: juvenile(p.get("st"))) - spent([x for x in got if juvenile(x["st"])]),
-                          cap - have)))
+    jr = whole(max(0, min(juv - held(L, gone, lambda p: juvenile(p.get("st"))), cap - have)))
     free = whole(max(0, cap - have - jr))
     if not jr and not free:
         return got, {}

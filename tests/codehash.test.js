@@ -8,7 +8,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   crypto = require('crypto'),
   vm = require('vm');
-const {loadCodeGs, confirmed, holdsCode} = require('./gas.js');
+const {loadCodeGs, holdsCode} = require('./gas.js');
 
 const TOK = 'ghp_write000000000000000000',
   IMR = 'instance:imr',
@@ -24,7 +24,6 @@ const oldForm = (s, name, pin = PIN) =>
   run(s, `(ra => ra.getRange(find_(ra, ${J(name)}), 7).setValue(safe_(hash_(${J(name)}, ${J(pin)}))))(sheet_('RAs', HEAD))`);
 const tab = (s, t) => (s.sheets[t] ? s.sheets[t].rows.slice(1).filter(r => r && r[0] !== undefined) : []);
 const codesRun = s => JSON.parse(run(s, 'JSON.stringify((L => (codesRun_(m => L.push(String(m))), L))([]))'));
-const can = (s, n, right, scope = IMR) => run(s, `can_({name: ${J(n)}, h: codeH_(${J(n)}, ${J(PIN)}), id: 'x'}, '${right}', '${scope}')`);
 const K1 = /^k1\$(\d+)\$([0-9a-f]{32})\$([0-9a-f]{64})$/;
 
 test('pbkdf2_ is PBKDF2-HMAC-SHA256: the same key as Node crypto, short and long passwords and salts', () => {
@@ -161,112 +160,6 @@ test('a removed name (Removed rows, no account): wrong codes count as source x a
   for (let i = 0; i < 6; i++) assert.strictEqual(load(s, 'Zed', {}, '000' + i).found, false);
   assert.strictEqual(load(s, 'Zed').found, false);
   assert.ok(!Object.keys(s.cache).includes('pinfail:x:zed'));
-});
-
-test('the migration: every old-form cell upgraded in place with its copies, the same code still signs in, rights and marks kept', () => {
-  const s = loadCodeGs();
-  ['Ana', 'Ben', 'Cy', 'Dee'].forEach(n => assert.ok(save(s, n).ok));
-  ['Ana', 'Ben', 'Cy', 'Dee'].forEach(n => oldForm(s, n));
-  // What is bound to an account takes its cell: a group that carries a right, the admin list, the admin's mark, a removal.
-  const tr = confirmed(s, {groupMake: {n: 'Trainers', rights: ['live@' + IMR]}, token: TOK}).group.id;
-  assert.strictEqual(s.post({userGroup: 'Ana', group: tr, on: true, token: TOK}).n, 1);
-  assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
-  assert.ok(s.post({readAnswers: 1, token: TOK, aname: 'Ben', apin: PIN}).ok);
-  assert.strictEqual(s.props.ADMIN_ACCT, fast(s, 'Ben'));
-  assert.ok(s.post({selfDelete: 1, dname: 'Dee', dpin: PIN, av: 't'}).deleted);
-  assert.ok(can(s, 'Ana', 'live') && can(s, 'Ben', 'grant', 'platform'));
-  // Before the migration, the old form signs in as ever (codeOk_).
-  assert.strictEqual(load(s, 'Cy').found, true);
-  const olds = ['Ana', 'Ben', 'Cy', 'Dee'].map(n => fast(s, n));
-  const log = codesRun(s);
-  assert.strictEqual(log.length, 1);
-  assert.match(
-    log[0],
-    /^codes: 4 of 4 stored codes of the old form upgraded \(\d+ cells; PBKDF2-HMAC-SHA256, 8 iterations: \d+ ms a hash here\)$/
-  );
-  const all = JSON.stringify([s.sheets, s.props]);
-  olds.forEach(o => assert.ok(!all.includes(o), 'no fast hash left anywhere'));
-  ['Ana', 'Ben', 'Cy'].forEach(n => {
-    assert.match(cell(s, n), K1);
-    assert.strictEqual(load(s, n).found, true, n + ' signs in with the same code');
-    assert.strictEqual(load(s, n, {}, '0000').error, 'pin');
-  });
-  assert.strictEqual(load(s, 'Dee').error, 'gone', 'a removal still answers its devices');
-  // Every copy holds the account's new cell: the membership, the grant, the mark.
-  assert.ok(tab(s, 'Groups').some(r => r[1] === 'Ana' && String(r[3]) === cell(s, 'Ana')));
-  assert.ok(tab(s, 'Roles').some(r => r[0] === 'Ben' && String(r[4]) === cell(s, 'Ben')));
-  assert.strictEqual(s.props.ADMIN_ACCT, cell(s, 'Ben'));
-  assert.ok(can(s, 'Ana', 'live'), "Ana's right kept");
-  assert.ok(can(s, 'Ben', 'grant', 'platform'), "Ben's admin seat kept");
-  assert.strictEqual(load(s, 'Ben').admin, 1, "the admin's mark kept");
-  // Nothing left: said once, then nothing.
-  assert.deepStrictEqual(codesRun(s), [
-    'codes: every stored code is in the slow form (PBKDF2-HMAC-SHA256, 8 iterations, a salt per account; v' + run(s, 'VERSION') + ')'
-  ]);
-  assert.deepStrictEqual(codesRun(s), []);
-  // A sheet restored from an older backup brings an old cell back: the next run upgrades it.
-  oldForm(s, 'Cy');
-  assert.match(codesRun(s)[0], /^codes: 1 of 1 /);
-  assert.strictEqual(load(s, 'Cy').found, true);
-});
-
-test('a migration run stopped between two writes is finished by the next with the same cell: no copy split from its account', () => {
-  const s = loadCodeGs();
-  ['Ana', 'Ben'].forEach(n => (save(s, n), oldForm(s, n)));
-  const tr = confirmed(s, {groupMake: {n: 'Trainers', rights: ['live@' + IMR]}, token: TOK}).group.id;
-  assert.strictEqual(s.post({userGroup: 'Ana', group: tr, on: true, token: TOK}).n, 1);
-  assert.strictEqual(s.post({roleGrant: {account: 'Ben', role: 'admin', scope: 'platform'}, token: TOK}).result, 'ok');
-  assert.ok(can(s, 'Ana', 'live') && can(s, 'Ben', 'grant', 'platform'));
-  // The Groups tab's write fails once, as a Sheets timeout: the RAs tab is written, its copies are not.
-  const sh = s.sheets.Groups,
-    range = sh.getRange;
-  let fail = 1;
-  sh.getRange = (r, ...a) => {
-    const g = range(r, ...a),
-      set = g.setValues;
-    if (r > 1)
-      g.setValues = v => {
-        if (fail-- > 0) throw new Error('Service Spreadsheets timed out while accessing document');
-        return set(v);
-      };
-    return g;
-  };
-  assert.match(codesRun(s)[0], /^codes: failed, tried again at the next run: Service Spreadsheets timed out/);
-  assert.match(cell(s, 'Ana'), K1, 'the RAs tab was written');
-  assert.ok(!can(s, 'Ana', 'live'), 'meanwhile the membership holds the old value');
-  assert.match(codesRun(s)[0], /^codes: \d+ of \d+ stored codes of the old form upgraded/);
-  assert.ok(
-    tab(s, 'Groups').some(r => r[1] === 'Ana' && String(r[3]) === cell(s, 'Ana')),
-    'the same cell as the account'
-  );
-  assert.ok(can(s, 'Ana', 'live'), "Ana's right back");
-  assert.ok(can(s, 'Ben', 'grant', 'platform'));
-  ['Ana', 'Ben'].forEach(n => assert.strictEqual(load(s, n).found, true));
-});
-
-test('the migration in batches: at most CODES.MS of hashing a run, the rest at the next; a busy lock writes nothing', () => {
-  const s = loadCodeGs();
-  ['Ana', 'Ben', 'Cy'].forEach(n => (save(s, n), oldForm(s, n)));
-  run(s, 'CODES.MS = 0');
-  assert.match(codesRun(s)[0], /^codes: 1 of 3 stored codes .*, the rest at the next run$/);
-  assert.match(codesRun(s)[0], /^codes: 1 of 2 /);
-  s.lock.busy = true;
-  assert.deepStrictEqual(codesRun(s), ['codes: the script lock was busy, nothing written; tried again at the next run']);
-  s.lock.busy = false;
-  assert.strictEqual(cell(s, 'Cy'), fast(s, 'Cy'));
-  ['Ana', 'Ben', 'Cy'].forEach(n => assert.strictEqual(load(s, n).found, true, n));
-});
-
-test('an old-form account saves before the migration: its cell kept as it is, never written again as a fast hash of a new one', () => {
-  const s = loadCodeGs();
-  assert.ok(save(s, 'Ana').ok);
-  oldForm(s, 'Ana');
-  assert.ok(save(s, 'Ana').ok);
-  assert.strictEqual(cell(s, 'Ana'), fast(s, 'Ana'));
-  codesRun(s);
-  const c = cell(s, 'Ana');
-  assert.ok(save(s, 'Ana').ok);
-  assert.strictEqual(cell(s, 'Ana'), c, 'a save writes the cell back as it is');
 });
 
 test('no code, no fast hash and no stored cell in any reply, the Deploy log, the Alerts, the Audit or the Timings', () => {

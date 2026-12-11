@@ -730,16 +730,16 @@ const DOC_MARKS = {
   'tools/studies/ree395/rewrite-pr6/README.md': [4, 160], // new, 2026-12-08: REE-395 rewrite PR 6's replay of the player state
   'tools/studies/ree395/photo-memory/README.md': [5, 160], // new, 2026-12-08: REE-395's photo memory, its estimate and its replay
   'tools/studies/ree395/switchon/README.md': [5, 220], // new, 2026-12-08: REE-395's served model and first-launch priors, its table
-  'tools/studies/ree395/rewrite-pr5/README.md': [26, 230], // 2026-12-07: PR 5's offline fit; + the time block, the inert levels (2026-12-09)
+  'tools/studies/ree395/rewrite-pr5/README.md': [27, 230], // 2026-12-07: PR 5's offline fit; + the time block, the inert levels (2026-12-09), the filter's other inputs (REE-474)
   'tools/studies/ree395/rt-dimension/README.md': [5, 160], // new, 2026-12-08: REE-406's response-time study, its joint filter and acceptance tests
   'tools/studies/ree395/learned/README.md': [5, 160], // new, 2026-12-08: REE-407's bars for "learned" on the real log, its inputs
-  'tools/studies/ree395/rewrite-pr5/README.md': [6, 160], // new, 2026-12-07: REE-395 rewrite PR 5's offline fit and its acceptance test
   'tools/studies/ree395/survey-b/README.md': [3, 160], // new, 2026-12-04: REE-395 survey B's log counts and their inputs
   'tools/studies/ree395/rewrite-pr1/README.md': [3, 160], // new, 2026-12-07: REE-395 rewrite PR 1's four log readings
   'tools/studies/ree395/bracket-real/README.md': [3, 130], // new, 2026-12-10: the bracket read on the real log, its inputs
   'tools/studies/ree395/photo-part/README.md': [11, 480], // new, 2026-12-10: REE-437's photo part of the offline fit; its levels' table has long rows
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
   'tools/studies/level-question/README.md': [3, 150], // new, 2026-12-11: the level question's removal, simulated (REE-456)
+  'tools/studies/ree474/README.md': [7, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds
   'tools/baseline/README.md': [7, 160], // new, 2026-12-09: REE-395 rewrite PR 3's frozen engine baselines, how to call and cut them
   'tools/sync/changes/README.md': [2, 130]
 };

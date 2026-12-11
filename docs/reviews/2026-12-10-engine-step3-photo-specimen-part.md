@@ -348,8 +348,8 @@ right minus expected, the mean over the players, in points of chance).
 - **The fit is unchanged**: `levelfit.py --check` passes on the committed `params.json` after the three levels and the
   two helpers were added, and its test file passes (14 tests).
 - **The record is what the rule gives**: `photofit.py --check` applies `levelfit.py` `RULE` again to the recorded
-  per-player gains of every step, and passes. Changed copies fail (`tests/ree437photo.test.js`).
-- **The tool finds what is planted** (`tests/ree437photofit.test.js`, 8 made-up players of 220 answers, 106 s): a
+  per-player gains of every step, and passes. Changed copies fail (`tools/studies/ree395/photo-part/photo.test.js`).
+- **The tool finds what is planted** (`tools/studies/ree395/photo-part/photofit.test.js`, 8 made-up players of 220 answers, 106 s): a
   specimen spread of 1.2 switches the specimen on (spread found 1.31, 8 of 8 players, adjusted p 0.004) and leaves the
   photo off on top of it (spread at 0); a spread of 1.2 on each thing shown, a set of two photos a node of its own,
   switches the photo on (0.96, 8 of 8); with nothing planted nothing switches on. On the planted specimen's hard

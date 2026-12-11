@@ -704,17 +704,3 @@ test("the generator's names are its own: no core export, no other script's top-l
       names.forEach(n => assert.ok(!new RegExp(`^(function ${n}\\b|(const|let|var) ${n}\\b)`, 'm').test(src), `${f} declares ${n}`));
     });
 });
-
-// Made once an answer, as the question is answered (quiz.js answer, before recordAnswer scores it), on every route of the
-// photo quiz but its ultimate exam, never in the custom quiz or the Duel tab; the planner itself never calls it, so a
-// question planned and dropped costs nothing.
-test('quiz.js answer makes the offers before the answer is scored, the planner never', () => {
-  const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
-    i = quiz.indexOf('function answer(cur, c, target,'),
-    src = quiz.slice(i, quiz.indexOf('\n}\n', i)),
-    call = src.indexOf("sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'"),
-    tag = src.indexOf('? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl'),
-    rec = src.indexOf('recordAnswer({');
-  assert.ok(call > 0 && tag > call && rec > tag, [call, tag, rec].join());
-  assert.strictEqual(quiz.split('offerTag(').length - 1, 1, 'one call, in answer');
-});

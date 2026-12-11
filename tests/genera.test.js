@@ -63,6 +63,7 @@ print(json.dumps({
   'Bviews': kept_views('B', G, cur),
   'Blv3': key_need('B', G, cand, {'genera': {'B': {'lv': 3}}}, cap=6),
   'full': key_need('A', G, cand, cur, cap=2),
+  'own': key_need('A', {**G, 'A': {'views': {**G['A']['views'], 'wide': G['A']['views']['wide'] + [o('a8', 10, own=1), o('a9', 11, own=1)]}}}, cand, cur, cap=6),
   'room': [room(15, 3), room(15, 3, 2, 1), room(6, 0, 4, 6), room(15, 3, 0, 0)],
 }))`)
   );
@@ -77,6 +78,7 @@ print(json.dumps({
   assert.strictEqual(out.B, 5 + 5);
   assert.strictEqual(out.Blv3, 5 + 5, 'curation lv 3: Colony and Close-up (medium)');
   assert.strictEqual(out.full, 0, 'enough colonies: nothing to refill');
+  assert.strictEqual(out.own, 7, "Pierre's own colonies in play count in no cap (REE-412): the need stays the others'");
   // Game genus: the source cap only; Key-only: also no more than its need over all sources.
   assert.deepStrictEqual(out.room, [12, 1, -2, 0]);
 });

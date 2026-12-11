@@ -50,13 +50,14 @@ def pools():
             'region': [it(ob(7, 0, u='ppericard'))]}
 W = lambda: [{**usable_obs(ob(8, 99, ll=(-8.5, 115.2), inph=False), set(), set()), 'tier': 'world'}]
 ids = lambda L: [o['id'] for o in L]
-neutral = ids(select(pools(), 4, {}, None, W))
-faved = ids(select(pools(), 4, {}, None, W, faves=True))
-near = ids(select(pools(), 4, {}, None, W, anywhere=True, faves=True))
+neutral = ids(select(pools(), 3, {}, None, W))
+faved = ids(select(pools(), 3, {}, None, W, faves=True))
+near = ids(select(pools(), 3, {}, None, W, anywhere=True, faves=True))
 hashed = [o['id'] for o in sorted(pools()['dauin'], key=lambda o: o['h'])][:3]
 print(json.dumps([neutral, faved, near, hashed]))`);
   const [neutral, faved, near, hashed] = out;
-  // Pierre's own (7) first in every order; then the nearest bucket, most-faved first: 4 (9), 2 (5), 3 (1).
+  // Pierre's own (7) first in every order, outside the room of 3 (REE-412); then the nearest bucket, most-faved first:
+  // 4 (9), 2 (5), 3 (1).
   assert.deepStrictEqual(faved, [7, 4, 2, 3]);
   // Confirmed near Dauin: every place at once, so the most-faved anywhere (8 abroad: 99, 6 in the Philippines: 50).
   assert.deepStrictEqual(near, [7, 8, 6, 4]);

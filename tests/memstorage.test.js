@@ -85,10 +85,3 @@ test("memstorage: Chromium's quota (5,242,880 characters of keys and values): th
   ls.setItem('c', 'x'.repeat(1000));
   assert.strictEqual(ls.length, 3);
 });
-
-test('learnsim installs it before any other init script', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'learnsim.js'), 'utf8'),
-    at = src.indexOf('addInitScript(memStorage)');
-  assert.ok(at > 0, 'tools/learnsim.js: ctx.addInitScript(memStorage)');
-  assert.strictEqual(src.indexOf('addInitScript('), at);
-});

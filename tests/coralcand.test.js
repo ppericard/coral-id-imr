@@ -361,6 +361,21 @@ print(json.dumps({'lics': {p['f']: p['lic'] for p in C if p.get('own') and p['o'
   assert.ok(!/photo_license/.test(R.asked[0]), 'his search does not filter on the licence: his own photo needs none');
 });
 
+test("fetch_local: Pierre's own are a bonus outside every cap (REE-412): a genus full of his waiting candidates still takes the others' as if his were not there", () => {
+  // Genus A holds 15 Dauin candidates waiting, all his own: no room is taken, so the others' accepted observations all come.
+  const code = RUN.replace(
+    'URLS, SAVED = [], {}',
+    `MINE = [{'f': f'a-cand-{8000 + i}', 'o': f'https://www.inaturalist.org/observations/{9000 + i}', 'loc': 'dauin', 'lic': 'cc-by', 'a': 'x', 't': 'A b', 'own': True} for i in range(15)]
+URLS, SAVED = [], {}`
+  ).replace("'cand': {}}", "'cand': {'A': MINE}}");
+  const R = py(`${code}
+X = {'views': {'wide': [{'f': 'a1', 'loc': 'dauin'}, {'f': 'a2', 'own': True}, {'f': 'a3', 'loc': 'dauin', 'own': True}]}}
+print(json.dumps({'obs': sorted({int(p['o'].rsplit('/', 1)[1]) for p in C if not p.get('own')}),
+  'dauin': [fl.dauin_count(X, [p for p in MINE if p.get('own')]), fl.dauin_count(X, [{'f': 'c1', 'loc': 'dauin'}, {'f': 'c2', 'loc': 'dauin'}], lambda f: f == 'c2')]}))`);
+  assert.deepStrictEqual(R.obs, [1, 2, 5, 7, 8, 12, 13, 15, 16], 'every accepted observation of the others, as on an empty genus');
+  assert.deepStrictEqual(R.dauin, [1, 2], 'the Dauin count (POOR) leaves his out, in play and waiting, and what is gone');
+});
+
 test('ph_ok: the one rule of every rank (confirmed_line) at the genus; abroad stays Research Grade only', () => {
   const R = py(`${RUN}
 print(json.dumps({'ph': [fl.ph_ok(o, 10) for o in OBS],

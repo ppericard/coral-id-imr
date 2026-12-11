@@ -98,7 +98,7 @@ nothing back: rule D4).
 | `ta` | the temporary aim T', moved by the opening hold while it eases (`model.js` `shadowAim`), to 0.01 |
 | `tb` | not sent: the bracket's target when a running balance moved it off the aim in force; the balance was cut before it was served (rule W27), and `selCheck` still keeps the key |
 | `r` | the route that chose the question (`core.js` `SEL_ROUTES`): `draw` the ordinary draw; `open` a unit's first question (on one of the first cards, or due after its card); `again`; `duel` (one slipped into the quiz, or the Duel tab's); `findx` a Find the X; `exam` a mastery exam question or the ultimate exam's (its mode's `\|u` tells them apart); `comeback`; `custom` the custom quiz's draw |
-| `pp` | the planned prediction: the scorer's expectation with the format's offset for the photos, choices and format planned (`model.js` `plannedP`), to 0.01 |
+| `pp` | the planned prediction for the photos, choices and format planned, to 0.01: from `v` 5 the prediction the answer will be scored with (`model.js` `planP`: the player state's chance while the subject's state is on and its model served, else the next); before it, and with no state, the scorer's expectation with the format's offset (`model.js` `plannedP`) |
 | `pd` | the prediction as scored: the scorer's `e` with its format's offset (`core.js` `holdE`), to 0.01 |
 | `wa` | an Again's waiting age: the answers since its mix-up was queued |
 | `of` | the chances of the offers the bracket chose among, 6 at most, the first the one draw's own ([docs/LEARNING.md "The bracket"](../LEARNING.md#the-bracket)) |

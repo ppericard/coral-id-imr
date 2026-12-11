@@ -20,8 +20,9 @@ copying (`ranks_of`, `served_by`); its own figures and `params.json` are unchang
 
 **Inputs, private (rules D1, D2, L12).** The fit's own: the Answers tab of the sync sheet, read-only through the Google
 Sheets connector, columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`) and Y (`y-*.json`), saved in a
-folder outside the repository and deleted after the run. Never read: column A (Name), B, P, Q, X, the Activity tab.
-Devices stand in for players, as D1, D2... in memory only.
+folder outside the repository and deleted after the run, with column A (`a-*.json`) for the player. Never read: B, P,
+Q, X, the Activity tab. Players are P1, P2... in memory only (`../rewrite-pr5/prep.js` `playerKey`, REE-481); without
+column A, devices stand in as D1, D2...
 
 ## The levels
 
@@ -95,13 +96,15 @@ photos. About 100 s under the machine slot. The reading, and what would tell: th
 
 ## Tests
 
-- `tests/ree437photo.test.js`: the loader on made-up rows (the specimen, the set, the Key groups; a Find the X with
+- `tools/studies/ree395/photo-part/photo.test.js`: the loader on made-up rows (the specimen, the set, the Key groups; a Find the X with
   two tiles logged has none); the real Key views place every fish and sea slug unit; `--check` on the committed record
   and on changed copies.
-- `tests/ree437photofit.test.js` (slow; with numpy and scipy): on made-up players (`tests/ree437photo_fit.py`), a
+- `photofit.test.js` (slow; with numpy and scipy): on made-up players (`test_photofit.py`), a
   planted specimen spread switches the specimen on and leaves the photo off on top of it; a spread planted on each
   thing shown switches the photo on; nothing planted switches nothing on; the record passes the check and changed
   copies fail it.
+
+Run them with `node --test tools/studies/ree395/photo-part/photo.test.js` and `.../photofit.test.js`. It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
 
 ## Limits
 
