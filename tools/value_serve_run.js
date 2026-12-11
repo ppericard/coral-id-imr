@@ -66,6 +66,12 @@ async function run(ctx, base, subject, stm) {
         quizPhoto();
         worst = Math.max(worst, performance.now() - a);
         document.querySelectorAll('.unlock').forEach(x => x.remove());
+        // a fish surprise (quiz.js winkShow) in its place: answered, not counted, the next question asked
+        if (document.querySelector('#view [data-w]')) {
+          smokeAnswer();
+          i--;
+          continue;
+        }
         const q = SHOWNQ;
         if (!q || !q.sl) return {err: `answer ${i}: no question or no record`, rows};
         const right = rng() < q.sl.pp,

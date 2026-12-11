@@ -1089,7 +1089,7 @@ method).
   duel in a moment" and its counter (`reefid-again-told`): not shown. The Duel tab is unchanged.
 - **The record** (`SEL_V` 6, read only where it serves). Made as the question is planned: `r` by its format (`draw`,
   `duel`, `findx`; `comeback`), `pp` the chance the draw read, and the offers it was drawn from with its pick (`o`, `vd`:
-  `model.js` `offerRec`), which `offerTag` then keeps at the answer. The sheet's keys are unchanged.
+  `model.js` `offerSel`), which `offerTag` then keeps at the answer. The sheet's keys are unchanged.
 - **Its numbers.** None new: the value, the aim and the fallbacks are the value draw's; the offers' `OFFER_M` is PR 8's.
 - **Pressing a weak pair** (Pierre, 2026-12-11 14:52: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer
   dessus jusqu'à ce que ça fasse mal»). What brakes it in the model: the aim (a pair the player keeps missing has its

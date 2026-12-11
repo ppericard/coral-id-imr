@@ -3000,7 +3000,7 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
 }
 // The selection record sl with the offers W (wholeOffers'), their inputs' marks and the value draw's pick on them (vd:
 // valueTag, D the draw when already made), each left out as offerTag says; null when the offers do not fit (or none).
-const offerRec = (sl0, W, D) => {
+const offerSel = (sl0, W, D) => {
   const sl = W ? selRec({...sl0, ...W.marks, o: W.rec}) : null,
     fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX;
   if (!sl || !fits(sl)) return null;
@@ -3016,7 +3016,7 @@ const offerRec = (sl0, W, D) => {
 function offerTag(q, at, play, R = null) {
   if (!OFFERS || !q || !q.sl || q.sl.o) return q;
   try {
-    q.sl = offerRec(q.sl, wholeOffers({at, play, R})) || q.sl;
+    q.sl = offerSel(q.sl, wholeOffers({at, play, R})) || q.sl;
   } catch (e) {
     console.error('offers in shadow', e);
   }

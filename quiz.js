@@ -3606,7 +3606,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
 // with 0 to 3 traps, a duel (the look-alike pairs' and the pairs mixed up: no Again, model.js offerCells), a Find the X
 // (the other tiles drawn as planFind draws them) or typed. cards: a card of its own shown beside it; ease: holdEase's;
 // known: knownNow. Its record (selPlan's keys, route by format, pp the chance the draw read) holds the offers and the
-// draw's pick (o, vd: model.js offerRec), so the answer logs what it was drawn from. {t, q}, the unit asked written as
+// draw's pick (o, vd: model.js offerSel), so the answer logs what it was drawn from. {t, q}, the unit asked written as
 // nextTarget writes it; null when there is no offer or anything fails (the bracket's rule then plans it).
 function planValue(cur, at, play, warm, cards, ease, known) {
   try {
@@ -3626,10 +3626,11 @@ function planValue(cur, at, play, warm, cards, ease, known) {
       q = Object.assign([cur, t, chs, QPROMPT.find(t), {shown: [o.shown[0]], hint: null, reveal: [], find}], {findx: 1});
     } else {
       // the views as the offer read them (model.js shownViews: macro shown only on a unit of two levels, its close-up, as
-      // photoSet labels it); a question of two views on three levels has the corallites as its hint, as photoSet's
+      // photoSet labels it); on three levels the observation's corallites are the hint, as photoSet's (Codex on #1920:
+      // a colony with one ordinary view and the corallites keeps them)
       const two = o.sv.includes('macro'),
         lab = v => (v === 'macro' ? 'close' : v),
-        mac = !two && o.sv.length > 1 && (o.ob.macro || []).length ? o.ob.macro : null,
+        mac = !two && (o.ob.macro || []).length ? o.ob.macro : null,
         set = {
           shown: o.shown.map((p, i) => ({...p, view: lab(o.sv[i])})),
           hint: mac ? {...pick(mac), view: 'macro'} : null
@@ -3663,7 +3664,7 @@ function planValue(cur, at, play, warm, cards, ease, known) {
         r: warm ? 'comeback' : o.f === 'd' ? 'duel' : o.f === 'f' ? 'findx' : 'draw',
         pp: r2(o.p)
       });
-    q.sl = offerRec(sl, W, D) || sl;
+    q.sl = offerSel(sl, W, D) || sl;
     return {t, q};
   } catch (e) {
     console.error('value draw', e);
