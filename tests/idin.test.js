@@ -238,20 +238,16 @@ test('tools/analyses.js: the report stored is the same whichever form the log ho
   assert.strictEqual(await run('old'), old, 'the control: the same log twice');
 });
 
-test('tools/calibset.js: the set file is read as the same set whichever form its genera are written in', () => {
-  const old = {
-      v: 1,
-      built: '2026-11-18',
-      about: 'the coral set (tools/calibset.js; a: b)',
-      rule: CS.RULE,
-      coral: {Acropora: ['a-1'], Porites: ['p-1', 'p-2']}
-    },
-    neu = {...old, coral: {'coral:genus:Acropora': ['a-1'], 'coral:genus:Porites': ['p-1', 'p-2']}},
-    mix = {...old, coral: {Acropora: ['a-1'], 'coral:genus:Porites': ['p-1', 'p-2']}};
-  assert.strictEqual(CS.docIn(old), old, 'the file as it is today: the very same object');
-  assert.deepStrictEqual(CS.docIn(neu), old);
-  assert.deepStrictEqual(CS.docIn(mix), old);
-  assert.strictEqual(CS.render(CS.docIn(neu)), CS.render(old), 'written back in the form kept');
+test('tools/calibset.js: the set file holds the units of the scheme, as data.json does, and is read as it is', () => {
+  const doc = {
+    v: 1,
+    built: '2026-11-18',
+    about: 'the coral set (tools/calibset.js; a: b)',
+    rule: CS.RULE,
+    coral: {'coral:genus:Acropora': ['a-1'], 'coral:genus:Porites': ['p-1', 'p-2']}
+  };
+  assert.strictEqual(CS.docIn(doc), doc, 'the very same object');
+  assert.strictEqual(CS.render(CS.docIn(doc)), CS.render(doc));
 });
 
 test('admin.html loads idin.js after core.js and before admin.js; the file runs in a page that has only core.js', () => {

@@ -50,7 +50,7 @@ test('every species row names a sure photo of its own species among the genus ph
     });
     const photos = [...Object.values(r.views || {}).flat(), ...(r.more || []), ...((d.cand || {})[g] || [])];
     rows.forEach(x => {
-      assert.strictEqual(x.n.split(' ')[0], g, x.n + ' is a species of ' + g);
+      assert.strictEqual(x.n.split(' ')[0], r.name, x.n + ' is a species of ' + g);
       const p = photos.find(q => q.f === x.p);
       assert.ok(p, `${g}: ${x.p} is one of its photos`);
       assert.strictEqual(p.t, x.n, `${x.p} shows ${x.n}`);

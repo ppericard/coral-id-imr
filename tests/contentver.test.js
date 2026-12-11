@@ -333,7 +333,8 @@ test('app.js courseIn: the course file laid on counts in the corals’ content v
   assert.strictEqual(JSON.stringify(laid), JSON.stringify(RAW), 'the same data as today');
   assert.notStrictEqual(cv(laid), cv(today), 'another file read: another version');
   // Other course records (another ?v= of the file): another version.
-  serve = {...LAY, course: {...LAY.course, Acropora: LAY.course.Acropora.slice(1)}};
+  const acro = 'coral:genus:Acropora';
+  serve = {...LAY, course: {...LAY.course, [acro]: LAY.course[acro].slice(1)}};
   ver = 'ffffffffff';
   const other = await X.courseIn(await data(JSON.parse(JSON.stringify(S2))));
   assert.notStrictEqual(cv(other), cv(laid));

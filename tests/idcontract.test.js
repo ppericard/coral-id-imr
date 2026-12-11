@@ -19,7 +19,8 @@ function spellings() {
   for (const S of SUBJECTS) {
     const D = J((S.replayed && S.replayed.file) || S.pool.files[0]);
     if (S.flat) {
-      [...Object.keys(D.gen), ...Object.keys((D.x || {}).gen || {})].forEach(n => out.push([S.id, n]));
+      // (the ids in use before the scheme are the names; data.json keys a genus by its unit id and carries its name)
+      [...Object.values(D.gen), ...Object.values((D.x || {}).gen || {})].forEach(r => out.push([S.id, r.name]));
       continue;
     }
     [...D.families, ...D.genera].forEach(x => out.push([S.id, x.id]));
@@ -196,12 +197,12 @@ test('every id the content refers to (looks, sources, pairs, slates, calibration
     cur = J('curation.json'),
     cal = J('calibration-set.json'),
     gens = Object.values({...D.gen, ...D.x.gen}),
-    ids = {coral: new Set([...Object.keys(D.gen), ...Object.keys(D.x.gen)])},
+    ids = {coral: new Set(gens.map(g => g.name))}, // (the ids in use before the scheme: the names; data.json keys them by unit id)
     pick = r => (Array.isArray(r) ? r[0] : r),
     refs = {
       coral: [
-        ...gens.flatMap(g => g.look || []),
-        ...gens.flatMap(g => Object.keys(g.lsrc || {})),
+        ...gens.flatMap(g => (g.look || []).map(C.idDown)),
+        ...gens.flatMap(g => Object.keys(g.lsrc || {}).map(C.idDown)),
         ...Object.keys(cur.mont || {}).flatMap(k => k.split('|')),
         ...Object.keys(cal.coral || {}).map(C.idDown), // (written in the scheme since step 6c: read as the names the lists below are)
         ...C.BENTHIC,

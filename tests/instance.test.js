@@ -559,15 +559,15 @@ from datajson import dumps, load
 s = open('data.json', encoding='utf-8').read()
 d, lay = load(), load_layer('coral')
 bare = coral_strip(d)
-other = json.loads(json.dumps(lay)); other['gen']['Acropora']['mn'] = 'Another instance'
-fewer = json.loads(json.dumps(lay)); del fewer['gen']['Acropora']['mn']; del fewer['imrg']
+other = json.loads(json.dumps(lay)); other['gen']['coral:genus:Acropora']['mn'] = 'Another instance'
+fewer = json.loads(json.dumps(lay)); del fewer['gen']['coral:genus:Acropora']['mn']; del fewer['imrg']
 gone = coral_compose(d, fewer)
 print(json.dumps([
   'imrg' in bare or any(k in r for r in bare['gen'].values() for k in ('n', 'ig', 'imr', 'mn', 'sl', 'rsl')),
   dumps(coral_compose(bare, lay)) == s,
   dumps(coral_compose(bare, other)) == s,
   dumps(coral_compose(d, lay)) == s,
-  ['mn' in gone['gen']['Acropora'], 'imrg' in gone, 'mn' in coral_compose(d, {})['gen']['Pocillopora']],
+  ['mn' in gone['gen']['coral:genus:Acropora'], 'imrg' in gone, 'mn' in coral_compose(d, {})['gen']['coral:genus:Pocillopora']],
 ]))`)
   );
   // A field the layer stops giving (or no layer at all) leaves data.json too.
@@ -642,32 +642,38 @@ print(json.dumps([bare, coral_compose(bare, lay), coral_compose(bare, {})]))`)
       ([, line]) => line && assert.match(line, /^(Coral Finder|Same Coral Finder box|IMR Lecture 6 and Coral Finder)/, k)
     )
   );
-  assert.ok(!['Galaxea', 'Lobactis'].some(g => edition.gen[g].look.length), 'their look-alikes are all the lecture’s');
+  assert.ok(
+    !['coral:genus:Galaxea', 'coral:genus:Lobactis'].some(g => edition.gen[g].look.length),
+    'their look-alikes are all the lecture’s'
+  );
 });
 
 test('coral: writing data.json with a changed field of the layer is refused (the edit belongs in the layer file)', () => {
   const out = py(`from instance import coral_layered
 from datajson import load
 d = load()
-d['gen']['Acropora']['imr'] = d['gen']['Acropora']['imr'] + ['an edit made in data.json']
+d['gen']['coral:genus:Acropora']['imr'] = d['gen']['coral:genus:Acropora']['imr'] + ['an edit made in data.json']
 try:
     coral_layered(d)
     print('written')
 except SystemExit as e:
     print(e)`);
-  assert.match(out, /gen Acropora imr differ from tools\/instances\/imr\/coral\.json/);
+  assert.match(out, /gen coral:genus:Acropora imr differ from tools\/instances\/imr\/coral\.json/);
   // A lecture pair's line or direction edited in data.json, the same.
   const pair = py(`from instance import coral_layered
 from datajson import load
 d = load()
-d['gen']['Galaxea']['lsrc']['Echinopora'] = 'an edit made in data.json'
-d['gen']['Pocillopora']['look'].remove('Stylophora')
+d['gen']['coral:genus:Galaxea']['lsrc']['coral:genus:Echinopora'] = 'an edit made in data.json'
+d['gen']['coral:genus:Pocillopora']['look'].remove('coral:genus:Stylophora')
 try:
     coral_layered(d)
     print('written')
 except SystemExit as e:
     print(e)`);
-  assert.match(pair, /gen Galaxea lsrc Echinopora, gen Pocillopora look Stylophora differ from/);
+  assert.match(
+    pair,
+    /gen coral:genus:Galaxea lsrc coral:genus:Echinopora, gen coral:genus:Pocillopora look coral:genus:Stylophora differ from/
+  );
   // Unchanged data passes and comes back the same.
   assert.strictEqual(
     py(`from instance import coral_layered\nfrom datajson import load\nd = load()\nprint(coral_layered(d) == d)`).trim(),
@@ -677,7 +683,11 @@ except SystemExit as e:
 
 test('coral: the slate number, the lecture slides and the lecture’s ID tips are the layer’s; the Coral Finder’s tips stay in the sources', () => {
   const COMES_FROM_BOOK = Object.keys(RAW.gen).filter(g => RAW.gen[g].tl);
-  assert.deepStrictEqual(COMES_FROM_BOOK, ['Merulina', 'Cyphastrea', 'Halomitra'], 'the genera whose tips are the Coral Finder’s');
+  assert.deepStrictEqual(
+    COMES_FROM_BOOK,
+    ['coral:genus:Merulina', 'coral:genus:Cyphastrea', 'coral:genus:Halomitra'],
+    'the genera whose tips are the Coral Finder’s'
+  );
   Object.entries(RAW.gen).forEach(([g, r]) => {
     const x = CL.gen[g];
     assert.strictEqual(x.n, r.n, `${g} n`);
@@ -707,7 +717,7 @@ print(json.dumps([
   [g for g, r in bare['gen'].items() if 'n' in r or 'sl' in r or 'rsl' in r],
   [g for g, r in edition['gen'].items() if 'qt' in r],
   [g for g, r in edition['gen'].items() if 'n' in r or 'sl' in r],
-  edition['gen']['Merulina']['qt'] == d['gen']['Merulina']['qt'],
+  edition['gen']['coral:genus:Merulina']['qt'] == d['gen']['coral:genus:Merulina']['qt'],
 ]))`)
   );
   assert.deepStrictEqual(
@@ -718,38 +728,41 @@ print(json.dumps([
   // An edit of any of them made in data.json is refused (it belongs in the layer file); the Coral Finder’s tips are the sources’ own.
   const refused = py(`from instance import coral_layered
 from datajson import load
-for g, k, v in [('Acropora', 'qt', ['an edit made in data.json']), ('Acropora', 'sl', [99]), ('Acropora', 'n', 99), ('Fungia', 'rsl', [99]), ('Merulina', 'qt', ['an edit of the book tips'])]:
+for g, k, v in [('coral:genus:Acropora', 'qt', ['an edit made in data.json']), ('coral:genus:Acropora', 'sl', [99]), ('coral:genus:Acropora', 'n', 99), ('coral:genus:Fungia', 'rsl', [99]), ('coral:genus:Merulina', 'qt', ['an edit of the book tips'])]:
     d = load()
     d['gen'][g][k] = v
     try:
         coral_layered(d)
         print(g, k, 'written')
     except SystemExit as e:
-        print(g, k, str(e)[:60])`);
-  assert.match(refused, /Acropora qt data\.json: gen Acropora qt differ from/);
-  assert.match(refused, /Acropora sl data\.json: gen Acropora sl differ from/);
-  assert.match(refused, /Acropora n data\.json: gen Acropora n differ from/);
-  assert.match(refused, /Fungia rsl data\.json: gen Fungia rsl differ from/);
+        print(g, k, str(e)[:90])`);
+  assert.match(refused, /Acropora qt data\.json: gen coral:genus:Acropora qt differ from/);
+  assert.match(refused, /Acropora sl data\.json: gen coral:genus:Acropora sl differ from/);
+  assert.match(refused, /Acropora n data\.json: gen coral:genus:Acropora n differ from/);
+  assert.match(refused, /Fungia rsl data\.json: gen coral:genus:Fungia rsl differ from/);
   assert.match(refused, /Merulina qt written/);
   // The layer giving tips to a genus whose tips are the Coral Finder’s stops the build; a changed value no longer gives data.json.
   const tips = py(`from instance import coral_compose, load_layer
 from datajson import load, dumps
 d, lay = load(), load_layer('coral')
-other = json.loads(json.dumps(lay)); other['gen']['Acropora']['n'] = 99; other['gen']['Fungia']['sl'] = [1]
+other = json.loads(json.dumps(lay)); other['gen']['coral:genus:Acropora']['n'] = 99; other['gen']['coral:genus:Fungia']['sl'] = [1]
 print(dumps(coral_compose(d, other)) == open('data.json', encoding='utf-8').read())
-lay['gen']['Merulina']['qt'] = ['x']
+lay['gen']['coral:genus:Merulina']['qt'] = ['x']
 try:
     coral_compose(d, lay)
 except SystemExit as e:
     print(e)`);
-  assert.match(tips, /^False\n.*qt of Merulina: their ID tips come from the Coral Finder \(tl\)/);
+  assert.match(tips, /^False\n.*qt of coral:genus:Merulina: their ID tips come from the Coral Finder \(tl\)/);
 });
 
 test('coral: the layer declares the IMR slate as the core computes it (data.json gen in the games’ order, then BENTHIC); a difference is found', () => {
   const {slateOf, BENTHIC} = require('../core.js');
   assert.deepStrictEqual(Object.keys(CL.slate), ['order', 'benthic']);
   assert.deepStrictEqual([...CL.slate.order, ...CL.slate.benthic], slateOf(RAW), 'the slate the core teaches');
-  assert.deepStrictEqual(CL.slate.benthic, BENTHIC);
+  assert.deepStrictEqual(
+    CL.slate.benthic,
+    BENTHIC.map(n => `coral:genus:${n}`)
+  );
   assert.deepStrictEqual(CL.slate.order, Object.keys(RAW.gen));
   assert.deepStrictEqual(
     CL.slate.order.map(g => CL.gen[g].n),
@@ -759,9 +772,9 @@ test('coral: the layer declares the IMR slate as the core computes it (data.json
   const out = JSON.parse(
     py(`from instance import slate_problems, load_layer
 from datajson import load
-from genera import lists
+from genera import lists, genus_id
 d, lay = load(), load_layer('coral')
-ben = lists()[0]
+ben = [genus_id(n) for n in lists()[0]]
 def mut(f):
     l, dd = json.loads(json.dumps(lay)), json.loads(json.dumps(d))
     f(l, dd)
@@ -770,10 +783,10 @@ print(json.dumps([
   slate_problems(d, lay, ben),
   slate_problems(d, {}, ben),
   mut(lambda l, dd: l['slate']['order'].reverse()),
-  mut(lambda l, dd: l['slate'].__setitem__('benthic', ['Millepora', 'Isopora'])),
-  mut(lambda l, dd: dd['gen'].pop('Halomitra')),
-  mut(lambda l, dd: l['gen']['Acropora'].__setitem__('n', 7)),
-  mut(lambda l, dd: dd['x']['gen'].pop('Millepora')),
+  mut(lambda l, dd: l['slate'].__setitem__('benthic', ['coral:genus:Millepora', 'coral:genus:Isopora'])),
+  mut(lambda l, dd: dd['gen'].pop('coral:genus:Halomitra')),
+  mut(lambda l, dd: l['gen']['coral:genus:Acropora'].__setitem__('n', 7)),
+  mut(lambda l, dd: dd['x']['gen'].pop('coral:genus:Millepora')),
   mut(lambda l, dd: l['slate'].pop('benthic')),
 ]))`)
   );
@@ -784,10 +797,13 @@ print(json.dumps([
     'the slate as declared agrees with data.json and the core; a layer with none declares nothing'
   );
   assert.match(reversed.join(), /slate order: the layer's differs from data\.json gen at 1 /);
-  assert.match(benthic.join(), /slate benthic: the layer's \['Millepora', 'Isopora'\] differs from the core's BENTHIC \['Millepora'\]/);
+  assert.match(
+    benthic.join(),
+    /slate benthic: the layer's \['coral:genus:Millepora', 'coral:genus:Isopora'\] differs from the core's BENTHIC \['coral:genus:Millepora'\]/
+  );
   assert.match(lost.join(), /slate order: .*39 and 38 genera/);
   assert.match(numbers.join(), /not 1, 2, … in order, then the starred/);
-  assert.match(noX.join(), /slate benthic Millepora: not a genus of data\.json x gen/);
+  assert.match(noX.join(), /slate benthic coral:genus:Millepora: not a genus of data\.json x gen/);
   assert.match(shape.join(), /has \['order'\], not order and benthic/);
   // datajson --check runs it.
   const r = run(['tools/datajson.py', '--check']);
@@ -813,9 +829,9 @@ from datajson import dumps, load
 s = open('data.json', encoding='utf-8').read()
 d, lay = load(), load_layer('course')
 bare = course_strip(d)
-other = json.loads(json.dumps(lay)); other['course']['Acropora'][0]['slide'] = 99
+other = json.loads(json.dumps(lay)); other['course']['coral:genus:Acropora'][0]['slide'] = 99
 edition = course_compose(bare, {})
-bad = json.loads(json.dumps(lay)); bad['extra'] = 1; bad['course']['Acropora'][0].pop('imr'); bad['cmp'][0].pop('imr')
+bad = json.loads(json.dumps(lay)); bad['extra'] = 1; bad['course']['coral:genus:Acropora'][0].pop('imr'); bad['cmp'][0].pop('imr')
 print(json.dumps([
   'course' in bare or any(r.get('imr') for r in bare.get('cmp', [])),
   dumps(course_compose(bare, lay)) == s,
@@ -836,7 +852,7 @@ print(json.dumps([
   assert.deepStrictEqual(out[7], []);
   assert.strictEqual(out[8].length, 3, out[8].join('; '));
   assert.match(out[8].join('; '), /extra: not a key of the course layer/);
-  assert.match(out[8].join('; '), /course Acropora \S+: not a lecture photo/);
+  assert.match(out[8].join('; '), /course coral:genus:Acropora \S+: not a lecture photo/);
   assert.match(out[8].join('; '), /cmp imrl-p8_i2: not a lecture photo/);
   const r = run(['tools/datajson.py', '--check']);
   assert.strictEqual(r.status, 0, r.out);
@@ -868,43 +884,43 @@ datajson.dump(datajson.load(dp), dp)
 out.append([text(lp) == lay0, text(dp) == dat0])
 # A tool edits a record and the lecture's cmp record: both files have it, the layer file stays in its layout.
 d = datajson.load(dp)
-d['course']['Acropora'][0]['v'] = 'medium'
+d['course']['coral:genus:Acropora'][0]['v'] = 'medium'
 d['cmp'][0]['cap'] = 'a new caption'
 datajson.dump(d, dp)
-out.append([lay()['course']['Acropora'][0]['v'], dat()['course']['Acropora'][0]['v'], lay()['cmp'][0]['cap'], dat()['cmp'][0]['cap'], text(lp) == instance.layer_dumps(lay())])
+out.append([lay()['course']['coral:genus:Acropora'][0]['v'], dat()['course']['coral:genus:Acropora'][0]['v'], lay()['cmp'][0]['cap'], dat()['cmp'][0]['cap'], text(lp) == instance.layer_dumps(lay())])
 # The layer file edited by hand: load() reads it, says that data.json differs, and a dump brings data.json to it.
 L = lay()
-L['course']['Acropora'][1]['slide'] = 99
+L['course']['coral:genus:Acropora'][1]['slide'] = 99
 instance.write_layer('course', L, lp)
 err = io.StringIO()
 with contextlib.redirect_stderr(err):
     d = datajson.load(dp)
-out.append([d['course']['Acropora'][1]['slide'], 'data.json course differ' in err.getvalue()])
+out.append([d['course']['coral:genus:Acropora'][1]['slide'], 'data.json course differ' in err.getvalue()])
 datajson.dump(d, dp)
-out.append([dat()['course']['Acropora'][1]['slide'], text(lp) == instance.layer_dumps(lay())])
+out.append([dat()['course']['coral:genus:Acropora'][1]['slide'], text(lp) == instance.layer_dumps(lay())])
 # A tool that reads data.json itself (json.load), leaves the records alone and changes something else: an edit of the layer
 # file made since (and not laid yet) stays; one that changes a record gives it to the layer file.
 L = lay()
-L['course']['Acropora'][1]['slide'] = 77
+L['course']['coral:genus:Acropora'][1]['slide'] = 77
 instance.write_layer('course', L, lp)
 raw = dat()
 raw['tips'][0] = 'Another first tip'
 datajson.dump(raw, dp)
-out.append([lay()['course']['Acropora'][1]['slide'], dat()['course']['Acropora'][1]['slide'], dat()['tips'][0]])
+out.append([lay()['course']['coral:genus:Acropora'][1]['slide'], dat()['course']['coral:genus:Acropora'][1]['slide'], dat()['tips'][0]])
 raw = dat()
-raw['course']['Acropora'][1]['slide'] = 78
+raw['course']['coral:genus:Acropora'][1]['slide'] = 78
 datajson.dump(raw, dp)
-out.append([lay()['course']['Acropora'][1]['slide'], dat()['course']['Acropora'][1]['slide']])
+out.append([lay()['course']['coral:genus:Acropora'][1]['slide'], dat()['course']['coral:genus:Acropora'][1]['slide']])
 # A cmp record that is not the lecture's stays in data.json, after the lecture's.
 d = datajson.load(dp)
-d['cmp'].append({'f': 'sources-cmp', 'g': ['Acropora', 'Pocillopora']})
+d['cmp'].append({'f': 'sources-cmp', 'g': ['coral:genus:Acropora', 'coral:genus:Pocillopora']})
 datajson.dump(d, dp)
 out.append([[r['f'] for r in lay()['cmp']], [r['f'] for r in dat()['cmp']], [r['f'] for r in datajson.load(dp)['cmp']]])
 # A record dropped, a genus moved to the end (the order is bytes): the layer follows.
 d = datajson.load(dp)
-d['course']['Acropora'].pop(0)
+d['course']['coral:genus:Acropora'].pop(0)
 new = next(g for g in d['gen'] if g not in d['course'])
-d['course'][new] = d['course'].pop('Acropora')
+d['course'][new] = d['course'].pop('coral:genus:Acropora')
 datajson.dump(d, dp)
 out.append([new, list(lay()['course'])[-1], list(dat()['course'])[-1], len(lay()['course'][new])])
 # Data that does not say (no course, no cmp) gets the layer's.
@@ -923,7 +939,7 @@ print(json.dumps(out))`)
   assert.deepStrictEqual(out[5], [78, 78], 'a tool that changed one gave it to the layer file');
   assert.deepStrictEqual(out[6], [['imrl-p8_i2'], ['imrl-p8_i2', 'sources-cmp'], ['imrl-p8_i2', 'sources-cmp']]);
   assert.strictEqual(out[7][0] in RAW.course, false);
-  assert.deepStrictEqual(out[7], [out[7][0], out[7][0], out[7][0], RAW.course.Acropora.length - 1]);
+  assert.deepStrictEqual(out[7], [out[7][0], out[7][0], out[7][0], RAW.course['coral:genus:Acropora'].length - 1]);
   assert.deepStrictEqual(out[8], [34, ['imrl-p8_i2']]);
   assert.deepStrictEqual(
     ['instances/imr/course.json', 'data.json'].map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')),

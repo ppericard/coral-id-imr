@@ -16,6 +16,7 @@
 #   the Philippines (one Needs ID observation): not present by the rule.
 import json, os
 from datajson import dump
+from genera import genus_id  # SOME names genera; data.json holds their unit ids
 
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data.json')
 SOME = {'Favites': ['pali'], 'Goniastrea': ['plo']}
@@ -25,7 +26,7 @@ def main():
     d = json.load(open(P, encoding='utf-8'))
     ids = {o['id'] for t in d['traits'] for o in t['opts']}
     for g, add in SOME.items():
-        v = d['gen'][g]
+        v = d['gen'][genus_id(g)]
         assert all(t in ids and t not in v['tr'] for t in add), (g, add)
         v['trs'] = v.get('trs', []) + [t for t in add if t not in v.get('trs', [])]
     dump(d, P)

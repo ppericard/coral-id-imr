@@ -1514,7 +1514,8 @@ test('photo fallback: the online original at a light size for an iNaturalist / F
 test('typed answers: spelling tolerance, old names, a word that is no genus, two genera as close', () => {
   const {TYPE, typeDist, typeNorm, typeNamesOf, typeMatchIn} = require('../core.js'),
     D = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data.json'), 'utf8')),
-    G = {...D.gen, ...((D.x || {}).gen || {})},
+    // (the game names its genera, as app.js does through unameT: each record carries its name)
+    G = Object.fromEntries(Object.values({...D.gen, ...((D.x || {}).gen || {})}).map(r => [r.name, r])),
     names = typeNamesOf(Object.keys(G), n => G[n]),
     M = t => typeMatchIn(names, t);
   assert.strictEqual(typeNorm('  Acropora sp. '), 'acropora');
@@ -1551,7 +1552,7 @@ test('the spelling step: exact, close to the right name, close to another, nothi
   // of another genus stays a wrong answer; the grading never changes.
   const {typeNamesOf, typeMatchIn, typeVerdict, typeDiff, typeNormAll} = require('../core.js'),
     D = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'data.json'), 'utf8')),
-    G = {...D.gen, ...((D.x || {}).gen || {})},
+    G = Object.fromEntries(Object.values({...D.gen, ...((D.x || {}).gen || {})}).map(r => [r.name, r])),
     names = typeNamesOf(Object.keys(G), n => G[n]),
     V = (t, g) => typeVerdict(typeMatchIn(names, t), g);
   // Exact: the name, capitals, accents and a trailing "sp." aside; an old name typed right is exact too.

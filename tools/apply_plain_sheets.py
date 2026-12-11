@@ -99,7 +99,7 @@ def words(s):
 
 def main():
     d = json.load(open(P, encoding='utf-8'))
-    G = {**d['gen'], **d['x']['gen']}
+    G = {r['name']: r for r in [*d['gen'].values(), *d['x']['gen'].values()]}  # the records by name (PLAIN's keys)
     missing = sorted(set(G) - set(PLAIN))
     extra = sorted(set(PLAIN) - set(G))
     long = [(n, words(t)) for n, t in PLAIN.items() if words(t) > MAX_WORDS]

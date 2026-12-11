@@ -46,6 +46,43 @@ test('one call and a batch answer as core.js does, in one Node start; Infinity r
   assert.deepStrictEqual(py, [C.kOf('quiz|k2', 'A B C D'), 'inf', C.fmtOf('quiz|k3|x', 'A B C D'), C.treePid('fish-cand-123-m.jpg')]);
 });
 
+test('--lines answers each line on its own line, a failed call as {"e"} and the next one still answered', () => {
+  const lines = [
+      {fn: 'kOf', args: ['quiz|k2|t', '']},
+      {fn: 'eloReplay', args: []},
+      {fn: 'kOf', args: 'quiz'},
+      [{fn: 'kOf', args: ['quiz', '']}],
+      {fn: 'idParts', args: ['fish:species:s091']}
+    ],
+    r = spawnSync('node', [JS, '--lines'], {input: lines.map(x => JSON.stringify(x)).join('\n') + '\nnot json\n', encoding: 'utf8'});
+  assert.strictEqual(r.status, 0, r.stderr);
+  const out = r.stdout.trimEnd().split('\n');
+  assert.strictEqual(out[0], '{"v":Infinity}');
+  const got = out.slice(1).map(x => JSON.parse(x));
+  assert.match(got[0].e, /not on the allow-list/);
+  assert.match(got[1].e, /args is a list/);
+  assert.match(got[2].e, /one call per line/);
+  assert.deepStrictEqual(got[3], {v: {subject: 'fish', rank: 'species', key: 's091'}});
+  assert.ok(got[4].e);
+  // Python: corecall.ask keeps one process for the run; a failed call raises and the next is answered
+  const PY = [
+    'import sys, json',
+    'sys.path.insert(0, "tools")',
+    'import corecall',
+    'out = [corecall.ask("guessOf", ["quiz|k3", "A B C D"])]',
+    'try:',
+    '    corecall.ask("eloReplay")',
+    'except RuntimeError as e:',
+    '    out.append(str(e))',
+    'out.append(corecall.ask("treePid", ["fish-cand-123-m.jpg"]))',
+    'print(json.dumps(out))'
+  ].join('\n');
+  const py = JSON.parse(execFileSync('python3', ['-c', PY], {cwd: ROOT, encoding: 'utf8'}));
+  assert.strictEqual(py[0], C.guessOf('quiz|k3', 'A B C D'));
+  assert.match(py[1], /not on the allow-list/);
+  assert.strictEqual(py[2], C.treePid('fish-cand-123-m.jpg'));
+});
+
 test('the command line prints one call', () => {
   const out = execFileSync('python3', ['tools/corecall.py', 'kOf', '["quiz|k3", "A B C D"]'], {cwd: ROOT, encoding: 'utf8'});
   assert.strictEqual(JSON.parse(out), 3);

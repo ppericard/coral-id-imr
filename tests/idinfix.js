@@ -108,7 +108,8 @@ function rowsOf(subject, S, layout) {
 }
 const ALL = (S, layout) => Object.keys(UNITS).flatMap(s => rowsOf(s, S, layout));
 
-const DATA = JSON.parse(text('data.json')),
+// (the admin's and the tools' doors still read the old spelling: the corals' data.json as it was spelt before the scheme, tests/oldcoral.js)
+const DATA = require('./oldcoral.js').oldData(),
   GEN = new Set([...Object.keys(DATA.gen), ...Object.keys((DATA.x || {}).gen || {})]);
 const spellRows = (rows, form) => {
   let n = 0;

@@ -47,11 +47,11 @@ test('a some-species trait is half a match, labelled, and never eliminates (e.g.
       })
     );
   // The case that started it: ticking paliform lobes no longer eliminates Favites.
-  assert.ok(H.trFits(DATA.gen.Favites, ['pali']));
-  assert.strictEqual(H.trHas(DATA.gen.Goniastrea, 'pali'), 1);
-  assert.strictEqual(H.trHas(DATA.gen.Platygyra, 'pali'), 0);
-  assert.ok(!H.trFits(DATA.gen.Platygyra, ['pali']));
-  assert.ok(H.trFits(DATA.gen.Platygyra, []), 'nothing ticked: everything fits');
+  assert.ok(H.trFits(DATA.gen['coral:genus:Favites'], ['pali']));
+  assert.strictEqual(H.trHas(DATA.gen['coral:genus:Goniastrea'], 'pali'), 1);
+  assert.strictEqual(H.trHas(DATA.gen['coral:genus:Platygyra'], 'pali'), 0);
+  assert.ok(!H.trFits(DATA.gen['coral:genus:Platygyra'], ['pali']));
+  assert.ok(H.trFits(DATA.gen['coral:genus:Platygyra'], []), 'nothing ticked: everything fits');
 });
 
 test('every reader of a genus trait goes through the helpers, and none names a genus', () => {

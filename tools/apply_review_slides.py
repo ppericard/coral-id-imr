@@ -17,10 +17,13 @@ REVIEW={'Fungia':'Round disc; septal teeth alternate between regular & saw-like;
  'Dipsastraea':'Separate walls; intra-tentacular budding; oval-shaped corallites; colony does not appear crowded.',
  'Favites':'Shared / separate walls; crowded and sub-rounded corallites (extra-tentacular budding); uneven colony surface.',
  'Goniastrea':'Shared walls; sub-angular corallites; surface appears slightly bleached.'}
+from genera import genus_id  # the table above names genera; the layer holds their unit ids
+REVIEW={genus_id(g):t for g,t in REVIEW.items()}
 for g,t in REVIEW.items():
     L=[x for x in G[g]['imr'] if not x.startswith('Review slide:')]
     i=next((k for k,x in enumerate(L) if x.startswith("Instructor's notes")),len(L))
     G[g]['imr']=L[:i]+['Review slide: '+t]+L[i:]
-G['Goniastrea']['imr']=[x.replace('Ridges wider at the base; walls often look bleached.','Ridges wider at the base; wall structure often appears bleached.') for x in G['Goniastrea']['imr']]
+gon=genus_id('Goniastrea')
+G[gon]['imr']=[x.replace('Ridges wider at the base; walls often look bleached.','Ridges wider at the base; wall structure often appears bleached.') for x in G[gon]['imr']]
 write_layer('coral', lay)
 dump(coral_compose(json.load(open(P, encoding='utf-8')), lay), P)

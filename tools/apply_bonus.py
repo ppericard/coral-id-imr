@@ -13,10 +13,10 @@ import cliargs  # strict arguments (REE-385): --help prints the usage, an unknow
 cliargs.parse_none(sys.argv[1:],__doc__ + '\n    python3 tools/apply_bonus.py   (no argument: asks iNaturalist, writes data.json)')
 import inat # the one paced, retried iNaturalist client (rule C7): 200 observations a request, about one a second
 from datajson import dump  # the one data.json layout (one genus per line)
-from genera import lists  # core.js BENTHIC + BONUS, defined once
+from genera import lists, genus_id  # core.js BENTHIC + BONUS, defined once (names), and a genus's unit id
 
 MULTI = {'isopora-x-606660716', 'heliopora-x-129398835'}
-BONUS = [n for L in lists() for n in L]  # core.js BENTHIC + BONUS (Millepora, a slate genus, takes the same photo rule)
+BONUS = [genus_id(n) for L in lists() for n in L]  # core.js BENTHIC + BONUS (Millepora, a slate genus, takes the same photo rule)
 
 d = json.load(open('data.json'))
 X = d['x']['gen']

@@ -12,6 +12,7 @@
 import json
 import inat
 from datajson import dump  # the one data.json layout (one genus per line)
+from genera import genus_id  # a genus's unit id (data.json keys, look, leaf lists)
 from fetch_local import LIC, photo_ok  # accepted licences, never share-alike
 from fetch_local import ct_of  # ct: the deepest taxon confirmed on the photo's observation, read by the player state
 DAUIN, PH = 'lat=9.19&lng=123.26&radius=40', 'place_id=6873'
@@ -124,12 +125,13 @@ for g, (pages, tr, crit, qt) in X.items():
             views['medium'].append(mk(P[0]))
             if len(P) > 1: views['macro'].append(mk(P[-1]))
     L = leaves_for(pages)
-    for l in L: leaf.setdefault(l, []).append(g)
-    lk = LOOK.get(g, {})
-    out[g] = dict(fam=fam, pages=pages, tr=tr, crit=crit, qt=qt, sum=crit[0], look=list(lk), lsrc=lk, views=views, x={'rg': rg, 'two': two, 'nonscl': g in NONSCL})
+    u = genus_id(g)  # the tables above name genera; data.json holds their unit ids, each record its name
+    for l in L: leaf.setdefault(l, []).append(u)
+    lk = {genus_id(o): s for o, s in LOOK.get(g, {}).items()}
+    out[u] = dict(name=g, fam=fam, pages=pages, tr=tr, crit=crit, qt=qt, sum=crit[0], look=list(lk), lsrc=lk, views=views, x={'rg': rg, 'two': two, 'nonscl': g in NONSCL})
     # A re-run keeps the photo selection already made (views, cover, levels), the plain line (tools/apply_plain_sheets.py) and the name roots (tools/apply_name_roots.py): only new genera get fresh photos.
     for k in ('views', 'cover', 'levels', 'plain', 'root'):
-        if k in OLD.get(g, {}): out[g][k] = OLD[g][k]
+        if k in OLD.get(u, {}): out[u][k] = OLD[u][k]
     print(g, fam, L, 'rg', rg, 'two', two, 'photos', sum(map(len, views.values())))
 # Coral Finder front page: the last group (book p. 77-78) is not in the IMR key, so it is added here.
 groups = [{'id': 'N', 'name': 'Blue, fire, organ pipe corals', 'sub': 'Not true hard corals: they build skeletons and look coral-like', 'color': 'other',

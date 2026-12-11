@@ -7,9 +7,11 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   {execFileSync} = require('child_process');
-const {BENTHIC, BONUS, slateOf, gameOf, CAP, lectureGroup, starRefs, starAfter, afterWaits} = require('../core.js');
+const {BENTHIC, BONUS, slateOf, gameOf, CAP, lectureGroup, starRefs, starAfter, afterWaits, idUp} = require('../core.js');
 const ROOT = path.join(__dirname, '..');
 const RAW = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'));
+// the lists of the core name genera (bare); data.json keys them by unit id
+const up = n => idUp(n, 'coral');
 const py = (code, ...args) =>
   execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, 'tools')\n${code}`, ...args], {cwd: ROOT, encoding: 'utf8'});
 
@@ -17,9 +19,9 @@ test('slateOf / gameOf: the slate, then Millepora (BENTHIC), then the bonus gene
   const X = RAW.x.gen,
     slate = slateOf(RAW),
     game = gameOf(RAW);
-  assert.deepStrictEqual(slate, [...Object.keys(RAW.gen), ...BENTHIC.filter(n => X[n])]);
-  assert.deepStrictEqual(game, [...slate, ...BONUS.filter(n => X[n])]);
-  assert.ok(slate.includes('Millepora') && !slate.includes('Isopora') && game.includes('Isopora'));
+  assert.deepStrictEqual(slate, [...Object.keys(RAW.gen), ...BENTHIC.map(up).filter(n => X[n])]);
+  assert.deepStrictEqual(game, [...slate, ...BONUS.map(up).filter(n => X[n])]);
+  assert.ok(slate.includes(up('Millepora')) && !slate.includes(up('Isopora')) && game.includes(up('Isopora')));
   // admin.js merges data.json "x" into DATA.gen: the lists stay the same.
   const merged = {...RAW, gen: {...RAW.gen, ...X}};
   assert.deepStrictEqual(slateOf(merged), slate);
@@ -170,9 +172,9 @@ test('starRefs: every starred genus of the real data has the surveyed references
     });
   });
   slate.filter(n => !star.includes(n)).forEach(n => assert.deepStrictEqual(starRefs(RAW, n), [], n));
-  BONUS.forEach(n => assert.deepStrictEqual(starRefs(RAW, n), [], n));
+  BONUS.forEach(n => assert.deepStrictEqual(starRefs(RAW, up(n)), [], n));
   // The card's example: Duncanopsammia ("Like Turbinaria, but corallites about 6 mm") waits for Turbinaria.
-  assert.ok(starRefs(RAW, 'Duncanopsammia').includes('Turbinaria'));
+  assert.ok(starRefs(RAW, up('Duncanopsammia')).includes(up('Turbinaria')));
 });
 
 test('starAfter, afterWaits: a starred genus is not eligible before its references are met, is after; a missing reference never blocks', () => {

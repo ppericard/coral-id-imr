@@ -13,7 +13,9 @@ const C = require('../core.js'),
   ed = require('../admin-content.js');
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
-  DJSON = src('data.json'),
+  // (this test's slots, pairs and fixtures name genera bare, as the admin's content editor and the sheet's replay read them
+  // today: data.json in the spelling of before the scheme, made from the file by tools/apply_coral_ids.py old())
+  DJSON = JSON.stringify(require('./oldcoral.js').oldData()),
   D = JSON.parse(DJSON),
   CUR = JSON.parse(src('curation.json')),
   S = C.subjectOf('coral');

@@ -88,7 +88,8 @@ def counts(ids):
 def main():
     d = load()
     rows = []
-    for g, rec in game_genera(d):
+    for _id, rec in game_genera(d):
+        g = rec["name"]  # iNaturalist is asked by name; data.json keys the genus by its unit id
         tid = taxon(g)
         if not tid:
             print(f"{g}: no taxon of that name in Cnidaria on iNaturalist; cm left as it is", file=sys.stderr)

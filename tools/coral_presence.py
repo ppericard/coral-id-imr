@@ -53,11 +53,12 @@ class Net:
 
 
 def photo_species(d):
-    """{genus: set of species names} on the photos of every genus (views, more, candidates)."""
+    """{genus name: set of species names} on the photos of every genus (views, more, candidates): iNaturalist is asked by
+    name, data.json keys a genus by its unit id (each record carries its name)."""
     gen = {**d["gen"], **((d.get("x") or {}).get("gen") or {})}
     out = {}
-    lists = [(g, L) for g, x in gen.items() for L in [*(x.get("views") or {}).values(), *(x.get("more") or {}).values()]]
-    lists += list((d.get("cand") or {}).items())
+    lists = [(x["name"], L) for x in gen.values() for L in [*(x.get("views") or {}).values(), *(x.get("more") or {}).values()]]
+    lists += [(gen[u]["name"], L) for u, L in (d.get("cand") or {}).items()]
     for g, L in lists:
         for p in L:
             t = (p.get("t") or "").split()

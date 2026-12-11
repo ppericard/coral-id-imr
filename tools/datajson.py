@@ -28,6 +28,8 @@ import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import instance  # noqa: E402  (the instance's coral layer)
+import genera  # noqa: E402  (genus_id: a genus's unit id; the slate the core declares)
+import unitids  # noqa: E402  (what a unit id is: core/ids.js)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PATH = os.path.join(ROOT, 'data.json')
@@ -78,12 +80,15 @@ def curated(cur_path=CUR_PATH):
 
 
 def load_all(path=PATH, cand_path=CAND_PATH):
-    """data.json with every candidate (its own and data/cand.json's) in d['cand'], as before the split."""
+    """data.json with every candidate (its own and data/cand.json's) in d['cand'], as before the split. Every genus is
+    its unit id, as data.json holds it; data/cand.json keeps the bare names of before the scheme until its own switch
+    (REE-256 F3), so its keys are spelt as units here."""
     d = load(path)
     if os.path.exists(cand_path):
         c = load(cand_path).get('cand') or {}
         mine = d.setdefault('cand', {})
         for g, L in c.items():
+            g = g if unitids.parts(g) else genera.genus_id(g)
             have = {p['f'] for p in mine.get(g, [])}
             mine.setdefault(g, []).extend(p for p in L if p['f'] not in have)
     return d
@@ -130,8 +135,53 @@ def is_data(path):
     return os.path.realpath(path) == os.path.realpath(PATH)
 
 
+def unit_problems(d):
+    """Where data.json (d) names a genus other than by its unit id (coral:genus:<Key>), or a record's name is not its id's
+    Key: the places of the scheme (docs/spec/data.md "Unit ids and the registry"): the keys of gen, x gen, course and cand;
+    a record's look, the keys of lsrc, ap and apsrc, the genus of a root warning; the genera of a comparison, of a leaf of
+    the key and of an extra group, and the lists of x leaf. A photo's taxon (t, ct) is a name, never checked."""
+    bad, X = [], d.get('x') or {}
+
+    def unit(u, where):
+        p = unitids.parts(u)
+        if not p or (p['subject'], p['rank']) != ('coral', 'genus'):
+            bad.append(f'{where}: {u!r} is not a coral genus unit id')
+
+    for sec, G in (('gen', d.get('gen') or {}), ('x gen', X.get('gen') or {})):
+        for k, r in G.items():
+            unit(k, sec)
+            if (unitids.parts(k) or {}).get('key') != r.get('name'):
+                bad.append(f"{sec} {k}: its record's name is {r.get('name')!r}")
+            for u in r.get('look') or []:
+                unit(u, f'{sec} {k} look')
+            for m in ('lsrc', 'ap', 'apsrc'):
+                for u in r.get(m) or {}:
+                    unit(u, f'{sec} {k} {m}')
+            for w in (r.get('root') or {}).get('warn') or []:
+                unit(w[0], f'{sec} {k} root warn')
+    for m in ('course', 'cand'):
+        for u in d.get(m) or {}:
+            unit(u, m)
+    for r in d.get('cmp') or []:
+        for u in r.get('g') or []:
+            unit(u, 'cmp g')
+    for where, L in (('key', d.get('key') or []), ('x groups', X.get('groups') or [])):
+        for grp in L:
+            for leaf in grp.get('leaves') or []:
+                for u in leaf.get('g') or []:
+                    unit(u, f"{where} {leaf.get('id')} g")
+    for k, L in (X.get('leaf') or {}).items():
+        for u in L:
+            unit(u, f'x leaf {k}')
+    return bad
+
+
 def dump(d, path=PATH):
     if is_data(path) and isinstance(d, dict) and 'gen' in d:
+        bad = unit_problems(d)
+        if bad:  # a tool that still spells a genus by its name stops here, never writes the old spelling back
+            sys.exit('data.json: genera not spelt as unit ids (coral:genus:<Key>; tools/genera.py genus_id):\n  '
+                     + '\n  '.join(bad[:8]) + (f'\n  … {len(bad)} in all' if len(bad) > 8 else ''))
         d = instance.coral_layered(d)
         if course_on(path, d):
             try:
@@ -140,8 +190,12 @@ def dump(d, path=PATH):
             # The lecture's photo records d changes go to their layer file, data.json gets the same (a tool that read
             # data.json itself and left them as they are does not undo an edit of the layer file made since).
             d = instance.course_written(d, prev)
-    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write(dumps(d))
+    if is_data(path) and isinstance(d, dict) and 'gen' in d:
+        # the tools' one way out of a content file: it refuses a unit in the old spelling
+        unitids.dump(os.path.basename(path), d, dumps, root=os.path.dirname(os.path.abspath(path)))
+    else:
+        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write(dumps(d))
     if is_data(path) and isinstance(d, dict) and 'gen' in d:
         import tree_section  # the corals' tree section (the admin's Tree tab) follows data.json: lecture groups, genera, pairs
 
@@ -153,7 +207,7 @@ if __name__ == '__main__':
         dump_all(load_all())
         print('candidates split: data.json keeps the curated ones, data/cand.json the others')
         sys.exit(0)
-    bad, slate = [], []
+    bad, slate, units = [], [], []
     for path in (PATH, CAND_PATH):
         if not os.path.exists(path): continue
         with open(path, encoding='utf-8', newline='') as fh:
@@ -168,8 +222,8 @@ if __name__ == '__main__':
                     print(f'data.json {k}: differs from the course layer, which wins')
                 d = instance.course_compose(d, lec)
             # The slate the coral layer declares, against data.json gen and the core's BENTHIC (core/photos.js).
-            from genera import lists
-            slate += instance.slate_problems(d, lay, lists()[0])
+            slate += instance.slate_problems(d, lay, [genera.genus_id(n) for n in genera.lists()[0]])
+            units += unit_problems(d)
         good = dumps(d)
         name = os.path.basename(path)
         if '--check' in sys.argv[1:]:
@@ -183,9 +237,12 @@ if __name__ == '__main__':
             print(name, 'already in layout')
     if slate:
         print("the coral layer's slate differs from data.json or the core: " + '; '.join(slate), file=sys.stderr)
+    if units:
+        print('data.json names a genus other than by its unit id (coral:genus:<Key>): ' + '; '.join(units[:8])
+              + (f'; … {len(units)} in all' if len(units) > 8 else ''), file=sys.stderr)
     if bad:
         sys.exit(', '.join(bad) + ' not in the canonical layout, or not as its layers give it (data.json: the coral '
                  'and course layers, tools/instance.py): run python3 tools/datajson.py (and write it with '
                  'tools/datajson.py dump(), never json.dump)')
-    if slate:
+    if slate or units:
         sys.exit(1)

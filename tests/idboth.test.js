@@ -14,7 +14,9 @@ const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
 
 const ROOT = path.join(__dirname, '..'),
-  text = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  // (the sheet reads both spellings and this test writes both: data.json is read in the corals' spelling of before the scheme,
+  // tests/oldcoral.js, which the readers below turn into the scheme's)
+  text = f => (f === 'data.json' ? JSON.stringify(require('./oldcoral.js').oldData()) : fs.readFileSync(path.join(ROOT, f), 'utf8')),
   J = f => JSON.parse(text(f)),
   copy = o => JSON.parse(JSON.stringify(o));
 const FILES = Object.fromEntries(

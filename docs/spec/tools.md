@@ -47,9 +47,20 @@ written with `tools/datajson.py`.
   run's calls in one Node start (`python3 tools/corecall.py FN [ARGS_JSON]` prints one). `core_cli.js` reads one call
   `{"fn", "args"}` or a list of them on stdin and writes the value or the list of values as JSON (Infinity and NaN as
   the bare words Python's `json` reads; a Set as a list, a Map as an object). Only the names of its `ALLOW` run, each
-  with its module and what a tool reads it for: `kOf`, `guessOf`, `fmtOf` (the answer's mode) and `treePid` (a photo
-  id from a file name). Any other name, an inherited one, a missing export, a bad request or a throw exits 1 with the
-  reason and prints nothing. A rule a tool needs is added to `ALLOW` with its caller. `tests/corecli.test.js`.
+  with its module and what a tool reads it for: `kOf`, `guessOf`, `fmtOf` (the answer's mode), `treePid` (a photo
+  id from a file name), `idParts` and `idsOfFile` (unit ids, for `unitids.py`). Any other name, an inherited one, a missing export, a bad request or a throw exits 1 with the
+  reason and prints nothing. A rule a tool needs is added to `ALLOW` with its caller. `core_cli.js --lines` keeps one
+  Node process for many small calls, one call per line in and `{"v": value}` or `{"e": reason}` per line out;
+  `corecall.ask(fn, args)` is its Python side, one process for the run, a failed call raising `RuntimeError`.
+  `tests/corecli.test.js`.
+- **`unitids.py`**: the Python tools' one way to a unit id and in and out of a content file (REE-256), through
+  `corecall.ask`, with no rule of its own: `of(subject, rank, key)` (the id as `core.js` `idOf` mints it, `ValueError`
+  naming the part that breaks the grammar), `parts(id)`, `path(id)` and `of_path(p)` (the path form
+  `fish/species/s091`), `load(name, root)` (a repository content file with its units in the scheme whichever spelling it
+  holds, through `core.js` `idsOfFile`; `root` another checkout, default this one) and `dump(name, value, fmt, root)`
+  (refuses a value `load` would still move).
+  Until `core.js` exports `idOf`, `idPath` and `idOfPath`, `of`, `path` and `of_path` join the parts and check them
+  with `idParts`; `tests/unitids.test.js` checks they agree with `core/ids.js` on every unit of the registry.
   **The one-home registry**, `tests/onehome.test.js`, names each rule written more than once, its one home (file and
   function) and the patterns that betray a copy in JS, `.gs` or Python, over the app's files, `proto/`, `core/`, the
   sheet's parts and `tools/` (the frozen study, baseline and archive folders and the generated `core.js` and `Code.gs`
@@ -489,6 +500,13 @@ subject is a test case, not the definition of the target.
   lists, in `data.json` and `data/cand.json`, and on no other (`--check`: exit 1 when they disagree); `core.js`
   `applyCuration` drops them, the admin (`own`, `rawCands`) and `fetch_local.py` (`colonies`, the waiting count) skip them
   (`tests/skeletons.test.js`). Run it again after editing the list or rebuilding records (`build_extra.py`).
+- **The corals' ids**: `apply_coral_ids.py` writes data.json, the instance's coral and course layers, `picks.json` and
+  `tools/book_rewrite.json` with every genus spelt as its unit id (`coral:genus:Acropora`), each record carrying its name
+  (`--check`; `--against REF` proves, key for key, that nothing but the spelling moved). `tools/genera.py` `genus_id` is the
+  one way the corals' tools make an id from a name (it calls `tools/unitids.py`), for the tables written in a script's code.
+  The tools' source files (`coral_apart.json`, `species_notes.json`, `plain_sources.json`, `imr_sources.json`,
+  `lecture_cmp.tsv`, `covers.txt`, `id_tips.txt`) are written with ids too. `datajson.py` `dump()` refuses a data.json with a
+  genus left by its name.
 - **The one-time content passes**, `apply_covers.py`, `apply_look_sources.py`, `apply_sources.py`,
   `apply_review_slides.py`, `apply_cmp.py`, `apply_multi.py`: idempotent; they record how those fields were built.
 - **`apply_loc_fix.py`**: hand corrections of a photo's `loc` (five Anacropora photos from Sabah labelled `ph` → `world`).

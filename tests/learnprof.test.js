@@ -69,14 +69,14 @@ test('fish species: the cheatsheet’s for the RAs, the first of each family kno
 test('corals: the lecture RA knows the numbered genera, the strong RA the first lecture groups, never by data order', () => {
   const lec = known('lectureRA', corals);
   assert.strictEqual(lec.size, SL.filter(g => (D.gen[g] || {}).n > 0).length);
-  assert.ok(lec.has('Acropora') && !lec.has('Millepora') && !lec.has('Alveopora'));
+  assert.ok(lec.has('coral:genus:Acropora') && !lec.has('coral:genus:Millepora') && !lec.has('coral:genus:Alveopora'));
   // Groups in the course's order until 60% of the slate: whole groups, a starred genus with its look-alikes' group.
   const strong = known('strongRA', corals),
     groups = new Set([...strong].map(corals.group));
   assert.ok(strong.size >= 0.6 * SL.length && strong.size < 0.75 * SL.length, String(strong.size));
   SL.filter(g => groups.has(corals.group(g))).forEach(g => assert.ok(strong.has(g), g + ' left out of its group'));
   assert.ok(Math.max(...groups) < Math.min(...[...new Set(SL.map(corals.group))].filter(k => k > 0 && !groups.has(k))));
-  assert.ok(strong.has('Alveopora'), 'a starred genus follows its look-alike Goniopora (group 6)');
+  assert.ok(strong.has('coral:genus:Alveopora'), 'a starred genus follows its look-alike Goniopora (group 6)');
   assert.strictEqual(known('expert', corals).size, SL.length);
   // The spotty player and strongBack as before (groups listed; data order).
   assert.deepStrictEqual(

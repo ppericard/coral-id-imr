@@ -9,7 +9,8 @@ const test = require('node:test'),
 const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
 const ROOT = path.join(__dirname, '..'),
-  read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  // (the sheet's photo exposure names the corals' genera bare in these fixtures: data.json in the spelling of before the scheme, tests/oldcoral.js)
+  read = f => (f === 'data.json' ? require('./oldcoral.js').oldData() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
   filesOf = S => S.pool.files.map(read);
 
 // A pool by hand: unit A has 3 colonies (the first with two views), unit B one colony.

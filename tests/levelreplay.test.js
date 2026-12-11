@@ -189,7 +189,7 @@ test('perimeters.js: the perimeters come from the data, nested, none empty', () 
   const c = pick('coral', data, U0c),
     f = pick('fish', fish, U0f);
   assert.deepStrictEqual(c.imr, C.slateOf(data), 'the IMR corals are the slate');
-  assert.ok(c.all.length === U0c.length && C.BONUS.every(g => c.all.includes(g) && !c.imr.includes(g)), 'all corals add the bonus genera');
+  assert.ok(c.all.length === U0c.length && C.BONUS.map(g => C.idUp(g, 'coral')).every(g => c.all.includes(g) && !c.imr.includes(g)), 'all corals add the bonus genera');
   assert.ok(
     f.c1.length > 0 && f.c1.every(u => f.c12.includes(u)) && f.c12.every(u => f.all.includes(u)),
     'circle 1 within circles 1-2 within all'

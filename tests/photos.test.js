@@ -7,10 +7,10 @@ const test = require('node:test'),
   path = require('path'),
   {execFileSync} = require('child_process');
 const SIZES = ['', '-m', '-s', '-t']; // tools/photos.py SUFFIXES
-const {applyCuration, applySlots, gameOf} = require('../core.js');
+const {applyCuration, applySlots, gameOf, idsOfFile} = require('../core.js');
 const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'));
 const RAW = read('data.json'),
-  CUR = read('curation.json'),
+  CUR = idsOfFile(read('curation.json'), 'curation.json', true), // as the app reads it (app.js curIn): its units in the scheme
   PICKS = read('picks.json'),
   AUTOQ = read('quality.json').q || {};
 const VIEWS = ['wide', 'medium', 'macro'],
@@ -298,7 +298,7 @@ test('data.json keeps only the candidates curation.json uses; the ones waiting a
 
 test('game photos of the genera off the IMR list (Millepora, bonus genera) are hosted like the others: downloaded, four files', () => {
   const games = gameOf(RAW).filter(n => RAW.x.gen[n]); // core.js BENTHIC + BONUS (rule L6)
-  assert.ok(games.includes('Millepora') && games.length > 1);
+  assert.ok(games.includes('coral:genus:Millepora') && games.length > 1);
   const remote = [],
     missing = [],
     back = [];

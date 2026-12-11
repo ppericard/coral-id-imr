@@ -29,6 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datajson import load, dump  # noqa: E402  the one data.json layout
 from instance import coral_compose, instance, load_layer, write_layer  # noqa: E402  the instance's coral layer
+import unitids  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'species_notes.json')
@@ -70,8 +71,8 @@ def sure(p):
 
 
 def accepted(g, n, taxo):
-    w = n.split()
-    return len(w) == 2 and w[0] == g and w[1] in (((taxo.get(g) or {}).get('worms') or {}).get('spp') or [])
+    w, name = n.split(), unitids.parts(g)['key']  # a species is named by its genus's name; tools/taxonomy.json keys the genus by name
+    return len(w) == 2 and w[0] == name and w[1] in (((taxo.get(name) or {}).get('worms') or {}).get('spp') or [])
 
 
 def resolve(src, used, S, where):

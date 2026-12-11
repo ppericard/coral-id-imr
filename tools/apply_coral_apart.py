@@ -31,7 +31,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datajson import load, dump, PATH  # noqa: E402  the one data.json layout
-from genera import lists  # noqa: E402  core.js BENTHIC: the slate genera kept in data.json x.gen (slateOf)
+from genera import lists, genus_id  # noqa: E402  core.js BENTHIC (names): the slate genera kept in data.json x.gen (slateOf)
+import unitids  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'coral_apart.json')
@@ -47,15 +48,15 @@ def bad(why):
 
 
 def slate(d):
-    """{genus: its data.json record} for every slate genus (core.js slateOf)."""
+    """{genus unit id: its data.json record} for every slate genus (core.js slateOf; BENTHIC names its genera bare)."""
     X = (d.get('x') or {}).get('gen') or {}
     out = {g: r for g, r in d['gen'].items() if g not in X}
-    out.update({g: X[g] for g in lists()[0] if g in X})
+    out.update({genus_id(n): X[genus_id(n)] for n in lists()[0] if genus_id(n) in X})
     return out
 
 
 def coral(d):
-    """{genus: its data.json record} for every coral genus: the slate, then the rest of x.gen (bonus and Key-only)."""
+    """{genus unit id: its data.json record} for every coral genus: the slate, then the rest of x.gen (bonus and Key-only)."""
     out = slate(d)
     out.update({g: r for g, r in ((d.get('x') or {}).get('gen') or {}).items() if g not in out})
     return out
@@ -118,7 +119,7 @@ def lines(A, G):
                 t = f"{src[q[0]]['t']}, {q[1]}"
                 if t not in S:
                     S.append(t)
-            out.setdefault(y, {})[x] = (f'{x}: {text}', '; '.join(S))
+            out.setdefault(y, {})[x] = (f"{unitids.parts(x)['key']}: {text}", '; '.join(S))  # the line says the genus's name
     if long:
         bad(f'lines over {LONGEST} characters: ' + ', '.join(long))
     if set(src) - used:

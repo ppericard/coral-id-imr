@@ -33,7 +33,9 @@ const KEYS = {
   anonBase: 'reefid-anon-base',
   account: 'reefid-account'
 };
-const RAW = {d: J('data.json'), cur: J('curation.json'), cal: J('calibration-set.json')};
+// (data.json is spelt in the scheme since the corals' files moved: RAW.d is the file in the spelling of before, which the readers
+// below still read, made from it by tools/apply_coral_ids.py old(); tests/idcoralfiles.test.js checks the file itself)
+const RAW = {d: require('./oldcoral.js').oldData(), cur: J('curation.json'), cal: J('calibration-set.json')};
 // every genus name of the corals' data (the slate's and the extra ones): what a unit was before the scheme
 const NAMES = new Set([...Object.keys(RAW.d.gen), ...Object.keys(RAW.d.x.gen)]);
 
@@ -865,13 +867,12 @@ test('the calibration set is rewritten in the scheme (tools/calibset.js): every 
     assert.ok(p && p.subject === 'coral' && p.rank === 'genus' && NAMES.has(C.idDown(k)), k + ' is a genus of the scheme');
   }
   assert.strictEqual(Object.values(RAW.cal.coral).flat().length, 50, 'its 50 photos');
-  // the tool reads it as the names (docIn) and writes it back the same: the file is what the rule gives
+  // the tool reads it as it is (docIn): its genera are data.json's units, which the rule computes on
   const T = require('../tools/calibset.js');
-  assert.deepStrictEqual(Object.keys(T.docIn(RAW.cal).coral), K.map(C.idDown), 'read as the names the rule computes in');
-  assert.deepStrictEqual(
-    T.docIn(RAW.cal),
-    T.docIn({...RAW.cal, coral: Object.fromEntries(Object.entries(RAW.cal.coral).map(([k, v]) => [C.idDown(k), v]))}),
-    'either form is the same set'
+  assert.strictEqual(T.docIn(RAW.cal), RAW.cal);
+  assert.ok(
+    K.every(k => k in NEWD.gen || k in NEWD.x.gen),
+    'every genus it keys is a record of data.json'
   );
 });
 

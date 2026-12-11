@@ -240,7 +240,7 @@ const treeUnits = (id, files) => {
 };
 const coralUnits = () => {
   const d = json('data.json'),
-    cur = json('curation.json');
+    cur = C.idsOfFile(json('curation.json'), 'curation.json', true); // as the app reads it: its units in the scheme
   C.applyCuration(d, cur);
   C.applySlots(d, cur, {picks: json('picks.json'), autoq: json('quality.json').q || {}});
   return d;

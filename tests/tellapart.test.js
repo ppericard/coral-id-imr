@@ -49,23 +49,26 @@ test('data.json ap and apsrc are as tools/coral_apart.json gives them (python3 t
 });
 
 test('a coral mix-up reads both halves, the unit shown first, with the IMR lecture and Coral Finder sources', () => {
-  assert.deepStrictEqual(plain(coral.pairText('Ctenactis', 'Herpolitha')), {
+  assert.deepStrictEqual(plain(coral.pairText('coral:genus:Ctenactis', 'coral:genus:Herpolitha')), {
     t:
       'Ctenactis: one long mouth furrow, no mouths outside it; big saw-like teeth · Herpolitha: a furrow the whole length ' +
       'plus extra mouths scattered around',
     s: 'IMR Lecture 6, slide 52; Coral Finder, p. 65; IMR Lecture 6, slide 54'
   });
   // the other way round: the shown unit first
-  assert.ok(coral.pairText('Herpolitha', 'Ctenactis').t.startsWith('Herpolitha: '));
+  assert.ok(coral.pairText('coral:genus:Herpolitha', 'coral:genus:Ctenactis').t.startsWith('Herpolitha: '));
   // Millepora, the slate genus kept in x.gen, has its line too
-  assert.ok(coral.pairText('Millepora', 'Porites').t.startsWith('Millepora: smooth, pores barely visible'));
+  assert.ok(coral.pairText('coral:genus:Millepora', 'coral:genus:Porites').t.startsWith('Millepora: smooth, pores barely visible'));
   // a starred genus's side cites the Corals of the World page read for it
-  assert.match(coral.pairLine('Herpolitha', 'Halomitra').s, /^Corals of the World \(Veron et al\.\), Halomitra pileus factsheet/);
+  assert.match(
+    coral.pairLine('coral:genus:Herpolitha', 'coral:genus:Halomitra').s,
+    /^Corals of the World \(Veron et al\.\), Halomitra pileus factsheet/
+  );
 });
 
 test('a mix-up with a bonus genus in a game reads its line too, the bonus genus with its Coral Finder page', () => {
-  assert.ok(C.gameOf(D).includes('Pleuractis'));
-  assert.deepStrictEqual(plain(coral.pairText('Pleuractis', 'Lobactis')), {
+  assert.ok(C.gameOf(D).includes('coral:genus:Pleuractis'));
+  assert.deepStrictEqual(plain(coral.pairText('coral:genus:Pleuractis', 'coral:genus:Lobactis')), {
     t: 'Pleuractis: wavy septa, small teeth; less prominent tentacular lobes · Lobactis: tall tentacular lobes, often green, blue or white',
     s: 'Coral Finder, p. 64; IMR Lecture 6, slide 53'
   });
@@ -91,7 +94,8 @@ test('every declared coral pair (slate, bonus and Key-only genera) has a line or
     const [a, b] = k.split('|'),
       P = coral.pairText(a, b);
     assert.ok(P, k);
-    for (const x of Object.keys(A.pairs[k])) assert.ok(P.t.includes(`${x}: ${A.pairs[k][x][0]}`), k);
+    for (const x of Object.keys(A.pairs[k]))
+      assert.ok(P.t.includes(`${D.gen[x] ? D.gen[x].name : D.x.gen[x].name}: ${A.pairs[k][x][0]}`), k);
     // the record's own IMR lines (lk) are said "IMR"; ours name their source in full
     assert.ok(P.s && P.s !== 'IMR' && !/^IMR(;|$)/.test(P.s), `${k}: ${P.s}`);
     assert.strictEqual(G(a).lk, undefined, `${a}: no lk on a coral record (the IMR label would be wrong)`);
@@ -157,7 +161,10 @@ test('the sheet line (quiz.js fbLine): a miss says the pair; a right answer only
   const own = words(slug.fbLine('g:Hypselodoris', 'g:Hypselodoris', true, ['g:Hexabranchus', 'g:Hypselodoris']));
   assert.ok(own.startsWith(`g:Hypselodoris: ${X.gen['g:Hypselodoris'].qt[0]}`), own);
   // a coral right answer beside its look-alike: both halves, the genus shown first
-  assert.match(words(coral.fbLine('Leptoria', 'Leptoria', true, ['Platygyra', 'Leptoria'])), /^Leptoria: equal, zipper-like septa/);
+  assert.match(
+    words(coral.fbLine('coral:genus:Leptoria', 'coral:genus:Leptoria', true, ['coral:genus:Platygyra', 'coral:genus:Leptoria'])),
+    /^Leptoria: equal, zipper-like septa/
+  );
 });
 
 test('every declared sea slug genus pair has a line or a reason; a record carries no line for a pair it does not declare', () => {

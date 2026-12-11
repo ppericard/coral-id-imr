@@ -101,7 +101,8 @@ test('the sea slugs’ files read as the scheme’s: every unit id spelt subject
   assert.strictEqual(Ko.quality, RAW.cur.quality, 'own: what no subject’s units key (photos, reports) is the very same object');
   assert.deepStrictEqual(Ko.seaslug, K.seaslug);
   // the corals’ data.json is read in the scheme too (step 6c); the others as they were: the same object when nothing moves
-  const dj = J('data.json');
+  // (data.json is in the scheme since the corals' files moved: this is the reader of the spelling of before, tests/oldcoral.js)
+  const dj = require('./oldcoral.js').oldData();
   assert.notStrictEqual(C.idsOfFile(dj, 'data.json'), dj);
   assert.deepStrictEqual(
     Object.keys(C.idsOfFile(dj, 'data.json', true).gen),

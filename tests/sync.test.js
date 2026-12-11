@@ -1465,7 +1465,8 @@ test('board: signed-in players by progress then level; opted-out players and the
 // summary's status for it, whatever genera the app sent; its grid widened first when it is too narrow (a tab of the
 // slate's width, made by the older script), and board_ ranks every player over that header; a save from an app of before
 // (the slate alone) fills the slate's columns and leaves the bonus ones blank, so the scale holds.
-const DATA_TEXT = require('fs').readFileSync(require('path').join(__dirname, '..', 'data.json'), 'utf8'),
+// (the sheet reads data.json in either spelling; these tests write the corals' bare ids, so it is served in that spelling: tests/oldcoral.js)
+const DATA_TEXT = JSON.stringify(require('./oldcoral.js').oldData()),
   dataFetch = url => (/\/main\/data\.json$/.test(url) ? {getResponseCode: () => 200, getContentText: () => DATA_TEXT} : null);
 test('board: the corals rank over the "By genus" header, the bonus genera included, an older app\'s save after it too', () => {
   const C = require('../core.js'),
@@ -2672,7 +2673,7 @@ const C = require('../core.js'),
   path = require('path'),
   vm = require('vm'),
   {execFileSync} = require('child_process');
-const DJSON = fs.readFileSync(path.join(__dirname, '..', 'data.json'), 'utf8'),
+const DJSON = JSON.stringify(require('./oldcoral.js').oldData()), // (the corals' bare ids these tests write: tests/oldcoral.js)
   CJSON0 = fs.readFileSync(path.join(__dirname, '..', 'curation.json'), 'utf8'),
   GEN = (d => {
     const out = {};
