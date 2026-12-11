@@ -4868,7 +4868,7 @@ const HELP = {
     return `<p>Every group of players, the newest first (Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b>: a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
   },
   get users() {
-    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it (up first; a date column, <b>Last</b>, most recent first), again to reverse: every column sorts, numbers as numbers, and "–" always goes last; the sort is kept on this device. <b>Columns</b> (above the table) picks the columns shown, one chip each and one per group; drag a column title's right edge to resize it (double click: back to its own width); both are kept on this device, <b>Reset</b> brings every column back. "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default. How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Level</b> (their Elo as the app shows it, ± its 95% margin: the last point of their Journey's level curve, replayed here from their answers and saved copy, so it fills in a moment after the table; "–" without answers in the subject), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. A group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. A merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights.</p>`;
+    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it (up first; a date column, <b>Last</b>, most recent first), again to reverse: every column sorts, numbers as numbers, and "–" always goes last; the sort is kept on this device. <b>Columns</b> (above the table) picks the columns shown, one chip each and one per group; drag a column title's right edge to resize it (double click: back to its own width); both are kept on this device, <b>Reset</b> brings every column back. "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default. How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. A group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. A merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights.</p>`;
   },
   // A getter: SESS (the session summary's thresholds) is in admin-journey.js, loaded after this file.
   get stats() {
@@ -11442,64 +11442,10 @@ const foldOf = S => ownRasOf(S);
 // The Elo: '–' while the state's model is not in (progOf makes no replay then), '…' while the replay is read; under rules
 // that keep the Elo (none today), the replay's level with no margin. The calibration: left out when S's fold cannot be
 // read (no token, an older script), '…' while it is read.
-// The level a full replay pg of a player in subject S ends on, {lv, m} (the level and its 95% margin, on the readers'
-// scale): the state's own (jStateLv, which the Journey's level curve reads at each answer, its last point included), or,
-// under rules that keep the Elo (none today), the replay's level with no margin; null without one. The one reading the
-// Journey's Elo and the Players table's Level share.
-function eloRead(S, pg) {
-  const G = pg && pg.G && pg.G[LEVEL];
-  return jStateLv(pg) || (!stateOn(S.id) && G && typeof G.th === 'number' ? {lv: G.th, m: null} : null);
-}
-// A player's level in subject S on the Players list (REE-484): {num: the Elo as a number, for the sort (null without), html:
-// the cell}. Read from the full replay the Journey reads (progOf: the same options, the same memo), once per data load; a
-// replay not made yet is queued (levelQueue) and the cell reads "…" until it is. "–": no answer in S, no state, or no id.
-function levelPick(u, S) {
-  if (!sxOf(u, S).n || !u.id || stateMissing(S)) return {num: null, html: '–'};
-  const pg = progOf(u, true, S, true);
-  if (!pg) {
-    levelQueue(u, S);
-    return {num: null, html: '…'};
-  }
-  const x = eloRead(S, pg);
-  return x
-    ? {num: eloNum(x.lv, S), html: eloText(x.lv, x.m, {tip: "The player's level as the app's engine sees it.", S})}
-    : {num: null, html: '–'};
-}
-const levelCell = (u, S) => levelPick(u, S).html;
-// The replays the list still waits for, made a few at a time between two frames (a replay of a long log takes a moment, and
-// there are as many as players times subjects); the list is drawn again when the last is in. A replay that cannot be made
-// yet (the saved copy is still being read: savedPump draws the list again when it is in; the subject's units are not in
-// yet: levelQueue asks for them) is left for that draw to ask for again.
-const LVQ = {q: new Map(), on: false, done: 0};
-function levelQueue(u, S) {
-  const k = S.id + '|' + u.id;
-  if (!unitsOf(S) && !UPWAIT.has(S.id)) {
-    UPWAIT.add(S.id);
-    regLoad(S).then(() => cur === 'players/list' && render());
-  }
-  if (LVQ.q.has(k)) return;
-  LVQ.q.set(k, [u, S]);
-  if (!LVQ.on) {
-    LVQ.on = true;
-    setTimeout(levelStep, 0);
-  }
-}
-function levelStep() {
-  const t0 = Date.now();
-  for (const [k, [u, S]] of LVQ.q) {
-    LVQ.q.delete(k);
-    if (progOf(u, true, S)) LVQ.done++;
-    if (Date.now() - t0 > 30) break;
-  }
-  if (LVQ.q.size) return void setTimeout(levelStep, 0);
-  LVQ.on = false;
-  const n = LVQ.done;
-  LVQ.done = 0;
-  if (n && cur === 'players/list') render();
-}
 function levelKpis(S, id, pg) {
   const tip = "Elo: the player's level as the app's engine sees it, replayed from every answer.",
-    x = eloRead(S, pg),
+    x = jStateLv(pg),
+    G = pg && pg.G && pg.G[LEVEL],
     F = foldOf(S);
   return [
     [
@@ -11510,7 +11456,9 @@ function levelKpis(S, id, pg) {
           ? `<span title="The player state's model is not in: no replay to read the Elo from">–</span>`
           : !pg
             ? '…'
-            : '–'
+            : !stateOn(S.id) && G && typeof G.th === 'number'
+              ? eloText(G.th, null, {tip, S})
+              : '–'
     ],
     ...(F === null
       ? []
@@ -11524,7 +11472,7 @@ function levelKpis(S, id, pg) {
 }
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
-function progOf(u, full, S = replayS(), cached = false) {
+function progOf(u, full, S = replayS()) {
   const M = unitsOf(S);
   if (!ANS || !M || !u || !u.id) return null;
   // the state switched on and its model not in: no replay, nothing cached (an Elo one would stand in for the state's)
@@ -11544,7 +11492,6 @@ function progOf(u, full, S = replayS(), cached = false) {
   const key = S.id + '|' + u.id,
     m = PROGM.get(key);
   if (m && m.ans === ANS && m.S === X && m.M === M && m.mem === SMEM && m.learned === u.learned) return m.v;
-  if (cached) return null; // the Players list asks what is computed already (levelPick), never a replay in the middle of a draw
   // Each player's rows of the subject (every row of theirs, an archived record's too).
   const BY = ofAns('by:' + S.id, () => {
     const o = Object.create(null);
@@ -11603,7 +11550,7 @@ function uprogHtml(u, S) {
 // and Merge / Delete. Answers of devices that never signed in (and of deleted accounts) have no name: they are counted
 // apart, below. Activity keeps the class-wide charts.
 // The list of players, one page for every subject, whatever the subject on screen: the player's own columns (UCOLS),
-// then a group of columns per subject (SCOLS). The quiz's right shares, Duels, Days, Learned and the units seen are on the
+// then a group of columns per subject (SCOLS). Elo, the quiz's right shares, Duels, Days, Learned and the units seen are on the
 // player's Journey (its numbers at the top, per subject); Reports on the row's bar. Every column sorts: the sort value
 // is a number (text for the name), null for "–" (no answer in the subject, not read yet), which goes last in both
 // directions (admin-players-pure.js pcSort). The columns shown and their widths are Pierre's, kept on his device
@@ -11633,16 +11580,6 @@ const SCOLS = [
     (u, S) => (x => (x.n ? x.ok / x.n : null))(sxOf(u, S)),
     S => `Right answers in ${S.name}, every game`,
     (u, S) => (x => (x.n ? pct(x.ok, x.n) : '–'))(sxOf(u, S)),
-    () => true
-  ],
-  // The player's level now: the Elo the Journey's level curve ends on, with its 95% margin (REE-484; levelCell). One
-  // column for every subject, each read as that subject's readers' scale.
-  [
-    'lv',
-    'Level',
-    (u, S) => levelPick(u, S).num,
-    S => `Level in ${S.name}: the player's Elo as the app shows it, ± its 95% margin; the last point of their Journey's level curve`,
-    (u, S) => levelCell(u, S),
     () => true
   ],
   [
