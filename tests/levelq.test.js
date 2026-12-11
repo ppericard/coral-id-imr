@@ -4,12 +4,10 @@ require('./slot.js').testGuard();
 // state scores. Simulated players only; no sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
 const C = require('../core.js');
 const RW = require('../tools/ratedworld.js');
 const S = require('../tools/studies/level-question/sim.js');
+const {STM} = require('./stm.stub.js');
 
 test('n_found: the first answer from which the rolling mean error stays within the margin to the end', () => {
   const big = Array(12).fill(1),
@@ -50,8 +48,7 @@ test("R's rule: the units left clear shaky's bar on average at the level's lower
 });
 
 test("the world's model: the served player side, a neutral root or the answer's prior, the readers' scale the identity", () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8'),
-    served = vm.runInNewContext(src + '\nSTATE_MODEL_;', {}).coral,
+  const served = STM.coral,
     M = S.worldModel(served, -0.5, 4, {know: [2.5, 4]});
   assert.deepStrictEqual(C.stateRoot(M, ''), [-0.5, 4]);
   assert.deepStrictEqual(C.stateRoot(M, 'know'), [2.5, 4]);
@@ -63,8 +60,7 @@ test("the world's model: the served player side, a neutral root or the answer's 
 test('a short corals run: every answer scored by the state, the measures read', () => {
   const U = RW.unitsOf('coral'),
     pop = S.population(U, 'coral'),
-    src = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8'),
-    served = vm.runInNewContext(src + '\nSTATE_MODEL_;', {}).coral,
+    served = STM.coral,
     trace = [];
   assert.ok(pop.starts.beginner < pop.starts.lectureRA && pop.starts.lectureRA < pop.starts.expert);
   const r = S.runOne({U, subject: 'coral', learner: 'count', arm: 'R', profile: 'expert', seed: 3, pop, served, N: 25, trace});
