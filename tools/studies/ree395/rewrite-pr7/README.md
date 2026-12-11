@@ -10,7 +10,7 @@ L12). The guess itself is in `core/ability.js` (`stateGuess`, `guessQ`), read on
 
 **Inputs, private (rules D1, D2, L12)**: PR 6's export and folds, made as
 [../rewrite-pr6/README.md](../rewrite-pr6/README.md) says (the Answers tab read read-only, columns B to O, R to W and
-Y; never A, P, Q or X; devices as D1, D2..., in memory only), kept outside the repository and deleted after the run.
+Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only), kept outside the repository and deleted after the run.
 **Public inputs**, from the checkout: `../switchon/served.js` (the served models), `../photo-memory/state.json`,
 `../rewrite-pr5/params.json`, the content files, `tools/ratedworld.js` (the units' forms as the game reads them).
 

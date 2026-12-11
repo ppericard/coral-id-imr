@@ -2,9 +2,9 @@
 // seconds, the enlarging mark and the state's chance before each answer (tools/studies/ree395/rewrite-pr5/README.md,
 // "The time block"). Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private
 // directory outside the repository (rewrite-pr6/prep.js's files: bo-*.json, rw-*.json, y-*.json) and PR 6's folds
-// (rewrite-pr6/folds.py, private too); it writes one export, outside the repository. Never read: column A (Name), P
-// (Typed), Q (Retyped right), X (Rejected tries). Each device id becomes D1, D2... in memory (rewrite-pr6/prep.js); the
-// labels are local to one extract.
+// (rewrite-pr6/folds.py, private too); it writes one export, outside the repository. Never read: P (Typed), Q (Retyped
+// right), X (Rejected tries). Each player becomes P1, P2... in memory from column A when given (a-*.json), else each
+// device D1, D2... (rewrite-pr5/prep.js playerKey); the labels are local to one extract.
 //
 //   node tools/studies/ree395/rewrite-pr5/timeprep.js <raw dir> <folds.json> <export.json> [--repo <checkout>]
 //
@@ -37,7 +37,7 @@ if ([RAW, FOLDS, OUT].some(f => P5.inside(REPO, f))) throw new Error('the raw re
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/rewrite-pr5/timeprep.js');
 const C = require(path.join(REPO, 'core.js'));
 const S = {C, idRowsIn: require(path.join(REPO, 'idin.js')).idRowsIn, rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))};
-const B = {bo: P5.block(RAW, 'bo-'), rw: P5.block(RAW, 'rw-'), y: P5.block(RAW, 'y-')};
+const B = {bo: P5.block(RAW, 'bo-'), rw: P5.block(RAW, 'rw-'), y: P5.block(RAW, 'y-'), a: P5.block(RAW, 'a-')};
 const X = P6.rowsOf(B, S);
 const F = JSON.parse(fs.readFileSync(FOLDS, 'utf8')).subjects;
 const num = x => (x === '' || x === undefined || x === null || !isFinite(Number(x)) ? null : Number(x));
@@ -118,4 +118,4 @@ const out = {v: 1, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys(
 fs.writeFileSync(OUT, JSON.stringify(out));
 const by = {};
 out.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
-console.log(`rows ${out.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}`);
+console.log(`rows ${out.rows.length} ${JSON.stringify(by)}; players ${X.players} (by ${X.keyedBy}); left out ${JSON.stringify(X.left)}`);
