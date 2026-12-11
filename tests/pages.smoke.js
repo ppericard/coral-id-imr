@@ -6741,6 +6741,36 @@ async function welcomeCheck(b, base) {
     if (q.some(x => x !== null)) fails.push(`no names step, ${answer}: written ${JSON.stringify(q)}`);
     await c.close();
   }
+  // 4. The card replayed over the quiz (a ? help, or a first visit by a link to it), a subject picked there whose question is not
+  // answered: Home first, so the quiz's own question card (quiz.js startAskShow) never opens under the welcome card (Codex review
+  // #1931): one card at the end, the welcome card, on Home.
+  {
+    const [c, p] = await open('all');
+    await p.click('.unlock.welcome [data-start="new"]');
+    await p.keyboard.press('Escape');
+    await p.evaluate(() => (location.hash = 'coral/practice/quiz'));
+    await p.waitForSelector('#view .q, .unlock', {timeout: 15000}).catch(() => {});
+    await p.evaluate(() => document.querySelectorAll('.unlock').forEach(d => d.ulClose && d.ulClose()));
+    await p.evaluate(() => welcomeShow());
+    await p.click('.unlock.welcome [data-wsubj="fish"]');
+    await p
+      .waitForFunction(
+        () => SUBJ.id === 'fish' && document.querySelector('.unlock.welcome [data-wsubj="fish"][aria-pressed="true"]'),
+        null,
+        {
+          timeout: 30000
+        }
+      )
+      .catch(() => {});
+    const at = await p.evaluate(() => ({
+      hash: hashNow(),
+      cards: [...document.querySelectorAll('.unlock')].map(d => d.className),
+      subj: SUBJ.id
+    }));
+    if (at.subj !== 'fish' || at.hash !== '' || at.cards.length !== 1 || !/welcome/.test(at.cards[0]))
+      fails.push(`welcome replayed over the quiz, Fish picked: ${JSON.stringify(at)}`);
+    await c.close();
+  }
   if (errs.length) fails.push(`welcome: page errors ${errs.slice(0, 3).join(' | ')}`);
   return fails;
 }

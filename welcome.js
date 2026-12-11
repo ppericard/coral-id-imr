@@ -87,12 +87,16 @@
             (b.onclick = () => {
               if (b.getAttribute('aria-pressed') === 'true') return;
               busy(dd).forEach(x => (x.disabled = true));
+              // Over another page (the card replayed from a ? help, or a first visit by a link to the quiz), the switch
+              // would open that page's own cards for the new subject (quiz.js startAskShow) under this one: Home first
+              // (route closes the card, which comes back below).
+              if (hashNow() !== '') go('');
               saving
                 .catch(() => {})
                 .then(() => setSubject(b.dataset.wsubj))
                 .then(
                   () => (dd.close('subject'), welcomeShow()),
-                  () => busy(dd).forEach(x => (x.disabled = false))
+                  () => (dd.isConnected ? busy(dd).forEach(x => (x.disabled = false)) : welcomeShow())
                 );
             })
         );
