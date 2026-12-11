@@ -1,13 +1,16 @@
 // REE-462: the offers over the whole tree rebuilt offline from the answer log, on the app's own code
-// (docs/design/offer-replay.md; the marks: docs/decisions/2026-12-10-offer-inputs-logged.md; Pierre, 2026-12-10 06:05:
-// «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on peut le faire si
-// ça prend pas beaucoup de place»). Read-only and offline: it reads the canonical extract of the Answers tab
-// (tools/sheetdata/extract.js, outside the repository) and writes aggregates by pseudonym only; nothing here reaches the
-// sheet (rules D1, D2, L12).
+// (docs/reviews/2026-12-11-offer-replay.md; the marks: docs/decisions/2026-12-10-offer-inputs-logged.md; Pierre,
+// 2026-12-10 06:05: «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce cas-là, on
+// peut le faire si ça prend pas beaucoup de place»). Read-only and offline: it reads the canonical extract of the Answers
+// tab (tools/sheetdata/extract.js, outside the repository) and writes aggregates by pseudonym only; nothing here reaches
+// the sheet (rules D1, D2, L12). It takes the machine slot (rule W24).
 //
-//   node tools/studies/ree395/offerreplay.js check <extract.json> --builds <builds.json> --trees <dir> [--json <out.json>]
-//   node tools/studies/ree395/offerreplay.js rebuild <extract.json> --at <commit> --trees <dir> --out <offers.jsonl> [--json <out.json>]
-//   node tools/studies/ree395/offerreplay.js --check <out.json>
+//   node tools/studies/ree395/offerreplay.js check <extract.json> --builds <builds.json> --trees <dir> --names <names.json> [--json <out.json>]
+//   node tools/studies/ree395/offerreplay.js rebuild <extract.json> --at <commit> --trees <dir> --names <names.json> --out <offers.jsonl> [--json <out.json>]
+//
+// --names: the extract's private name map (tools/sheetdata, outside the repository): a player's account name seeds the
+// photos kept for their exam (app.js resId), out of the games and so out of the offers. Read into the page's storage
+// only, never written out (rule D2).
 //
 // The engine is the app itself, never a copy of it (rule S1): the scripts index.html serves, run whole and in the order
 // it serves them by the shared loader (tests/load.js, REE-425) on its fake page, started as the page starts (data.json, the
@@ -15,8 +18,8 @@
 // export-ignore entries of .gitattributes leave docs, tests and tools out), kept in a folder outside the repository
 // (--trees), with today's loader beside them. The page reads the inputs the device held from its storage, as on the phone;
 // its fetch answers the tree's files and nothing else: the sheet is never asked (rule D1). The welcome tour and the pages
-// of tiers 3 and 5 are not loaded, and the page's own drawing (route, prog, showSubj) is stubbed: they draw the screen and
-// set nothing the offers read.
+// of tiers 3 and 5 are not loaded, and the page's own drawing (UI_STUBS) is stubbed: it draws the screen and sets nothing
+// the offers read.
 //
 // The inputs a device held before an answer, from the log (the player's rows of the subject before it):
 // - the records: core.js replayProgress under the state the sheet replays with (switchon/levels.js stateSetup, liveRow;
@@ -26,11 +29,13 @@
 //   was met on its card;
 // - the first-launch and IMR answers (fl, im: the record's own marks);
 // - the served state model: the sheet's (tools/sync/src/statemodel.gs, read by stateSetup), in the deploy's spelling;
+// - the account (--names);
 // - the settings: the defaults;
 // - the pooled statistics: none (the sheet keeps no reply it served: the decision's open point (a)).
-// Then the marks pick the input the device read where the log leaves a choice of one unit: the units in play (pl), one
-// unit more or less than the defaults give; the units met and ready (mt), one unit met more (on its card, ready or not).
-// A mark that still differs names an input the rebuild did not have.
+// Then the record picks what the log leaves open (inputsFor): the settings (each opt-in set on), the first-launch answer
+// on a record made before it was logged, "Open all", up to two units met more, the units in play one unit more or less;
+// the first choice whose units met and ready give the record's mt (from #1875), else the universe's sizes its o logs,
+// and whose pool gives its pl. What still differs is said (pool, met: 'not found').
 //
 // check: every row that logged its offers (o), on its own deploy (the Context's b: the Deploy Pages run number, mapped to
 //   its commit by --builds, {run number: commit}, from `gh api repos/<owner>/<repo>/actions/workflows/pages.yml/runs`).
@@ -145,9 +150,19 @@ function deviceSet(app, kept) {
 
 // The units in play the record names (pl): the page's pool, else the pool with one unit more or less whose stamp is pl.
 // {play, how: 'as is' | 'one in' | 'one out' | 'not found'}.
+// Also the slate alone (app.js slateGenera, no opt-in set nor auto units): the pool of a device whose sets brought nothing.
+const slateOf = app => {
+  try {
+    return app.slateGenera().filter(n => app.GX(n));
+  } catch (e) {
+    return null;
+  }
+};
 function poolFor(app, pl) {
   const play = app.pool();
   if (!pl || app.poolStamp(play) === pl) return {play, how: 'as is'};
+  const sl = slateOf(app);
+  if (sl && app.poolStamp(sl) === pl) return {play: sl, how: 'the slate alone'};
   const all = Object.keys((app.TREEU || {}).gen || {}).concat(Object.keys((app.DATA || {}).gen || {})),
     inn = all.find(n => !play.includes(n) && app.poolStamp([...play, n]) === pl);
   if (inn) return {play: [...play, inn], how: 'one in'};
@@ -155,6 +170,13 @@ function poolFor(app, pl) {
   if (out) return {play: play.filter(m => m !== out), how: 'one out'};
   return {play, how: 'not found'};
 }
+// The pool inputsFor reads while it looks for the units met: the page's, or the slate alone when that is the one pl names.
+const playNow = (app, pl) => {
+  const p = app.pool();
+  if (!pl || app.poolStamp(p) === pl) return p;
+  const s = slateOf(app);
+  return s && app.poolStamp(s) === pl ? s : p;
+};
 
 // The units met and ready the record names (mt): as rebuilt, else with one unit of play met more, on its card (ready at
 // once, or not yet), whose stamp is mt. The page's intro map is set and its views moved on (stateBump). {how}.
@@ -163,30 +185,116 @@ function metFor(app, play, mt) {
     const C0 = app.offerCells(app.offerPlay(play));
     return app.offerMetStamp(C0, app.offerPlay(play), app.introducedFn());
   };
-  const put = m => {
-    app.store.set(app.INTRO.KEY, m);
-    app.INTROS = null;
-    app.stateBump();
-  };
   if (!mt || stamp() === mt) return {how: 'as is'};
+  return oneMore(app, play, stamp, mt) || {how: 'not found'};
+}
+// The page's intro map set to m, its views moved on.
+const introPut = (app, m) => {
+  app.store.set(app.INTRO.KEY, m);
+  app.INTROS = null;
+  app.stateBump();
+};
+// One unit of play met more (on its card, ready at once or not yet) whose f() is want: {how}, or null with the map as it
+// was.
+// k: how many units met and ready are missing (the record's universe size against the rebuilt one): k of them met more,
+// ready, at most two; with none missing, one met on its card, not ready yet.
+function oneMore(app, play, f, want, k = null) {
   const m0 = JSON.parse(JSON.stringify(app.introMap())),
     at = app.answersSoFar(),
     known = app.introducedFn(),
-    cands = play.filter(n => !known(n));
-  for (const ready of [1, 0])
-    for (const n of cands) {
-      put({...m0, [n]: [at, ready, Date.now() - 1000, ready ? 's' : 'c', at]});
-      if (stamp() === mt) return {how: ready ? 'one more, ready' : 'one more, on its card'};
+    cands = play.filter(n => !known(n)),
+    e = ready => [at, ready, Date.now() - 1000, ready ? 's' : 'c', at],
+    sets = [];
+  if (k === null || k === 1) cands.forEach(n => sets.push([[n], 1, 'one more, ready']));
+  if (k === null || k === 0) cands.forEach(n => sets.push([[n], 0, 'one more, on its card']));
+  if (k === 2) cands.forEach((n, i) => cands.slice(i + 1).forEach(m => sets.push([[n, m], 1, 'two more, ready'])));
+  for (const [L, ready, how] of sets) {
+    introPut(app, {...m0, ...Object.fromEntries(L.map(n => [n, e(ready)]))});
+    if (f() === want) return {how};
+  }
+  introPut(app, m0);
+  return null;
+}
+// The device's units in play and met that record sl names, on a page given a device's storage: the marks where the record
+// has them (pl, mt); on a record made before mt (#1875), the universe's sizes the record logs (o: its units met and ready
+// n / 4 and t, the Again's sides a). Tried in turn: the units met as rebuilt, then with "Open all" (every unit of the
+// slate's core met at once: the IMR lecture's answer, model.js), each with the pool its stamp names and one unit met more.
+// {play, pool: poolFor's how, met: how the units met were found}.
+function inputsFor(app, sl) {
+  const O = sl.o ? C.offRead(sl.o) : null,
+    v2 = !!sl.mt,
+    want = v2 ? sl.mt : O ? [O.N.n, O.N.a, O.N.t].join(',') : null,
+    sorted = play => (v2 ? app.offerPlay(play) : play),
+    got = play => () => {
+      const C0 = app.offerCells(sorted(play));
+      return v2 ? app.offerMetStamp(C0, sorted(play), app.introducedFn()) : [C0.n, C0.a.length, C0.t.length].join(',');
+    };
+  const try1 = f => {
+    try {
+      return f();
+    } catch (e) {
+      return null;
     }
-  put(m0);
-  return {how: 'not found'};
+  };
+  const m0 = JSON.parse(JSON.stringify(app.introMap())),
+    qKey = app.sKey('quiz'),
+    q0 = app.store.get(qKey, {}),
+    at = app.answersSoFar(),
+    core = try1(() => app.slateCore()) || [],
+    all = {...m0},
+    // the settings: the defaults, then each opt-in set on (app.js UNITS sets: Settings), then all of them
+    keys = (try1(() => app.SETS()) || []).map(S => S.k),
+    Qs = [['defaults', q0], ...keys.map(k => [k + ' on', {...q0, [k]: true}]), ...(keys.length > 1 ? [['every set on', {...q0, ...Object.fromEntries(keys.map(k => [k, true]))}]] : [])];
+  core.forEach(n => !(n in all) && !(app.P[n] && (app.P[n].ok || app.P[n].ko)) && (all[n] = [at, 1, Date.now() - 1000, 'a', at]));
+  const setQ = q => {
+    app.store.set(qKey, q);
+    app.subjectLoad(app.SUBJ);
+  };
+  // the first-launch answer, logged from #1875 (fl); before it, each answer in turn (the IMR one brings an IMR player's
+  // IMR genera, app.js UNITS sets auto)
+  const sk = app.startK(),
+    st0 = app.store.get(sk, null),
+    fls = sl.fl || v2 ? [null] : [null, 'imr', 'know', 'new'],
+    setFl = fl => fl !== null && (app.store.set(sk, {c: fl, h: [[fl, 0, 0]]}), app.subjectLoad(app.SUBJ));
+  for (const fl of fls)
+    for (const [qn, q] of Qs) {
+      setFl(fl);
+      setQ(q);
+      for (const [name, m] of [
+        ['as rebuilt', m0],
+        ['open all', all]
+      ]) {
+        if (name === 'open all' && Object.keys(all).length === Object.keys(m0).length) continue;
+        introPut(app, m);
+        // the pool its stamp names, once the units met are found (the pool reads them)
+        const how = (s, x) => {
+          const pool = poolFor(app, sl.pl),
+            tag = [pool.how, qn === 'defaults' ? '' : qn, fl === null ? '' : 'first launch ' + fl].filter(Boolean).join(', ');
+          return {play: pool.play, pool: tag, met: s + (x ? ', ' + x : '')};
+        };
+        if (!want) return how('no mark');
+        const now = () => got(playNow(app, sl.pl))();
+        if (now() === want) return how(name);
+        // units met more: how many ready ones are missing, from the universe's size the record logs (o)
+        const k = O ? (O.N.n - app.offerCells(sorted(playNow(app, sl.pl))).n) / 4 : null;
+        if (k !== null && !(k >= 0 && k <= 2)) continue;
+        const one = oneMore(app, playNow(app, sl.pl), now, want, k);
+        if (one) return how(name, one.how);
+      }
+    }
+  app.store.set(sk, st0);
+  setQ(q0);
+  introPut(app, m0);
+  const pool = poolFor(app, sl.pl);
+  return {play: pool.play, pool: pool.how, met: 'not found'};
 }
 
 // The offers the page makes now on the units in play play, as quiz.js answer does (model.js offerTag: wholeOffers on
 // the answers count): {rec, marks}, or null.
 function offersNow(app, play = app.pool()) {
   const W = app.wholeOffers({at: app.answersSoFar(), play});
-  return W ? {rec: W.rec, marks: W.marks, at: W.at} : null;
+  // (a deploy before #1875 makes no marks but pl, the draw's own)
+  return W ? {rec: W.rec, marks: W.marks || {pl: app.poolStamp(play)}, at: W.at} : null;
 }
 
 // A rebuilt record against the logged one, part by part (core.js offRead): same (the text), v, src, N (each stratum's
@@ -212,7 +320,7 @@ function compare(logged, rebuilt) {
     c: same.filter(i => a.c[i] === b.c[i]).length,
     mb: same.filter(i => a.mb[i] === b.mb[i]).length,
     sd: same.filter(i => (a.sd ? a.sd[i] : null) === (b.sd ? b.sd[i] : null)).length,
-    p: same.filter(i => a.p[i] === b.p[i]).length,
+    chance: same.filter(i => a.p[i] === b.p[i]).length,
     dp: same.length ? Math.max(...same.map(i => Math.abs(a.p[i] - b.p[i]))) : null,
     dpObs: same.filter(i => a.of[i].ob === b.of[i].ob).length
       ? Math.max(...same.filter(i => a.of[i].ob === b.of[i].ob).map(i => Math.abs(a.p[i] - b.p[i])))
@@ -301,9 +409,8 @@ async function check(SRC, {builds, trees, names = {}, players = null}) {
           return out.left.start++;
         }
         const run = app => {
-          const pool = poolFor(app, sl.pl),
-            met = typeof app.offerMetStamp === 'function' && sl.mt ? metFor(app, pool.play, sl.mt) : {how: 'no mark'};
-          return {pool, met, W: offersNow(app, pool.play)};
+          const I = inputsFor(app, sl);
+          return {pool: {how: I.pool}, met: {how: I.met}, W: offersNow(app, I.play)};
         };
         const {pool, met, W} = run(pg.app),
           marks = Object.fromEntries(MARKS.filter(k => k in sl || (W && W.marks[k] !== undefined)).map(k => [k, (W && W.marks[k] !== undefined ? String(W.marks[k]) : '') === String(sl[k] === undefined ? '' : sl[k])]));
@@ -370,12 +477,11 @@ async function rebuild(SRC, {T, out, names = {}, players = null, subjects = null
         if (!pg.app.GX(u)) return (S.left.unit++, line({r: x.r, p: x.p, left: 'unit'}));
         pg.page.clock.now = x.row[1];
         deviceSet(pg.app, kept);
-        const pool = poolFor(pg.app, sl.pl),
-          met = typeof pg.app.offerMetStamp === 'function' && sl.mt ? metFor(pg.app, pool.play, sl.mt) : {how: 'no mark'},
-          W = offersNow(pg.app, pool.play);
+        const I = inputsFor(pg.app, sl),
+          W = offersNow(pg.app, I.play);
         if (!W) return (S.left.none++, line({r: x.r, p: x.p, left: 'none'}));
         S.rebuilt++;
-        line({r: x.r, p: x.p, rec: W.rec, marks: W.marks, pool: pool.how, met: met.how, ...(sl.o ? {logged: sl.o} : {})});
+        line({r: x.r, p: x.p, rec: W.rec, marks: W.marks, pool: I.pool, met: I.met, ...(sl.o ? {logged: sl.o} : {})});
       });
     }
   } finally {
@@ -404,7 +510,9 @@ function summary(L) {
     offers: sum('offers'),
     cell: sum('cell'),
     obs: sum('obs'),
-    p: sum('p'),
+    chance: sum('chance'),
+    dpMedian: (L => (L.length ? L.sort((x, y) => x - y)[L.length >> 1] : null))(L.map(x => x.dp).filter(d => typeof d === 'number')),
+    dpObsMedian: (L => (L.length ? L.sort((x, y) => x - y)[L.length >> 1] : null))(L.map(x => x.dpObs).filter(d => typeof d === 'number')),
     sd: sum('sd'),
     c: sum('c'),
     mb: sum('mb'),
@@ -414,7 +522,7 @@ function summary(L) {
   };
 }
 
-module.exports = {check, rebuild, treeOf, fetchOf, pageOf, keptOf, deviceSet, poolFor, metFor, offersNow, compare, summary, comeback, quizMode, MARKS, UI_ONLY};
+module.exports = {check, rebuild, treeOf, fetchOf, pageOf, keptOf, deviceSet, inputsFor, poolFor, metFor, offersNow, compare, summary, comeback, quizMode, MARKS, UI_ONLY};
 
 if (require.main === module) {
   const argv = process.argv.slice(2),

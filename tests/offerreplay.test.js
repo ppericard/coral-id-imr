@@ -1,6 +1,6 @@
 require('./slot.js').testGuard();
 // @slow: the app started four times on the fish data, as its page starts (about 7 s)
-// The offers over the whole tree rebuilt offline on the app's own code (REE-462; docs/design/offer-replay.md;
+// The offers over the whole tree rebuilt offline on the app's own code (REE-462; docs/reviews/2026-12-11-offer-replay.md;
 // tools/studies/ree395/offerreplay.js). The app is started as its page starts, by the shared loader on a fake page, from
 // the storage a device held; its fetch answers the tree's own files and nothing else (rule D1). Made-up records only, no
 // real row and no name (rule D2). The working tree stands for a deploy: its files are the ones a deploy serves.
@@ -89,7 +89,7 @@ test('a rebuilt record against the logged one, part by part', () => {
   assert.deepStrictEqual(OR.compare(rec, rec).same, true);
   const x = OR.compare(rec, other);
   assert.deepStrictEqual(
-    [x.same, x.N.n, x.offers, x.cell, x.obs, x.p, x.mb, Math.round(x.dp * 100) / 100],
+    [x.same, x.N.n, x.offers, x.cell, x.obs, x.chance, x.mb, Math.round(x.dp * 100) / 100],
     [false, true, 4, 3, 2, 2, 2, 0.05]
   );
   assert.deepStrictEqual(OR.compare(rec, null), {same: false, none: true});

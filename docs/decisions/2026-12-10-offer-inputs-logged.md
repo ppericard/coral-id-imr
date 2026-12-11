@@ -67,6 +67,12 @@ fish's Find the X hooks, the sea slugs' units, the intro snapshot kept under `mt
 in the app's own code, as the page loads it. Whether a replay restores the effective sets `mt` names or `mt` should hash
 the restored snapshot instead is open there, for Pierre.
 
+**Follow-up, 2026-12-11 (REE-462).** The tool is built on the app's own code (`tools/studies/ree395/offerreplay.js`;
+[the note](../reviews/2026-12-11-offer-replay.md)): it starts the app of a deploy as its page starts and gives it the
+device's storage rebuilt from the log. `mt` keeps its meaning: the tool restores the units met from the log and the mark
+picks the one card the log does not show, so no logged key changes. The pooled statistics remain the one input the log
+cannot give (open point (a) below).
+
 Chosen while building, the integrator's call (each easy to correct: logged only, nothing served or scored reads them):
 
 - **Stamps for the three large inputs, values for the two small ones.** The units in play and met run to hundreds of

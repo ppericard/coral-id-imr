@@ -988,8 +988,10 @@ computed on these offers.
   Beside `o` the record logs the marks of those inputs (`model.js` `offerMarks`): `pl` the units in play, `ps` the pooled
   statistics held, `mt` the effective sets of the units met and ready, `md` the served model, `fl` the first-launch
   answer, `im` the IMR answer (docs/spec/answer.md "Context"), about 55 characters an answer; each such input moves its
-  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from a record and the inputs kept by its marks is
-  REE-462, cut from #1875 under rule W27 (rebuild in the app's own code; a comeback's recall has no mark yet). The model,
+  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from the log is
+  `tools/studies/ree395/offerreplay.js` (REE-462; [its note](reviews/2026-12-11-offer-replay.md)): the app of a deploy
+  started as its page starts, by the shared loader, on the device's storage rebuilt from the log, the marks picking the
+  units in play and met; a comeback's recall has no mark yet, and the pooled statistics are not kept. The model,
   the first-launch and IMR answers, the content and the code are then named by the log; the units met and ready stay on
   the phone, and the units in play and the pooled statistics have no version: their marks say which was read, and a
   rebuild of real rows needs them kept (the decision's open points).
