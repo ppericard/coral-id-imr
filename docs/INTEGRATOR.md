@@ -272,7 +272,7 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Rule wording | Opus 5.5 | high | Judgement: Pierre's scope kept; his OK is the check |
 | Sourcing research with verbatim quotes | Opus 5.5 | medium (high for a batch where a quote is not found word for word in its source) | Anthropic: research, fewer wrong citations; quote check by script |
 | Studies | Opus 5.5 | medium (high when it decides the engine, a data format or the architecture) | Anthropic: research figures |
-| Writing code for the engine (`core.js`, `Code.gs`, the draw, Elo, progress) or hard code | Opus 5.5 | high | Pierre, 2026-12-12 06:54 Manila: «l'écriture du code, Opus est largement capable de faire ça» (REE-518); matched to the difficulty: ordinary or well specified code takes the Sonnet 5.5 rows below |
+| Writing code for the engine (`core.js`, `Code.gs`, the draw, Elo, progress) or hard code | Opus 5.5 | high | Pierre, 2026-12-12 06:54 Manila: the model comes from his words «l'écriture du code, Opus est largement capable de faire ça» (REE-518); "effort high for engine code" is the integrator's call (easy to correct); matched to the difficulty: ordinary or well specified code takes the Sonnet 5.5 rows below |
 | UI prototypes | Sonnet 5.5 (Opus 5.5 medium for a new format or the shared engine) | high | Anthropic: coding figures; Pierre's taps |
 | CI or test fixes | Sonnet 5.5 (Opus 5.5 high for a flake one run did not explain) | high | Anthropic: bug fixes in existing code want `high` |
 | Ordinary code (game formats, admin pages) | Sonnet 5.5 | high (medium for a small, fully specified change) | Anthropic: `medium` 7-15 points lower on coding |
