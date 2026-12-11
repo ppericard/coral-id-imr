@@ -30,8 +30,8 @@ file and the tool are what is applied.
 
 | | Fish | Sea slugs | Corals |
 | --- | --- | --- | --- |
-| Reference pose (`p`) | the profile: the flank faces the camera | from above, from the side or both together (dorsal, lateral, dorso-lateral) | the whole colony showing its growth form for a colony view; readable corallites for a close-up; one whole polyp from above for a mushroom coral |
-| Off the pose | oblique `o`, no cap; head-on `h`, tail `t` and top `d` views at most 4 | dorsal and dorso-lateral `o` are good views and cap nothing; head-on and rear at most 4; ventral `v` at most 3 | oblique `o`, no cap |
+| Reference pose (`p`) | the profile: the flank faces the camera; from above (`d`) for flatfish and stingrays, by the external sources (FISH.md "The reference view") | from above, from the side or both together (dorsal, lateral, dorso-lateral) | the whole colony showing its growth form for a colony view; readable corallites for a close-up; one whole polyp from above for a mushroom coral |
+| Off the pose | oblique `o`, no cap; head-on `h`, tail `t` and top `d` views at most 4 (for flatfish and stingrays, the side view `p` instead of `d`) | dorsal and dorso-lateral `o` are good views and cap nothing; head-on and rear at most 4; ventral `v` at most 3 | oblique `o`, no cap |
 | Key characters | the family's shape and pattern plain to see | rhinophores and gills showing (flag `f` when withdrawn or hidden) | the growth form and the corallite structure plain to see |
 
 ## The five levels

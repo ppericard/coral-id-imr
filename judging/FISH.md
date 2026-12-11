@@ -104,14 +104,17 @@ fish in the frame, one fish (or the subject obvious), an easy species (that last
 photo's: `fish.json` `start` and the opening rule). Avoid at the very start: juveniles (their draw ramp's, never
 their ease, "Juveniles" below); species whose sexes or colour phases differ (Parrotfish); the fish in its night livery, partial fish, head-on or tail views, heavy crops, murky water, camouflage,
 several species in the frame. Since 2026-11-23 a partial fish and a head-on, tail or top view cost one step, and in a
-typical-look family partial and camouflage cost nothing (Q456, Q458: "Caps" below).
+typical-look family partial and camouflage cost nothing (Q456, Q458: "Caps" below). Since 2026-12-11 "profile" reads
+"the family's reference view": the top view for flatfish and rays, where the side view costs the step instead ("The
+reference view" below).
 
-- **5 very easy**: profile, whole, good light (a flash on a dark background included), sharp, large or medium, one fish (or a school of it); colourful or with
+- **5 very easy**: the family's reference view (profile for most families), whole, good light (a flash on a dark background included), sharp, large or medium, one fish (or a school of it); colourful or with
   its family's shape and pattern plain to see. A field-guide photo. A photo that meets every one of these is 5:
   no better photo is held in reserve, whatever the species (Pierre, 2026-11-19).
 - **4 easy**: as 5 with one mild shortfall: a slight oblique, dim light, a slight colour loss,
-  a busy background, the fish medium-small, another kind of fish in the frame far from the subject, a head-on, tail or
-  top view, part of the fish cut or hidden (these two since Q458, below).
+  a busy background, the fish medium-small, another kind of fish in the frame far from the subject, a head-on or tail
+  view or a view off the family's reference view (the top view; the side view of a flatfish or a ray), part of the fish
+  cut or hidden (these two since Q458, below).
 - **3 medium**: two mild shortfalls, or one strong one: a marked oblique, the fish in its night livery, a strong colour
   loss, the fish small, camouflage the eye still sees through.
 - **2 hard**: the shape or the colours are hard to read: several strong shortfalls, murky water, camouflage, a tiny
@@ -121,7 +124,9 @@ typical-look family partial and camouflage cost nothing (Q456, Q458: "Caps" belo
 **Caps** (the tool applies them, so a typed ease can never break them): an unclear subject (`x`), a monochrome photo
 (colour loss `3`) or a strongly blurred one (clarity `b`, 2026-11-19) is at most 2; camouflage (`c`), not a live fish
 seen in the water (`a`), the night livery (`n`) or a strong colour loss (`2`) is at most 3; a head-on, tail or top view
-(`h`, `t`, `d`) or a partial fish (`0`) is at most 4. So a photo at 5 is never one Pierre wants kept from the start.
+(`h`, `t`, `d`) or a partial fish (`0`) is at most 4, except in a family whose reference view is the top view: there
+`d` caps nothing and the side view `p` is at most 4 ("The reference view" below). So a photo at 5 is never one Pierre
+wants kept from the start.
 
 **Partial fish and head-on, tail or top views: one step, not a ceiling** (Q458 step 1, Pierre, 2026-11-23 17:20, «ok»
 to the integrator's recommendation). Until then both were at most 3. The fish answers showed no cost for either, in
@@ -134,17 +139,48 @@ comme ça qu'on les voit»). In a family whose usual look is buried or camouflag
 (`c`) cap nothing: the photo is judged against the family's usual look, so a buried garden eel or a jawfish in its
 burrow counts no shortfall for those two tags. The families come from a declared rule, never from a hand list: **at
 least half of the family's photos in play tagged `0` or `c`** (`tools/fish_judge.py` `typical_look`, on the photos
-`fish-game.json` lists, `typical_now`; the rule the study declared before reading any answer). On 2026-11-23 it gives
+`fish-game.json` lists, `typical_now`; the rule the study declared before reading any answer). On 2026-11-23 it gave
 11 families: Garden eels, Ghost pipefishes, Jawfishes, Lizardfish, Morays & ribbon eels, Scorpionfishes, Seamoths,
 Snake eels, Soles, Stargazers, Stonefishes & waspfishes. Rays are out (32%), as are Seahorses & pipefishes (48%) and
-Frogfishes (46%). The tags never depend on the ease, so a re-cap leaves the families as they are; a family that crosses
-the line as photos enter play changes its caps at the next `python3 tools/judging_fish.py rep` and `tools/fish_game.py`
-run. `python3 tools/fish_judge.py` prints the families and their shares.
+Frogfishes (46%). **A family with fewer than 20 photos in play** (`POOL_MIN`, declared on 2026-12-11 before the shares
+were read: below 20, one photo moves a share by more than 5 points) is read on its judged photos instead, candidates
+and reference photos included, each photo once (`pool`, `judged_now`), so a new family is seen before its photos enter
+play. On 2026-12-11 this adds the Flounders (81% of their 119 judged photos); the 11 families above stay as they were
+(the only other families under 20 in play are the Whale shark and the Thresher sharks, both out). The tags never depend
+on the ease, so a re-cap leaves the families as they are; a family that crosses the line as photos enter play changes
+its caps at the next `python3 tools/judging_fish.py rep` and `tools/fish_game.py` run. `python3 tools/fish_judge.py`
+prints the families and their shares.
+
+**The reference view** (Pierre, 2026-12-11 21:55 Manila, on the Flounders: «pour les Flanders, les photos prises de
+dessus et camouflées, c'est normal. C'est quasiment la référence en fait. … La vue de référence, c'est une règle qui
+dépend des genres. On a déjà, ou des familles plutôt, et on a déjà fait le tri. … ces histoires de notes maximales,
+c'est par rapport à une vue de référence, et la vue de référence elle peut être différente de celle que tu as par défaut
+pour les poissons en fonction des familles»; 22:00: «On s'était basé pas sur les images, nos images, on s'était basé sur
+des images de référence, des sources externes»). The work he means is the reference poses study
+([docs/reviews/2026-11-24-reference-poses.md](../docs/reviews/2026-11-24-reference-poses.md), REE-275) and his
+2026-11-24 14:06 «oui!» to a pose that depends on body shape (flatfish and rays seen from above). A family's reference
+view is the side view `p`, except for the families the external sources the study read show from above, declared by
+taxon in `tools/fish_judge.py` `TOP_VIEW`, never from our own photos:
+
+| Families | Entries | Source (the study, §1.1) |
+| --- | --- | --- |
+| Flatfish: Soleidae; Bothidae, Paralichthyidae, Pleuronectidae | Soles, Flounders | FishTrace WP2 protocol (Kullander & Norén 2003): "In flatfishes, the eyed side should be shown" (the upper side in the water); Florida FWC photo tips: flounder, "one top-down view of the entire fish" |
+| Stingrays: Dasyatidae | Rays | FAO identification guide, Western Central Pacific, Dasyatidae (Last & Compagno, p. 1479): the characters are on the "Upper surface of disc"; the gill openings are "not visible in lateral view" |
+
+In those families the top view `d` caps nothing, and the side view `p` is the view off the reference: at most 4, as
+`d` is elsewhere (`cap`, `top`; `top_now`). The three-quarters view from above is an oblique `o`, which caps nothing
+in any family (Pierre, 2026-11-26 14:45: «j'élargirait probablement aux vues de 3/4 depuis le dessus»). The Seamoths
+(52% of their photos in play from above in the study) are not in the set: no source read shows them from above, so
+they wait for Pierre. The reference level (`core.js` `refLevel`, the covers' first photos) still reads the profile
+look `p1g0s`; reading the family's view there is the study's §3.1 too and is not built yet.
 
 **What the re-cap moved.** A code keeps the ease the judge typed, and the caps only lower it, so the re-cap of
 2026-11-23 (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) raised only the photos typed above their old
 cap: 9 photos in play, from 3 to 4. A photo typed 3 under the old scale (a partial fish or a head-on view was then one
-strong shortfall) keeps its 3 until it is judged again: the tool never guesses the ease a judge would type.
+strong shortfall) keeps its 3 until it is judged again: the tool never guesses the ease a judge would type. The
+re-cap of 2026-12-11 (the reference view, the typical look's pool) moved no photo in play and no judged candidate: the
+Soles' and Rays' photos from above were typed under the old cap and wait for a re-judge; the Flounders were judged again
+against their reference view ([the decision](../docs/decisions/2026-12-11-fish-reference-view.md)).
 
 **The phase flag caps nothing** (rubric 3, Pierre, 2026-11-04): a sex or colour phase is a species-level difficulty. An
 Anthias is easy to call an Anthias whatever its sex, a parrotfish easy to call a parrotfish (its family-level difficulty
@@ -524,7 +560,8 @@ under "Other species, out of play", where Keep in play sets `o` in one tap.
 Many of these families
 are rarely shown as a very easy photo, the rubric applied as written (no family exception): morays, snake eels, garden
 eels and jawfishes live mostly in a hole (partial), frogfishes, scorpionfishes, stonefishes and seamoths are
-camouflaged, rays and seamoths mostly seen from above, sharks in blue water.
+camouflaged, seamoths mostly seen from above, sharks in blue water. Flatfish and rays are judged against their own
+reference view, the top view ("The reference view" above).
 
 ## The light re-judge (rubric 6, 2026-11-08)
 
