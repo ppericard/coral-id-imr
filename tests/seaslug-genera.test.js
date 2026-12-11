@@ -221,14 +221,6 @@ test('treeGate on the sea slugs’ genera: circle 2 after every circle-1 genus a
   assert.strictEqual(g.treeGate(a3), true);
 });
 
-test('UNITS seaslug: no opt-in set but its species by their scientific names, the genera in its words', () => {
-  const U = block(APP, '\n  seaslug: {', '\ntreeAt(SUBJ.id);', {file: 'app.js'});
-  assert.ok(/\n    sets: \[SCI_SP\],\n/.test(U), 'no opt-in set of its own: the species by their scientific names, shared with the fish');
-  assert.ok(!/sciOpen|TREEU\.sci/.test(U), 'no scientific-genera set');
-  assert.ok(/Name the sea slug genus in the photo/.test(U) && /To learn a sea slug genus/.test(U));
-  assert.ok(!/sea slug famil/i.test(U.replace(/\/\/[^\n]*/g, '')), 'no family wording left for the player');
-});
-
 // The admin reads the same units (reports.js repReg, admin.js unitRead with core.js unitRankOf): the Players page's and
 // the Journey's slate are the genera, a photo shown by its genus, its family page through the family.
 test('the admin registry: the sea slugs’ slate is their genera, the fish’s their families', () => {

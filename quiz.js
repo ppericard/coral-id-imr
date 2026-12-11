@@ -1076,7 +1076,8 @@ function recordAnswer({
     ...cvField()
   };
   // The question's selection record (selPlan, model.js shadowDraw), with the prediction as scored (pd): the scorer's e
-  // with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01. Logged only (the sheet keeps it in
+  // with the format's offset, as the hold reads a logged row (core.js holdE: none where the state has its own format
+  // part, sc's b), to 0.01. Logged only (the sheet keeps it in
   // the Context as s): no score, replay or rule reads it.
   if (sl) {
     const slr = typeof res.e === 'number' ? selRec({...sl, pd: r2(holdE(res.e, mq, ans.ch, ans.sc))}) : sl;
@@ -1154,7 +1155,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // An ultimate exam question (quizUltimate), on the Quiz page only.
     uq = ULTQ === target && cur === 'quiz' && ultRun();
   ULTQ = null;
-  // The mode's suffixes (docs/spec/sync.md "Mode"), the sheet reading |kN at the end:
+  // The mode's suffixes (docs/spec/sync.md "Mode"), read wherever they stand by core.js modeFlags (the app, the admin,
+  // the sheet):
   // |x: a mastery exam question (never |kN: an exam has every trap);
   // |kN: a photo-quiz question with fewer than 4 choices ("Again: A or B?"), rated as N choices;
   // |d: a duel slipped into the photo quiz (CONTRAST);
@@ -1171,7 +1173,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     (warm ? '|c' : '') +
     // |h: a photo of this player's reserve shown (core.js reserveOf: only the mastery exam asks them, so …|h|x), so the
     // transfer can be measured at the exam from the log, which keeps which answers were on reserved photos whatever the
-    // photos in play later; before |kN, which the sheet reads at the end. Counted like any answer.
+    // photos in play later; before |kN. Counted like any answer.
     (ph.some(p => p && p.ho) ? '|h' : '') +
     // |sc, |so: a species asked by its scientific name with choices, shown with its common name underneath (sc) or alone
     // (so) (SCIQ, app.js sciShow); information only, before |kN.
@@ -1182,7 +1184,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
     // |u: an ultimate exam question (quizUltimate; core.js fmtOf 'ultimate'), before |kN, counted like any answer.
     (uq ? '|u' : '') +
     (k < (photoQuiz(cur) ? 4 : nc) ? '|k' + k : '') +
-    // |t: a typed question (TYPED), never with |kN; the sheet rates it with no guess rate (Code.gs guess_). Its
+    // |t: a typed question (TYPED), never with |kN; rated with no guess rate (core.js guessOf 0). Its
     // answer a is the genus read ('' for "I don't know"), the raw text goes in ty; it offered no choices (ch empty).
     (tq ? '|t' : '') +
     (exq ? '|x' : '');
@@ -1191,7 +1193,13 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   // display of a species asked by its scientific name).
   const fx = (photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find) || null,
     // The question's selection record (SELQ, selPlan), when it is this one's.
-    slq = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null;
+    sl0 = typeof SELQ !== 'undefined' && SELQ && SELQ.cur === cur && SELQ.t === target ? SELQ.sl : null,
+    // With the offers over the whole tree in shadow (model.js offerTag; the photo quiz, not its ultimate exam): made as
+    // the question is answered, before its answer moves anything, so once an answer whatever was planned and dropped.
+    slq =
+      sl0 && cur === 'quiz' && !uq && typeof offerTag === 'function'
+        ? offerTag({sl: sl0}, answersSoFar(), pool(), warm ? recallAt : null).sl
+        : sl0;
   if (typeof SELQ !== 'undefined') SELQ = null;
   const {h0, ur, sl} = recordAnswer({
     cur,
@@ -1562,16 +1570,12 @@ const cvField = () => {
 // script's version when it logs it.
 const cxField = () => ({cx: ctxOf(typeof appVer === 'function' ? appVer() : '', rvOf(SUBJ.id), SUBJ)});
 // An answer into the RA sheet's log (answer(), winkShow): kept until the sheet confirms it (capped), so it is never logged
-// twice or lost offline; not signed in, it waits on this device (LOG0) and also goes to the sheet anonymously
-// (sync.js sendAnon). Both queues written as store.set would, their text kept parsed for the next read (sync.js keptPush).
+// twice or lost offline; not signed in, it waits on this device (LOG0, its text kept parsed for the next read: sync.js
+// keptPush) and also goes to the sheet anonymously, queued by its id (sync.js anonLog, sendAnon; stored once, REE-453).
 // LOG0's readers in this file only read it (keptGet: one parsed copy, not one per reader).
 function logAnswer(ans) {
   if (SYNC) SYNC.log = [...(SYNC.log || []), ans].slice(-2000);
-  else if (SYNC_URL) {
-    keptPush(LOG0, ans, 2000);
-    keptPush(ANONQ, ans, 2000);
-    anonSoon();
-  }
+  else if (SYNC_URL) anonLog(ans);
 }
 // Winks (fish.json wink; docs/ARCHITECTURE.md "Fish players get", "Surprise cards' answers"): a rare surprise card in
 // the photo quiz (UNITS winks: fish, from circle 1), an unmistakable fish among 3 absurd choices, never counted: logged
@@ -1585,7 +1589,7 @@ const WINKS = {}; // subject id -> the winks shown in this visit (kept if the st
 const WINKK = () => sKey('wink'); // reefid-sync-fish-wink (core.js subjKey): travels with the player
 const winkSeen = () => ({...(store.get(WINKK(), null) || {}), ...(WINKS[SUBJ.id] || {})});
 // The winks shown on another device of the account (sync.js mergeSubject): the union, the earlier count kept (core.js
-// winkUnion).
+// SAVED_MERGE wink, winkUnion).
 function winkMerge(v) {
   let r;
   try {
@@ -1594,7 +1598,7 @@ function winkMerge(v) {
     return;
   }
   const s = store.get(WINKK(), null) || {},
-    m = winkUnion(s, r);
+    m = savedJoin(WINKK(), s, r);
   if (JSON.stringify(m) !== JSON.stringify(winkUnion(s))) store.set(WINKK(), m);
 }
 // Due from its answer count (winkAt) and winkGap answers after the last one shown, counted on the answer clock (model.js
@@ -3585,8 +3589,8 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned
-// prediction pp (model.js plannedP: every term of the scorer's expectation, the format's offset read from the mode the
-// answer will be logged with, a comeback's recall) and x's keys (wa: an Again's waiting age). The ordinary draw's comes from
+// chance pp (selPP: the prediction the answer will be scored with, the format read from the mode the answer will be logged
+// with, a comeback's recall) and x's keys (wa: an Again's waiting age). The ordinary draw's comes from
 // the shadow (model.js shadowDraw), with the selectors' choices. It writes nothing and draws no random number, so the
 // question is the same with it or without it; null when anything fails (the answer is then logged without one).
 function selPlan(q, r, x = {}) {
@@ -3600,8 +3604,9 @@ function selPlan(q, r, x = {}) {
     return null;
   }
 }
-// The planned prediction of question q (model.js plannedP), the format's offset read from the mode its answer will be
-// logged with and a comeback's recall: the record's pp, and the chance the bracket reads of each offer (brkServe).
+// The planned chance of question q (model.js planP: the player state's while the subject's state is on, else plannedP's
+// full prediction), the format read from the mode its answer will be logged with and a comeback's recall: the record's
+// pp, and the chance the bracket reads of each offer (brkServe).
 function selPP(q) {
   const [cur, t, chs, , set, kq] = q,
     typed = !!set.typed,
@@ -3615,7 +3620,7 @@ function selPP(q) {
       (k < (photoQuiz(cur) ? 4 : chs.length) ? '|k' + k : '') +
       (typed ? '|t' : '') +
       (set.exam ? '|x' : '');
-  return plannedP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1);
+  return planP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1);
 }
 // The bracket's choice among the offers qs of one question (docs/LEARNING.md "The bracket"; model.js bracketPick): the same
 // unit, format and choices on other observations, the first the one draw's own. A: the aim (model.js bracketAim), r: the
@@ -3627,21 +3632,21 @@ function selPP(q) {
 // gen), logged as g (core.js genPack) with each offer's chance to be served given them (model.js servedChances), when it
 // lists these offers.
 function brkServe(A, qs, r, base, must, gen = null) {
-  // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
-  // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
+  // Each offer's planned chance (selPP); under plannedP (no state model: a reply with its terms), another offer on the same
+  // choices and plausible choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
   const a = selPP(qs[0]),
     c0 = qs[0][2],
     pls = qs.map((q, i) =>
       !i
         ? a
-        : q[5] === qs[0][5] && q[2].length === c0.length && q[2].every((n, j) => n === c0[j])
+        : typeof a.th === 'number' && q[5] === qs[0][5] && q[2].length === c0.length && q[2].every((n, j) => n === c0[j])
           ? offerP(q[1], a, q[4].shown || [])
           : selPP(q)
     ),
     ps = pls.map(x => x.pp),
     pk = bracketPick(ps, A.T, A.Ts),
     fits = must || bracketServes(pk);
-  // pl: the served offer's planned prediction, which the record and the shadow read instead of reading it again.
+  // pl: the served offer's planned chance, which the record and the shadow read instead of reading it again.
   return {
     q: qs[pk.i],
     pl: pls[pk.i],

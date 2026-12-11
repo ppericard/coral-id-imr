@@ -72,18 +72,29 @@ function engine() {
 }
 function photoDiffOf(S) {
   // GX: no unit records here, so model.js easeMid centres a judged prior on the scale's middle, as when this study ran.
-  const c = vm.createContext({SUBJ: S, calibOf: C.calibOf, PGD: {}, PSTAT: {}, PTM: {}, ptimeOff: C.ptimeOff, GX: () => undefined});
+  const c = vm.createContext({
+    SUBJ: S,
+    calibOf: C.calibOf,
+    PGD: {},
+    PSTAT: {},
+    PTM: {},
+    ptimeOff: C.ptimeOff,
+    offsetAt: C.offsetAt,
+    ratingAt: C.ratingAt,
+    GX: () => undefined
+  });
   const src = fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8');
   vm.runInContext(block(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}) + '\nthis.photoDiff = photoDiff;', c);
   return c;
 }
 // eloOf's and genusOffsetsOf's served form from one eloReplay (the same rounding; tests/q316.test.js checks it equals
-// C.eloOf and C.genusOffsetsOf), so one replay per prefix serves both.
+// C.eloOf and C.genusOffsetsOf), so one replay per prefix serves both. A photo nobody rated under a unit nobody rated:
+// its residual alone, as eloOf and Code.gs statsOut_ (REE-427).
 function served(E) {
   const photos = {};
   Object.keys(E.P).forEach(f => {
     const p = E.P[f];
-    photos[f] = [Math.round((E.G[E.PG[f]][0] + p[0]) * 100) / 100, Math.round(p[2] * 10) / 10, Math.round(p[1] * 10) / 10, p[3], E.PG[f]];
+    photos[f] = [Math.round(((E.G[E.PG[f]] || [0])[0] + p[0]) * 100) / 100, Math.round(p[2] * 10) / 10, Math.round(p[1] * 10) / 10, p[3], E.PG[f]];
   });
   const gd = Object.fromEntries(Object.entries(E.G).map(([n, o]) => [n, [Math.round(o[0] * 100) / 100, Math.round(o[1] * 10) / 10]]));
   return {photos: C.ptimeInto(photos, E.TM), gd, ptm: C.ptimeOut(E.TM)};

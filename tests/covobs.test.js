@@ -31,23 +31,23 @@ test('covObs: one observation once, near Dauin by loc, his by own, his photos in
 // ---- the corals' after-gap: autoTake, cellRoom ----
 
 const best = (v = 'wide', more = {}) => ({k: 'best', v, q: 2, fm: 'B', ...more});
-const take = (p, x = null, done = false, views = ['wide', 'medium', 'macro'], checks = false) =>
-  AS.autoTake(p, x, done, views, v => v, checks);
+const take = (p, x = null, done = false, views = ['wide', 'medium', 'macro']) => AS.autoTake(p, x, done, views, v => v);
 
-test('autoTake: the auto-sort filters, a waiting Check taken only with checks', () => {
+test('autoTake: the auto-sort filters, a Check not applied taken again (autoRun applies it, the Gap counts it)', () => {
   assert.deepStrictEqual(take({f: 'p', j: best()}), {keep: 'add', view: 'wide', quality: 2, form: 'B', crop: null});
   assert.strictEqual(take({f: 'p', j: best(), from: 'Other'}), null, 'sent here from another genus');
   assert.strictEqual(take({f: 'p'}), null, 'not judged');
   assert.strictEqual(take({f: 'p', j: best(), mf: 'soft'}), null, 'stopped by the metrics');
   assert.strictEqual(take({f: 'p', j: best()}, null, true), null, 'decided by the admin');
   assert.strictEqual(take({f: 'p', j: best('macro')}, null, false, ['wide', 'medium']), null, 'a view its genus does not take');
-  const check = {d: {check: true}},
-    undone = {d: {check: true, undone: true}},
-    applied = {d: {kind: 'a'}};
-  assert.strictEqual(take({f: 'p', j: best()}, check), null, 'autoRun: a logged photo is not planned again');
-  assert.strictEqual(take({f: 'p', j: best()}, check, false, undefined, true).keep, 'add', 'the Gap column: a waiting Check counts');
-  assert.strictEqual(take({f: 'p', j: best()}, undone, false, undefined, true), null, 'an undone decision never comes back');
-  assert.strictEqual(take({f: 'p', j: best()}, applied, false, undefined, true), null, 'an applied decision is already in');
+  const held = {d: AS.autoParse('?aw2B')},
+    chkIn = {d: AS.autoParse('!aw2B')},
+    undone = {d: AS.autoParse('-aw2B')},
+    applied = {d: AS.autoParse('aw2B')};
+  assert.strictEqual(take({f: 'p', j: best()}, held).keep, 'add', 'a Check not applied (?) waiting: taken (applied once it finds room)');
+  assert.strictEqual(take({f: 'p', j: best()}, chkIn), null, 'an applied Check is already in');
+  assert.strictEqual(take({f: 'p', j: best()}, undone), null, 'an undone decision never comes back');
+  assert.strictEqual(take({f: 'p', j: best()}, applied), null, 'an applied decision is already in');
   // the cell it goes to is the genus's (cellView: a 2-level genus's Close-up is its Colony)
   assert.strictEqual(AS.autoTake({f: 'p', j: best('medium')}, null, false, ['wide', 'macro'], () => 'wide').view, 'wide');
 });
@@ -127,7 +127,7 @@ test('treeAfter: the observations in play plus treeRun adds, its target the cap,
   const run = AS.treeRun(cands, sug, species, F, '2026-11-30').F;
   assert.strictEqual((run.add || {}).d, undefined);
   // with checks, the run never draws a Check, and the draft it returns is never the admin's (treeAfter drops it)
-  const all = AS.treeRun(cands, sug, species, F, '2026-11-30', true, null, true);
+  const all = AS.treeRun(cands, sug, species, F, '2026-11-30', null, true);
   assert.strictEqual(all.F.add.d, 's1');
   assert.strictEqual(all.F.add.c, undefined, 'past the target');
   assert.ok(!Object.values(all.F.auto['2026-11-30']).some(c => c[0] === '?'), 'no Check drawn');
@@ -152,7 +152,7 @@ test("treeAfter counts an add iff treePlay counts it on the run's draft: a tag h
     sug = {plain: sure, tagk: sure, tago: sure, tagm: sure},
     species = {s1: {tgt: 10}},
     F = {tags: {tagk: 'p1g1ssk', tago: 'p1g1sso', tagm: 'p1g1ssm'}};
-  const N = AS.treeRun(cands, sug, species, F, '2026-11-30', true, null, true).F,
+  const N = AS.treeRun(cands, sug, species, F, '2026-11-30', null, true).F,
     played = Object.values(AS.treePlay(cands, N, [], sug)).reduce((a, s) => a + s.size, 0);
   assert.ok(N.add.tagk && N.add.tagm, 'the run writes the add and keeps his tag');
   assert.strictEqual(AS.treeInPlay(N, 'tagk', 's1', sug), false);
@@ -181,7 +181,7 @@ test('treeAfter applies the play rules to the photos already held, against the r
     now = () => AS.treePlay(cands, F, [], {a: sure, b: sure}).s1.size;
   assert.strictEqual(now(), 2, 'in play now: a and b');
   const dup = {a: {k: 'dup'}, b: sure};
-  const run = AS.treeRun(cands, dup, species, F, '2026-11-30', true, at, true);
+  const run = AS.treeRun(cands, dup, species, F, '2026-11-30', at, true);
   assert.strictEqual(run.R.out, 1, 'the run takes a out');
   assert.deepStrictEqual(AS.treeAfter(cands, dup, species, F, [], null, '2026-11-30', at), {s1: 1}, 'only b is left: below the 2 held now');
   // the photo the game plays by itself under the same photo id (a record of a: fi...) leaves with it, as the pool drops it

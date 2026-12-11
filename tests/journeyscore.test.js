@@ -177,19 +177,19 @@ test("the admin under rules that switch the player state on: no replay and nothi
     // root's (rule S1); the sheet's calibration level (RAS) never enters it.
     vm.runInContext(
       block(ADM, '// recognised: begin', '// recognised: end', {file: 'admin.js'}) +
-        block(ADM, 'const jStateLv = ', '\n};\n', {through: 1, file: 'admin.js'}) +
-        '\nthis.jStateLv = jStateLv; this.eloNum = eloNum; this.eloText = eloText; this.eloMargin = eloMargin;',
-      Object.assign(X, {ASUBJ: S, RAS: {aid1: [9, 0.1]}})
+        '\nthis.eloNum = eloNum; this.eloText = eloText; this.eloMargin = eloMargin; this.calibText = calibText;',
+      // jStateLv: the one the journey and its level curve read (admin-journey-pure.js)
+      Object.assign(X, {ASUBJ: S, RAS: {aid1: [9, 0.1]}, jStateLv: require('../admin-journey-pure.js').jStateLv})
     );
     const G = on.G[C.LEVEL],
       j = X.jStateLv(on);
     assert.ok(j && j.lv === G.th);
     assert.ok(Math.abs(j.m - (1.96 * Math.sqrt(G.st[1])) / G.sc[2]) < 1e-12, 'the margin: the root variance on the readers scale');
     assert.strictEqual(X.eloNum(j.lv), C.eloShow(G.th, G.sc), "the journey's Elo is the app's");
-    assert.match(X.eloText(j.lv, j.m), new RegExp(`>${C.eloShow(G.th, G.sc)} <small>±${X.eloMargin(j.m)}</small></span>$`));
-    // the calibration reading beside it (RAS): on the photo Elo's own scale, whatever the state
-    assert.match(X.eloText(X.RAS.aid1[0], null, {S: null}), />2800<\/span>$/);
-    assert.notStrictEqual(X.eloNum(X.RAS.aid1[0]), 2800, 'the Elo under the state reads it otherwise');
+    assert.match(X.eloText(j.lv, j.m), new RegExp(`>${C.eloShow(G.th, G.sc)} <small>± ${X.eloMargin(j.m)}</small></span>$`));
+    // the photo calibration beside it (RAS, REE-414): a chance on an average photo, never an Elo-like number
+    assert.match(X.calibText(X.RAS.aid1, 0.3, {d: 0, n: 1}), />100% <small>± 0<\/small><\/span>$/);
+    assert.doesNotMatch(X.calibText(X.RAS.aid1, 0.3, {d: 0, n: 1}), /2800/);
     assert.strictEqual(X.jStateLv(null), null, 'nothing replayed: none');
     assert.strictEqual(X.jStateLv({G: {[C.LEVEL]: {ok: 3, ko: 1, th: 0.4}}}), null, "an Elo replay's level: none");
   }

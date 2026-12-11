@@ -121,8 +121,11 @@ agents from `curation.json`.
 
 - Draw a round (about 20 items, mostly hunt plus a few measure items with known weights: Pierre, 2026-11-30 09:41): PR 2b
   writes those set files.
-- Read agreement per field against thresholds; a field under its threshold is flagged only, the coral auto-sort is not
-  switched off (Pierre, 2026-11-30 09:41): PR 2.
+- Read agreement per field against thresholds: PR 2. A field under its threshold is flagged only, the coral auto-sort is
+  not switched off (Pierre, 2026-11-30 09:41); the auto-sort applies that already (its Auto line flags the field, every
+  sure decision applied: decision record 2026-11-30-reviews-page, "Applied"), so this page's figures, once they come,
+  flag the same way.
 - Replace the auto-sort's 1-in-20 Checks: they feed the auto-sort's agreement window per field and are drawn from its sure
   decisions; this page reads neither yet, so the Checks stay until PR 2 feeds the agreement from the sets and PR 3
-  retires them and releases the held-back decisions (R2).
+  retires them (R2). They hold nothing back meanwhile: a sure add drawn as a Check is applied
+  ([decision record](../decisions/2026-12-10-check-into-play.md); Pierre, 2026-12-09 20:46).

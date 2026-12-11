@@ -12,12 +12,43 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   vm = require('vm');
+const zlib = require('zlib'),
+  crypto = require('crypto'),
+  url = require('url');
 const C = require('../core.js'),
   RW = require('../tools/ratedworld.js');
 
 const near = (a, b, e = 1e-9) => Math.abs(a - b) <= e,
   mean = L => L.reduce((t, x) => t + x, 0) / L.length;
 const SUBJECTS = ['coral', 'fish', 'seaslug'];
+// Frozen inputs only (tests/fixtures/bracket/, written by tools/bracket_fixture.js): the runs below read one seed each
+// (rule L11: one look), and any input of the draw moves them, so every data file the units are built from (the photos,
+// the curation, data.json and the course, forms.json, quality.json, picks.json, fish.json, fish-photos.json,
+// fish-game.json) is read from the fixture, each checked against its SHA-256 in the manifest, and the units met are the
+// manifest's. A refill of the candidate photos (main red at 328ca221) or a Publish of the curation (main red at
+// 73badabb) changes nothing here. While this file runs, a read of any other file of the repository that is not code
+// fails: a new data file the world reads is added to the fixture on purpose (tools/bracket_fixture.js), never read live.
+const ROOT = path.join(__dirname, '..'),
+  FIX = path.join(__dirname, 'fixtures', 'bracket'),
+  MAN = JSON.parse(fs.readFileSync(path.join(FIX, 'manifest.json'), 'utf8'));
+const frozen = f => {
+  if (!(f in MAN.files)) throw new Error(`the bracket test reads ${f}, which its fixture does not hold (tools/bracket_fixture.js)`);
+  const text = zlib.gunzipSync(fs.readFileSync(path.join(FIX, f + '.gz'))).toString('utf8');
+  assert.strictEqual(crypto.createHash('sha256').update(text).digest('hex'), MAN.files[f], `the fixture's ${f} is the one frozen`);
+  return JSON.parse(text);
+};
+RW.dataFrom(frozen);
+for (const k of ['readFileSync', 'readFile', 'openSync', 'open', 'createReadStream']) {
+  const f0 = fs[k];
+  fs[k] = function (p, ...a) {
+    const f = typeof p === 'string' ? path.resolve(p) : p instanceof URL ? url.fileURLToPath(p) : '';
+    if (f.startsWith(ROOT + path.sep) && !f.startsWith(FIX + path.sep) && !/\.js$/.test(f))
+      throw new Error(
+        `the bracket test read ${path.relative(ROOT, f)}, a live file: freeze it in tests/fixtures/bracket/ (tools/bracket_fixture.js)`
+      );
+    return f0.call(this, p, ...a);
+  };
+}
 // A beginner part-way in: twelve units met, the global level low and settled (many answers), so the aim stays the
 // beginners' (0.85); abilities from weak to fair, so that some units have a question at the aim and others have none (the
 // world's photos sit around 0 on the scale; the aim needs about 1.4 above a photo): the state in which the diagnosis found
@@ -29,7 +60,7 @@ function engine(subject, seed = 1) {
     U = subject === 'seaslug' ? {...U0, subject: 'seaslug'} : U0,
     {ctx, M} = RW.engine(U, W, {app: 'truth', seed}),
     F = vm.runInContext(
-      '({nextTarget, photoSet, distractors, introduced, introAdd, plannedP, offerP, reachPick, confTerm, aimP, weight, confOf,' +
+      '({nextTarget, photoSet, distractors, introduced, introAdd, plannedP, planP, offerP, reachPick, confTerm, aimP, weight, confOf,' +
         ' pairWorth: (a, b) => pairWorthFn()(a, b),' +
         ' bracketOn, bracketAim, bracketPick, bracketServes, shadowAim, ability, getLast: () => lastQs, drawPhotos,' +
         " bracketCan: typeof bracketCan === 'function' ? bracketCan : null," +
@@ -38,13 +69,16 @@ function engine(subject, seed = 1) {
     ),
     pool = ctx.pool(),
     first = pool.slice(0, 12);
+  // the units met are the frozen ones: a change of the units' order calls for a new freeze (tools/bracket_fixture.js)
+  assert.deepStrictEqual(first, MAN.met[fish ? 'fish' : 'coral'], 'the units met are those frozen');
   ctx.P['~level'] = {ok: 800, ko: 200, th: 0.3};
   F.introAdd(first, true);
   first.forEach((n, i) => (ctx.P[n] = {ok: 20 + (i % 4), ko: 5, th: -0.2 + 0.2 * i, h: '1101101', ps: {}}));
   return {ctx, M, F, U, W, pool, met: pool.filter(F.introduced)};
 }
-// The scorer's inputs (quiz.js recordAnswer's), as tests/shadow.test.js builds them.
-const score = (E, q, ok) =>
+// The scorer's inputs (quiz.js recordAnswer's), as tests/shadow.test.js builds them; M: the player state's served model
+// (model.js stateQ: the answer scored by the state), none for the Elo.
+const score = (E, q, ok, M = null) =>
   C.scoreAnswer(E.ctx.P, {
     ...C.scoreInputs(
       {
@@ -69,18 +103,24 @@ const score = (E, q, ok) =>
         confTerm: E.M.confTerm,
         pgLook: E.M.pgLook,
         startP: E.M.startP,
-        genusDiff: E.M.genusDiff
+        genusDiff: E.M.genusDiff,
+        ...(M ? {state: y => C.stateQuestion(M, y.t, C.fmtOf(y.mq, y.chs.length), y.seen, '')} : {})
       }
     ),
     dom: true
   });
 // One simulated session of n questions under a rule ('base' or 'bracket'): the planner as quiz.js planPhoto does it, a
-// player who answers right with the chance the full prediction gives (the engine is calibrated on it: REE-374's diagnosis).
-// Each question: {r: its route, p: its chance, T: the aim in force, post: asked within GAP questions of a miss}.
+// player who answers right with the chance its answer is scored with (the engine is calibrated on it: REE-374's diagnosis).
+// Each offer's chance is the planned one (model.js planP, quiz.js selPP). o.M: the player state's model, which scores the
+// answers and which planP reads (none: the Elo, planP's plannedP); o.read 'plannedP': the bracket of SEL_V 4, which read
+// plannedP's chance whatever scored the answer. Each question: {r: its route, p: its chance as the rule read it, e: its
+// chance as scored, p0: its first offer's chance (what the baseline rule would have served of it), T: the aim in force,
+// post: asked within GAP questions of a miss, k its choices}.
 const GAP = 2;
-function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
+function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5, o = {}) {
   const E = engine(subject, seed),
     {F, ctx} = E,
+    M = o.M || null,
     out = [];
   out.met = E.met;
   let queue = [], // the pairs a mix-up queued: {pair, at}
@@ -90,16 +130,13 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
     const brk = rule === 'bracket',
       A = F.bracketAim(),
       alt = brk ? F.SHADOW_OBS : 0,
-      // the offers of one question: its sets scored with the full prediction
+      // the offers of one question: its sets with their planned chances
       offers = (t, chs, k, set) =>
-        (set.alts || [set]).map(s => ({
-          t,
-          chs,
-          k,
-          set: s,
-          mq: 'quiz' + (k < 4 ? '|k' + k : ''),
-          p: F.plannedP(t, chs, k, false, s.shown).pp
-        })),
+        (set.alts || [set]).map(s => {
+          const mq = 'quiz' + (k < 4 ? '|k' + k : ''),
+            e = F.planP(t, chs, k, false, s.shown, mq, 1, M).pp;
+          return {t, chs, k, set: s, mq, e, p: o.read === 'plannedP' ? F.plannedP(t, chs, k, false, s.shown, mq).pp : e};
+        }),
       serve = (L, must) => {
         if (!brk) return L[0];
         const pk = F.bracketPick(
@@ -109,7 +146,7 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
           ctx.Math.random
         );
         if (!F.bracketServes(pk) && !must) return null;
-        return {...L[pk.i], fb: pk.fb};
+        return {...L[pk.i], fb: pk.fb, p0: L[0].p};
       };
     let q = null,
       r = 'draw';
@@ -127,9 +164,10 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
         cf = F.confTerm(t, chs, 4);
       q = serve(offers(t, chs, 4, F.photoSet(t, null, -cf, 4, 'k4', null, alt)), true);
     }
-    const ok = ctx.Math.random() < q.p;
-    out.push({r, t: q.t, p: q.p, T: A.Tp, Ts: A.Ts, post: at - lastMiss <= GAP, ok, fb: q.fb});
-    score(E, q, ok);
+    const ok = ctx.Math.random() < q.e,
+      // sc: the chance the scorer gave the answer (core.js scoreAnswer's e)
+      sc = score(E, q, ok, M).e;
+    out.push({r, t: q.t, p: q.p, e: q.e, sc, p0: brk ? q.p0 : q.p, T: A.Tp, Ts: A.Ts, post: at - lastMiss <= GAP, ok, fb: q.fb, k: q.k});
     E.M.seenAdd([null, q.t, q.chs, '', q.set]);
     if (!ok) {
       lastMiss = at;
@@ -140,9 +178,37 @@ function session(subject, rule, n = subject === 'coral' ? 300 : 150, seed = 5) {
   return out;
 }
 
+// A made-up served model of the player state (core/ability.js stateParts' M), the parts a served model can carry that
+// make one question's offers differ or agree: the root, the unit, the photo memory (an offer of a photo missed is
+// harder), and a pooled level per format whose signs differ from today's format offsets (the D1 gap's cause).
+const MODEL = {
+  v: 'bracket-test',
+  c: 1,
+  p: {root: [1, 0.001], unit: [0.6, 0.002], photo: [1, 0.05]},
+  b: [{id: 'fmt', sign: 1, sd: 0.4, nodes: {k4: [0.3, 0.01], k3: [0.2, 0.01], k2: [-0.2, 0.02], again: [-0.3, 0.02], qduel: [-0.2, 0.02]}}]
+};
 // The session alone, for a reading outside the tests (BRACKET_SIM_ONLY set: no test is declared).
-module.exports = {session};
+module.exports = {session, MODEL};
 if (process.env.BRACKET_SIM_ONLY) return;
+
+test("frozen inputs only: every data file the worlds are built from is the fixture's, and a live one is refused", () => {
+  RW.dataFrom(f => {
+    throw new Error('read ' + f);
+  });
+  assert.throws(() => RW.unitsOf('coral'), /read data\.json/);
+  assert.throws(() => RW.unitsOf('fish'), /read fish\.json/);
+  // the fixture's reader again, which the runs below read
+  RW.dataFrom(frozen);
+  const slate = RW.unitsOf('coral').slate;
+  assert.ok(
+    MAN.met.coral.every(n => slate.includes(n)),
+    'the corals met are among the frozen units'
+  );
+  ['curation.json', 'data.json', 'fish-game.json', path.join('data', 'cand.json')].forEach(f =>
+    assert.throws(() => fs.readFileSync(path.join(ROOT, f), 'utf8'), /a live file/, f)
+  );
+  assert.ok(fs.readFileSync(path.join(ROOT, 'model.js'), 'utf8').length > 0, 'code is read live');
+});
 
 test('the pick: the nearest offer on each side of the target, mixed so that the expected chance is the target', () => {
   const {F} = engine('coral'),
@@ -176,6 +242,9 @@ test('the pick: the nearest offer on each side of the target, mixed so that the 
   assert.deepStrictEqual(pick([0.5, 0.99], T, T, none), {i: 1, fb: 'gap'});
   // the band is around the aim, not around the target: an offer further than SHADOW_BAND from the aim is never bracketed
   assert.strictEqual(F.bracketPick([0.7, 0.9], T, T + 0.05, none).fb, 'one');
+  // offers of equal chance (a state model with no part for the photo or the specimen: REE-436) leave nothing to pick: the
+  // first, the photo draw's own, whatever side of the band
+  [0.8, 0.88, 0.6, 0.99].forEach(p => assert.strictEqual(F.bracketPick([p, p, p], T, T, none).i, 0, String(p)));
   // an Again or a duel is served unless all its offers are under the band
   ['', 'one', 'easy', 'gap'].forEach(fb => assert.ok(F.bracketServes({fb}), fb));
   assert.ok(!F.bracketServes({fb: 'hard'}));
@@ -248,7 +317,9 @@ for (const subject of SUBJECTS) {
     console.log(
       `${subject}: chance served - aim, baseline / bracket: the Again ${f(gapOf(base.again))} / ${f(gapOf(brk.again))} (${base.again.length} / ${brk.again.length}); ` +
         `within ${GAP} questions of a miss ${f(gapOf(base.post))} / ${f(gapOf(brk.post))} (${base.post.length} / ${brk.post.length}), ` +
-        `of which with an offer at the aim ${f(gapOf(fit))} (${fit.length}); the draw ${f(gapOf(base.draw))} / ${f(gapOf(brk.draw))}; ` +
+        `of which with an offer at the aim ${f(gapOf(fit))} (${fit.length}); ` +
+        `the baseline's Again under the band ${base.again.filter(q => q.p < q.T - 0.1 - 1e-9).length}; ` +
+        `after a miss under the bracket, off the aim served / first offer ${f(mean(brk.post.map(q => Math.abs(q.p - q.T))))} / ${f(mean(brk.post.map(q => Math.abs(q.p0 - q.T))))}; the draw ${f(gapOf(base.draw))} / ${f(gapOf(brk.draw))}; ` +
         `all ${f(gapOf(base.all))} / ${f(gapOf(brk.all))}; right ${f(base.right)} / ${f(brk.right)}; aim ${f(mean(brk.all.map(q => q.T)))}; ` +
         `no offer in the band ${out.length} of ${brk.all.length}`
     );
@@ -261,12 +332,41 @@ for (const subject of SUBJECTS) {
     assert.ok(Math.abs(gapOf(fit)) < 0.05, `after a miss, at the aim: ${f(gapOf(fit))}`);
     // a question served out of the band is one with no offer in it, and says so
     out.forEach(q => assert.ok(['hard', 'easy', 'gap'].includes(q.fb), `served at ${f(q.p)} for an aim of ${f(q.T)} with fb ${q.fb}`));
-    // the same check on the baseline rule fails: the test that failed first
-    assert.ok(gapOf(base.again) < -0.05, `the baseline serves the Again under the aim: ${f(gapOf(base.again))}`);
-    // and brings all the questions after a miss closer to the aim. Not a declared failure (rule L11's is the 0.05 above): it
-    // was > 0.05 while a balance off 0 stopped the calibration questions (rule L3; Codex round 2), and with them back the
-    // fish measure 0.027 on this seed (their units with no offer in the band, bf hard). The direction is what is held.
-    assert.ok(gapOf(brk.post) - gapOf(base.post) > 0, 'and the bracket brings the questions after a miss closer to the aim');
+    // the same check on the baseline rule fails (the test that failed first): it serves an Again under the band or off the
+    // aim on average, and under the aim. Its mean gap alone straddles the 0.05 (from -0.024 to -0.110 over seeds 1-8 of
+    // the three subjects, 7 of 24 above -0.05), so a check of that mean against 0.05 passed or failed with any new photo;
+    // an Again under the band is what the bracket never serves, and the baseline served 3 to 48 on each of those seeds.
+    const under = base.again.filter(q => q.p < q.T - 0.1 - 1e-9);
+    assert.ok(under.length > 0 || Math.abs(gapOf(base.again)) >= 0.05, `the baseline passes the Again's check: ${f(gapOf(base.again))}`);
+    assert.ok(gapOf(base.again) < 0, `the baseline serves the Again under the aim: ${f(gapOf(base.again))}`);
+    // and brings the questions after a miss closer to the aim. Not a declared failure (rule L11's is the 0.05 above): the
+    // direction is what is held, question by question: the offer served sits nearer the aim on average than the first offer
+    // of the same question, which the baseline rule would have served. The two rules' sessions part ways at their first
+    // different question, so their own means differ by the run as much as by the rule.
+    const off = k => mean(brk.post.map(q => Math.abs(q[k] - q.T)));
+    assert.ok(off('p') < off('p0'), `the bracket brings the questions after a miss closer to the aim: ${f(off('p'))} for ${f(off('p0'))}`);
+  });
+
+  // REE-436 (the status review's drift D1; SEL_V 5): the bracket picked on plannedP while the player state scored the
+  // answer, a gap of 0.059 on average on the real log whose sign followed the format. Rule L11, regression on one seed,
+  // with the state scoring every answer (a made-up served model, MODEL): every question is still planned and served, the
+  // chance the bracket picks on is the chance the scorer gives the answer (to 1e-9; the same session reading plannedP is
+  // off it), an Again is never served under the band, and a question out of the band says why. The simulated player is
+  // the model's own: this says what follows from the rule, not how players learn.
+  test(`${subject}: with the state on, the bracket picks on the chance the answer is scored with`, () => {
+    const n = subject === 'coral' ? 120 : 60,
+      now = session(subject, 'bracket', n, 5, {M: MODEL}),
+      before = session(subject, 'bracket', n, 5, {M: MODEL, read: 'plannedP'}),
+      gap = L => mean(L.map(q => Math.abs(q.sc - q.p)));
+    assert.strictEqual(now.length, n);
+    now.forEach((q, i) => assert.ok(Math.abs(q.sc - q.p) < 1e-9, `question ${i} (${q.r}): picked on ${q.p}, scored ${q.sc}`));
+    assert.ok(gap(before) > 0.02, `reading plannedP, the gap: ${gap(before).toFixed(3)}`);
+    now
+      .filter(q => q.r === 'again')
+      .forEach(q => assert.ok(q.p >= q.T - 0.1 - 1e-9, `an Again served at ${q.p.toFixed(3)} for an aim of ${q.T.toFixed(3)}`));
+    now
+      .filter(q => Math.abs(q.p - q.T) > 0.1 + 1e-9)
+      .forEach(q => assert.ok(['hard', 'easy', 'gap'].includes(q.fb), `served at ${q.p.toFixed(3)} for ${q.T.toFixed(3)}, fb ${q.fb}`));
   });
 }
 
@@ -290,7 +390,7 @@ test("a pair's worth in the duel slipped in: the model's confusion score, higher
 test("the record keeps the bracket's keys, in order, and the sheet keeps them whole", () => {
   assert.deepStrictEqual(
     [...C.SEL_KEYS],
-    ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl']
+    ['v', 't', 'ta', 'tb', 'r', 'pp', 'pd', 'wa', 'of', 'g', 'bf', 's0', 'r0', 'sa', 'sb', 'fb', 'pl', 'ps', 'mt', 'md', 'fl', 'im', 'o']
   );
   const rec = {
     v: 4,
@@ -317,7 +417,7 @@ test('the bracket is the rule served, the baseline one switch away; quiz.js plan
   const {F} = engine('coral');
   assert.strictEqual(F.SERVE, 1);
   assert.strictEqual(F.bracketOn(), true);
-  assert.strictEqual(F.SEL_V, 4);
+  assert.strictEqual(F.SEL_V, 5);
   const quiz = fs.readFileSync(path.join(__dirname, '..', 'quiz.js'), 'utf8'),
     i = quiz.indexOf("function planPhoto(cur = 'quiz', at = answersSoFar()) {"),
     src = quiz.slice(i, quiz.indexOf('\n}\n', i));

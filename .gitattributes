@@ -8,6 +8,7 @@ data/cand.json linguist-generated=true
 data/fish-cand.json linguist-generated=true
 fish-game.json linguist-generated=true
 data/suggest.json linguist-generated=true
+tests/fixtures/bracket/** linguist-generated=true
 # core.js is its parts joined (core/*.js, tools/sync_core.py): reviewed in its parts, collapsed in GitHub diffs.
 core.js linguist-generated=true
 # The sheet script is its parts joined (tools/sync/src/*.gs, then the core block: tools/sync_gs.py): the same.

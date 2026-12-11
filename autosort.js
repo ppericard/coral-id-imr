@@ -7,7 +7,12 @@
 // AUTO.win) and "retest" {photo: {q: [before, again], fm: [before, again]}} (the admin's blind second answers). A code is
 // one short string, so the log stays small in the file every player downloads:
 //   [flag] kind [view quality form] [#]
-//   flag     ? a Check: not applied, shown to the admin blind in Candidates; his answer is compared with it
+//   flag     ? a Check of his: not applied (a sure reject or exclusion, which holds nothing out of play, or an add waiting
+//              for room in a full cell), shown to the admin blind in Candidates until he decides the photo; or one he
+//              answered on its card (autoAnswer turned its ! into ?); his decision is compared with it, every field
+//            ! a Check applied, not answered yet: a sure add written like any (the add in its view only; quality, form and
+//              crop stay his to give, so the card stays blind), shown blind in Candidates until his Add, Reject, Not this
+//              or × (Remove) on its card (autoAnswer, its one writer: docs/decisions/2026-12-10-check-into-play.md)
 //            - undone by the admin (Undo on the auto decision): never applied again, his own decision stands
 //   kind     a added, r rejected (a "reviewed" mark, as his ✕ Reject), x excluded (as his ×)
 //   view     w Colony, m Close-up, c Corallites (the view it was added to)
@@ -17,8 +22,8 @@
 //   @t       when the admin last answered (a Check) or corrected (an applied or undone decision) this photo: Unix seconds
 //            in base 36 (autoStamp); the agreement window is in that order (autoCompare)
 // Examples: "aw2B" added to Colony, Fair, Branching; "am.Mp#" added to Close-up, quality left to the admin, Massive with
-// polyps out, cropped; "r" rejected; "?aw3T" a Check of a sure add; "-r" an undone rejection; "?aw3T@t5a1kq" a Check
-// answered at that time.
+// polyps out, cropped; "r" rejected; "!aw3T" a Check of a sure add, applied; "?r" a Check of a sure rejection; "-r" an
+// undone rejection; "?aw3T@t5a1kq" a Check answered at that time.
 (function (root) {
   // core.js (a global in admin.html, loaded before this file): the look-alike pair key (contentPairKey).
   const C = typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
@@ -26,8 +31,11 @@
     // One sure candidate in `every` is a Check (deterministic per photo, autoCheck).
     every: 20,
     fields: ['keep', 'view', 'quality', 'form'],
-    // A field's auto is off while its agreement with the admin, over its last `win` comparisons, is under `min`; it needs
-    // `n0` comparisons first (the 95% interval of 10 answers is +-28 points).
+    // A field is flagged (autoState low) while its agreement with the admin, over its last `win` comparisons, is under
+    // `min`; it needs `n0` comparisons first (the 95% interval of 10 answers is +-28 points). A flag never switches the
+    // field off: its sure decisions are applied all the same (Pierre, 2026-11-30 09:41, REE-357: «ok» to "flag only for
+    // now; the coral auto-sort is not switched off"; 2026-12-09 20:46: «c'est pas normal en fait qu'il y ait des trucs qui
+    // bloquent comme ça»). The thresholds:
     // keep 0.90: a wrong add puts a photo in the games (measured 98.5% on the sure adds swiped by hand, not blind); a
     //   wrong reject loses one candidate among many, and the Checks and Undo bring it back.
     // view 0.85: measured 90% on the same photos; a wrong view is a one-click move, and a question of the wrong zoom.
@@ -104,13 +112,13 @@
   }
   // One coral candidate as the auto-sort takes it (admin.js autoPlan, for autoRun and the coverage's Gap column): its sure
   // decision (autoSure), or null. Not taken: a photo the admin sent here from another genus (from), one not judged, one
-  // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry); with
-  // checks, a Check still waiting for his answer is taken (the Gap column counts it as the add it would be). A sure add
-  // goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views (capViews: a Key-only genus
-  // takes no Corallites candidate).
-  function autoTake(p, x, done, views, cellOf, checks = false) {
+  // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry) but a
+  // Check not applied (?) he has not answered: autoRun applies it once its add finds room, and the Gap column counts it as
+  // the add it would be. A sure add goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views
+  // (capViews: a Key-only genus takes no Corallites candidate).
+  function autoTake(p, x, done, views, cellOf) {
     if (!p || p.from || !p.j || p.mf || done) return null;
-    if (x && !(checks && x.d && x.d.check && !x.d.undone)) return null;
+    if (x && !(x.d && x.d.held)) return null;
     const s = autoSure(p.j);
     if (!s) return null;
     if (s.keep === 'add') {
@@ -120,13 +128,15 @@
     return s;
   }
   // The room of each genus x view under its cap, as the auto-sort fills it (admin.js autoRun, and the Gap column's
-  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now, cap(n) its cap (admin.js capOf).
+  // colonies after the sure adds): have(n, v) the colonies (observations) in the cell now that count toward its cap
+  // (towardTarget), cap(n) its cap (admin.js capOf).
   // fits(n, v, p): true when photo p goes in, its colony counted once (a photo of a colony already there adds none; one the
   // games would not draw, ok(n, v, p) false, takes no room); false when the cell is full. ok is the game pool's own rule
   // for the photo as adopted (admin.js poolOk); by default only a several-corals photo is left out. where(n, v, p): the
   // cell the games hold the photo in once it is added to view v (admin.js viewOf on the adopted photo: a move the admin made
   // on it stays), v by default; the room is looked for and taken there. after(n, v): the colonies the cell holds once every
-  // photo that fitted is in.
+  // photo that fitted is in, toward the cap: a photo that does not count (towardTarget: Pierre's own) always fits and
+  // takes no room.
   function cellRoom(have, cap, ok = (n, v, p) => !p.multi, where = (n, v) => v) {
     const room = {},
       at = (n, v) => {
@@ -136,7 +146,7 @@
     return {
       fits(n, v, p) {
         v = where(n, v, p);
-        if (!ok(n, v, p)) return true;
+        if (!ok(n, v, p) || !towardTarget(p)) return true;
         const r = at(n, v),
           o = p.o || p.f;
         if (r.has(o)) return true;
@@ -217,6 +227,22 @@
   // A subject with a target of its own (core.js SUBJECTS admin target: the sea slugs' game cap) has it on every species
   // record the admin reads (treeSpeciesOf tgt).
   const treeTarget = sp => (sp && sp.tgt > 0 ? sp.tgt : sp && sp.wink ? TREET.wink : sp && sp.cs ? TREET.top : TREET.obs);
+  // The count toward a target, every subject's (rule S1), the one source of every quantity compared with a target, a cap
+  // or a level: in play, waiting, projected after the auto-sort, the coverage and its gaps, ✓ Validated, Where to look,
+  // Needs photos, the cells' caps and the auto-sort's room (admin.js covOf cap, cellRoom, treeRun, treeQueue, treeNeeds,
+  // treeCov, treeAfter, treeLook), and tools/toward.js for the Python tools, pinned to the same case by
+  // tests/fixtures-own-target.json. A photo counts unless it is Pierre's own (own), a bonus outside every target (rule P1,
+  // docs/decisions/2026-12-09-own-photos-bonus.md); towardObs, the distinct observations (colonies) of photos L that
+  // count. The other meaning, display only: rawObs, every distinct observation of L, his included, the real pool a page
+  // shows (Photo stats, a coverage cell's title, a family's heading total); never compared with a target.
+  // tests/toward.test.js lists the readers of each.
+  const towardTarget = p => !!p && !p.own,
+    obsOf = p => p.o || p.f,
+    towardObs = L => new Set((L || []).filter(towardTarget).map(obsOf)).size,
+    rawObs = L => new Set((L || []).filter(Boolean).map(obsOf)).size,
+    // His pool's fill, the weight of his own candidates in the queues (admin.js candQueue, treeQueue): the distinct
+    // observations of L that count toward no target.
+    ownObs = L => new Set((L || []).filter(p => p && !towardTarget(p)).map(obsOf)).size;
   function treeParse(code) {
     const m = /^([?-]?)([abr])([tepc]*)(?:@([0-9a-z]+))?$/.exec(code || '');
     if (!m || (m[3] && (m[2] === 'r' || m[1] === '?')) || (m[2] === 'b' && m[1] === '?')) return null;
@@ -281,7 +307,8 @@
   // to its target, one observation counting once (an alt joins its observation for free): the easiest first (the first
   // questions need easy photos), then the most reference-like (core.js refScore), then an open licence before CC BY-NC
   // (core.js rightsRank, a tie-break only: docs/rules/photos.md), then a fixed order, whoever took the photo (his own are
-  // never forced). The rest wait as candidates. Off (keepOn false): nothing applied, Checks still drawn.
+  // never forced). The rest wait as candidates. Never switched off: a keep agreement under its threshold is flagged in the
+  // admin (autoState low), the sure decisions applied all the same (Pierre, 2026-11-30 09:41 and 2026-12-09, REE-357).
   const {refScore, refLevel, easyRank, rightsRank, treePhotoOn, treePhotoIn, treeGone, treePid, TREE_COUNT, treeOther} =
     typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
   // The one rule of what a tree subject's add counts as in play, as the admin reads it (fuData, treePlay, the species' room in
@@ -333,7 +360,7 @@
   // code r); the room it frees is filled at the next load.
   // checks (the coverage's Gap column, treeAfter; never written to the draft): no Check is drawn, and a Check still
   // waiting for the admin's answer is taken as the sure decision it holds.
-  function treeRun(cands, sug, species, F, day, keepOn = true, at = null, checks = false) {
+  function treeRun(cands, sug, species, F, day, at = null, checks = false) {
     F = F || {};
     const I = treeIdx(F),
       busy = f => treeKeepOf(F, f) || I[f],
@@ -352,7 +379,7 @@
         if (s) plan.push({sid, p, s, check: !checks && autoCheck(p.f)});
       })
     );
-    const R = {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 0, off: 0};
+    const R = {add: 0, back: 0, out: 0, reject: 0, check: 0, full: 0};
     if (!plan.length) return {F, R};
     plan.sort(
       (a, b) =>
@@ -362,15 +389,18 @@
         rightsRank(a.p) - rightsRank(b.p) ||
         (a.p.f < b.p.f ? -1 : 1)
     );
-    const obsOf = {};
-    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (obsOf[p.f] = p.o || p.f)));
+    const byF = {};
+    Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && (byF[p.f] = p)));
+    // Only what counts toward the target holds room (towardTarget): Pierre's own adds hold none, and his sure adds
+    // always fit.
     const room = {};
     // In play as the swiper counts it (treePhotoOn): a photo moved with Not this and added to its new species counts there
     // (treeKeepOf reads its first species, where it is a reject). An add with other species one could take for its subject
     // (core.js treeOther) is out of play, so it holds no room.
     Object.entries(F.add || {}).forEach(([f, sid]) => {
-      if (!treeInPlay(F, f, sid, sug)) return;
-      (room[sid] = room[sid] || new Set()).add(obsOf[f] || f);
+      const p = byF[f] || {f};
+      if (!treeInPlay(F, f, sid, sug) || !towardTarget(p)) return;
+      (room[sid] = room[sid] || new Set()).add(p.o || f);
     });
     const N = {...F, add: {...(F.add || {})}, seen: {...(F.seen || {})}},
       L = {...((F.auto || {})[day] || {})},
@@ -385,7 +415,6 @@
         L[f] = s.keep === 'add' ? '?a' : '?r';
         return R.check++;
       }
-      if (!keepOn) return R.off++;
       if (out) {
         // Taken out: the add and the fields its code lists leave (treeUndo's drop; a map left empty stays {}: merge3), the
         // photo is set aside, its code the run's plain reject.
@@ -402,14 +431,15 @@
       if (s.keep === 'add') {
         const r = (room[sid] = room[sid] || new Set()),
           o = p.o || f,
-          fit = r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
+          counts = towardTarget(p),
+          fit = !counts || r.has(o) || r.size < Math.min(treeTarget((species || {})[sid]), TREET.cap);
         if (!fit && !back) return R.full++;
         if (back) {
           delete N.seen[f];
           R.back++;
         } else R.add++;
         if (!fit) return (L[f] = 'b');
-        r.add(o);
+        if (counts) r.add(o);
         N.add[f] = sid;
         const c = treeCopy({...p, f}, {jt: s.tags, ph: s.phase}, F);
         L[f] = (back ? 'b' : 'a') + put('tags', f, c.tags) + put('ease', f, s.ease) + put('phase', f, c.phase) + put('crop', f, s.crop);
@@ -428,7 +458,7 @@
   }
   // The observations each species holds once the sure adds are in (the coverage's Gap column, every tree subject): the
   // draft the auto-sort's own run would write (treeRun with checks: its filters, its routes in and out, each species' target,
-  // a Check still waiting counted as an add; keep on, whatever its agreement), counted as the admin counts a draft in play
+  // a Check still waiting counted as an add), counted as the admin counts a draft in play
   // (treeHeld over that draft: its adds in play, and the photos the game plays by itself that the draft keeps in play,
   // treeGameIn): the one count, so a candidate counts once added iff the game would count it, and a photo the run takes out
   // (a newer sure rejection) or a rule the draft changes leaves the count. Read only: the run's draft is dropped.
@@ -438,7 +468,7 @@
   function treeAfter(cands, sug, species, F, plays, cur, day, at = null, gj = null) {
     F = F || {};
     sug = sug || {};
-    const N = treeRun(cands, sug, species, F, day, true, at, true).F,
+    const N = treeRun(cands, sug, species, F, day, at, true).F,
       byF = {};
     Object.values(cands || {}).forEach(L => (L || []).forEach(p => p && p.f && (byF[p.f] = p)));
     const play = treeHeld(
@@ -447,7 +477,8 @@
       f => byF[f] || {f},
       treeGameIn(plays, {...(cur || {}), fish: N})
     ).play;
-    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, new Set(L.map(p => p.o || p.f)).size]));
+    // Toward the target (towardObs): the projection compared with it, as the count now is.
+    return Object.fromEntries(Object.entries(play).map(([sid, L]) => [sid, towardObs(L)]));
   }
   // The photos each tree species holds in play, as the admin reads a draft F (admin.js fuData, and the Gap's treeAfter on the
   // draft the run writes: the one function, so the two cannot count differently): the adds in play (treeInPlay: the one
@@ -644,12 +675,17 @@
   // (treeTarget), phase (ph) and four marks:
   // - chk: a Check waiting for the admin's answer (shown blind; never full nor set aside);
   // - full: its species is at its target and the photo would add an observation: the swiper stops there (docs/ROADMAP.md
-  //   "stop at target"), shown on demand;
+  //   "stop at target"), shown on demand; the target counts the other observers' observations in play (others), never
+  //   Pierre's own, and his candidates are never full (rule P1, REE-412);
   // - aside: the pass is sure it goes (treeSure reject) and the auto-sort did not apply it (keep off): shown on demand;
   // - nph: it shows a phase none of its species' photos in play shows.
   // Order: the thinnest species first (in play / target, then the fewest in play), its photos together; within a
   // species the missing phases, then best, alt, not judged, dup, then the easiest, then a reference photo (flag r), then
-  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo.
+  // an open licence before CC BY-NC (core.js rightsRank), then a fixed order, whoever took the photo. The thinnest species
+  // is the queue's weighting by units (the corals' candQueue weighs its cells the same way), at the species, the unit the
+  // target counts. Pierre's own candidates are outside the room (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): they rank by
+  // the same thinness, counted on his own observations in play for the species (his pool's fill, its need measured
+  // within it), so a species at its target never holds them back; the rest of the order is anyone's. The queue's order only: the auto-sort's own target (treeRun) is unchanged (rule A1).
   const TREEK = {best: 0, alt: 1, dup: 3};
   function treeQueue(cands, sug, species, F, game) {
     F = F || {};
@@ -666,6 +702,15 @@
       const ph = treePhase(byF[f] || {f}, sug[f], F);
       if (ph) (shows[sid] = shows[sid] || new Set()).add(ph);
     });
+    // The photos in play per species (as treePlay counts them): toward the target, those that count (towardObs); his
+    // pool's fill, his own.
+    const inPlay = {},
+      putIn = (sid, p) => (inPlay[sid] = inPlay[sid] || []).push(p);
+    Object.entries(F.add || {}).forEach(([f, sid]) => {
+      if (treeInPlay(F, f, sid, sug)) putIn(sid, byF[f] || {f});
+    });
+    (game || []).forEach(p => p && p.sp && putIn(p.sp, p));
+    const mineOf = sid => ownObs(inPlay[sid]);
     // Photos the game already plays by itself (the sure candidates) are not offered again, but for a blind Check.
     const playing = new Set((game || []).map(p => treePid(p.f)));
     Object.entries(cands || {}).forEach(([orig, L]) =>
@@ -675,6 +720,8 @@
         if (st) return;
         if (playing.has(treePid(p.f)) && !(I[p.f] && I[p.f].d.check && !treeKeepOf(F, p.f))) return;
         const inP = play[sid] || new Set(),
+          // The target counts what counts toward it (towardObs): his are outside it.
+          others = towardObs(inPlay[sid]),
           target = treeTarget((species || {})[sid]),
           x = I[p.f],
           chk = !!(x && x.d.check && !treeKeepOf(F, p.f)),
@@ -687,17 +734,21 @@
           p,
           j,
           n: inP.size,
+          others,
           target,
           chk,
           ph,
           ...(sid !== orig ? {from: orig} : {}),
           nph: !!ph && !(shows[sid] || new Set()).has(ph),
-          full: !chk && inP.size >= target && !inP.has(p.o || p.f),
+          full: !chk && !p.own && others >= target && !inP.has(p.o || p.f),
           aside: !chk && !und && !!s && s.keep === 'reject'
         });
       })
     );
-    const k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
+    // The room term, one pool each: the other observers' observations its species has in play; for Pierre's own, his own
+    // of them (his pool's fill).
+    const room = x => (x.p.own ? mineOf(x.sid) : x.others),
+      k = x => (x.j && x.j.k in TREEK ? TREEK[x.j.k] : 2),
       ref = x =>
         x.j &&
         String(x.j.jt || '')
@@ -707,8 +758,8 @@
           : 0;
     return out.sort(
       (a, b) =>
-        a.n / a.target - b.n / b.target ||
-        a.n - b.n ||
+        room(a) / a.target - room(b) / b.target ||
+        room(a) - room(b) ||
         (a.sid < b.sid ? -1 : a.sid > b.sid ? 1 : 0) ||
         b.nph - a.nph ||
         k(a) - k(b) ||
@@ -1156,7 +1207,7 @@
     const out = [],
       sids = ((t && t.species) || []).filter(s => species[s] && !species[s].out),
       all = sids.flatMap(s => play[s] || []),
-      under = sids.filter(s => new Set((play[s] || []).map(p => p.o || p.f)).size < treeTarget(species[s])).length,
+      under = sids.filter(s => towardObs(play[s]) < treeTarget(species[s])).length,
       easy = all.filter(p => ((F.ease || {})[p.f] || (j(p.f) || {}).e || 0) >= 4).length,
       shown = new Set(all.map(p => treePhase(p, j(p.f), F)));
     if (!all.length) out.push('No photo in play');
@@ -1275,7 +1326,7 @@
       spRow = (sid, fam) => {
         const L = play[sid] || [],
           s = species[sid] || {},
-          obs = new Set(L.map(p => p.o || p.f)).size,
+          obs = towardObs(L),
           tgt = treeTarget(s),
           W = waiting[sid] || [],
           seen = new Set(L.map(p => p.o || p.f)),
@@ -1291,13 +1342,15 @@
           cs: !!s.cs,
           n: L.length,
           obs,
+          // every distinct observation in play, his included: display only (rawObs, Photo stats)
+          raw: rawObs(L),
           tgt,
           easy: L.filter(p => ease(p) >= 4).length,
           ref: L.filter(isRef).length,
           ph: [...new Set(L.map(p => treePhase(p, j(p.f), F)).filter(Boolean))],
           wait: W.length,
-          // the observations the waiting candidates would add (one observation counts once)
-          waitObs: new Set(W.map(p => p.o || p.f).filter(o => !seen.has(o))).size,
+          // the observations the waiting candidates would add toward the target (towardObs; one observation counts once)
+          waitObs: towardObs(W.filter(p => !seen.has(p.o || p.f))),
           // the usable observations held near Dauin and Pierre's own (covObs: in play and waiting)
           ...covObs(L, W),
           need
@@ -1307,6 +1360,7 @@
         ...base,
         n: rows.reduce((a, r) => a + r.n, 0),
         obs: rows.reduce((a, r) => a + r.obs, 0),
+        raw: rows.reduce((a, r) => a + r.raw, 0),
         ok: rows.filter(r => r.obs >= r.tgt).length,
         of: rows.length,
         easy: rows.reduce((a, r) => a + r.easy, 0),
@@ -1326,6 +1380,7 @@
             ...a,
             n: a.n + g.n,
             obs: a.obs + g.obs,
+            raw: a.raw + g.raw,
             easy: a.easy + g.easy,
             ref: a.ref + g.ref,
             ph: [...new Set([...a.ph, ...g.ph])],
@@ -1595,18 +1650,20 @@
   }
 
   // The code of a decision (see the top of the file). on = which fields were applied ({quality, form}); a Check records
-  // the whole judgment.
+  // the whole judgment, '?' not applied (check true or '?'), '!' applied (check '!': a sure add, its add only).
   function autoCode(s, on = {quality: true, form: true}, check = false, crop = false) {
     const k = s.keep === 'add' ? 'a' : s.keep === 'exclude' ? 'x' : 'r';
     const body =
       k === 'a' ? `a${V1[s.view]}${check || on.quality ? s.quality : '.'}${check || on.form ? s.form : '.'}${crop ? '#' : ''}` : k;
-    return (check ? '?' : '') + body;
+    return (check === '!' ? '!' : check ? '?' : '') + body;
   }
   function autoParse(code) {
-    const m = /^([?-]?)([arx])(?:([wmc])([1-3.])([A-Za-z.]+)(#?))?(?:@([0-9a-z]+))?$/.exec(code || '');
-    if (!m || (m[2] === 'a') !== !!m[3]) return null;
+    const m = /^([?!-]?)([arx])(?:([wmc])([1-3.])([A-Za-z.]+)(#?))?(?:@([0-9a-z]+))?$/.exec(code || '');
+    if (!m || (m[2] === 'a') !== !!m[3] || (m[1] === '!' && m[2] !== 'a')) return null;
     return {
-      check: m[1] === '?',
+      // a Check, applied (!) or not (? : held)
+      check: m[1] === '?' || m[1] === '!',
+      held: m[1] === '?',
       undone: m[1] === '-',
       kind: m[2],
       view: m[3] ? V1R[m[3]] : undefined,
@@ -1657,7 +1714,12 @@
   }
 
   // Comparisons between the auto-sort and the admin, field by field: every answered Check (agree or not), and every later
-  // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). Fields
+  // correction of an applied or undone auto decision (a disagreement; a decision left alone says nothing). A Check's
+  // answered state has one writer (docs/decisions/2026-12-10-check-into-play.md): its flag, which only his Add, Reject,
+  // Not this or × (Remove) on its card turns from ! (applied, waiting) to ? (autoAnswer); never a time, a rating or a load. A ?
+  // Check is answered once he decided the photo. An applied ! Check counts as an applied decision of its keep and view
+  // only (a Remove or Not this elsewhere, a move: corrections), never its quality or form, which may be his from before
+  // it was applied or set on its open card as part of the answer to come. Fields
   // compared only where both sides gave one: view, quality and form only when both added the photo, quality only when he
   // rated it, a field the auto left to him (".") never. In the order he answered or corrected (the code's @t,
   // autoStamp), not the order the auto decided; entries without a time keep the log's order (day, then photo), first.
@@ -1681,7 +1743,9 @@
           if (a == null || p == null) return;
           const ok = a === p,
             t = d.t == null ? null : d.t;
-          if (d.check) out.push({f, day, field, a, p, ok, how: 'check', t});
+          if (d.held) out.push({f, day, field, a, p, ok, how: 'check', t});
+          else if (d.check && field !== 'keep' && field !== 'view')
+            return; // an applied Check not answered: its quality and form say nothing yet
           else if (!ok) out.push({f, day, field, a, p, ok, how: 'fix', t});
         });
       });
@@ -1697,7 +1761,8 @@
   }
   // The comparison time: every photo whose comparisons changed since `before` (autoSigs of the previous draft) gets the
   // time t (seconds) in its log code. Returns the new "auto" map, or null when nothing changed. A photo whose
-  // comparisons went away (his answer undone) keeps its code as it is.
+  // comparisons went away (his answer undone) keeps its code as it is. The time orders the comparisons only: it never
+  // says a Check was answered (its flag does: autoAnswer).
   function autoStamp(cur, before, t) {
     const now = autoSigs(cur),
       I = autoIdx(cur);
@@ -1710,14 +1775,70 @@
     });
     return A;
   }
-  // Agreement per field over its last AUTO.win comparisons, and whether its auto is on.
+  // His answer to a Check on its card (Add, Reject, Not this or × (Remove): admin.js ANSWER, read by autoWhen), the one writer of a
+  // Check's answered state: an applied Check (!) becomes a Check of his (?), so every field counts (autoCompare), and
+  // the time t (seconds) orders it. Returns the new "auto" map, or null when f is no Check.
+  function autoAnswer(cur, f, t) {
+    const x = autoIdx(cur)[f];
+    if (!x || !x.d.check) return null;
+    return {...cur.auto, [x.day]: {...cur.auto[x.day], [f]: withT(x.code.replace(/^!/, '?'), t)}};
+  }
+  // The code of a decision taken back with Auto › Undo (admin.js autoUndo): marked undone (-). An applied Check (!) wrote
+  // its add alone, so its undone code keeps only that: its quality and form become "." (never applied), and Undo adds no
+  // comparison that his Add, Reject, Not this or × did not write (docs/decisions/2026-12-10-check-into-play.md).
+  const autoUndoCode = code => (code[0] === '!' ? '-' + code.slice(1).replace(/^a([wmc])[1-3.][A-Za-z.]+/, 'a$1..') : '-' + code);
+  // One auto decision taken back (Auto › Undo, admin.js autoUndo): the draft D with what the decision on photo f wrote
+  // taken out (a value the admin changed since stays) and its log marked undone (autoUndoCode), or null when there is
+  // nothing to take back (not logged, already undone, or a Check not applied). genus: the candidate's genus (autoRun
+  // decides a candidate in its genus only); crop: the judge's suggested crop. D itself is not changed.
+  function autoUndoDraft(D, f, genus, crop) {
+    const x = autoIdx(D)[f];
+    if (!x || x.d.held || x.d.undone) return null;
+    const d = x.d,
+      N = {...D},
+      J = v => JSON.stringify(v),
+      drop = (k, key, v) => {
+        if (!N[k] || (v !== undefined && J(N[k][key]) !== J(v))) return;
+        N[k] = {...N[k]};
+        delete N[k][key];
+        if (!Object.keys(N[k]).length) delete N[k];
+      };
+    if (d.kind === 'a') {
+      // Only the add it wrote, still in the view it chose: an add the admin made since stays (in the genus the photo was
+      // sent to with Not this genus, or in the view it was moved to).
+      const k = genus && (N.genera || {})[genus];
+      if (k && (k.add || {})[f] === d.view) {
+        const c = {...k, add: {...k.add}};
+        delete c.add[f];
+        if (!Object.keys(c.add).length) delete c.add;
+        N.genera = {...N.genera};
+        if (Object.keys(c).length) N.genera[genus] = c;
+        else delete N.genera[genus];
+      }
+      // An applied Check (!) wrote its add alone.
+      if (!d.check) {
+        if (d.q) drop('quality', f, d.q);
+        if (d.fm) drop('gf', f, d.fm);
+        if (d.crop && crop) drop('crop', f, crop);
+      }
+    } else if (d.kind === 'x') drop('exclude', f, 'auto');
+    else drop('seen', 'cand:' + f, 1);
+    N.auto = {...N.auto, [x.day]: {...N.auto[x.day], [f]: autoUndoCode(x.code)}};
+    return N;
+  }
+  // A Check still waiting for his answer (shown blind in Candidates, counted "to check"): one not applied (?) while he has
+  // not decided the photo (keep: pierreOf's), one applied (!) while its add stands, until he answers it on its card
+  // (autoAnswer).
+  const autoWaits = (d, keep) => !!d && d.check && !d.undone && (d.held ? !keep : keep === 'add');
+  // Agreement per field over its last AUTO.win comparisons, and whether it is under its threshold (low: flagged, never
+  // switched off; after AUTO.n0 comparisons).
   function autoState(cmp) {
     const S = {};
     AUTO.fields.forEach(k => {
       const L = cmp.filter(x => x.field === k).slice(-AUTO.win),
         ok = L.filter(x => x.ok).length,
         rate = L.length ? ok / L.length : null;
-      S[k] = {n: L.length, ok, rate, min: AUTO.min[k], on: L.length < AUTO.n0 || rate >= AUTO.min[k]};
+      S[k] = {n: L.length, ok, rate, min: AUTO.min[k], low: L.length >= AUTO.n0 && rate < AUTO.min[k]};
     });
     return S;
   }
@@ -1827,6 +1948,10 @@
     treeSure,
     TREET,
     treeTarget,
+    towardTarget,
+    towardObs,
+    rawObs,
+    ownObs,
     treeParse,
     treeIdx,
     treeKeepOf,
@@ -1910,6 +2035,10 @@
     autoCompare,
     autoSigs,
     autoStamp,
+    autoAnswer,
+    autoUndoCode,
+    autoUndoDraft,
+    autoWaits,
     autoState,
     retestStats,
     metFlag,

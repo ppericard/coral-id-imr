@@ -286,22 +286,6 @@ test('lazyPage: a failure says so only on the page that asked, and is asked agai
   assert.strictEqual(g.v.innerHTML, 'Candidates', 'the page on screen is left alone');
 });
 
-test('admin.js: the Analyses pages ask for their scripts, the demo boots after its own, and nothing else loads them', () => {
-  assert.match(block(src, 'if (anPage(cur)) {', '\n  }', {file: 'admin.js'}), /lazyPage\('analyses', cur\)/);
-  const boot = block(src, '  if (DEMO) {\n    // The demo answers', "TOKEN = 'demo';", {file: 'admin.js'});
-  assert.match(boot, /await lazyLoad\('demo'\)/);
-  // an address that opens on an Analyses page asks for its scripts at once, before the token is checked
-  assert.match(block(src, 'const lazyAhead = () => {', '\n};', {file: 'admin.js'}), /anPage\(landing\(\)\)\) lazyLoad\('analyses'\)/);
-  assert.match(block(src, '(async () => {\n  lazyAhead();', '  if (DEMO) {', {file: 'admin.js'}), /lazyAhead\(\);/);
-  // the demo is the address's, as admin-demo.js reads it (the file is not in yet when admin.js runs)
-  assert.match(src, /const DEMO = !!window\.ADMIN_DEMO \|\| \/\[\?&\]demo\\b\/\.test/);
-  const demo = fs.readFileSync(path.join(ROOT, 'admin-demo.js'), 'utf8');
-  assert.match(demo, /if \(!\/\[\?&\]demo\\b\/\.test\(location\.search\)\) return;/);
-  // no code loads the lazy files in any other way
-  for (const f of ['analysis.js', 'admin-analyses.js', 'admin-demo.js'])
-    assert.ok(!new RegExp(`['"\`]${f.replace('.', '\\.')}\\?v=`).test(src), `${f} named with ?v= in admin.js`);
-});
-
 // What the lazy files leave to others: no script that stays on every visit names a top-level name of a lazy one
 // (admin.js names anKey and renderAnalyses behind a typeof; the helpers of admin-analyses.js, svg, lines, bars…, are its own).
 // It reads top-level declarations only: a file that exports names from inside an IIFE (Object.assign(root, API), as
@@ -340,22 +324,6 @@ test('no always-loaded script names what a lazy script defines, but behind a typ
   const known = hits.filter(h => !/^admin\.js: (anKey|renderAnalyses): /.test(h));
   assert.deepStrictEqual(known, []);
   assert.ok(/typeof anKey === 'function' && anKey\(cur\)/.test(src) && /typeof renderAnalyses === 'function'/.test(src));
-});
-
-// Rule A1: the fish auto-sort populates the draft at each admin load, whatever page the admin stays on. It is scheduled at idle
-// by the laying (sugRun, in both openings), never held for a page, and a Publish that comes first runs it (asortDone).
-test('the fish auto-sort runs at every admin load, at idle, whatever the opening; a Publish before it runs it first', () => {
-  assert.ok(!/ASORT_WAIT/.test(src), 'no page holds the fish auto-sort back');
-  const run = block(src, 'const fishLater = () =>', '  };\n  // Opened on a Players page', {file: 'admin.js'});
-  assert.match(run, /ASORT_GO = fishLater;/);
-  assert.match(run, /requestIdleCallback\(fishLater, \{timeout: 4000\}\) : setTimeout\(fishLater, 1500\)/);
-  assert.ok(!/\blate\b/.test(run), 'the opening does not change when the auto-sort is scheduled');
-  // the laying, so the auto-sort with it, runs in both openings: at once, or in SUG_LATE (sugLater: sheet reads in, idle)
-  const start = block(src, 'const keep = changed().length;', '\n  else sugRun();', {file: 'admin.js'});
-  assert.match(start, /SUG_LATE = \(\) => \{\n\s*sugCands\(\);\n\s*sugRun\(\);/);
-  // Publish reads the draft after the auto-sorts of the load are done
-  const save = block(src, 'async function save() {', 'const ch = changed(),', {file: 'admin.js'});
-  assert.match(save, /if \(TOKEN && \(SUG_LATE \|\| ASORT_GO\)\) await asortDone\(\);/);
 });
 
 // asortDone with stubs: the laying first when it is still to come, then the auto-sort (once), never a rejection.

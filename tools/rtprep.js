@@ -89,7 +89,7 @@ function photoReplay(rule) {
       d = ok - e,
       n = ra[1];
     const tz = (TZ[r[0]] = TZ[r[0]] || {L: [], ok: [0, 0], ko: [0, 0]}),
-      isT = r[11] !== '' && !C.TYPED_RE.test(r[5]) && String(r[12]) !== '1';
+      isT = r[11] !== '' && !C.modeFlags(r[5]).t && String(r[12]) !== '1';
     let z = null;
     if (isT && tz.L.length >= 10) {
       const L = tz.L.slice().sort((x, y) => x - y);
@@ -202,7 +202,9 @@ const server = http.createServer((req, res) => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   const site = `http://127.0.0.1:${server.address().port}/`;
   const browser = await chromium.launch(process.env.CHROME ? {executablePath: process.env.CHROME} : {});
-  const out = {players: PLAYERS, rows, sets: {}};
+  // k: each row's plausible choices as the app scored it (core.js kOf), 0 for a typed answer (none to guess from), so
+  // tools/rtdecomp.py reads the mode through core.js too.
+  const out = {players: PLAYERS, rows, k: rows.map(r => (isFinite(C.kOf(r[5], r[10])) ? C.kOf(r[5], r[10]) : 0)), sets: {}};
   for (const [k, st] of Object.entries(sets)) {
     const ctx = await browser.newContext({serviceWorkers: 'block'});
     await ctx.route(

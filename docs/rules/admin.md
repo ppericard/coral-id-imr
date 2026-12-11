@@ -34,8 +34,15 @@ hand choices only, 2026-11-20 05:39 («je valide», on his words of 2026-11-19 2
 admin "?"), one-click segmented controls (reuse the existing segmented style, no default browser buttons, no lone ✓
 marks), header on one line. Everyday per-photo actions (Remove, Reject) are one click with **no
 confirmation**: Undo is the safety net (#265); confirmations only for bulk or site-wide actions (Publish, Validate N, CF
-book switch). Same information = a filter; different information = a separate view (#242).
-*Source:* Pierre, by 2026-11-01 (#242, #265).
+book switch). Same information = a filter; different information = a separate view (#242). **No bare ×, ✕ or other
+icon-only control that takes a decision or stores information** (Remove, Reject, Delete, Clear): a button says what it
+does in a word, in the existing button styles; a final action (Remove) is in the `--bad` fill, a non-final one (Skip) is
+plain. A bare × that only closes a panel or hides a note (the help's Close, the Groups note's Dismiss; keep its
+`aria-label`) is normal and stays.
+*Source:* Pierre, by 2026-11-01 (#242, #265); no bare cross that decides, 2026-12-10 05:55 and 06:05, narrowed 07:59:
+«tu es allé un peu trop loin … les croix sans texte, pour ce qui est de fermer des panneaux, bah, c'est juste normal.
+Masquer des notes, c'est juste normal … c'est la croix qui est utilisée pour prendre une décision, pour déclencher une
+décision, pour stocker une information, ça c'est un problème».
 
 ### A3
 

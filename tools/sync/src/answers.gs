@@ -153,7 +153,7 @@ function hold_(name, since, pt, light, sid){
   const who = lc_(name), all = subjRows_(sid || CORE_.replaySubject()), nRead = ROWS_LAST_ || nAll;  // the tab's rows as read, every subject's
   let h = 0;
   const rows = all
-    .filter(r => lc_(r[0]) === who && !/\|w(\||$)/.test(String(r[5])))
+    .filter(r => lc_(r[0]) === who && !CORE_.modeFlags(r[5]).w)
     .map(r => [new Date(r[1]).getTime() || 0, Number(r[4]) ? 1 : 0, CORE_.holdE(Number(r[8]) || 0, String(r[5]), r[11], r[SC_COL]), String(r[7])])  // Expected with its format offset (core.js holdE; the tab's Mode, Choices, Scoring)
     .filter(r => r[0] > since)
     .sort((a, b) => a[0] - b[0]);  // stable: answers logged with the same time keep the sheet's order

@@ -256,8 +256,10 @@ commit, so no Publish is lost), then:
      and the votes order, on the criteria the fish and the sea slugs have for him (identified at the genus or below,
      Research Grade or Needs ID, whoever named it; his photo even without a licence, never share-alike nor ND), and
      every usable photo, never cut to 12. One named difference: abroad, Research Grade of a species confirmed in the
-     Philippines (rules P1 and C8). They count as waiting, so a genus they fill takes no other observer's observation;
-     judged like any candidate.
+     Philippines (rules P1 and C8). They are a bonus outside every cap (REE-412): none of his, waiting or in play, counts
+     in a genus's room, its Dauin count for the Philippines tiers (`dauin_count`) or the shortlist's variety, so the other
+     observers fill the room as if his were not there; judged like any candidate. A Key-only genus's need (`key_need`,
+     `colonies`) leaves his colonies in play out too, as the admin's cap does (`covOf` `cap`).
 3. `tools/fetch_local.py --tidy` runs last (below), then the workflow commits `data.json` and `data/cand.json` (and `img/`,
    only for a missing smaller size of a photo git keeps) (`tests/coralcand.test.js`).
 

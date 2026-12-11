@@ -35,6 +35,29 @@ decide alone; two blind studies and their comparison (2026-11-29) recommended bu
   which this page does not do yet. They go with the PR that feeds the agreement from the sets and releases the
   held-back decisions (R2: «ok»).
 
+## Applied: a field under its threshold is flagged, never switched off (2026-12-09)
+
+The 09:41 answer on thresholds was not applied by #1659 and the auto-sort still switched a field off: the corals' keep
+stood at 0 of 11 comparisons (all 11 corrections of 2026-11-03 and 11-04, out of 1,004 applied adds, while none of the
+105 Checks was answered and an uncorrected add counts nothing), so no coral add was applied; the fish's keep stood at
+0 of 4, under the 10 comparisons a flag needs. Pierre, 2026-12-09 20:46 (REE-357): «La règle sur laquelle on était arrivé,
+c'était que par défaut, tout rentrait … une fois que ça passait par le jugement, tout rentrait de manière automatique.
+Si on passe tous les critères qui permettent que ça rentre automatiquement. Et que si j'ai le temps, et seulement si
+j'ai le temps, de vérifier de temps en temps … la page review … qui permettrait d'affiner et d'améliorer la calibration
+de l'agent de jugement. Mais là, c'est pas normal en fait qu'il y ait des trucs qui bloquent comme ça.»
+
+- A field under its threshold is flagged, never switched off, for every subject with an auto-sort (the corals' four
+  fields, the fish's keep; the sea slugs have none): `autosort.js` `autoState` gives `low` and no on/off, `treeRun` lost
+  its switch, and the Auto line and its table mark the field "under". The Reviews page reads no agreement yet; its
+  figures will flag the same way (PR 2).
+- The 1-in-20 Checks stay until the Reviews page feeds the agreement (R2), but nothing waits for them: a sure add drawn
+  as a Check goes into play, its answered state written by his answer on its card only
+  ([2026-12-10-check-into-play.md](2026-12-10-check-into-play.md), cut from #1863 under rule W27). A fish Check already held nothing back: the game plays every sure
+  candidate he has not decided (`tools/fish_game.py` `in_play`).
+- The integrator's calls while applying it (easy to correct, admin only): the words "under" and "Flag" in the Auto line
+  and its table; the Publish review check of the admin smoke starts from the published file, since the run at load now
+  applies the real files' sure decisions.
+
 ## Consequences
 
 `reviews.js`, `admin-reviews.js` and `data/reviews/` (the two sets, written by `to_set.py` in each study folder) make

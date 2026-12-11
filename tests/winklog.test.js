@@ -20,8 +20,13 @@ const TOK = 'ghp_write000000000000000000';
 
 // quiz.js's winkAnswer and logAnswer on stubs: the fish subject, the device's storage, signed in (SYNC) or not.
 function page({signedIn = false} = {}) {
-  // The device's storage: app.js's store, and sync.js keptPush that logAnswer writes the queues with (tests/kept.js).
-  const pg = require('./kept.js').keptPage({check: true}),
+  // The device's storage: app.js's store, and sync.js anonLog that logAnswer queues a signed-out answer with (tests/kept.js).
+  const out = {n: 0},
+    pg = require('./kept.js').keptPage({
+      check: true,
+      anon: true,
+      extra: {LOG0: 'reefid-log0', ANONQ: 'reefid-anon-queue', ANONQ_OLD: 'reefid-anonq', anonSoon: () => out.n++, console}
+    }),
     saved = new Proxy({}, {get: (_, k) => pg.ls.raw.get(k)}),
     ctx = {
       SUBJ: C.subjectOf('fish'),
@@ -34,9 +39,9 @@ function page({signedIn = false} = {}) {
       speciesShown: L => (L.length ? 'Rhincodon typus' : ''),
       SYNC: signedIn ? {name: 'P1', log: []} : null,
       SYNC_URL: 'https://example.invalid/exec', // never fetched: logAnswer only queues
-      LOG0: 'reefid-log0',
-      ANONQ: 'reefid-anonq',
-      anon: 0,
+      get anon() {
+        return out.n;
+      },
       // core.js answerId (the attempt id); app.js contentVer (the content version of the units in force: quiz.js cvField)
       answerId: C.answerId,
       contentVer: S => (S.id === 'fish' ? 'cfish1' : ''),
@@ -46,9 +51,8 @@ function page({signedIn = false} = {}) {
       appVer: () => '900-abc1234',
       offerOf: C.offerOf,
       store: pg.store,
-      keptPush: pg.keptPush
+      anonLog: pg.anonLog
     };
-  ctx.anonSoon = () => ctx.anon++;
   vm.createContext(ctx);
   vm.runInContext(
     cut(quiz, 'const cvField = () => {', '\n};\n', {file: 'quiz.js', through: 1}) +
@@ -105,7 +109,7 @@ test('a wink answer takes the normal answer path: the account queue, or LOG0 and
     a = JSON.parse(JSON.stringify(a0)); // as stored (a UTC device's offset -0 is 0)
   out.logAnswer(a0);
   assert.deepStrictEqual(JSON.parse(out.saved['reefid-log0']), [a]);
-  assert.deepStrictEqual(JSON.parse(out.saved['reefid-anonq']), [a]);
+  assert.deepStrictEqual(JSON.parse(out.saved['reefid-anon-queue']), [a.id], 'queued by its id: LOG0 holds it (REE-453)');
   assert.strictEqual(out.ctx.anon, 1, 'the anonymous send is planned');
   const inn = page({signedIn: true}),
     b = inn.winkAnswer(WALE, 't20', CH, PH, {rt: 2, zm: 0});

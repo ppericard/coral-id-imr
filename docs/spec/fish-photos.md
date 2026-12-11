@@ -46,7 +46,9 @@ the circle-1 entries (`--circle` for the other circles).
   species, not only those `fish.json` `present.own` counted at its last build, so a species he identified since gets
   them too, and for a species with no room left: `own_prefetch`, `run --own`, which the refill runs first). Every one is
   taken with every usable photo, whatever the room and the cap ([record](../decisions/2026-11-24-own-observations-everywhere.md));
-  their cost still comes off the species' room, so a full species takes no other observer's photo; then, for a species confirmed near Dauin (`present.near`), photos from anywhere in the Philippines and the
+  they are a bonus outside every cap (REE-412): they take none of the species' room (`species_room` counts them apart,
+  as `bc`; `select` gives them cost 0 and counts no variety for them), so the other observers fill it as if his were not
+  there; then, for a species confirmed near Dauin (`present.near`), photos from anywhere in the Philippines and the
   Indo-West Pacific, not by distance; for any other species, the Philippines first, nearest first (within 40 km of
   Dauin, within 250 km, the rest of the country), and abroad only for a species confirmed in the Philippines
   (`present.ph`, rule C8) once the Philippines are exhausted.
@@ -337,9 +339,11 @@ into the draft's `fish` part exactly as Pierre's clicks would write them, one Un
   the admin's species records, never stored; ROADMAP "Surprise-only species"; at most 20), one observation counting once,
   the easiest first, then the most reference-like (`core.js` `refScore`), whoever took the photo; the rest wait as
   candidates. Rejects are `seen`. A tag, ease, phase or crop Pierre gave stays his.
-- About 1 candidate in 20 (`autoCheck`) is logged as a Check, not applied (his answer comes on the fish Candidates
-  page). Agreement on keep (`treeCompare`: answered Checks and corrections of applied decisions), through the coral
-  `autoState` (90% over the last 40, after 10): off = nothing applied, Checks go on.
+- About 1 candidate in 20 (`autoCheck`) is logged as a Check, not written into the draft (his answer comes on the fish
+  Candidates page); a sure add drawn as a Check is in the game all the same, as every sure candidate he has not decided
+  (`tools/fish_game.py` `in_play`, route `cand`), so nothing waits for a Check. Agreement on keep (`treeCompare`:
+  answered Checks and corrections of applied decisions), through the coral `autoState` (90% over the last 40, after
+  10): under it the keep is flagged, never switched off (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357).
 - **Undo one by one** (rule A1): the Auto details (Candidates) list the fish auto decisions (the latest 30, then All),
   each with Undo (`fishAutoUndo`, `autosort.js` `treeUndo`): what the run wrote leaves the draft, and only that: the add
   while it still names the candidate's species, and the fields its log code lists (`a` + `t` tags, `e` ease, `p` phase,
@@ -402,7 +406,7 @@ corals'.
   then the easiest, then a reference photo (flag `r`), whoever took the photo (his own photos are never forced).
 - **Stops at target**: a candidate that would add an observation to a species at its target waits (the chip "N at
   target" shows them; another photo of an observation in play still comes); a Check never waits. The pass's sure
-  rejects the fish auto-sort did not apply (its keep off) are set aside (chip "N set aside"); "N not judged yet" reminds
+  rejects the fish auto-sort has not set aside are set aside here (chip "N set aside"); "N not judged yet" reminds
   of the pass.
 - A segment **All | Checks**: the Checks alone, **blind** (no judgment line, no suggested Add, no suggested crop; a
   Check tag), answered with the same buttons, after which a toast gives the auto-sort's answer.
@@ -421,7 +425,7 @@ corals'.
   button, beside a Check's answer; the Tree's Removed list puts it back). Each click one Undo step in `DRAFT.fish`, sent
   by Publish; never a coral key.
 - **Auto**: the fish auto-sort's line above the card (in, set aside, Checks to answer, keep agreement and whether it is
-  on), folded behind the **Auto** chip at the end of the chips' row as the corals', and its Details below it
+  under its threshold), folded behind the **Auto** chip at the end of the chips' row as the corals', and its Details below it
   (disagreements, every decision still standing with Undo, `fishAutoUndo`), here and not on the coral Candidates.
 - **Rows** under the judgment (`autosort.js` `treePhotoSet`, `treeTag`, `treeNotThis`, `treeStateOf`, `treePhotoOn`, `treePhase`):
   Ease (5 easy … 1 hard) always; Phase (`judging/FISH.md` words: none, subadult, intermediate, terminal, female, male)
@@ -498,7 +502,9 @@ Every fish photo in play is hosted on R2, whatever its route in; Pierre's curati
   of their photos in play, his covers (at any rank), featured photos and own adds (not the auto-sort's) and the surprise
   card's photos (`fish.json` `wink.photos`, which `quiz.js` `winkPhoto` draws from) always, then the best in `core.js`
   `easyRank`'s order, a new observation first; the rest leaves `fish-game.json`. The candidate tools stop at 5 for them
-  too (`tools/fetch_fish.py` `WINK_CAP`).
+  too (`tools/fetch_fish.py` `WINK_CAP`). Pierre's own photos sit outside the 5, as outside every cap (REE-412,
+  [the decision](../decisions/2026-12-09-own-photos-bonus.md); `wink_trim` asks `autosort.js` `towardTarget`): all of
+  his are kept, and the other observers' fill the 5.
 
 ### Download and the runs
 

@@ -131,19 +131,26 @@ a guess.
 <http://localhost:8000/admin.html?demo>: every page works on made-up players, answers and reports (`admin-demo.js`
 answers the sync script and GitHub calls in memory; nothing is sent, Publish is kept in memory, its storage keys are
 prefixed `demo:`). Use it for screenshots and to test an admin change; when you change a sync reply or an admin call,
-keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js` (every `tests/*.test.js` under `node --test`, in the
-machine slot: rule W24; Node only, no npm) and the Playwright
+keep `admin-demo.js` in step. No build step. Tests: `node tests/run.js --changed` (the `tests/*.test.js` that cover your change, before a push: rule W14;
+`node tests/run.js` runs every one under `node --test`, in the machine slot: rule W24; Node only, no npm) and the Playwright
 smokes (`tests/*.smoke.js`; CI installs Playwright with `npm ci` from the lockfile in `tools/ci`, in a temporary folder: never add
 a `package.json`, except with a lockfile for the CI tools in a tools folder, which must not stop them from being updated:
 Dependabot watches it, W9); add a case when
-you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A smoke
+you change logic they cover (a photo rule: `tests/photos.test.js`; the question draw: `tests/draw.smoke.js`). **A
+removed path takes its tests with it.** **Each PR's body says in one line which failure would have survived the old
+tests**; "already caught by …" is a full answer for a refactor. **The shape of a test**: it tests public behaviour,
+shares its setup through the one shared loader (REE-425) and pins source text only when the text itself is the
+contract (a link, a rule id). **A smoke
 waits for and answers a quiz question only through `tests/answer.js`** (`qa.ready(p)`, then `smokeAnswer(right | unit)`
 in the page): it answers whatever format is shown (the choices, a typed question, a fish surprise) and fails at once
 with what is on screen, never as a bare timeout; a check of one format asserts the `fmt` it returns. `tests/answer.test.js`
 fails on a smoke line that names a quiz answer control or answers with a number key itself (a deliberate one, a read of
 the choices or a check of one format, says `answer.js: <why>` on or above its line) and on an answer control in `app.js`
 `qAnswers` the helper does not know. Pure logic
-shared by app and admin (curation merge, progress merge, photo Elo) lives in `core.js` so it can be tested. Every PR runs
+shared by app and admin (curation merge, progress merge, photo Elo) lives in `core.js` so it can be tested. **One
+module, one test suite**: a rule is tested once, at its one home; a test imports the code it checks and never copies
+it; a parity test between two copies of a rule goes in the PR that removes the copy. `tests/onehome.test.js` names each
+rule's one home and fails on a new copy (a Python tool calls the home through `tools/corecall.py`). Every PR runs
 `.github/workflows/checks.yml` (JS syntax, tests in two shards, JSON, `data.json` layout, Python, versions); so does
 `main` after each Candidate photos run, for the Publish and the bot's refill that no train tests (REE-281).
 `.github/workflows/smokes.yml` holds the browser matrix, each Playwright smoke in its own parallel job `smoke (<name>)`
@@ -166,7 +173,13 @@ The prompt clock uses the cached ref offline. Both pass the trusted script to `p
 (Q305); docs-only trains skip the browser matrix (b), and it runs once per train only (d), Pierre, 2026-11-26 (REE-121:
 «ok», measuring the extra round trips, back if it slows delivery too much); one answerer for the smokes, Pierre, 2026-11-13 (fix the structure, not the one spot: a typed question hung the
 overlays smoke on #855); a lockfile for the CI tools, Pierre, 2026-12-03 08:27 (REE-284 point 3: «ok. Il faut pas que ça
-empêche de les mettre à jour toutefois», #1748).
+empêche de les mettre à jour toutefois», #1748); a removed path takes its tests, the PR's line on the failure that would
+have survived and the shape of a test, Pierre, 2026-12-10 19:40 (REE-466, recommendations 2 and 3: «2 oui, 3 oui»); one
+module, one test suite, from Pierre's question of 2026-12-10 07:59 (REE-421): «D'ailleurs, tu parles des tests. Est-ce qu'on n'a pas le même problème sur les tests? C'est-à-dire qu'en
+fait, des tests qui sont dupliqués parce que le code est dupliqué. Et du coup, ce qui permettrait de réduire les tests
+en ne testant qu'une seule fois un module, un bout de code qui est unique.» The integrator answered yes and put it in
+the plan, which Pierre approved in the same message («Ensuite, oui, ok…»); one module per rule, «quel que soit
+finalement le langage», 06:39.
 
 ### W13
 
@@ -183,15 +196,23 @@ reformatting commits (`git config blame.ignoreRevsFile .git-blame-ignore-revs` o
 **The fast tier before each push, the full tier on CI.** Several agent sessions share one machine, and running every
 smoke on every push loaded it until fixed timeouts failed; CI runs everything on the merge train, each smoke on its own runner,
 and reports every failing one. Locally, run what your change can break, once:
-- **Fast tier, before each push** (about 1-2 min): `npx --yes prettier@3.10.2 --check` on the changed `.js`/`.css`;
+- **Fast tier, before each push**: `npx --yes prettier@3.10.2 --check` on the changed `.js`/`.css`;
   `node --check` on the changed JS; `python3 tools/check_versions.py` (consistency, and the sheet's changes file: never
   bump a number, rules W15 and D3);
   `python3 tools/datajson.py --check`; `python3 tools/sync_core.py --check`; `python3 tools/sync_gs.py --check`;
-  `node tests/run.js` (rule W24) **without
-  the slow statistical tests tagged `slow`** (CI and the merge train run them); then **the one smoke part your change
-  touches** (below). Docs-only changes: no smoke.
-- **Full tier**: CI on the PR (Checks and `answer cost`; the browser matrix on the train only, rule W12) and on the merge
-  train (rule W26). Run every smoke
+  then **`node tests/run.js --changed`**: only the unit test files that cover what your branch changes against
+  `origin/main` (`tests/changed.js`: a test covers a source it requires, reads with `fs.readFileSync` directly or through
+  a helper such as `block()`, `tests/kept.js` or a vm loader, or names in a list of files it loads; a changed helper
+  under `tests/` selects its users, a changed `core/*.js` part the tests of the generated `core.js`, a docs-only change
+  nothing), never the slow tests tagged `slow`, and it prints how many of the test files it ran. A handful run one at
+  a time without the machine slot, which is for heavy runs (rule W24). **No full unit run locally: GitHub runs the
+  whole suite on the PR and on the merge train.** `node tests/changed.js [files]` lists the selection alone. It is a
+  local shortcut with **known blind spots**, which CI's full run backs up and nobody chases: a Python module loaded
+  through `python3 -c "import x"`, a test that lists a directory (`readdirSync`), a file named only in a template
+  string (`${dir}/${name}.js`). Then
+  **the one smoke part your change touches** (below). Docs-only changes: no smoke, and no unit test.
+- **Full tier**: CI on the PR (Checks, the unit tests, and `answer cost`; the browser matrix on the train only, rule W12)
+  and on the merge train (rule W26). Run the whole unit suite or every smoke
   locally only when CI is down. After a big interface change, the
   brand-new-player replay of rule W17 stays a separate manual step.
 - **Which smoke part**: `admin*.js`, `admin.css`, `admin.html`, `autosort.js`, `analysis.js` →
@@ -222,7 +243,9 @@ and reports every failing one. Locally, run what your change can break, once:
   run two smokes at once from one session; `SMOKE_SLOTS=n` raises the cap (the integrator's heavy runs only), CI ignores it.
 
 *Source:* test-suite review, 2026-11-04, approved by Pierre; the docs-only and train runs, Pierre, 2026-11-08 (Q305); the
-`slow` tests out of the fast tier, 2026-11-19 (Q414).
+`slow` tests out of the fast tier, 2026-11-19 (Q414); the fast tier runs only the unit tests the change touches, no
+full run locally, Pierre, 2026-12-10 18:58 (REE-465, REE-464: «le fait qu'un agent ne lancerait que les fichiers de test
+de ce qu'il a touché, c'était censé être la règle depuis quasiment un mois»), applying «run what your change can break, once».
 
 ### W15
 
@@ -336,13 +359,21 @@ Code that must name an old key on purpose carries `rename-app: keep`.
 ### W22
 
 **Several agents at once: a worktree each, one smoke at a time.** The integrator launches decided work at once (AGENTS.md
-"Working mode"), as many agents as useful; the shared machine is protected by `tests/slot.js`. Every branch starts from
+"Working mode"), **about 3 agents at work, in every mode**: an agent or a PR waiting for Codex, for Pierre or for its
+own test runs holds no place, and independent studies run outside the target; never a burst, launched one by one;
+after a usage-limit reset, at most 2 resumed, the most blocking first (Pierre, 2026-12-09 20:31: «je suis assez
+d'accord avec ta proposition C … une seule règle qui garde le meilleur des deux»; 13:31: «c'est pas plus mal d'éviter
+des dizaines d'agents en parallèle, parce que ça rend la gestion de projet et l'intégration beaucoup plus complexe»; it
+replaces the 2026-11-29 trial of about 4 in mode auto, [INTEGRATOR](../INTEGRATOR.md#work-modes-auto-and-pilote); a
+resumed agent re-sends its whole context, and a burst of 11 on 2026-12-05 spent the 5-hour quota in 15 minutes). Time
+with work ready and no agent at work is still a problem for the evening summary. The shared machine is protected
+by `tests/slot.js`. Every branch starts from
 `origin/main`, never from another PR's branch: no stacked PRs (a PR that would contain another is the same PR). Each agent works in a
 **worktree of its own** (`.claude/worktrees/<name>`), sparse when it does not need the photos (`git sparse-checkout set --no-cone '/*' '!/img/'`: the disk is small): link `img` to
 the main checkout only to run a test, never stage it, stage files by name, and remove the worktree when the work is
 merged. **One Playwright smoke at a time on the machine** (`tests/slot.js`; one slot by default),
-only the part your change touches (rule W14), one unit-test run at a time (`node tests/run.js`, rule W24), CI for the full
-runs. One open PR per
+only the part your change touches (rule W14), the unit tests your change covers (`node tests/run.js --changed`, rule W14),
+never the full suite (`node tests/run.js`, one at a time, rule W24), CI for the full runs. One open PR per
 agent. The stash is shared by every worktree: never `git stash pop` blindly (push with a unique message, apply by SHA).
 Who merges: AGENTS.md "Working mode" (the integrator, never a subagent).
 *Source:* 2026-11-04; launch at once, Pierre, 2026-11-05; no stacked PRs, 2026-11-09; one PR per agent, 2026-11-19; the
@@ -351,12 +382,18 @@ agent cap lifted, 2026-11-18 (rules audit decision 1).
 ### W23
 
 **The review loop on every PR.** After each push, comment `@codex review` on the PR (the Codex bot reviews the new head).
-Each finding: fix it with a test that fails first, or answer with the reason it does not apply; then reply on its thread
+Each finding: **a test that fails first only when the case can happen in the app and has a consequence** (data lost,
+wrong teaching, a player blocked). Such a real defect keeps the failing-first discipline: its test fails on the parent
+revision and passes on the fix, or the reply cites the existing test that already reproduces it. Otherwise answer the
+finding in review with that reason (it does not apply, cannot happen or has no consequence). Then reply on its thread
 and resolve it (`gh api -X POST repos/{owner}/{repo}/pulls/N/ccr/comments/ID/resolve`). **Never re-run a failed CI job to
 get green**: find why it failed (a known flake is no root cause), fix it or say so. GitHub's GraphQL API is unavailable
 from Claude Code sessions: use the REST API (`gh api repos/...`; open a PR with `gh api repos/{owner}/{repo}/pulls -f
 title=… -f head=… -f base=main -F body=@file`; ready for review: `.../pulls/N/ccr/ready_for_review`).
-*Source:* 2026-11-04.
+*Why:* a test for every finding fed the suite with tests of cases that never happen (176 test titles name a Codex
+review; REE-466, study A).
+*Source:* 2026-11-04; a failing-first test only for a case that can happen and has a consequence, Pierre, 2026-12-10
+19:40 (REE-466, recommendation 2: «2 oui»).
 
 ### W24
 
@@ -364,8 +401,10 @@ title=… -f head=… -f base=main -F body=@file`; ready for review: `.../pulls/
 Many agents share one 4-core machine with a small disk: a load near 16 brought it down and killed every agent on it.
 `tests/slot.js` is the one lock, automatic and a no-op on CI (`CI` set):
 - **A full unit-test run: `node tests/run.js`** (`node --test` options pass through, e.g. `--test-name-pattern=merge`;
-  files given replace the default), never a bare `node --test tests/*.test.js`. One file stays unlocked, for the fast
-  loop: `node --test tests/x.test.js`.
+  files given replace the default), never a bare `node --test tests/*.test.js`; an agent does not start one before a push
+  (rule W14). One file stays unlocked, for the fast
+  loop: `node --test tests/x.test.js`. **`node tests/run.js --changed`** runs the files covering the change one at a time
+  without the slot when there are few (up to 8) and none slow, and through the slot as one run when there are more.
 - **Playwright**: every launch takes a slot first: a smoke through `tests/calm.js` (its `chromium.launch` takes it) or
   `await require('./slot.js')(name)`, a Playwright tool the same way (`tools/learnsim.js`, `tools/perf.js`,
   `tools/rtprep.js`, `tools/og/make_og.js`). `tests/slot.test.js` fails on a launch in `tests/` or `tools/` without it.
@@ -418,7 +457,7 @@ both unit shards, `browser scope`, `answer cost`, and each `smoke (…)` job unl
 missing is never a pass. A train of one PR whose tree is the one its own PR run tested (GitHub's merge of the same
 head into the same `main` commit) reuses what that run proved: Checks (all three jobs) and `answer cost`, never the
 browser matrix; `tools/train_reuse.py` proves it job by job, and anything missing, stale, cancelled, re-run, partial or
-unreadable runs on the train (`TRAIN_REUSE`: `shadow` first, `on`, `off` to roll back). The Codex reviews are never
+unreadable runs on the train (`TRAIN_REUSE`: `on` by default since Pierre's OK of 2026-12-11, after the `shadow` audit; `TRAIN_REUSE=off` rolls back). The Codex reviews are never
 replaced. A red train merges
 nothing: leave out the PR the failing job points to and build a new train, never re-run it (rule W23). A PR that changes
 `Code.gs` rides a train only once its `VERSION` is assigned on its branch (rule D3), one such PR per train (two would
