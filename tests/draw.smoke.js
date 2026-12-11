@@ -470,9 +470,10 @@ const server = http.createServer((req, res) => {
         if (off.log.some(a => a.sl)) fails.push('selection record: an answer logged one with selPlan and shadowDraw off');
         // The offers over the whole tree in shadow (model.js offerTag, wholeOffers; docs/LEARNING.md "Offers over the whole
         // tree"): nothing served moves with them. From the same state on the same seed, the questions and every value logged
-        // but sl are the same with the offers made and without them, and their records the same but o and the marks of its
-        // inputs (model.js offerMarks: ps, mt, md, fl, im, and pl outside the draw, whose own pl is the same list's).
-        const MK = ['o', 'ps', 'mt', 'md', 'fl', 'im'],
+        // but sl are the same with the offers made and without them, and their records the same but o, the marks of its
+        // inputs (model.js offerMarks: ps, mt, md, fl, im, and pl outside the draw, whose own pl is the same list's) and the
+        // value draw on them (vd: model.js valueTag).
+        const MK = ['o', 'ps', 'mt', 'md', 'fl', 'im', 'vd'],
           noO = a =>
             JSON.stringify(
               a.sl ? Object.fromEntries(Object.entries(a.sl).filter(([k]) => !MK.includes(k) && (k !== 'pl' || a.sl.r === 'draw'))) : null
@@ -481,16 +482,19 @@ const server = http.createServer((req, res) => {
           fails.push(`offers over the whole tree: the questions or the values logged differ with them off (${where(on, noOffers)})`);
         else if (on.log.map(noO).join() !== noOffers.log.map(noO).join())
           fails.push('offers over the whole tree: a selection record differs but o with them off');
-        if (noOffers.log.some(a => a.sl && 'o' in a.sl)) fails.push('offers over the whole tree: an o logged with them off');
+        if (noOffers.log.some(a => a.sl && ('o' in a.sl || 'vd' in a.sl)))
+          fails.push('offers over the whole tree: an o or a vd logged with them off');
         // Every photo-quiz answer's record carries them: they read (core.js offRead), every stratum's offers within its cells,
-        // the five formats met over the run.
+        // the five formats met over the run; and the value draw on them (core.js vdRead), one chance for each offer.
         const fmts = new Set();
         on.log.forEach((a, i) => {
-          const o = a.sl && offRead(a.sl.o);
+          const o = a.sl && offRead(a.sl.o),
+            v = a.sl && vdRead(a.sl.vd);
           if (!o) return fails.push(`offers over the whole tree on answer ${i} (${a.m}): ${JSON.stringify(a.sl)}`);
           o.of.forEach(x => fmts.add(x.s));
           if (o.v !== OFFER_V || o.of.length > OFFER_M || o.of.some(x => !(o.N[x.s] > 0)))
             fails.push(`offers over the whole tree on answer ${i} (${a.m}): ${a.sl.o}`);
+          if (!v || v.pr.length !== o.of.length || !(v.pr[v.i] > 0)) fails.push(`the value draw on answer ${i} (${a.m}): ${a.sl.vd}`);
         });
         if (!['n', 'a', 't'].every(s => fmts.has(s))) fails.push(`offers over the whole tree: formats met ${[...fmts]}`);
         // Every photo-quiz answer carries a record that the sheet keeps whole, by the route that chose its question.

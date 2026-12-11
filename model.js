@@ -2897,16 +2897,18 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
   return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, R, M, c} : null;
 }
 // Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
-// units in play, the same list the draw read), when it has one: quiz.js answer, before the answer is
-// scored, the question long made. at, play, R as wholeOffers. Left out when the record with them and the prediction its
-// answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which drops a record whole. A failure costs the player
-// nothing: q as it was.
+// units in play, the same list the draw read), and what the value draw would have served of them (vd, valueTag), when it
+// has one: quiz.js answer, before the answer is scored, the question long made. at, play, R as wholeOffers. Each is left
+// out when the record with it and the prediction its answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which
+// drops a record whole: vd first, then o. A failure costs the player nothing: q as it was.
 function offerTag(q, at, play, R = null) {
   if (!OFFERS || !q || !q.sl) return q;
   try {
     const W = wholeOffers({at, play, R}),
-      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null;
-    if (sl && JSON.stringify({...sl, pd: 0.55}).length <= SEL_MAX) q.sl = sl;
+      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null,
+      fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX,
+      vd = sl && fits(sl) ? valueTag(W) : '';
+    if (sl && fits(sl)) q.sl = vd && fits({...sl, vd}) ? {...sl, vd} : sl;
   } catch (e) {
     console.error('offers in shadow', e);
   }
@@ -2937,9 +2939,9 @@ function offerTag(q, at, play, R = null) {
 //   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
 //   the aim, each by 1 / prop (fb nv).
 // Nothing here is served, logged or written: it reads the state and draws its one number from a generator of its own,
-// seeded by the subject and the answers count. Not called by offerTag yet: its pick goes in the selection record's vd,
-// added once the sheet script's open change has merged (the decision). VALUE_V: the value draw's version, raised whenever
-// its value, its draw or its fallbacks change.
+// seeded by the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
+// vdPack; Pierre, 2026-12-11 10:18, the decision). VALUE_V: the value draw's version, raised whenever its value, its draw or
+// its fallbacks change.
 const VALUE_V = 1;
 // The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
 const valueMean = (ps, lw, y) => {
@@ -3034,6 +3036,17 @@ function valueDraw(W, T = bracketAim().Ts) {
   while (!(X.pr[i] > 0)) i--;
   return {...X, i, U, prop, lam};
 }
+// The value draw on the offers W as the record keeps it (core.js vdPack: its version, its pick, each offer's chance to be
+// served, its fallback), '' when it fails: the offers are logged without it.
+const valueTag = W => {
+  try {
+    const D = valueDraw(W);
+    return D ? vdPack({v: VALUE_V, i: D.i, pr: D.pr, fb: D.fb}) : '';
+  } catch (e) {
+    console.error('value draw in shadow', e);
+    return '';
+  }
+};
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered
 // starts from the player's global level (core.js playerStart), so a strong player gets traps, single views and harder

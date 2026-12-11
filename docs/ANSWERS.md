@@ -3179,6 +3179,12 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-11
 
+- **15:04, the Flounders in circle 3 (REE-493).** To the integrator's 14:31 proposal (one family "Flounders" in circle 3,
+  the key's own label, grouping the families its family page names): «oui pour les flounders». Settles the ROADMAP
+  point of 2026-11-04 "Flounders (lefteye flounders only?)": the book's family page (p. 378) groups Bothidae,
+  Pleuronectidae and Paralichthyidae under Flounders (Q216's rule: a label of the book is a family of its own).
+  Applied: `tools/fish_source.json` (the key's label, teaching node t83), its species confirmed near Dauin (rule C8);
+  the soles' eye side, which the book and the FAO guide give differently, waits in the admin's Points (rule C5).
 - **09:11 to 09:27, removing the first-launch level question (REE-475; study #1902, REE-456).** On the study's choices:
   the fallback check at 40 and 60 answers, «ca on n'a plus besoin du coup»; the first cards' "Had the IMR lecture? Open
   all" box, «ca c'est independant»; the coral mystery tiles for "new" only, «C'est quoi cette exception a la noix?»;
@@ -3207,3 +3213,10 @@ his remarks that answer no question are left out (the report keeps them).
   are a declared subject-path exception (rule S1) that the Scientific names row's Off does not take away. Applied:
   docs/spec/cards.md "The names step"; spec/fish-game.md; FISH_PATH.md "Which names a player learns"; DESIGN.md;
   tests/scigenera.test.js lists the exception; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **22:00, the coral grid by view (REE-386, option 1 of the 2026-12-04 proposal).** To "the rewrite by view, plus one
+  line: a mushroom coral close-up with only a few teeth in frame and no landmark is one mild shortfall, because the
+  tooth size its cues rest on cannot be read there": «Oui, si tu veux, je suis pas complètement convaincu, mais ok,
+  pourquoi pas.» Decides, accepted with his reservation: the coral pose, whole and key-character lines follow the view,
+  with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
+  mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
+  to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
