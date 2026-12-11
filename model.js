@@ -3014,27 +3014,32 @@ function offerTag(q, at, play, R = null) {
 //   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
 //   the aim, each by 1 / prop (fb nv).
 // Nothing here is served, logged or written: it reads the state and draws its one number from a generator of its own,
-// seeded by the subject and the answers count. Not called by offerTag: its pick needs a field of the selection record, a
-// data format not decided yet (the decision's "Not decided"). VALUE_V: the value draw's version, raised whenever its value,
-// its draw or its fallbacks change.
+// seeded by the subject and the answers count. Not called by offerTag yet: its pick goes in the selection record's vd,
+// added once the sheet script's open change has merged (the decision). VALUE_V: the value draw's version, raised whenever
+// its value, its draw or its fallbacks change.
 const VALUE_V = 1;
-// The parts of a question that an answer moves and that load on its chance: [[part, loading, variance with the step's
-// noise]], read (core.js stateParts) on S, the player's records seen through copies (valueRecs), so that a part no record
-// holds yet is made there once and is the same part for every question that reads it.
-const valueParts = (S, st, t) =>
-  stateParts({...st, ph: []}, S, t, (GX(t) || {}).from, true)
-    .filter(x => !x[3] && x[1])
-    .map(x => [x[0], x[1], x[0][1] + x[2]]);
-// P0's records seen through shallow copies, made on first read: stateParts writes the parts it makes into the copies, never
-// into P0.
-const valueRecs = P0 =>
-  new Proxy(
-    {},
-    {
-      get: (o, n) =>
-        Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P0[n] && typeof P0[n] === 'object' ? (o[n] = {...P0[n]}) : undefined
-    }
-  );
+// The parts of a question on unit t that an answer moves and that load on its chance: [[name, loading, variance with the
+// step's noise]], read (core.js stateParts) on fresh copies of the player's records P0 (valueRecs), so the question reads
+// the parts its prediction reads on P0 (a part another question made is never seen: a unit's own part made for one
+// question would otherwise make it a parent part of its children's), and nothing is written. A part is named by the record
+// and the field that hold it (a part no record holds yet is made there, under the name it will have), so two questions
+// share a part when they read the same name.
+const valueParts = (P0, st, t) => {
+  const own = {},
+    S = valueRecs(P0, own),
+    parts = stateParts({...st, ph: []}, S, t, (GX(t) || {}).from, true),
+    names = new Map();
+  for (const n of Object.keys(own))
+    for (const f of Object.keys(own[n])) if (Array.isArray(own[n][f]) && !names.has(own[n][f])) names.set(own[n][f], n + '\n' + f);
+  return parts.filter(x => !x[3] && x[1]).map(x => [names.has(x[0]) ? names.get(x[0]) : x[0], x[1], x[0][1] + x[2]]);
+};
+// P0's records seen through shallow copies kept in own, made on first read: stateParts writes the parts it makes into the
+// copies, never into P0.
+const valueRecs = (P0, own) =>
+  new Proxy(own, {
+    get: (o, n) =>
+      Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P0[n] && typeof P0[n] === 'object' ? (o[n] = {...P0[n]}) : undefined
+  });
 // The value's sum for an offer whose moving parts are A, over the targets' parts Ts (each a list as valueParts gives it),
 // h its answer's information and V the variance of its logit: h / (1 + h V) sum_n (sum_k shared s_k(a) s_k(n) v_k)^2.
 const valueGain = (A, Ts, h, V) => {
@@ -3122,8 +3127,7 @@ function valueDraw(W, T = bracketAim().Ts) {
     U = L.map(() => 0),
     lam = L.map(() => 1);
   if (M) {
-    const S = valueRecs(P),
-      Ts = offerPlay(W.play).map(n => valueParts(S, stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), n)),
+    const Ts = offerPlay(W.play).map(n => valueParts(P, stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), n)),
       sm = (P[LEVEL] || {}).sm || {};
     L.forEach((o, i) => {
       const st = offerState(o, M, c),
@@ -3141,7 +3145,7 @@ function valueDraw(W, T = bracketAim().Ts) {
         }),
         pn = statePredict(P, {...st, ph: fresh}, o.t, from, o.k, o.chs, R).e;
       lam[i] = o.p > 0 ? Math.min(1, pn / o.p) : 1;
-      U[i] = lam[i] * valueGain(valueParts(S, st, o.t), Ts, valueInfo(m, g, R), V);
+      U[i] = lam[i] * valueGain(valueParts(P, st, o.t), Ts, valueInfo(m, g, R), V);
     });
   }
   const X = valueChances(

@@ -843,6 +843,47 @@ for (const subject of SUBJECTS) {
   });
 }
 
+// Codex on #1907: a target question made a parent's part that the player's records do not hold (a family never answered),
+// and the species questions read after it took that part as their parent's, which their prediction does not read. Each
+// question reads the parts its prediction reads on the records as they are; a part is shared by name.
+test("fish: the value reads each question's parts as its prediction does: a parent never answered is no species' part", () => {
+  const E = engine('fish'),
+    {ctx} = E,
+    V = vm.runInContext('({valueParts})', ctx),
+    tq = n => C.stateQuestion(MODEL, n, 'typed', [], ''),
+    real = n =>
+      C.stateParts(tq(n), ctx.P, n, ctx.GX(n).from, false)
+        .filter(x => !x[3] && x[1])
+        .map(x => x[0]),
+    // a species of the fish world (the species level), its family never answered
+    n = (E.U.sp || []).find(u => {
+      const f = (ctx.GX(u) || {}).from;
+      return f && f !== u && !Array.isArray((ctx.P[f] || {}).st);
+    }),
+    f = ctx.GX(n).from,
+    before = JSON.stringify(ctx.P);
+  assert.ok(n, 'a unit whose parent was never answered');
+  const pf = V.valueParts(ctx.P, tq(f), f),
+    pn = V.valueParts(ctx.P, tq(n), n);
+  assert.strictEqual(pn.length, real(n).length, 'the parts its prediction reads, after its parent was read as a target');
+  assert.ok(
+    pn.every(([k]) => !pf.slice(1).some(([j]) => j === k)),
+    "no part of the parent's own"
+  );
+  assert.strictEqual(pn[0][0], pf[0][0], 'the root shared by name');
+  assert.strictEqual(JSON.stringify(ctx.P), before, 'nothing written');
+  // once the parent holds a part, the species reads it, under the parent target's name
+  ctx.P[f] = {...(ctx.P[f] || {}), st: [0, 0.5]};
+  const pn2 = V.valueParts(ctx.P, tq(n), n),
+    pf2 = V.valueParts(ctx.P, tq(f), f);
+  assert.strictEqual(pn2.length, real(n).length);
+  assert.strictEqual(pn2.length, pn.length + 1);
+  assert.ok(
+    pf2.every(([k]) => pn2.some(([j]) => j === k)),
+    "the parent's parts are all the species'"
+  );
+});
+
 test("the value reads the state's own step: its information is stateStep's, a remembered photo discounts it, a missed one does not", () => {
   const E = engine('coral'),
     {F, ctx} = E,
