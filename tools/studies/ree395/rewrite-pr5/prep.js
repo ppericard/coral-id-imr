@@ -50,29 +50,6 @@ function playerKey(B) {
     size: () => map.size
   };
 }
-// The player of a row, the unit of every gate (rule L12). B.a, column A (Name), when the raw directory holds it
-// (a-*.json): each name becomes P1, P2... by first appearance, in memory only, so a player's devices are one player and
-// the rows logged before the Device column count (REE-481; rule D2 lets agents read the names, only what is committed
-// stays anonymous). Without column A, the device (column Y) stands in, as D1, D2... (the runs before REE-481). The raw
-// name or device id never leaves this function. {of(r): the label or null, miss: the left-out count's key for a row
-// with neither, size(): the labels made}.
-function playerKey(B) {
-  const byName = !!(B.a && B.a.size),
-    src = byName ? B.a : B.y,
-    pre = byName ? 'P' : 'D',
-    map = new Map();
-  return {
-    byName,
-    miss: byName ? 'noname' : 'nodev',
-    of: r => {
-      const id = String((src.get(r) || [])[0] || '').trim();
-      if (!id) return null;
-      if (!map.has(id)) map.set(id, pre + (map.size + 1));
-      return map.get(id);
-    },
-    size: () => map.size
-  };
-}
 const words = x =>
   String(x || '')
     .split(/\s+/)
