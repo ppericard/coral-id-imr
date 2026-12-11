@@ -1,46 +1,46 @@
-# One id scheme: where ids are read and written today, and the plan to finish (2026-12-11)
+# One id scheme, everywhere: the full switch and the PRs to get there (2026-12-11)
 
-Plan (docs only, read-only on code, data and the sheet) for [REE-256](https://linear.app/reef-id/issue/REE-256). It
-reads `main` at `11cc3741` (sheet script v292; rules versions corals 18, fish 11, sea slugs 7 at the switches). It
-follows the design note [2026-11-23-one-id-scheme.md](2026-11-23-one-id-scheme.md) ("the first note" below) and does
-not replace it: it says what that note's steps 0 to 6c left, and in which order to finish.
+Plan (docs only, read-only on code, data and the sheet) for [REE-256](https://linear.app/reef-id/issue/REE-256). Its
+inventory (§1) reads `main` at `11cc3741`; the rest was rewritten late on 2026-12-11 after Pierre's answer of 21:55
+Manila, on `main` at `be5fd54d`. It follows the design note
+[2026-11-23-one-id-scheme.md](2026-11-23-one-id-scheme.md) ("the first note" below), whose steps 0 to 6c are merged.
 
-**Status:** a plan. Nothing is built or migrated here. Its questions are in §5; none is recorded as decided.
-
-**Since it was read** (2026-12-11, late evening): #1921 (the flag's fix) and #1909 merged, and two of its PRs were
-launched from it, C0 as REE-502 (#1932) and A1 as REE-503. The line numbers and the "on `main`" statements below
-are those of `11cc3741`; §6 says which lanes the merges freed. Codex's four findings on this plan are worked into
-§2 and §4, each marked.
+**Status:** a plan. Nothing is built or migrated here. Two questions are left for Pierre (§5); neither is recorded
+as decided.
 
 **Why now.** On 2026-12-11 `main` went red (commit `00a697cc`). The admin copied a flag raised in the app into
-`curation.json`. The app spells a unit `fish:family:Damselfishes`; the file holds `f:Damselfishes`. Three tests
-caught it, and #1921 (open tonight) fixes that one writer. REE-256's comment of that day: "Each mixed boundary like this one can
-break the same way until the scheme is finished at storage, the admin and the content files."
+`curation.json`. The app spells a unit `fish:family:Damselfishes`; the file held `f:Damselfishes`. #1921 fixed that
+one writer. The cause is wider: half of the system holds the new ids and half the old, and every crossing between
+them is a translation someone must remember (§1.5 lists more than 30).
+
+**Pierre, 2026-12-11 21:55 Manila:**
+
+> «il faut que ça soit les nouveaux identifiants partout pareil. … Les identifiants complets, donc le format sujet,
+> rang, clé, il faut que ça soit partout pareil, et du coup il faut faire la traduction partout, et il faut pas qu'il
+> y ait des endroits qui convertissent encore de l'ancien vers le nouveau ou du nouveau vers l'ancien. C'est on
+> bascule tout vers le nouveau format, point. Tout ce qu'ils utilisent. On fait pas de choses à moitié. … On modifie
+> tout ce qui touche, y compris du coup les outils qui lisent les anciens identifiants.»
 
 **Short answer.**
 
-- **The id grammar is decided and live.** Every unit is `<subject>:<rank>:<Key>` (`coral:genus:Acropora`,
-  `fish:family:Damselfishes`). The app, each device's stores and the sheet's own computing have used it for every
-  subject since 2026-12-03 (steps 6a, 6b, 6c). Nothing in this plan changes the grammar.
-- **What is left is the other half of the code and the files at rest.** The admin, the tools, the content files,
-  `curation.json` and four sheet tabs still hold the ids of before the scheme. Ids cross between the two halves at
-  more than 30 places (§1.5); each crossing is a translation someone must remember. The flag import was one that
-  nobody had written.
-- **The plan, in three phases.** A: everything in memory computes in the scheme, and each file or store is read and
-  written through one declared door (no stored record changes, each PR reversible). B: the writers of the files
-  switch to the scheme. C: the stored records on the sheet are rewritten once, last, after the waiting window and a
-  backup, as approved on 2026-11-26.
-- **Phase A alone removes the class of today's failure**, and it can start tonight on the lanes that are free.
-- **A gap found:** the first note's step 7, the count of requests from apps older than the switches, was never
-  built. Without it the waiting window has no proof. It is a small PR (§4, C0).
+- **The end state: `subject:rank:Key` in every file, every tab, every store and every tool, and no code that turns
+  one spelling into the other.** The alias tables, `idUp`, `idDown`, `idIn`, `idKept`, `idAsk`, `idRowIn`,
+  `idRowKept`, `idin.js`, the admin's doors and every reader of two forms are deleted at the end (§2).
+- **The way there keeps every step safe on its own.** Readers first hold the scheme and accept either spelling; then
+  each file and each tab is rewritten with its writer; then the readers of two forms are deleted. The scaffolding
+  lives for the length of the switch, not for good (§4).
+- **No player loses a record.** A gate at the sheet refuses a request from an app shell that still holds old ids,
+  stores nothing from it, and the shell updates itself within minutes; its queue is kept and sent by the new shell
+  (§3).
+- **#1933 (the admin's doors) should merge first** (§4.1). Its guard, which lists every crossing, becomes the proof
+  at the end that no conversion is left.
+- **Two questions for Pierre** (§5): how `curation.json` is respelt under rule A1, and when the device's own
+  one-time move is deleted.
+- **Eight PRs can be built in parallel tonight** without two of them on one sensitive file (§6).
 
-## 0. What is already decided and built (not asked again)
+## 0. What is decided, and what his words of 21:55 change
 
-The brief for this plan says the corals still use bare names where the other subjects use prefixed ids. That was
-true until 2026-12-03. Today the split is not between subjects: it is between the half of the system that moved
-(the app, the devices, the sheet's computing) and the half that did not (the admin, the tools, the files).
-
-**Built** (REE-256's attachments and comments; each merged):
+**Built** (REE-256's attachments and comments; each merged unless said):
 
 | Step of the first note | PR | State |
 | --- | --- | --- |
@@ -53,34 +53,56 @@ true until 2026-12-03. Today the split is not between subjects: it is between th
 | coral addresses take `coral/` | #1679 | merged |
 | 6a, 6b, 6c, the switches | #1714, #1722, #1737 | merged; checked on real extracts (#1728, #1750) |
 | page keys named for the concept, Pages tab rewritten once | #1760 | merged |
-| 7, the waiting window's count | none | **not built** (§1.3) |
-| 8 to 12 | none | not started |
+| the flag's unit, the one writer of 2026-12-11 | #1921 | merged |
+| 7, the count of requests from old app shells | #1932 (REE-502) | open, queued |
+| the admin's doors and the guard of every crossing | #1933 (REE-503) | open, ready, held |
+| 8 to 12 | none | this plan |
 
-**Decided, with Pierre's words** (REE-256's comments; `docs/ANSWERS.md`; the decision records of 2026-12-01 to
-2026-12-03). The scope of each is kept as he gave it:
+**Decided, with Pierre's words.** The scope of each is kept as he gave it:
 
 | Point | His words |
 | --- | --- |
 | Rewriting data to make the subjects alike | 2026-11-23 21:31: «je suis d'accord pour réécrire des données à partir du moment où on vise à homogénéiser et à rendre plus simple l'ensemble» |
-| Coral genera get an id like the others (Q406 lifted for the ids) | 2026-11-26 17:15: «oui!» |
-| The principle: ids `subject:rank:Key`, minted once and frozen, the taxon a separate attribute, old ids translated on receipt for good, the caps raised | 2026-11-27 ~08:43: «oui» |
-| The switch through a rules version with no rule change; then, after a 14-day window <!-- effort-ok: a waiting window, not an estimate --> and an Answers backup to pCloud, the log, the Reports cells and the saved copies rewritten once | 2026-11-26 17:18: «ok pour les 2» |
-| The corals' curation keyed by names in phase 1 | 2026-11-26 17:15: «Tu me demandes un détail d'implémentation que je ne maitrises pas» (the integrator's call) |
+| Coral genera get an id like the others | 2026-11-26 17:15: «oui!» |
+| The principle: ids `subject:rank:Key`, minted once and frozen, the taxon a separate attribute | 2026-11-27 ~08:43: «oui» |
+| The log, the Reports cells and the saved copies rewritten once, after a backup to pCloud | 2026-11-26 17:18: «ok pour les 2» |
 | The coral cache tabs renamed, `By genus` retired | 2026-11-26 17:15: «Oui, et ce sont des détails d'implémentation…» |
 | A device that comes back late with an old app loses nothing | 2026-11-26 17:22: «Il faut prévoir ce qu'il se passe si quelqu'un se reconnecte sur son app après longtemps, depuis une vieille version» |
-| The device moves its stored ids once, then never reads the old form | 2026-12-01 13:48: «oui» (replaces his «ok» of 13:15) |
+| The device moves its stored ids once, then never reads the old form | 2026-12-01 13:48: «oui» |
 | No old address is read | 2026-12-01 13:45: «En alpha on s'en fout de perdre des anciens liens» |
 | One module per rule, whatever the language | 2026-12-10 06:39 (REE-421): «Ce principe d'avoir un module pour une chose, quel que soit finalement le langage de code, moi j'aimerais qu'il soit appliqué partout» |
-| A check at Publish that refuses a file | 2026-12-11 18:21 (REE-501): «Bof». Not built, and not proposed again here |
-| One line of `curation.json` repaired in #1921 | 2026-12-11 18:08: «ok», a one-off exception to rule A1 for that line only |
+| A check at Publish that refuses a file | 2026-12-11 18:21 (REE-501): «Bof». Not built, not proposed here |
+| **The new ids everywhere, no conversion left, the tools included** | **2026-12-11 21:55, quoted above** |
 
-Still open elsewhere, and not asked here: a standing exception to rule A1 for encoding-only repairs (REE-501, asked
-separately), and the four format changes that make the corals a tree subject (REE-160 (a) to (d), REE-416).
+**What the 21:55 words settle in this plan's earlier draft.** Its four questions are answered by them:
+
+| Earlier question | Answer read from his words |
+| --- | --- |
+| 1. `curation.json`'s fish and sea slug keys: respelt, or translated for good | Respelt («partout pareil»), and the corals' keys with them. Only **how** it is written under rule A1 is left (§5 question 1) |
+| 2. The corals' files: now, or with their tree layout | Now («On fait pas de choses à moitié») |
+| 3. The log's one rewrite | It goes ahead, with its backup (approved 2026-11-26) |
+| 4. The Cards tab | Rewritten with the rest («Tout ce qu'ils utilisent») |
+
+**What they change in earlier answers.** Each line is a reading of his words, made with the coordinator on
+2026-12-11; it is said here so that it can be corrected.
+
+| Earlier answer | Becomes | Why it is safe |
+| --- | --- | --- |
+| "Old ids translated on receipt for good" (2026-11-27, «oui») | The sheet stops translating once its tabs are rewritten: «il faut pas qu'il y ait des endroits qui convertissent encore» | The gate of §3 refuses an old shell's request whole, so nothing in an old spelling is stored or lost |
+| The 14-day <!-- effort-ok: a waiting window, not an estimate --> window before the rewrite (2026-11-26) | Not waited for. The window was there so that no old shell was still being answered in its own spelling | The gate makes an old shell update instead; #1932 counts how many will meet it |
+| The corals' curation keyed by names "in phase 1" (2026-11-26, the integrator's call) | Respelt now | — |
+| Addresses keep the old spelling (the first note §2.1, the integrator's choice) | An address spells the same three parts (§2) | Old links are not kept (2026-12-01 13:45) |
+| The device moves its ids once (2026-12-01 13:48) | Unchanged as a migration. **When its code is deleted is §5 question 2**: it is the last conversion left, and his words of 2026-11-26 17:22 depend on it | Until he answers, it stays, alone and fenced |
+
+Still open elsewhere, and not asked here: a standing exception to rule A1 for encoding-only repairs (REE-501), and
+the layout changes that make the corals a tree subject (REE-160 (a) to (d), REE-416). This plan respells the
+corals' files in today's layout; the tree layout stays its own decision.
 
 ## 1. Inventory: every place a unit, photo or species id is written, read, parsed or compared
 
-Line numbers are those of `main` at `11cc3741`; they move. Counts come from a read-only script in the scratchpad
-(not committed) that reads each file's keys and asks `core.js` `idParts` for their form.
+Line numbers and "on `main`" are those of `11cc3741`, before #1921, #1932 and #1933; they move. Counts come from a
+read-only script in the scratchpad (not committed) that reads each file's keys and asks `core.js` `idParts` for
+their form. This is the list of what must hold the scheme, and of the conversions to delete, at the end (§2).
 
 ### 1.1 The forms in use
 
@@ -155,7 +177,7 @@ Device stores not moved, on purpose (decision records of the three switches): `r
 
 Not found: any count of requests whose `idform` leaves out a switched subject. `idform` is read at `requests.gs:94`, `:151`,
 `:259`, `anon.gs:24` and `live.gs:245`, and counted nowhere; `events.gs:23` `oldApp_` counts only requests with no
-app version. Step 7 of the first note was not built.
+app version. Step 7 of the first note was not built; #1932 (REE-502) builds it.
 
 **The admin: computes in the old form.**
 
@@ -230,8 +252,10 @@ app version. Step 7 of the first note was not built.
   summary's `genera` and `review` (`board.gs:22` `sumSubj_`).
 - **Their page summary keeps genus names** (`core/visits.js:40`, `PAGES.GENUS`).
 
-All of these are in REE-448's list of coral-only paths (rows D1, D2, H8, H10, Y7, X8) and go with the corals
-becoming a tree subject (REE-416). This plan does not repeat that work; §4 says where the two meet.
+All of these are in REE-448's list of coral-only paths (rows D1, D2, H8, H10, Y7, X8). The bare names, the
+names in code and the page summary's names end with this plan (F2, F4, S2 and S3). The flat layout of `data.json`,
+the top-level place of the corals' curation and the first sheet path are the tree question (REE-416, REE-160,
+REE-28), not this plan's.
 
 ### 1.5 The crossings between the two halves
 
@@ -250,341 +274,357 @@ Each line is a place where an id made in one form enters code or a file that hol
 | The sheet's Reports, Cards and live question | `idIn` at each writer | `tests/idboth.test.js` |
 | The tools' reads of the log | `idin.js` | `tests/idin.test.js` |
 
-The pattern of today's failure: the two stores the admin shares with the app, and the admin's own writes, have no
-single door. A new shared store, or a new write, is translated only if its author thinks of it.
+The pattern of today's failure: the two stores the admin shares with the app, and the admin's own writes, had no
+single door. A new shared store, or a new write, was translated only if its author thought of it. #1933 gives them
+a door and a guard; the end state has no crossing at all.
 
-## 2. The target
+## 2. The end state
 
-**The grammar: unchanged.** `<subject>:<rank>:<Key>`, as `docs/spec/data.md` "Unit ids and the registry" says.
+**One grammar, one spelling.** A unit is `<subject>:<rank>:<Key>` (`docs/spec/data.md` "Unit ids and the
+registry"), in full, wherever a unit is named: a key or a value in a JSON file, a cell of the sheet, a key of a
+device store, a variable in the app, the admin or a tool.
 
-**One form in memory, everywhere.** The app, the admin, the sheet and every tool compute in the scheme. An old form
-exists only in a file or a tab that has not been rewritten yet, and in the alias tables.
+**In a path, the same three parts.** A colon is not safe in a file name, and an address already has its subject in
+front. So a file path and an address spell the three parts with `/`: `judging/fish/species/s091.json`,
+`#fish/learn/family/Damselfishes`. One pair of functions reads and writes that form from the parts; no table, no
+old spelling.
 
-**One module, one table, two doors.**
+**One small module.** `core/ids.js` holds the grammar (`ID_RE`, `ID_RANKS`), `idParts(id)`, its inverse
+`idOf(subject, rank, key)`, which refuses a part that breaks the grammar, and the path form. Nothing else about ids
+is code. The Python tools reach it through `tools/core_cli.js` (REE-421's door), never through a copy.
 
-- **One core part, `core/ids.js`**, holding what `core/tree.js:1420`-`1913` and the id functions of
-  `core/content.js` hold today, cut out unchanged. It is the only place that knows the grammar. Rule S1 and
-  Pierre's words of 2026-12-10 ("un module pour une chose").
-- **A formatter**, `idOf(subject, rank, key)`, the inverse of `idParts`. It checks the three parts and refuses an id
-  that breaks the grammar. Every place that mints an id calls it: `spUnitId`, the admin's and the Lab's hand-made
-  ids (§1.3), and the Python builders through `tools/core_cli.js` (REE-421's door from Python to the shared rules).
-- **One table of stored forms**, `ID_STORED`: for each file, tab and shared device store, which form it holds at
-  rest and where its units sit. It replaces the two homes of "which form is kept" (`idIn`, `idKept`) and the
-  per-file knowledge spread over `idsOfFile`, `idsFlatData`, `idsFlatCur` and `idin.js`.
-- **An in door and an out door**, `idsLoad(name, value)` and `idsStore(name, value)`: every read of a listed file,
-  tab or store goes through the first and comes out in the scheme; every write goes through the second and comes
-  out in the form the table gives. Flipping one entry of the table is how a file or a tab moves to the scheme in
-  phases B and C: no reader or writer changes then.
-- **A door always knows the subject of each id it maps.** An old id does not say its subject (`f:Damselfishes`
-  could be a fish's or a sea slug's), so `idUp` needs it. Each entry of the table says where the subject of a value
-  is found: the file's own, the part of `curation.json`, a row's Subject cell, a record's subject field. A mapper is
-  always called as `(id, subject)`, never with the id alone (§4, "The reader carries each row's subject").
-- **The out door translates; it never refuses.** It is not the check at Publish that Pierre answered «Bof» to
-  (REE-501). A draft whose ids are in the scheme is written in the file's form, silently, whoever put them there.
+**What every store holds at the end.**
 
-**Its tests** (most exist; the new ones are marked):
-
-1. The contract: every unit of every subject has one id that matches the grammar, no duplicate, none equal but for
-   case (`tests/idcontract.test.js`).
-2. `idOf(idParts(id))` is `id`, and `idParts(idOf(s, r, k))` is `{s, r, k}`, for every unit of `data/units.json`;
-   `idOf` refuses each kind of bad part (new).
-3. `idUp` then `idDown` is the identity over every old id, and `idUp` is idempotent (exists).
-4. **For every entry of `ID_STORED`: `idsStore(name, idsLoad(name, file))` gives the file back byte for byte**, on
-   the real file of `main` (new; it generalises `tests/idboth.test.js` "no content file changes when read").
-5. **A guard that lists the doors** (new): the admin's reads of the sheet, its reads of a store the app writes, and
-   its writes to the draft are each named in one list, and a read or a write outside the doors fails the test. The
-   list of device stores that hold unit ids already works this way for the sign-out
-   (`tests/idswitchfish.test.js`).
-6. The admin under a throw-away spelling (`tests/idspell.smoke.js`, exists): it proves the pages do not depend on
-   how an id is spelt.
-
-**The registry** (`data/units.json`) stays the list of every id ever minted. From phase B the builders read it to
-check that an id they write was minted, so a new unit is added there first.
-
-## 3. What each stored thing becomes
-
-| Stored thing | Today | Target | Moved in |
+| Store | Today | At the end | Moved by (§4) |
 | --- | --- | --- | --- |
-| Device stores | The scheme | The scheme | done (6a to 6c) |
-| Answers rows, saved copies | Mixed by date | The scheme | C2 |
-| Reports and Cards rows | Old | The scheme | C1 (new rows), C2 (old rows) |
-| `By genus` | Bare names | Retired (question (D), «Oui») | C3 |
-| `fish.json`, `seaslug.json`, the game files | Prefixed; old entries | The scheme; the game files by family unit | B1 |
-| Sea slug candidates and judging | A bare taxon number | The Key (`s119434`) | B2 |
-| `curation.json`, `fish` and `seaslug` parts | Prefixed | The scheme | B3, after §5 question 1 |
-| `data.json`, `data/cand.json`, the corals' part of `curation.json` | Bare names | The scheme, in a tree file and a part of their own | with REE-160 (a), (b), (d); §5 question 2 |
-| Addresses | Old spelling | Unchanged (decided 2026-12-01) | never |
-| Photo ids, species Keys | As they are | Unchanged | never |
+| The app's memory, the device's stores | The scheme (since 6a to 6c); the report and event queues as queued | The scheme | done; A1 for the two queues |
+| The admin's memory, its draft | Old | The scheme | R4 |
+| The JS tools that read the log | Old | The scheme | R5 |
+| `data.json`, the instance's coral layer, `picks.json`, `BENTHIC` and `BONUS` in code | Bare names | The scheme; each genus record carries its `name` | F2 |
+| `fish.json`, `seaslug.json`, `seaslug-game.json`, `fish-phases.json` | Prefixed; species by Key | The scheme | F1 |
+| `fish-game.json`, `fish-photos.json` | Keyed by the IMR entries `t01`… | Keyed by the family unit | F1 |
+| `data/cand.json`, `data/fish-cand.json`, `data/seaslug-cand.json`, `data/suggest.json` `by`, `judging/` | Names, Keys, bare taxon numbers | The scheme; `judging/<subject>/<rank>/<Key>.json` | F3 |
+| `curation.json`, all three subjects (65 coral genera, 8 pairs, 28 fish families, 4 flags, 6,841 `fish.add` values) | Names; prefixed; species by Key | The scheme | F4 |
+| `calibration-set.json`, `data/units.json` | The scheme | The scheme | done |
+| Every Python tool | Hand-made prefixes and names | The scheme, minted by `idOf` | F1, F2, F3, F5 |
+| Answers rows, saved copies and summaries | Mixed by date | The scheme | S3 |
+| Reports and Cards rows, the live question, the Pages summary's genus map | Old | The scheme | S2 (new rows), S3 (old rows) |
+| `By genus` | Bare names in its header | Retired (2026-11-26, «Oui»); respelt until then | S3, then REE-28 |
+| Addresses | Old spelling, translated | The three parts as a path | A2 |
 
-## 4. The migration path, in small PRs
+**What is deleted at the end** (Z1, S4). The alias tables (`ID_ALIASES`, `SUBJECTS` `idKeys`, `renamed.scheme`);
+`idUp`, `idDown`, `idIn`, `idAs`, `idKept`, `idAsk`, `idForm`, `idformParam`, `idformField`, `idSwitched`; the
+mappers (`idKeys`, `idList`, `idRecord`, `idUnits`, `idCopy`, `idBoard`, `idSummary`, `idEntry`, `idReport`,
+`idReplay`, `idStats`); the file readers (`idsRead`, `idsOfFile`, `idsFlat`, `idsFlatData`, `idsFlatCur`);
+`idRowKept`; `renamedId`, `unitIn`, `renameUnits`, `renameLogEntry`; `routeDown`, `routeUp`; `LEVELS` `pre` and
+`SUBJECTS` `sheets` (the prefixes `f:`, `g:`, `s:`, `sci:`); `idin.js` whole, with `idRowIn` and the admin's
+`doorIn` and `doorOut`; the request field `idform`; the cache keys' `~s` mark; the sheet's one-shots once they have
+run. The device's one-time move (`idsMove`, `unitJobs`) is the last, under §5 question 2.
 
-Each PR is safe on its own. "Players' records" means what a player would lose or see change: their answers in the
-log, their saved progress, what their device stores. Sizes are agent time, checks and review rounds included, read
-from merged PRs with `tools/effort.py --like`.
+**What his words are not read to cover**, said here so that nobody reads them wider or narrower by accident:
 
-### Phase A: readers and memory. No stored record changes; every PR is reversible by a revert
+- **Photo ids stay as they are** (`acropora-cand-174426778`, `fish-s001-cand-187955100`). A photo is not a unit;
+  its id is an opaque name that keys the curation, the photo memory, the log's Photos column and the files on R2
+  (the first note's §2.5).
+- **A species is named by its full id too.** Today a species record is `s091` and its two units are `s:s091` and
+  `sci:s091`. At the end the record, `curation.json` `fish.add`, the candidates' keys, a photo's `sp` and
+  `fish-phases.json` all say `fish:species:s091`; the unit asked by its scientific name is `fish:sciname:s091`.
+- **The IMR lecture's fish entries (`t01`…) are not units.** They stay as the entries of `fish.json` `teach`. What
+  goes is their use as an old unit id: the table `FISH_RENAMED` leaves the code, each entry names its family in the
+  data, and the game files are keyed by family.
+- **Names are not ids.** A taxon's name in `data/presence.json`, `data/names.json` or a photo's `t` is unchanged.
+- **The registry keeps each unit's former ids** (`data/units.json` `old`) as history that no code reads. It is how
+  a person, or the tagged converter of §4.4, reads an export from before the switch.
 
-| PR | What | Lanes | Sheet version | Players' records | Reversible | Proof | Size |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | **The guard and the two missing doors.** The list of doors (§2 test 5). The admin's reads of the stores the app writes, and its writes of a unit into the draft, each through one function. `importFlags` uses it (#1921's line moves there). **Each door takes the unit's subject with its id** (a flag's `s`, the subject of the draft's part): mapping down, as the admin needs today, does not use it, but A3 turns the same doors to map up, which does | `admin.js`, `tests/` | No | None | Yes | Test 5; `tests/flag.test.js`; the admin smoke | about 30 min, as #1672 (28 min) and #1668 (8 min) |
-| A2 | **The id module cut out, with its formatter.** `core/ids.js` (a cut of whole statements, no change of behaviour), `idOf`, `ID_STORED` with `idsLoad` and `idsStore` built on the existing readers, **one reader of an answer row for both layouts that carries the row's subject** (below), the hand-made ids of §1.3 replaced (`analysis.js`, `autosort.js`, `proto/fishkey.js`, `reports.js:92`, `reports.gs:106`) | `core/tree.js`, `core/content.js`, `core/parts.txt`, `core/exports.js`, `reports.gs` | Yes (the code moves inside `Code.gs`) | None | Yes | Tests 1 to 4; `core.js` exports unchanged; `tests/idspell.smoke.js` | 1 to 4 h, as #1669 (70 min), #1671 (44 min) and #1760 (4.2 h) |
-| A3 | **The admin computes in the scheme.** Its registries keyed by scheme ids; files in through `idsLoad`; its requests name every subject (`idform`), so the sheet answers in the scheme; each of its eleven reads goes through A2's readers, which carry each value's subject and so map up what a tab still holds in the old form (a mapper passed to today's `idin.js` cannot: see below); the draft held in the scheme and written through `idsStore`, so `curation.json` comes out byte for byte as today; `unitSubj` reads the subject from the id. **`idin.js`'s default stays the old form**: the tools that call it with no mapper get exactly what they get today (see "A3 and the tools" below) | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js`; `idin.js` only if a mapper is added, its default untouched | No | None. `curation.json`: unchanged bytes, proved | Yes | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390; `tests/idin.test.js` unchanged (the default form), and each tool's output on a fixed log equal before and after | 6 to 13 h, as #1890 (6.5 h), #1722 (5.8 h) and #1737 (12.8 h) |
-| A4 | **The tools compute in the scheme, each tool whole.** Each of the seven tools that read the log through `idin.js` moves in one change: its rows (through A2's reader, which carries each row's subject; passing a scheme mapper to today's `idRowsIn` is not enough, see below) **and** everything it compares them with (the genera of `data.json`, a truth file, a model's units, read through `idsLoad`). When the last one has moved, `idin.js`'s default flips and the old-form default is removed. The Python builders mint through `idOf` (`tools/corecall.py`) and still write today's files through `idsStore` | `tools/*.js`, `idin.js`, `tools/*.py`, `tools/core_cli.js` | No | None | Yes | Each tool's output on a fixed log fixture equal before and after, unit ids mapped; each built file byte for byte as before; `tests/idin.test.js` moved to the new default in the same PR | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h): seven tools, each with its fixture |
+**The proof that nothing converts any more.** Two tests, kept for good:
 
-After A3, the admin and the app hold the same ids. The flag import needs no translation, a new shared store cannot
-bring the wrong form, and the fish-or-sea-slug guess of `unitSubj` is gone.
+1. `tests/iddoors.test.js` (from #1933): its list of every crossing, each with its door, ends with every entry
+   saying "no door", and the door functions gone.
+2. A new `tests/idsonly.test.js`: every unit key and value of every content file, of `curation.json` and of the
+   in-memory sheet's tabs after the one-shot passes `idParts`; none of the deleted names is defined or called in
+   the repository outside `docs/` and the tagged history; no source file builds an id with a hand-written prefix;
+   the sheet's patterns for a unit cell are the grammar's.
 
-**A3 and the tools** (Codex on this plan). `idin.js` is shared: the admin loads it, and seven tools require it and
-call it with no mapper, so they get the old form. Those tools also compare the rows with names they read
-themselves. `tools/abilityeval.js` is the example: it builds `GAME` from the unchanged `data.json`
-(`:75`, `C.gameOf(DATA)`, bare genus names), brings its rows down with `idRowsIn` (`:118`), then keeps a confused
-genus only when `GAME.has()` it (`:200`, `:312`). If A3 flipped the shared default, the rows would hold
-`coral:genus:Acropora`, `GAME` would still hold `Acropora`, no answer would match, and the tool would drop its
-confusion updates without an error: a study's results would change silently until A4. So A3 does not touch the
-default: a caller that passes no mapper is unchanged. A3 is then safe alone, and so is each tool's move in A4. The
-other six tools were not read for this pattern here: A4 reads each one before it moves it.
+## 3. Old app shells: what an installed old shell does, and the gate
 
-**The reader carries each row's subject** (Codex on this plan, second round). Mapping **down** needs only the id: an
-id of the scheme names its subject. Mapping **up** needs the subject, and today's shared reader does not pass it.
-Checked with a script on `main`: a fish row holding `f:Damselfishes`, through `idin.js` `idRowIn` with `idUp` or
-`idKept` as its mapper, comes back unchanged, where `core.js` `idRowKept` gives `fish:family:Damselfishes`. A coral
-row moves only because a blank subject reads as coral. So "pass the scheme's mapper" is not a sufficient change,
-for the admin (A3) or for a tool (A4). Where each reader finds the subject:
+When every file and the sheet speak only the scheme, a shell built before the corals' switch (2026-12-03) still
+holds old ids for at least one subject. Read from the code on `main`:
 
-| Reader | Calls its mapper with | Where the subject is |
+| Case | What happens today | Where |
 | --- | --- | --- |
-| `idin.js` `idRowIn`, `idRowsIn`, `idAnswersIn` (answer rows) | the id alone | The row's Subject, index 17 in both layouts (`core/subjects.js:828` `LOG_SUBJ`, `:837` `rowSubject`; blank is coral). `core/tree.js:1894` `idRowKept` already reads it, for the tab's layout only |
-| `idin.js` `idAnswersIn` (`players`) | the id alone | The subject the request was made for |
-| `idin.js` `idSavedIn` | the id alone, though `idCopy` offers `(id, subject)` | The saved key's subject, as `idCopy` gives it |
-| `idin.js` `idStmIn` | the id alone, though `stateModelsAsk` offers `(id, subject)` | The model's subject, as `stateModelsAsk` gives it |
-| `idin.js` `idStatsIn` | the id alone | The subject the statistics were asked for (the caller holds it) |
-| `admin-cards.js:56` `cardsParse` | the id alone | The row's Detail, `s`, which the function already reads |
-| `idin.js` `idReportRowsIn` | the id alone | **The Reports tab has no Subject column.** From the row's Where (the page's address names its subject) or its photos, as `reports.js:119`-`127` does; else from the registry (below) |
+| The installed app is opened online | The page itself comes from the network, so the new shell starts at once | `sw.js:286`-`316`: the page is revalidated; the cached copy is served only offline or after 2 s on a slow link |
+| It is opened on a slow link, or offline | The old page starts, with **its own** cached copies of `data.json`, `fish.json` and the game files: they are fetched under a versioned address and cached first, so an old shell never reads a new file. Offline it sends nothing | `sw.js:25`-`60` (`SHELL`), `:266`-`284` |
+| A page was left open | The new worker asks it its version; it reloads at its next page change or when it comes back into view. A page too old to answer is reloaded by the worker | `app.js:4851`, `:4078`, `:4866`; `sw.js:132`, `:159` |
+| The old page fetches the one unversioned data file, `curation-play.json` | It gets the new file. A shell from before its subject's switch does not find its units in it: the photo choices are not applied for the minutes that page lives. No record is involved | `app.js:4477`; `sw.js:60` |
+| The old page saves, loads or sends answers | **The sheet translates what it receives**, in any spelling | `requests.gs`, `answers.gs:70` |
 
-A2 builds this once: one reader of an answer row in `core/ids.js`, for both layouts, replacing `idRowIn` and
-`idRowKept` (two copies of one rule today), and every mapper of `idin.js` called as `(id, subject)`. For a value
-with no subject of its own, the registry answers: each entry of `data/units.json` lists its old ids, and the first
-note measured that no old id is shared by two subjects, so an old id names one unit (measured again here: 2,029
-entries, 2,029 old ids, none listed twice). A test keeps that true; an old id two subjects share is left as it is
-and listed, never guessed.
+Only the last line can cost a record once the translation is gone. So the sheet gets a **gate**, built before
+anything is rewritten:
 
-Its tests: **old-form rows of all three subjects** (a fish family, a sea slug genus, a coral genus, a duel's Mode,
-Choices, a typed answer, a blank Subject) through every reader of the table, each coming out in the scheme; the
-same rows already in the scheme coming out unchanged; a saved copy, a model, a statistics reply and a card row of
-each subject. A3 and A4 then call these readers; neither merges before them.
+- **What it refuses.** A request whose `idform` does not name every switched subject (the test #1932 already
+  makes, `events.gs` `idformSeen_`), and, for good, a request that carries a unit not spelt in the scheme. The
+  second part is validation by the grammar, not a conversion, and it stays.
+- **How it refuses.** The whole request, before anything is logged or written, with `{ok: false, error: 'update'}`
+  and no `log` field. The app drops an answer from its queue only when the reply's `log` confirms it
+  (`sync.js:1272`), so a refused request leaves the queue whole.
+- **What the shell does next.** A shell that knows `update` asks its worker for the new version and reloads at
+  once (A1). An older shell treats the reply as a failed save and keeps its queue; its worker's own check reloads
+  it within minutes, as above.
+- **What the new shell does with an old device.** At its first start it moves the device's stores once
+  (`core/content.js:69` `idsMove`: the progress, the cards, the queues, the answers kept for a restore), then sends
+  the queue. Nothing is lost. This one-time move is the only conversion that must outlive the switch for a while:
+  §5 question 2.
+- **What the gate records.** Each refused device once, in the Events tab, as the sheet already does for a shell
+  left behind (`events.gs:42` `behind_`), and a count in the admin beside #1932's.
 
-### Phase B: the writers switch. No player's record changes; each PR is reversible by a revert that rebuilds the files
+The gate's proof (S2): three shells checked out from history (before 6a, between 6b and 6c, after 6c), each with a
+device state holding queued answers, run against the gated script on the in-memory sheet. Each ends with every
+queued answer logged once in the scheme and nothing stored from the refused requests. It is the first note's test
+A10, with the gate in place of the translation.
 
-Phase B waits for the count of old apps (C0, below). An app shell from before a subject's switch builds its units
-straight from the file's ids, so it would not find the player's progress under a file written in the scheme. Rule
-W3 lets an old app break, but the first note's §2.3 ordered these steps after the count for that reason, and the
-count is what tells whether any such app is left.
+The app is in alpha: a forced update is acceptable (rule W3). The gate is that forced update, and it is the reason
+no window is waited for.
 
-| PR | What | Lanes | Sheet version | Players' records | Reversible | Proof | Size |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| B1 | **The tree subjects' files written in the scheme.** `fish.json`, `seaslug.json`, `seaslug-game.json`; `fish-game.json` and `fish-photos.json` keyed by family unit instead of `t01` (a split entry's photos go to their family by their species). One `ID_STORED` entry each flips | `tools/build_fish.py`, `fish_game.py`, `fish_photos.py`, `seaslug_game.py`, the data files | No (the live script reads both since v245) | None | Yes | The app's units, photos and pools equal from the old files and the new (`POOLS`, `treePhotos`); the sheet's replay on both; `tests/fish.smoke.js` | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
-| B2 | **Sea slug candidates and judging by Key.** `data/seaslug-cand.json` keys and `judging/seaslug/` file names take `s119434`; `data/suggest.json` `by` follows | `tools/fetch_seaslugs.py`, `judging_fish.py`, `seaslug_game.py`, the admin's Candidates | No | None (admin and tools only) | Yes | The admin's Candidates and the game file identical before and after | about 30 min, as #1672 (28 min) |
-| B3 | **`curation.json`'s `fish` and `seaslug` parts in the scheme.** How it is written is §5 question 1. The code part: their `ID_STORED` entries flip; a draft saved before the flip is read in | `admin.js`, the file by Pierre's Publish | No | None. Pierre's curation: every choice kept, only keys respelt | Yes: the entry flips back and the next Publish writes the old keys | Every unit's photo lists after `applyCuration` identical before and after (the test of #1737, for the fish) | 4 to 7 h, as #1760 (4.2 h) and #1890 (6.5 h) |
+## 4. The work, in PRs
 
-B2 is admin and tools only: it does not wait for the count. The corals' files are not in phase B: see §5
-question 2.
+"Players' records" means what a player would lose or see change: their answers in the log, their saved progress,
+what their device stores. Sizes are agent time, checks and review rounds included, read from merged PRs with
+`tools/effort.py --like`.
 
-### Phase C: the stored records, last
+### 4.1 #1933 merges first
 
-| PR | What | Lanes | Sheet version | Players' records | Reversible | Proof | Size |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| C0 | **The count the first note's step 7 needs.** The sheet counts, per day, the app requests whose `idform` does not name **every** switched subject (`idForm(p.idform)` compared with `idSwitchedList()`), in the Deploy log or a line of the Alerts tab. See "What C0 counts" below. **Can merge now** | `requests.gs`, `events.gs` | Yes | None | Yes | Counted once each: a request with no `idform`, one naming only the sea slugs, one naming the sea slugs and the fish. Not counted: one naming all three, in any order; a request of a kind that never carries `idform`; an admin read | 15 to 45 min, as #1670 (16 min) and #1671 (44 min) |
-| C1 | **New rows in the scheme.** The Reports and Cards writers and the live question keep the scheme (`idIn` becomes `idKept` at `reports.gs:65`, `events.gs:70`, `live.gs:42`). Their readers already read both forms | `reports.gs`, `events.gs`, `live.gs` | Yes | New report and card rows only; nothing a player sees | Yes before C2 | `tests/idboth.test.js`; the admin's Inbox and Cards views on mixed rows | about 1 h, as #1671 (44 min) and #1669 (70 min) |
-| C2 | **Backup, then the one rewrite** (the first note's step 8, approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot: the unit cells of Answers (Genus shown, Answered, Choices, a duel's Mode, Offered), the blank Subject, Rank and Taxon cells of the oldest coral rows, the Reports cells, every saved copy and summary; the Replayed rows dropped and the statistics rebuilt. The Cards rows too if §5 question 4 says so. Each cell is mapped with its row's subject: the Subject cell for Answers, the Detail's `s` for Cards, the Where, the photos or the registry for Reports (no Subject column); a report row whose subject cannot be told is left as it is and counted in the Deploy log | `once.gs`, `answers.gs` | Yes | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the inverse map (`idDown`, one to one) and by the backup; not by a revert | On an extract before it runs: each player's replay equal before and after (the first note's §4 B5, with `tools/studies/ree256/`). After: a fresh extract holds no old form; the Deploy log's counts | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
-| C3 | **Clean-up, store by store** (rule W3). The reading of the old form is removed **only for a store whose rows C2 rewrote** and whose entry of `ID_STORED` says the scheme: the Answers rows (`idRowKept`), the saved copies (the `renameUnits` of `board.gs:240` and `pools.gs:174`), the Reports rows that were rewritten, and with them the down-map of `idAsk` and the admin's and the tools' two-form reads of those stores. **A store left in the old form keeps its translation**: the Cards tab under §5 question 4 (b) or its fallback, and any report row C2 could not attribute. Kept for good: the translation of what the sheet receives, the alias tables, the registry | `core/ids.js`, `requests.gs`, `answers.gs`, `board.gs`, `pools.gs`, `sync.js`, `idin.js` | Yes | None. An app from before the switches stops being answered in its form: it must update (rule W3) | Yes, by a revert, while the alias tables stay | The first note's §4 A10 (a device state saved before the switch loses nothing); `tests/subject-neutral.test.js` | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
-| C4 | **One replay path; `By genus` retired** (the first note's step 11; REE-28) | `requests.gs`, `board.gs`, `sync.js` | Yes | None | Yes | The board's percentages and each subject's hold unchanged | Sized with REE-28's step, not here |
+#1933 gives the admin `doorIn` and `doorOut` (in `idin.js`) and a guard, `tests/iddoors.test.js`, that reads the
+admin's scripts and lists every call of the sheet (14), every read of a store the app also writes (9) and every
+write of `curation.json` (2), each with its door.
 
-**What C0 counts** (Codex on this plan). An app builds its `idform` from the subjects its own build has switched
-(`core/tree.js:1516` `idSwitchedList`, `:1519` `idformParam`). The three switches merged one at a time, so three
-kinds of old app exist, and two of them send an `idform` that is not empty:
+**Recommendation: merge it as the first step.** The other choice is to drop it and build "the admin computes in the
+scheme" directly. Three reasons to merge:
 
-| App build | Its `idform` | Ids it still holds in the old form |
-| --- | --- | --- |
-| Before the sea slugs' switch (#1714) | none | every subject's |
-| Between the sea slugs' and the fish's (#1722) | `seaslug` | the fish's and the corals' |
-| Between the fish's and the corals' (#1737) | `fish,seaslug` | the corals' |
-| Since the corals' | `coral,fish,seaslug` | none |
+1. **The guard is the proof the end needs.** Its list of crossings is the inventory of what must end as "no door".
+   Building it again inside a larger PR adds nothing.
+2. **The doors are where the admin's switch happens.** R4 turns two functions to face the other way, instead of
+   changing 25 call sites in a 13,000-line file in one go; and R3 uses the in door to let the content files move
+   before the admin does.
+3. **It is ready and small**, and it closes today's class of failure tonight. The larger PR is 6 to 13 h away
+   (#1890: 6.5 h; #1737: 12.8 h).
 
-So "has an `idform`" is the wrong test: it would read the two middle rows as current and could show zero while
-those apps are still in use. The count is of requests whose named subjects are fewer than the script's switched
-subjects. Two more points keep the count honest:
+The doors do not stay: Z1 deletes them, and the guard fails if they are still called then.
 
-- **Only the kinds of request that always carry `idform`** are counted: the load, the save, the anonymous send, a
-  subject's statistics, the player-state models and the live game (`sync.js:659`). An events or a report post never
-  carries it, from any app.
-- **The admin's reads are told apart.** On `main` the admin sends `idform` on one request only (`admin.js:10958`);
-  its other reads would each count as an old app until A3 makes them name every subject. Its plain `?stats=1`
-  without a token (`admin.js:10957`) looks like an app's request: C0 must say how it tells it apart, or the count is
-  read only once A3 is live.
+### 4.2 The PRs
 
-**Why C3 goes store by store** (Codex on this plan, second round). The admin's Cards view matches each card seen
-with the answers that followed it by the unit's id: a card's key is built from the card row's unit
-(`admin-cards.js:117`), an answer's from the answer row's (`:139`). Once the answer rows are in the scheme (A3 in
-the admin's memory, C2 on the sheet), a card row still spelt `f:Damselfishes` matches no answer unless it is mapped
-up on read, and every answer would then be counted as given with no card before it. So a store's translation is
-removed only once its own rows are rewritten. If the Cards rows are not rewritten (§5 question 4, option (b), also
-its fallback), the Cards tab's entry in `ID_STORED` stays "old rows inside" and its reader keeps mapping up, for
-good: a declared exception to rule W3's "no permanent double reading", named in the table with its reason.
+**Readers first: each holds the scheme and accepts either spelling.** No stored record changes; each is reversible
+by a revert.
 
-**The order that matters.** A1 to A4 in that order, A1 first because it is the smallest and closes today's gap. C0
-any time. B after C0 shows no old app. C1, then C2 after the window and the backup, then C3. B and C1 do not depend
-on each other.
+| PR | What | Files | Sheet version | Players' records | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| R1 | #1933: the admin's doors and the guard | `admin.js`, `admin-analyses.js`, `idin.js`, `tests/` | No | None | Its own tests | ready |
+| K1 | **The formatter, and Python's door to it.** A new core part `core/ids.js` with `idOf(subject, rank, key)` and the path form; `idParts` and `idOf` on `tools/core_cli.js`'s list; `tools/unitids.py`, which only calls them (`parts(id)`, `of(subject, rank, key)`, and `load(name)` and `dump(name, value)`, the tools' one way in and out of a content file, reading either spelling through `core.js` `idsOfFile` until Z1). No Python copy of a rule (REE-421) | `core/ids.js`, `core/parts.txt`, `core/exports.js`, `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py`, `tests/` | Yes (a core part) | None | `idOf(idParts(id))` is `id` for all 2,029 units; `idOf` refuses each bad part; a round trip through Python | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
+| R2 | **The shared reader carries the subject, and the out door follows the file.** Every function of `idin.js` calls its mapper as `(id, subject)` (the table below); `doorIn` can map up; `doorOut` writes each part of `curation.json` in the spelling the published file holds, so the file can be respelt (F4) with no change of code that day | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | None | Old-form rows of all three subjects through every reader come out in the scheme; a draft is published in the published file's spelling, old or new | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
+| R3 | **The admin reads its content files through the in door.** `data.json`, the tree files, the game files, the candidates, `data/suggest.json`: whichever spelling a file holds, the admin gets the one it computes in. After this a file can be respelt without waiting for the admin | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js`, `tests/iddoors.test.js` (the file reads join the guard's list) | No | None | Each page's HTML identical with a file in either spelling; the admin smoke | about 1 h, as #1669 (70 min) and #1893 (13 min) |
+| R4 | **The admin holds the scheme.** Its registries, its draft and every page compute in `subject:rank:Key`; the doors map up what a file or a tab still holds in the old spelling; `unitSubj` reads the subject from the id. Built once for every subject | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js` | No | None; `curation.json` published byte for byte | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390 | 6 to 13 h, as #1890 (6.5 h) and #1737 (12.8 h) |
+| R5 | **The JS tools hold the scheme, each tool whole**: its rows through R2's reader and everything it compares them with (the genera of `data.json`, a truth file, a model's units) | `tools/abilityeval.js`, `analyses.js`, `fallbackeval.js`, `memreplay.js`, `reachsim.js`, `realcheck.js`, `rtprep.js`, `calibset.js`, their tests | No | None | Each tool's output on a fixed log equal before and after, unit ids mapped | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+
+Where each reader of R2 finds the subject (an old id does not say it; checked with a script: an old fish row
+through `idRowIn` with `idUp` comes back unchanged, where `idRowKept` translates it):
+
+| Reader | Where the subject is |
+| --- | --- |
+| Answer rows (`idRowIn`, `idRowsIn`, `idAnswersIn`) | The row's Subject, index 17 in both layouts (`core/subjects.js:828` `LOG_SUBJ`; blank is coral) |
+| A saved copy (`idSavedIn`), the player-state models (`idStmIn`) | The key's or the model's subject, which `idCopy` and `stateModelsAsk` already offer |
+| The pooled statistics (`idStatsIn`), the `players` of an answers reply | The subject the request was made for |
+| Card rows (`admin-cards.js:56` `cardsParse`) | The row's Detail, `s` |
+| Report rows (`idReportRowsIn`) | The Reports tab has no Subject column: the row's Where or its photos, as `reports.js:119`-`127` does; else the registry (no old id is listed by two entries: 2,029 checked); else left as it is and listed |
+
+**Then the files and their writers.** Each PR is "the file, its writer, and every tool that reads it". No player's
+record changes; each is reversible by a revert that rebuilds the files. Each needs K1, and R3 for the admin.
+
+| PR | What | Files | Sheet version | Players' records | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| F1 | **The tree subjects' content and game files, fish and sea slugs in one change.** Units and species in the scheme; the game files keyed by family (a split entry's photos go to their family by their species); each IMR entry names its family in the data | `fish.json`, `seaslug.json`, `fish-game.json`, `fish-photos.json`, `seaslug-game.json`, `fish-phases.json`, `tools/instances/imr/fish.json`; `tools/build_fish.py`, `fish_game.py`, `fish_photos.py`, `fish_refs.py`, `fish_short.py`, `fish_phases_site.py`, `fish_common.py`, `fish_commonness.py`, `fish_facts.py`, `fish_names.py`, `seaslug_game.py`, `seaslug_cues.py`, `seaslug_lookalikes.py`, `tree_section.py` | No (the live script reads both since v245) | None | The app's units, photos and pools equal from the old files and the new; the sheet's replay on both; `tests/fish.smoke.js` | 5 to 13 h, as #1722 (5.8 h) and #1737 (12.8 h) |
+| F2 | **The corals' content.** `data.json` keyed by `coral:genus:…`, every cross-reference with it (`look`, `lsrc`, `ap`, `apsrc`, `course`, `cand`, `cmp`, the key's leaves, the extra groups), each record carrying its `name`; `picks.json` `feat`; the instance's layer; the Candidate photos workflow, which writes `data.json` on `main` | `data.json`, `tools/instances/imr/coral.json`, `instances/imr/course.json`, `picks.json`; `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, the `apply_*.py` scripts still run; `tests/idswitchcoral.test.js` | No | None | The app's coral units, slate, look-alikes and photo lists equal from both files; the sheet's replay on both; `tools/datajson.py --check`; `tests/draw.smoke.js` | 6 to 13 h, as #1722 (5.8 h) and #1737 (12.8 h) |
+| F3 | **Candidates and judging, every subject.** Keys and file paths by the unit or the species in full | `data/cand.json`, `data/fish-cand.json`, `data/seaslug-cand.json`, `data/suggest.json`, `judging/`; `tools/fetch_local.py`, `fetch_fish.py`, `fetch_fishbase.py`, `fetch_seaslugs.py`, `fetch_approved.py`, `judging_cand.py`, `judging_fish.py`, `judging_import.py`, `judging_manifest.py`, `fish_judge.py`, `excluded.py`, `cand_gaps.py`, `find_dups.py`, `tag_origin.py`, `photo_quality.py`; `.github/workflows/approved-photos.yml` | No | None (admin and tools only) | The admin's Candidates and the game files identical before and after; a dry run of the fetch and the judging pass | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| F4 | **`curation.json` respelt, all three subjects.** One script (`tools/curation_respell.js`) run on `main`'s copy: every unit key, pair, transfer value, flag unit and species value; nothing else. Rule A1: §5 question 1. **Labelled `needs-pierre` for that alone, small and separate** | `curation.json`, `tools/curation_respell.js`, `tests/` | No | None. Every curation choice kept | The test maps each new key back and finds the old file byte for byte; every unit's photo lists after `applyCuration` identical before and after, all three subjects | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+| F5 | **The tools that read several subjects' files hold the scheme** | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_measure.py`, `photo_recheck.py`, `photo_metrics.py`, `r2_move.py`, `r2_unused.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `learnsim.js`, `units.js` | No | None | Each tool's output identical on files in either spelling | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+
+A builder of F1, F2, F3 or F5 starts by listing the tools that read a unit key of its files (the lists above come
+from a grep of file names, not from reading each tool). A tool that turns out to belong to two lists goes to F5.
+
+**The sheet.** Each PR takes a sheet version at merge (rule D3), one at a time.
+
+| PR | What | Files | Players' records | Reversible | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| S1 | #1932: the count of requests from old shells | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `selfupdate.gs`, `admin.js` | None | Yes | Its own tests | queued |
+| S2 | **The gate (§3), and every new row in the scheme.** The Reports and Cards writers, the live question, the summary and the Pages genus map keep the scheme; the admin's reads are answered in it | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | New report, card and page rows only. A refused request stores nothing and loses nothing | Yes, before S3 | §3's three shells; `tests/idboth.test.js`; the admin's Inbox and Cards on mixed rows | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| S3 | **Backup, then the one rewrite** (approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot, each cell mapped with its row's subject: Answers (Genus shown, Answered, Choices, a duel's Mode, Offered; the blank Subject, Rank and Taxon cells of the oldest coral rows); Reports (the subject from Where, the photos or the registry; a bare coral address in Where given its `coral/`, as REE-256's comment of 2026-12-01 planned); Cards; every saved copy and summary; the Pages genus maps; the `By genus` header; the Replayed rows dropped and the statistics rebuilt | `once.gs`, `tools/studies/ree256/` | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the backup, and by the converter kept under a tag (§4.4); not by a revert | On an extract before it runs: each player's replay equal before and after (`tools/studies/ree256/`). After: a fresh extract holds no old spelling; the Deploy log's counts; a row it could not attribute is left as it is and counted | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
+| S4 | **The sheet reads one spelling.** `idRowKept`, the `renameUnits` of `board.gs` and `pools.gs`, `formOut_` and `idAsk`, the two-form read of the files from `main`, the `~s` cache marks and the old one-shots go | `answers.gs`, `board.gs`, `pools.gs`, `requests.gs`, `replay.gs`, `stats.gs`, `once.gs` | None | Yes, by a revert, while Z1 has not merged | The replay of every player equal before and after on a fresh extract; `tests/idsonly.test.js` for the sheet | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
+
+**The app.**
+
+| PR | What | Files | Sheet version | Players' records | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| A1 | **The app answers the gate, and the device's move covers the two queues it left out.** On `update` the app takes the new version at once. The one-time move also respells the report queue and the events queue, which until now relied on the sheet's translation | `sync.js`, `app.js`, `core/content.js` | Yes (a core part) | The device's two queues, respelt in place | A device state with both queues in the old spelling, moved, sent and logged once | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| A2 | **Addresses and sheets spell the three parts.** `#fish/learn/family/Damselfishes` is read from the parts; a pair page names its two units in full; `SUBJECTS` `sheets` and its prefixes go. Old addresses are not read (2026-12-01 13:45) | `core/routes.js`, `core/visits.js`, `core/pages.js`, `app.js`, `learn.js` | Yes (a core part) | None. A bookmark of a pair page stops opening its page | Every page key and address of every subject round-trips; `tests/pages.smoke.js` | about 5 h, as #1679 (5.0 h) |
+
+**The end.**
+
+| PR | What | Files | Sheet version | Players' records | Proof | Size |
+| --- | --- | --- | --- | --- | --- | --- |
+| Z1 | **Every reader of two spellings and every door deleted** (§2's list, but the device's move), in the app, the admin, the tools and the core; `idform` no longer sent; `tools/studies/` files that call a deleted function moved to the scheme or retired with their tests | `core/tree.js`, `core/content.js`, `core/subjects.js`, `core/routes.js`, `core/exports.js`, `app.js`, `sync.js`, `idin.js` (deleted), `admin*.js`, `tools/` | Yes | None | `tests/iddoors.test.js` with every entry "no door"; `tests/idsonly.test.js`; the three subjects' smokes | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
+| Z2 | **The device's one-time move deleted**, with the alias tables it reads | `core/content.js`, `core/tree.js`, `app.js`, `sync.js` | Yes | §5 question 2 | `tests/idsonly.test.js` with no exception left | about 1 h, as #1669 (70 min) |
+
+### 4.3 The order
+
+```
+R1 (#1933) ─┬─ R2 ─┬─ R4 ──────────────┐
+            │      └─ R5               │
+            └─ R3 ──┐                  │
+K1 ─────────────────┼─ F1, F2, F3, F5 ─┼─ Z1 ── Z2
+                    └─ F4 (needs R2)   │
+S1 (#1932) ── S2 ── S3 ── S4 ──────────┤
+A1 (with S2), A2 ──────────────────────┘
+```
+
+- R2 before F4: the out door must follow the published file's spelling before the file changes.
+- S2 live before S3 runs: after the gate nothing in an old spelling can be stored, so the rewrite is final.
+- S4 after S3 and after F1 to F4: the sheet reads the files from `main`.
+- Z1 last but one: only when the guard's list shows no door in use.
+
+### 4.4 The backup, a restore, and old exports
+
+The first note kept the one-shot runnable for good, because a backup from before the rewrite, restored later,
+holds old rows. With no converter left in the code, that case is covered another way:
+
+- **A backup is taken right after S3 runs** and checked; from then the twice-weekly backups hold only the scheme.
+- **The last commit that still holds the one-shot and the device's move gets a tag** (`ids-converter`), and
+  `docs/BACKUP.md` says so: a backup from before the rewrite is restored with the script of that tag, which
+  converts it, then the current script is installed. The same tag reads an old export for a study.
+- The converter then lives in the history, not in what runs.
 
 ## 5. Questions for Pierre
 
-None of these is decided. Each has a fallback that changes no stored record and can be undone, and the work of
-phase A goes on with the fallback meanwhile. Numbered here for this plan; the integrator gives the ledger numbers.
+Neither is decided. Each has a fallback that changes no stored record, and all the other work goes on meanwhile.
+Numbered here for this plan; the integrator gives the ledger numbers.
 
-Costly to undo, so a second opinion from another model family (an Astra pass) is normal for this kind of choice
-(`docs/INTEGRATOR.md`, "Which models carry a study"). The integrator will propose one to Pierre.
+This is a choice that is costly to undo (a data format, a migration), so a second opinion from another model
+family (an Astra pass) is normal for it (`docs/INTEGRATOR.md`, "Which models carry a study"). The integrator will
+propose one to Pierre.
 
-**1. The fish and sea slug parts of `curation.json`: how their unit keys take the new spelling.**
+**1. `curation.json`: who writes the new spelling into it.**
 
-*Context.* `curation.json` holds your photo choices. In it a fish family is still written `f:Damselfishes`; the app
-writes `fish:family:Damselfishes`. Today's red `main` came from one line written in the app's spelling. Changing
-the spelling of every key changes no choice of yours: 28 fish family keys and the unit of 4 flags (3 fish, 1 sea
-slug). Rule A1 says no pull request writes this file, and a bulk change to it is asked first.
+*Context.* Your words of 21:55 settle that the file is respelt, all three subjects. It holds your photo choices,
+and rule A1 says no pull request writes it: only your Publish does. The respelling changes how units are named
+(65 coral genera, 8 pairs, 28 fish families, 4 flags, 6,841 species values) and no choice.
 
-- (a) **The admin prepares it and you publish it.** Once the admin holds the new spelling (A3), it shows the change
-  as one draft ("28 fish keys respelt, no choice changed"), and it is written by your Publish, as every curation
-  change is. *Recommended:* it needs no exception to rule A1.
-- (b) A pull request rewrites the keys once, under a one-off exception to rule A1 like the one you gave on
-  2026-12-11 for one line.
-- (c) The file keeps its spelling for good, and the admin translates on every read and write.
+- (a) **One small pull request respells it by script**, as a one-off exception to rule A1 for the spelling only. A
+  test checks every key one to one, and that every unit's photos are the same before and after. *Recommended:* it
+  is checked line by line before it lands, and it lands at the same moment as the rest.
+- (b) The admin prepares the respelt file as one draft, and you publish it.
 
-*Fallback, and what runs until you answer:* (c). It is what phase A builds anyway; nothing is rewritten.
+*Fallback, and what runs until you answer:* (b) stays possible at any time; until then the file keeps today's
+spelling and the admin's door reads and writes it. The pull request of (a) waits with the label `needs-pierre`.
 
-**2. The corals' files: respell them now, or once, when they become a tree like the fish.**
+**2. The device's own one-time move: when its code is deleted.**
 
-*Context.* The corals' data file (`data.json`) and their part of `curation.json` are keyed by the genus name,
-`Acropora`. Two things are planned for them: the new spelling (this issue), and a new layout that makes the corals
-a tree subject like the fish (REE-416; REE-160 (a) and (b), not yet put to you). Each is a rewrite of the same two
-files, which the app, the sheet and the tools all read.
+*Context.* When a phone first starts a new version of the app, the app rewrites once what that phone has stored
+(progress, cards, answers not yet sent) from the old spelling to the new. Every phone that has opened the app
+since 2026-12-03 has done it. This is the last piece of code that turns old into new. Your words of 21:55 say
+none should remain; your words of 2026-11-26 17:22 say a phone that comes back after a long time must lose
+nothing. A phone not opened since before 2026-12-03 has not made its move yet.
 
-- (a) **One rewrite**, when the tree layout is decided: the new spelling comes with it. Until then the names stay,
-  read through the one door. *Recommended:* one change of format instead of two on the files everything reads.
-- (b) Two rewrites: the keys respelt now, in today's layout, and the layout later.
+- (a) Deleted with everything else. A phone that comes back later starts clean: its progress is rebuilt from the
+  answers the sheet already has, but answers it never sent, an exam passed only on that phone and the cards it
+  had seen are lost.
+- (b) **Deleted when the sheet shows that every device that has answered since 2026-11-01 has come back on a new
+  version**, or on a date you give for the ones that never do. Until then the move stays, alone, fenced by the
+  guard so that nothing else may call it. *Recommended:* it keeps both of your requirements, and the admin shows
+  the list of devices still missing.
+- (c) Kept for good, as the one named exception.
 
-*Fallback:* (a)'s waiting state, which is today's.
+*Fallback, and what runs until you answer:* the move stays as in (b), with no date.
 
-**3. The one rewrite of the log and the saved copies (C2): what proves the waiting window.**
+**Readings of your words that the builders will follow.** They are in §2 ("What his words are not read to cover")
+and §0: photo ids unchanged; a species named by its full id; the lecture's fish entries kept as entries; addresses
+and file paths spelling the same three parts; the sheet no longer translating once the gate is live; no 14-day
+<!-- effort-ok: a waiting window, not an estimate --> window. Each is a data format or a change of an earlier
+answer, so each is listed rather than assumed.
 
-*Context.* On 2026-11-26 you said «ok pour les 2» to: after 14 days <!-- effort-ok: a waiting window, not an
-estimate --> with no old app, and a backup to pCloud, the log, the report cells and the saved copies are rewritten
-once in the new spelling. The count that was to show "no old app" was never built, so today nothing proves the
-window. An old app here is any app from before the corals' switch of 2026-12-03, those of the two days between
-the three switches included (§4, "What C0 counts"). The log gives a partial view: an answer sent by an app older than the switch is marked as such in its row.
+## 6. What can be built in parallel tonight
 
-- (a) **The count is built now (C0), and the 14 days <!-- effort-ok: a waiting window, not an estimate --> run from
-  the day it is live.** The log's marks since 2026-12-03 are read at once, as an early signal. *Recommended:* only
-  the count sees an old app that opens without answering.
-- (b) The window is taken as started on 2026-12-03, on the log's marks alone, and the rewrite may run from
-  2026-12-17.
-- (c) No rewrite: the sheet keeps reading old rows through its translation, for good. This goes against rule W3
-  (no permanent double reading).
+Open PRs read through the GitHub API at about 22:30 Manila. Rule W27: no two open PRs on one core part, one `.gs`
+part, `sync.js` or `model.js`.
 
-*Fallback:* nothing is rewritten; the sheet reads both spellings as it does today.
+**Busy tonight:** `core/tree.js` (#1918, #1923), `core/exports.js` (#1913, #1918, #1920, #1923, #1925),
+`core/subjects.js` and `sync.js` (#1924), `requests.gs`, `events.gs`, `anon.gs`, `live.gs` (#1932),
+`fish.json` and `tools/build_fish.py` (#1923, #1926, #1927), `data/fish-cand.json` and `data/suggest.json` (#1926,
+#1927), `app.js` (#1918, #1923, #1924, #1931), `admin.js` and `idin.js` (#1932, #1933).
 
-**4. The Cards tab: is it part of the same rewrite.**
+**Eight builders, no two on one sensitive file:**
 
-*Context.* The sheet keeps a tab of the cards and comparisons each player has seen, with the unit's id. Your answer
-of 2026-11-26 named the log, the report cells and the saved copies; it did not name this tab. It is read only by
-the admin's Cards view.
+| Lane | PR | Its files | Sheet version | Start |
+| --- | --- | --- | --- | --- |
+| 1 | K1, the formatter and Python's door | `core/ids.js` (new), `core/parts.txt`, `core/exports.js` (one line), `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py` | **Yes** | Now. First to merge: F2 and F5 build on its names |
+| 2 | R2, the reader carries the subject | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | When #1933 has merged |
+| 3 | R3, the admin's file reads through the door | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js` | No | When #1933 has merged; not the lines #1932 changes (`infraRows`) |
+| 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | **Yes** | When #1932 has merged |
+| 5 | S3, the one-shot, built and held | `once.gs`, `tools/studies/ree256/`, its test | **Yes** | Now. It merges only after S2 is live and the backup is checked |
+| 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3 |
+| 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1 |
+| 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Now. Labelled `needs-pierre`; it merges after R2, and the script is run again on `main`'s copy right before |
 
-- (a) **Its old rows are respelt in the same one-shot, under the same backup.** *Recommended:* no reader keeps two
-  spellings afterwards.
-- (b) Its old rows stay as logged, and the admin's Cards view keeps reading both spellings, for good. The clean-up
-  (C3) then leaves this tab's translation in place: without it the view would count every old answer as given with
-  no card before it. It is one declared exception to rule W3 (no permanent double reading).
+**Next, as lanes free:** R4 and R5 after R2 and R3. F1 and F3 after #1923, #1926 and #1927. A1 after #1924 and
+with S2. A2 after K1 (`core/routes.js` is free tonight). S4, Z1 and Z2 at the end.
 
-*Fallback:* (b).
+**Two cautions for tonight.** `data.json` is also written on `main` by the Candidate photos workflow: F2 moves that
+writer in the same PR, and on a conflict it takes `main`'s copy and runs its script again (rule W18). `admin.js`
+has three open PRs on it (#1932, #1933, #1924): it is not on W27's list, but R3 merges `main` often.
 
-**Not asked, and why.**
-
-| Point | Why no question |
-| --- | --- |
-| The grammar, the registry, the alias tables | Decided 2026-11-27 («oui» to the principle) |
-| Tree subjects' content files written in the scheme (B1), sea slug candidates by Key (B2) | The first note's steps 10 and §2.6, under the same principle; no player's record; rebuilt by a tool, so a revert undoes them. The integrator's call, to record in each PR |
-| The module, `idOf`, the table of stored forms, the doors (A1 to A4) | Implementation with no stored change; rule S1 and his words of 2026-12-10 |
-| The Reports cells in C2 | Named in his answer of 2026-11-26 |
-| `By genus` retired | 2026-11-26 17:15: «Oui» |
-
-## 6. What can run in parallel with tonight's other work
-
-Read from the files of the open PRs on 2026-12-11 at about 19:00 Manila (rule W27: one open PR per sensitive file).
-
-| PR of this plan | Its lanes | Tonight |
-| --- | --- | --- |
-| A1 | `admin.js`, `tests/` | `admin.js` is also in #1909 (the level question's removal). **Can run** once #1909 merges or if it carries `needs-pierre`; no overlap with the engine refit (#1911: `core/rules.js`), the Home work (#1917 is a prototype page; a build of it would take `home.js` and `app.js`, a guess) or the guest card (#1924: `app.js`, `quiz.js`, `sync.js`, `live.js`, `tour.js`) |
-| C0 | `requests.gs`, `events.gs`, a sheet version | **Can run now**: no open PR touches those parts. It takes its version at merge behind the open PRs that also change the script (#1913, #1918, #1920, #1923) |
-| A2 | `core/tree.js`, `core/content.js`, `core/exports.js`, `core/parts.txt` | **Waits**: `core/tree.js` is in #1918 and #1923, `core/exports.js` in six open PRs. No conflict with the refit's own part, but a cut of `tree.js` under two open PRs would collide |
-| A3 | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js` | **Waits** for A1 and A2; `admin.js` is in #1909 |
-| A4 | `tools/`, `idin.js` | After A3. `idin.js` is in #1909; `tools/build_fish.py` is in #1923 and #1926 |
-| B1 | The builders and `fish.json` | After C0's count. `fish.json` and `tools/build_fish.py` are in #1923 and #1926 tonight |
-| C1, C2, C3 | `.gs` parts, `sync.js` | Not tonight: C2 waits for the window and §5 question 3; `sync.js` is in #1909 and #1924 |
-
-So tonight: **C0**, and **A1** as soon as `admin.js` is free. Neither touches the refit branch
-(`claude/ree478-refit`), the Home work or the guest card.
-
-Later that evening #1909 merged: `admin.js`, `idin.js` and `sync.js` are free of it, so A1 could start (REE-503),
-and C0 is open as #1932 (REE-502). The table above is the state at about 19:00.
+None of the eight touches the engine refit (#1911), the Home work (#1931) or the guest card (#1924).
 
 ## 7. What was checked and how, what was not (rule W11)
 
 **Checked.**
 
-- Read: REE-256 with its 42 comments and 16 attached PRs; REE-501, REE-421 and REE-451 with their comments;
-  REE-160 and REE-416 (descriptions); the first note in full; the three switch decision records; the switch check
+- Read: REE-256 with its 42 comments and 16 attached PRs; REE-501, REE-421 and REE-451 with their comments; REE-160
+  and REE-416 (descriptions); the first note in full; the three switch decision records; the switch check
   (2026-12-02); `docs/spec/sync.md` "Unit ids in both forms", `docs/spec/data.md` "Unit ids and the registry",
   `docs/spec/answer.md` "Record formats"; rules S1, D1 to D5, A1, W3, W14 to W19, W27; the coral-only paths study's
-  rows on ids (2026-12-10); #1921's description and files.
+  rows on ids; the descriptions and file lists of #1921, #1932 and #1933.
 - Searched with `grep` on `main` at `11cc3741`: every call of the id functions in `*.js`, `core/*.js`,
-  `proto/*.js`, `tools/` and `tools/sync/src/*.gs`; hand-written prefixes (`'f:'`, `'g:'`, `'s:'`, `'sci:'`,
-  `startsWith`, `replace(/^f:/`) in JS and Python; the admin's reads of the sheet and of device stores; `idform` in
-  the sheet's parts.
-- Measured with two read-only scripts (scratchpad, not committed): the form of every unit key in the content and
-  data files at the root and under `data/`, and every key or value of `curation.json` that is a unit, through
-  `core.js` `idParts`. The counts of §1.3 are their output.
+  `proto/*.js`, `tools/` and `tools/sync/src/*.gs`; hand-written prefixes in JS and Python; the admin's reads of the
+  sheet and of device stores; `idform` in the sheet's parts. On `be5fd54d`: which tool names which content file.
+- Measured with read-only scripts (scratchpad, not committed): the form of every unit key in the content and data
+  files and in `curation.json`; that no old id of `data/units.json` is listed by two entries (2,029 entries); that
+  an old fish or sea slug row through `idin.js` `idRowIn` with `idUp` comes back unchanged.
+- The old shell's behaviour, from the code: `sw.js` (the shell list, the cache-first rule for versioned files, the
+  page's revalidation), `app.js` (the version question, the reloads), `sync.js:1249`-`1273` (what a reply drops from
+  the queue), `events.gs:42` (`behind_`).
 - The sizes: `python3 tools/effort.py --like` on the fifteen PRs cited.
-- Codex's four findings on this plan, each against the code before the plan changed: an app's `idform` is its own
-  build's switched subjects (`core/tree.js:1516`-`1520`), so a build between two switches sends a partial one;
-  `tools/abilityeval.js:75`, `:118`, `:200`, `:312` compares rows from `idRowsIn` with names from `data.json`;
-  `admin-cards.js:117` and `:139` match a card and an answer by the unit's id; and, with a script (scratchpad, not
-  committed), an old fish or sea slug row through `idin.js` `idRowIn` with `idUp` or `idKept` comes back unchanged,
-  as does a fish saved copy through `idSavedIn`, where `idRowKept` and `idCopy` translate them.
-- That no old id of `data/units.json` is listed by two entries (a script, scratchpad): 2,029 entries, none.
-- The lanes: the file lists of the open PRs, through the GitHub REST API.
+- The lanes: the file lists of the 23 open PRs, through the GitHub REST API.
+- Codex's four findings on the earlier draft, each against the code: a build between two switches sends a partial
+  `idform`; `tools/abilityeval.js` compares rows with names from `data.json`; the Cards view matches a card and an
+  answer by the unit's id; a mapper needs the row's subject. Each is carried into this version (S1 and the gate;
+  R5 "each tool whole"; the Cards rows rewritten in S3; the table of R2).
 
 **Not checked.**
 
-- The real sheet. Nothing here read it. Which forms the Answers, Reports and Cards rows hold is read from the code
-  that writes them and from the switch check of 2026-12-02, not from the tabs. How many rows since 2026-12-03 carry
-  an old app's mark (§5 question 3) is not counted.
-- Whether any app from before the switches is still in use: that is what C0 measures.
-- The line numbers of `admin.js` writes into the draft beyond the four `DRAFT.genera[n]` sites and the flags: A1's
-  guard is what lists them all; this note names the pattern, not every site.
-- `tools/studies/`: counted, not read file by file.
-- How many Reports rows name a unit whose subject neither the Where, the photos nor the registry can tell (C2
-  leaves those as they are): not counted; it needs the tab.
-- In which form the sheet answers the admin's `readAnswers`, `readReports` and `readEvents` once the request names
-  every subject: read from `docs/spec/sync.md` ("the admin's readers stay in the old form"), not from each handler.
-- The behaviour of an app shell from before a switch on a file written in the scheme (phase B's reason to wait): it
-  is read from the first note's §2.3 and from `core/tree.js` `treeGen`, not run.
-- The registry's demonstrations the issue's description asks for (a historical export, two aliases of one taxon, an
-  organisation's label): the first note's §2.1 and its test A12 cover them; `tests/registry.test.js` and
-  `tests/registrycontent.test.js` exist and were not re-read here.
+- The real sheet. Nothing here read it. How many devices have not come back since 2026-12-03 (§5 question 2), and
+  how many Reports rows no source can attribute to a subject, need the tabs.
+- **The shells of before the switches were not run.** That an old shell keeps its queue on a refused request is
+  read from today's `sync.js`, not from the code of those builds: S2's proof runs three of them.
+- Each tool. The lists of F1, F2, F3 and F5 come from which tool names which file; a tool may read a file without
+  reading a unit key in it, or the reverse. Each builder lists its own first.
+- Whether `licences.py`, `photos.py` and the other shared tools hold any unit key at all: F5 may turn out small.
+- The 19 `apply_*.py` scripts: which are still run and which are records of a past change.
+- What the game files keyed by family do to an app that still holds the entries' keys in a device store: read
+  from the first note's §2.4 ("nobody's progress moves"), not run.
+- `tools/studies/`: 16 files call an id function; which of them a test still runs was not counted.
 
 **Guesses (labelled).**
 
-- The sizes of A3, C2 and C3: their ranges are wide because the closest measured PRs are (#1737 took 13 Codex
+- The sizes of R4, F1, F2 and S3: their ranges are wide because the closest measured PRs are (#1737 took 13 Codex
   rounds).
-- That `idsStore` can give `curation.json` back byte for byte from a draft held in the scheme. `idDown` is one to
-  one over today's ids, and #1921 found that `idsRead` round-trips the file's layout; a keyed slot's name and a
-  pair's order are the cases test 4 must prove before A3 merges.
-- That the game files keyed by family (B1) need no rules version: the photos in play are the same set, keyed
-  differently. The first note's §2.4 says so; B1's proof must show equal pools.
+- That an address can spell every unit from its three parts with no table: true for the sheets
+  (`#fish/learn/family/Damselfishes`); the species sheets, which today join two prefixes (`s:sci:…`), are the case
+  A2 must prove.
+- That the gate can refuse by `idform` until Z1 and by the grammar alone afterwards with no gap: it holds if no
+  payload names a unit outside the cells the gate checks; S2 lists them.
