@@ -1,21 +1,22 @@
 'use strict';
-require('./slot.js').testGuard();
+require('../../../tests/slot.js').testGuard();
 // REE-474: the study's tools (tools/studies/ree474/). served.js: the served state replayed as the Journey replays it, its
 // reading of a device and the floor of a part's variance; learnfit.py --check on the committed record (standard library
 // only). Made-up players on each subject's real content and served model (tests/stm.stub.js); nothing leaves this process
-// (rules D1, D2). Q316_PYTHON: another python3. The fit itself: tests/ree474fit.test.js (slow).
+// (rules D1, D2). Q316_PYTHON: another python3. The fit itself: learnfit.test.js (slow).
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
   os = require('os'),
   path = require('path'),
   {spawnSync} = require('child_process');
-const C = require('../core.js'),
-  {jStateLv, jLevelCurve} = require('../admin-journey-pure.js'),
-  {STM, content, rowsOf, stOn} = require('./stm.stub.js'),
-  S = require('../tools/studies/ree474/served.js');
+const C = require('../../../core.js'),
+  {jStateLv, jLevelCurve} = require('../../../admin-journey-pure.js'),
+  {STM, content, rowsOf, stOn} = require('../../../tests/stm.stub.js'),
+  S = require('./served.js');
 
-const DIR = path.join(__dirname, '..', 'tools', 'studies', 'ree474'),
+const DIR = __dirname,
+  ROOT = path.join(__dirname, '..', '..', '..'),
   PY = process.env.Q316_PYTHON || 'python3';
 const py = args => spawnSync(PY, ['-B', ...args], {encoding: 'utf8', timeout: 120000});
 
@@ -136,7 +137,7 @@ test('learnfit.py --check: the committed record is what the rule gives, and a ch
   fs.rmSync(dir, {recursive: true});
   // nothing the game or the sheet loads reads the study
   for (const g of ['core.js', 'model.js', 'quiz.js', 'app.js', path.join('tools', 'sync', 'Code.gs')]) {
-    const p = path.join(__dirname, '..', g);
+    const p = path.join(ROOT, g);
     if (fs.existsSync(p)) assert.ok(!fs.readFileSync(p, 'utf8').includes('ree474'), g + ' names the study');
   }
 });

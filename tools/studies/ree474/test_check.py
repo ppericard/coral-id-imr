@@ -1,8 +1,8 @@
 """The checks of tools/studies/ree474/learnfit.py and of the held-out filter's new inputs in
 tools/studies/ree395/rewrite-pr5/levelfit.py (a player's own slope, the process noise, the trace), on simulated answers
-with made-up players (rule D2), for tests/ree474fit.test.js. Prints one JSON object.
+with made-up players (rule D2), for learnfit.test.js beside it. Prints one JSON object.
 
-    python3 tests/ree474_check.py [seed]
+    python3 tools/studies/ree474/test_check.py [seed]
 """
 import importlib.util
 import json
@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'studies', 'ree474')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('learnfit', os.path.join(DIR, 'learnfit.py'))
 F = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(F)

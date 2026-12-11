@@ -1,9 +1,9 @@
 'use strict';
-require('./slot.js').testGuard();
+require('../../../tests/slot.js').testGuard();
 // @slow: the growth parts fitted on made-up players, each player left out in turn (planted learning, and none)
 // REE-474: the fit's side of the study (tools/studies/ree474/learnfit.py) and the held-out filter's new inputs in
 // tools/studies/ree395/rewrite-pr5/levelfit.py (a player's own slope, the process noise, the trace), on simulated
-// answers with made-up players (tests/ree474_check.py; rules D1, D2). With numpy and scipy (tools/requirements.txt;
+// answers with made-up players (test_check.py; rules D1, D2). With numpy and scipy (tools/requirements.txt;
 // skipped without them). Q316_PYTHON: another python3.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -17,7 +17,7 @@ test(
   'the filter without a side is unchanged; planted learning passes the gate and raises the level; none passes when nobody learns',
   {skip: !sci && 'no numpy/scipy'},
   () => {
-    const r = spawnSync(PY, ['-B', path.join(__dirname, 'ree474_check.py'), '7'], {encoding: 'utf8', timeout: 600000});
+    const r = spawnSync(PY, ['-B', path.join(__dirname, 'test_check.py'), '7'], {encoding: 'utf8', timeout: 600000});
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     const X = JSON.parse(r.stdout.trim().split('\n').pop());
     // the held-out filter: no side is a side with nothing in it, to the last digit; a noise keeps the variance up

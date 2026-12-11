@@ -50,9 +50,9 @@ players, as D1, D2... in memory only; no label is printed or written.
   recorded verdicts when the rule is applied to them again (`levelfit.py` `replay`); one gain per test player; the base
   is the levels on in `params.json`; no device label.
 
-Tests: `tests/ree474.test.js` (`served.js` on made-up players: the curve is the Journey's, the band meets its floor;
-`--check` on the committed record and on changed copies) and `tests/ree474fit.test.js`, tagged slow (with numpy and
-scipy, `tests/ree474_check.py`: the filter without a side is unchanged; planted learning passes the gate and raises
+Tests, beside the tools: `served.test.js` (`served.js` on made-up players: the curve is the Journey's, the band meets
+its floor; `--check` on the committed record and on changed copies) and `learnfit.test.js`, tagged slow (with numpy and
+scipy, `test_check.py`: the filter without a side is unchanged; planted learning passes the gate and raises
 the level; nothing passes when nobody learns).
 
 **Limits.** The device is the players' stand-in, and rows before the Device column (sheet row 4268) are not read: a
