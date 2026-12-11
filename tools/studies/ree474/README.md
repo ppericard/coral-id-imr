@@ -1,0 +1,61 @@
+# REE-474: why the player state misses learning, and which part would follow it
+
+The tools of the study [docs/reviews/2026-12-11-learning-in-the-player-state.md](../../../docs/reviews/2026-12-11-learning-in-the-player-state.md),
+whose section 1 was committed before any row was read (rule L11). Offline only: nothing here is served, changes the app,
+writes the sheet or reaches it from a test (rules D1, L11, L12). **No part is switched on anywhere**: a part that passes
+is recorded as passing, and the note says what its switch-on would take.
+
+**One fit, not a second one.** The model, Q316's estimator, the held-out filter, `RULE`, the forward selection and
+step-down max-T are the offline fit's ([`../ree395/rewrite-pr5/levelfit.py`](../ree395/rewrite-pr5/README.md)), loaded
+by path. The served curve is the Journey's own (`admin-journey-pure.js` `jLevelGen` on `core.js` `replayProgress`,
+under the served model as `../ree395/switchon/levels.js` `stateSetup` builds it). `levelfit.py` gained three things
+this tool calls instead of copying, and its own figures and `params.json` are unchanged (`levelfit.py --check`):
+
+- `factor('slope:<count>')` and `weight`: a player's own slope on the log of 1 + a count of their practice (`np`: their
+  earlier answers in the subject; `nu`: on the unit). One node per player, weighted by the row's log count.
+- `player_side`: the factors the held-out filter starts at 0 and moves with the player's answers.
+- `predict(rows, M, facs, side)`: with no `side` the filter is what it was, to the last digit. `side.q` is the two
+  process noises (root, unit) a part's variance grows by before each answer that reads it, as `core.js` `stateStep`
+  does. `side.trace` receives the filter's own state after each answer. A player's own slopes are filtered like their
+  level.
+
+    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree474/served.js <export.json> <rows.json> [--json <served.json>] [--long 500]
+    python3 tools/studies/ree474/learnfit.py run <rows.json> <report.json> --subject <id> --out tools/studies/ree474/results.json
+    python3 tools/studies/ree474/learnfit.py r1 <served.json> tools/studies/ree474/results.json
+    python3 tools/studies/ree474/learnfit.py --check [results.json]
+
+**Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet, read-only through the Google Sheets
+connector: columns B to O (`bo-*.json`), R to W (`rw-*.json`) and Y (`y-*.json`), saved in a folder outside the
+repository and deleted after the runs. Never read: column A (Name), P, Q, X, the Activity tab. Devices stand in for
+players, as D1, D2... in memory only; no label is printed or written.
+
+- `served.js`: the rows the fit reads, with what the scoring record logged (`rows.json`, private); and reading R1:
+  each long device's served curve at answers 50, 100, 200, 500, 1,000, 1,500, 2,000 and the last: the root's level as
+  the Journey shows it, its 95% half-width, the mean of the device's unit parts; where the curve starts and its lowest
+  point; and the floor the root's noise gives (`floorOf`: the fixed point of the state's own step for the mean
+  information of the device's answers past 500).
+- `learnfit.py r1`: copies that report into the record.
+- **The scoring record's look-alike mark (`l`) is not a predictor**: `core.js` `scoreAnswer` counts the answer's own
+  mix-up before it runs the look-alike test, so the mark holds part of the outcome. `served` reads the logged photo
+  difficulty (`d`) alone; `rows.json` keeps the mark (`lk`) for R5's blocks only.
+- `learnfit.py run`: one subject per run (one clock each, at rule L11's cap; it takes the machine slot). The gate:
+  each family of `PARTS` through `levelfit.py` `select` (`prac`, `grow_u`, `grow_s`; `noise`; `served`). The readings
+  beside it: R0, R2, R4a, R4b, R4c, R5 and R6, as the note's sections 1.6 and 1.9 define them.
+- `results.json`: the record. Aggregates only. Per subject: the gate's parts (`on`, `why`, `tau`, the pooled slopes,
+  the test's figures) and each family's steps as `levelfit.py` keeps them (`[id, spread, the per-player gains at full
+  precision, passes]`; a part with no spread has `null`), then the readings, one unlabeled entry per player, in the
+  order of their answer counts. `served`: R1, copied from `served.js`'s report.
+- `learnfit.py --check` (standard library only): `RULE` is `levelfit.py`'s; each family's recorded steps give the
+  recorded verdicts when the rule is applied to them again (`levelfit.py` `replay`); one gain per test player; the base
+  is the levels on in `params.json`; no device label.
+
+Tests: `tests/ree474.test.js` (`served.js` on made-up players: the curve is the Journey's, the band meets its floor;
+`--check` on the committed record and on changed copies) and `tests/ree474fit.test.js`, tagged slow (with numpy and
+scipy, `tests/ree474_check.py`: the filter without a side is unchanged; planted learning passes the gate and raises
+the level; nothing passes when nobody learns).
+
+**Limits.** The device is the players' stand-in, and rows before the Device column (sheet row 4268) are not read: a
+player who used several devices, or played before that row, is cut into pieces here. The noises are estimated with the
+pooled side held, on players whose answers are already in it. A part with pooled slopes only has no spread, so the
+fit's spread rule does not apply to it.

@@ -275,6 +275,12 @@ on the committed blocks and on changed copies; with numpy and scipy, `tests/ree3
 planted observer spread and a planted Find the X offset switch on, the node finding the offset, and with nothing
 planted both stay off).
 
+**The held-out filter's other inputs (REE-474).** `predict(rows, M, facs, side)`: with no `side` it is the filter
+above, to the last digit. `side.q` is the two process noises (root, unit) a part's variance grows by before each answer
+that reads it; `side.trace` receives the filter's state after each answer. A factor `slope:<count>` is a player's own
+slope on the log of 1 + a count of their practice (`weight`), a part of the player's side (`player_side`) the filter
+moves like the level. [`../../ree474`](../../ree474/README.md) judges them; no level of `params.json` reads them.
+
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column
 (sheet row 4268) are not read, so the earlier-answers counts start there. The served levels hold no part for the specimen or the
 photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
