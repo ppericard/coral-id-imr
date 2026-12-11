@@ -464,7 +464,7 @@ by a revert.
 | R2 | **The shared reader carries the subject, and the out door follows the file.** Every function of `idin.js` calls its mapper as `(id, subject)` (the table below); `doorIn` can map up; `doorOut` writes each part of `curation.json` in the spelling the published file holds, so the file can be respelt (F4) with no change of code that day | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | None | Old-form rows of all three subjects through every reader come out in the scheme; a draft is published in the published file's spelling, old or new | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
 | R3 | **The admin reads its content files through the in door.** `data.json`, the tree files, the game files, the candidates, `data/suggest.json`: whichever spelling a file holds, the admin gets the one it computes in. After this a file can be respelt without waiting for the admin | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js`, `tests/iddoors.test.js` (the file reads join the guard's list) | No | None | Each page's HTML identical with a file in either spelling; the admin smoke | about 1 h, as #1669 (70 min) and #1893 (13 min) |
 | R4 | **The admin holds the scheme.** Its registries, its draft and every page compute in `subject:rank:Key`; the doors map up what a file or a tab still holds in the old spelling; `unitSubj` reads the subject from the id. Built once for every subject | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js` | No | None; `curation.json` published byte for byte | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390 | 6 to 13 h, as #1890 (6.5 h) and #1737 (12.8 h) |
-| R5 | **The JS tools hold the scheme, each tool whole**: its rows through R2's reader and everything it compares them with (the genera of `data.json`, a truth file, a model's units) | `tools/abilityeval.js`, `analyses.js`, `fallbackeval.js`, `memreplay.js`, `reachsim.js`, `realcheck.js`, `rtprep.js`, `calibset.js`, their tests | No | None | Each tool's output on a fixed log equal before and after, unit ids mapped | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+| R5 | **The JS tools hold the scheme, each tool whole**: its rows through R2's reader and everything it compares them with (the genera of `data.json`, a truth file, a model's units), each content file read through `core.js` `idsOfFile`, so the tool is right whichever spelling the file holds. **It merges before any content file is respelt** (§4.3, "The tools are readers too") | `tools/abilityeval.js`, `analyses.js`, `fallbackeval.js`, `memreplay.js`, `reachsim.js`, `realcheck.js`, `rtprep.js`, `calibset.js`, `barjudge.js`, `perf.js`, `fish_draw_sim.js`, their tests | No | None | Each tool's output on a fixed log equal before and after, unit ids mapped, **and equal again with `data.json` respelt in memory** | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
 
 **K1 and the exports lane** (Codex on this plan, third round). `core/exports.js` is a core part, so one lane (rule
 W27), and it is in five open PRs tonight (#1913, #1918, #1920, #1923, #1925). K1 must not be a sixth. Checked in
@@ -572,11 +572,11 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 
 ```
 R1 (#1933) ─┬─ R2 ─┬─ R4 ──────────────┐
-            │      └─ R5               │
-            └─ R3 ──┐                  │
-K1 ─────────────────┼─ F1a, F2, F5 ────┼─ Z1 ── Z2
-  └─ K1b (exports)  │                  │
-K2 (live), R4, F5 ──┴─ F1b, F3, F4 ────┤
+            │      └─ R5 ──┐           │
+            └─ R3 ─────────┤           │
+K1 ── F5 ──────────────────┼─ F1a, F2 ─┼─ Z1 ── Z2
+  └─ K1b (exports)         │           │
+K2 (live), R4 ─────────────┴─ F1b, F3, F4
 A1 ── S2 ── S3 ── S4 (live, after R4) ─┤
 S1 (#1932) ─┘        A2 ───────────────┘
 ```
@@ -586,11 +586,25 @@ S1 (#1932) ─┘        A2 ───────────────┘
 
 | File | The app | The deployed sheet | The admin | The deploy and CI | So it merges after |
 | --- | --- | --- | --- | --- | --- |
-| `data.json`, `picks.json` (F2) | Ready today (checked) | Ready today (checked) | R3: the in door maps a genus down | The tools CI and the deploy run on it are in F2, or in F5 | K1, R3 |
-| Tree files, units only (F1a) | Ready today (checked) | Ready today (checked) | R3 | In F1a, or in F5 | K1, R3 |
+| `data.json`, `picks.json` (F2) | Ready today (checked) | Ready today (checked) | R3: the in door maps a genus down | The tools CI and the deploy run on it are in F2, or in F5 | K1, R3, **R5, F5** |
+| Tree files, units only (F1a) | Ready today (checked) | Ready today (checked) | R3 | In F1a, or in F5 | K1, R3, **R5, F5** |
 | Species in full, game files by family (F1b) | K2 | K2 **confirmed live** | **R4**: the in door cannot give the admin a species' Key back (it would hand it `s:s091`, a unit's old id, where the admin's pages key a species by `s091`) | In F1b, or in F5 | K2 live, R4, F1a |
 | Candidates and judging (F3) | Not read, but for the corals' candidates in the preview (`app.js:4745`, ready today) | Not read | **R4**, for the same reason: fish and sea slug candidates are keyed by species | `tools/curplay.py` reads `data/fish-cand.json` and `data/suggest.json` at every deploy: **F5 first** | K1, R4, F5 |
-| `curation.json` (F4) | Unit keys ready today (checked); species values K2 | The same | R2 for its writes; **R4** for the species values | `tools/curplay.py` writes the players' copy from it at every deploy: **F5 first** | R2, R4, K2 live, F5 |
+| `curation.json` (F4) | Unit keys ready today (checked); species values K2 | The same | R2 for its writes; **R4** for the species values | `tools/curplay.py` writes the players' copy from it at every deploy: **F5 first** | R2, R4, K2 live, F5, R5 |
+
+**The tools are readers too** (Codex on this plan, sixth round). A tool that reads a content file and compares
+its keys with ids from somewhere else breaks, silently, the day the file is respelt and the tool is not.
+`tools/abilityeval.js` is the case: it builds `GAME` from `data.json` (`:74`-`75`) and brings its answer rows to the
+old spelling (`idRowsIn`'s default); with `data.json` in the scheme, `GAME.has()` (`:200`, `:312`) matches nothing
+and the confused genera drop out of a study's results with no error. So **every tool that reads a file is moved
+before the file is**:
+
+- **R5** moves the JS tools that read the log or a content file. Each then reads a content file through
+  `core.js` `idsOfFile` and its rows through R2's reader, so it gives the same output whichever spelling the file
+  holds. Its proof runs each tool on today's `data.json` and on the file respelt in memory, and gets one output.
+- **F5** moves the tools shared by several subjects' files, the same way through `unitids.load`.
+- **No file PR (F1a, F1b, F2, F3, F4) merges before R5 and F5.** A file PR then carries only the tools that write
+  its own file.
 
 Two rules for every file PR: it carries, or waits for, every tool that CI or the deploy runs on its file
 (`.github/workflows/checks.yml`: `check_json.py`, `datajson.py --check`, `photos.py --check`;
@@ -727,12 +741,12 @@ version (1, 5, 9) and a fourth later (4); the queue assigns them one at a time.
 | 3 | R3, the admin's file reads through the door | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js` | No | When #1933 has merged; not the lines #1932 changes (`infraRows`) |
 | 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs` | **Yes** | Built when #1932 has merged; merged when A1 is live. No change in the app |
 | 5 | S3, the one-shot, built and held | `once.gs`, `tools/studies/ree256/`, its test | **Yes** | Now. It merges only after S2 is live and the backup is checked |
-| 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3. It does not wait for K2: today's app and sheet read `data.json` in the scheme (checked, §4.2); its own proof adds the course file, `picks.json` and the sheet's replay |
-| 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1, and **before F3 and F4**: the deploy runs `curplay.py` on their files |
+| 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1, R3, **R5 and F5** (every tool that reads `data.json` moved first). It does not wait for K2: today's app and sheet read `data.json` in the scheme (checked, §4.2); its own proof adds the course file, `picks.json` and the sheet's replay |
+| 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1, and **before every file PR** (F1a, F1b, F2, F3, F4): the deploy runs `curplay.py` on some of their files, and its other tools read the rest |
 | 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Built now. Labelled `needs-pierre`; it merges after R2, R4 and F5 **and after K2 is confirmed live** (§4.3's table of readers), and the script is run again on `main`'s copy right before |
 | 9 | A1, the queues' own move | `core/content.js` | **Yes** | Now: `core/content.js` is in no open PR. It must be live before S2 is deployed |
 
-**Next, as lanes free:** R4 and R5 after R2 and R3. **K2 as soon as #1918 and #1923 have merged** (`core/tree.js`):
+**Next, as lanes free:** R4 and R5 after R2 and R3; R5 early, since every file PR, F2 included, waits for it. **K2 as soon as #1918 and #1923 have merged** (`core/tree.js`):
 it is the first thing to launch on that lane, since F1b and F4 wait for it to be live. F1a after #1923, #1926 and
 #1927; F3 after them and after R4 and F5; F1b after F1a, K2 and R4. A3 after #1924
 (`sync.js`). A2 after K1 (`core/routes.js` is free tonight). K1b when `core/exports.js` is free. S4, Z1 and Z2 at
