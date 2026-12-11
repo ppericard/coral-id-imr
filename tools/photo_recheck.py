@@ -23,9 +23,10 @@ change); what a fetcher leaves to its search query (the taxon, casual, captive) 
     it, and the observation's taxon is the species' photo taxon (the search's taxon_id);
   - fish reference photos (fi<photo>, from the iNaturalist taxon pages): tools/fish_refs.py passes, with the species'
     photo taxon as `want`;
-  - sea slugs: a species (s<taxon>): tools/fetch_seaslugs.py usable (usable_obs, and no egg annotation); a genus-level photo
-    (g:<genus>): usable_gl (agreed at the genus); a species with no name (x:<key>): usable_gl and the label field still
-    there (labelled). A genus-level observation since refined to a species of its genus is still a genus-level photo: its
+  - sea slugs (a game photo's `sp` is its unit's id, read in the scheme; seaslug.json's record says what it is): a species
+    with an iNaturalist taxon: tools/fetch_seaslugs.py usable (usable_obs, and no egg annotation); a genus-level photo (the
+    genus's id): usable_gl (agreed at the genus); a species with no name (inf): usable_gl and the label field still there
+    (labelled). A genus-level observation since refined to a species of its genus is still a genus-level photo: its
     rank is not asked again and its identifications are counted at the genus (fetch_seaslugs.agreement, on the genus's
     taxon, a few requests by taxon id), as the genus search counted them.
   The predicates are given the game photo alone among its observation's photos: a sibling's licence does not stand for it.
@@ -74,6 +75,8 @@ import fetch_local as fl  # noqa: E402  the coral candidates' rule (accepted, in
 import fetch_seaslugs as fs  # noqa: E402  the sea slugs' rules (usable, usable_gl, labelled)
 import fish_refs as fr  # noqa: E402  the fish reference photos' rule (passes)
 import inat  # noqa: E402  the one paced, retried iNaturalist client (rule C7)
+import unitids  # noqa: E402  a content file with its units in the scheme, whichever spelling it holds (REE-256)
+from idkey import key_of  # noqa: E402  the Key a species record and a photo's name meet at, for the length of the switch
 from taxonomy import inat_taxon  # noqa: E402  the iNaturalist taxon of each coral genus
 
 ROOT = HERE.parent
@@ -129,6 +132,17 @@ def load(path, default):
         return default
 
 
+def units(root, name, default=None):
+    """A content file of the repository at root with its units in the scheme (tools/unitids.py load, whichever spelling
+    the file holds), `default` when it is missing or unreadable. --root names the repository whose files are read, so
+    unitids reads that one."""
+    unitids.ROOT = str(root)
+    try:
+        return unitids.load(name)
+    except (OSError, ValueError):
+        return default
+
+
 # ---------------------------------------------------------------- what is in play
 
 
@@ -148,18 +162,23 @@ class Excluded:
 
 
 def record(subj, p, **more):
+    # ct is a taxon's name ("Isopora"), never a unit. core.js idsFlat reads a coral genus name in it as a unit and spells it
+    # coral:genus:Isopora (REE-256 finding of F5: its skip list holds t, spell and terms, not ct), so a coral's ct is read
+    # back to the name through its Key until the skip list holds it.
+    ct = p.get("ct") if isinstance(p.get("ct"), str) else ""
     return {"subj": subj, "f": p["f"], "obs": obs_id(p.get("o")), "t": p.get("t") or "", "own": bool(p.get("own")),
             "loc": p.get("loc") or "", "sp": p.get("sp") or "", "gl": bool(p.get("gl")), "src": p.get("from") or "",
-            "ct": p.get("ct") if isinstance(p.get("ct"), str) else "", **more}
+            "ct": key_of(ct), **more}
 
 
 def coral_records(root, cur):
-    """Corals in play: data.json gen and x.gen views, and the candidates curation.json genera.add names."""
-    data = load(root / "data.json", {})
+    """Corals in play: data.json gen and x.gen views, and the candidates curation.json genera.add names. A genus is its unit
+    id in both files (the scheme); its name, which iNaturalist is asked for, is its record's."""
+    data = units(root, "data.json", {})
     gens = cur.get("genera") or {}
     ex = Excluded(cur.get("exclude"))
     add = {f for c in gens.values() for f in (c.get("add") or {})}
-    out = {}
+    out, named = {}, {}
 
     def take(p, node, part):
         f = p.get("f")
@@ -168,17 +187,18 @@ def coral_records(root, cur):
         c = gens.get(node) or {}
         if f in (c.get("hide") or []) or f in (c.get("out") or {}):
             return
-        out[f] = record("coral", p, node=node, part=part)
+        out[f] = record("coral", p, node=node, genus=named.get(node, ""), part=part)
 
     for part, G in (("gen", data.get("gen") or {}), ("x.gen", (data.get("x") or {}).get("gen") or {})):
-        for g, x in G.items():
+        for uid, x in G.items():
+            named[uid] = x.get("name") or ""
             for L in (x.get("views") or {}).values():
                 for p in L:
-                    take(p, g, part)
-    for g, L in (data.get("cand") or {}).items():
+                    take(p, uid, part)
+    for uid, L in (data.get("cand") or {}).items():
         for p in L:
             if p.get("f") in add:
-                take(p, g, "cand")
+                take(p, uid, "cand")
     return list(out.values())
 
 
@@ -186,7 +206,7 @@ def tree_records(root, cur, subj, game_file, part):
     """Fish or sea slugs in play: the game file's photos, minus what curation.json excludes."""
     ex = Excluded(cur.get("exclude"), (cur.get(part) or {}).get("exclude"))
     seen, out = set(), []
-    for node, L in (load(root / game_file, {}).get("photos") or {}).items():
+    for node, L in (units(root, game_file, {}).get("photos") or {}).items():
         for p in L:
             if isinstance(p.get("f"), str) and p["f"] not in seen and p["f"] not in ex:
                 seen.add(p["f"])
@@ -196,7 +216,7 @@ def tree_records(root, cur, subj, game_file, part):
 
 def inventory(root, only=SUBJECTS):
     """Every photo in play of the subjects asked: [{subj, f, obs (or None), t, own, loc, sp, gl, src, node}]."""
-    cur = load(root / "curation.json", {})
+    cur = units(root, "curation.json", {})
     out = []
     if "coral" in only:
         out += coral_records(root, cur)
@@ -261,34 +281,56 @@ class Context:
     informal species' labels, the corals' taxa."""
 
     def __init__(self, root):
-        F = load(root / "fish.json", {})
-        self.fish = {s["id"]: s for s in F.get("species") or []}
+        F = units(root, "fish.json", {})
+        # a species record and a photo's name (fish-s001-cand-…) meet at the species' Key: the file may hold the Key alone
+        # or the full id until the switch is done (idkey.py)
+        self.fish = {key_of(s["id"]): s for s in F.get("species") or []}
         self.src = load(HERE / "seaslugs.json", {})
         self.pairs = [tuple(p) for p in ((self.src.get("photoTarget") or {}).get("exclude") or {}).get("annotations") or []]
         inf = load(HERE / "seaslug_informal.json", {})
-        self.informal = {s["key"]: s for s in inf.get("species") or []}
+        self.informal = {s["name"]: s for s in inf.get("species") or []}  # by name: the record says which one it is
+        S = units(root, "seaslug.json", {})
+        self.slugs = {s["id"]: s for s in S.get("species") or []}  # by the id a game photo's sp holds
+        self.genera = {g["id"]: g["name"] for g in S.get("genera") or []}
         self.coral_tids = {}
         self.gids = {}  # sea-slug genus name -> its iNaturalist taxon id (genus_taxa)
+
+    def slug_kind(self, sp):
+        """What a sea-slug game photo's unit (its sp) is: ("species", the iNaturalist taxon id), ("informal", the species
+        with no name's entry of tools/seaslug_informal.json), ("genus", the genus's name) or None (no record for it).
+        The species' record (seaslug.json) says which and holds its taxon, so no id is taken apart; a genus-level photo's
+        unit is the genus's id, whose name is its record's."""
+        s = self.slugs.get(sp)
+        if s and s.get("inf"):
+            inf = self.informal.get(s.get("name"))
+            return ("informal", inf) if inf else None
+        if s and s.get("inat"):
+            return "species", s["inat"]
+        p = unitids.parts(sp)
+        if not s and p and p["rank"] == "genus" and self.genera.get(sp):
+            return "genus", self.genera[sp]
+        return None
 
     def genus_taxa(self, recs, out):
         """The iNaturalist taxa of the sea-slug genera the genus-level photos belong to (fetch_seaslugs.genus_ids, a few
         requests by taxon id), so the agreement of a genus-level photo can be read at its genus."""
-        names = {self.genus_of(r) for r in recs if r["subj"] == "seaslug" and not re.fullmatch(r"s\d+", r["sp"])} - {""}
+        names = {self.genus_of(r) for r in recs if r["subj"] == "seaslug" and (self.slug_kind(r["sp"]) or ("",))[0] != "species"}
+        names -= {""}
         if names:
             self.gids = fs.genus_ids(ff.Net(Path(out) / "genus-taxa.json"), self.src, names)
 
     def genus_of(self, r):
-        """The genus a sea-slug genus-level photo is for: its unit's (g:<genus>) or its informal species' genus."""
-        key = r["sp"].split(":", 1)[1] if ":" in r["sp"] else ""
-        return self.informal[key]["genus"] if key in self.informal else key
+        """The genus a sea-slug genus-level photo is for: its unit's name or its informal species' genus."""
+        kind, v = self.slug_kind(r["sp"]) or ("", None)
+        return v if kind == "genus" else v["genus"] if kind == "informal" else ""
 
     def fish_taxa(self, *ids):
         """The photo taxa (fetch_fish.photo_taxon) of fish species ids: what a species' searches ask for."""
-        return {ff.photo_taxon(self.fish[i]) for i in ids if i in self.fish and ff.photo_taxon(self.fish[i])}
+        return {ff.photo_taxon(self.fish[key_of(i)]) for i in ids if key_of(i) in self.fish and ff.photo_taxon(self.fish[key_of(i)])}
 
     def coral_taxa(self, r):
-        """The iNaturalist taxa of the coral genera a photo may belong to: its unit's and its own taxon's genus."""
-        names = [r.get("node") or "", (r["t"] or "").split(" ")[0]]
+        """The iNaturalist taxa of the coral genera a photo may belong to: its unit's name and its own taxon's genus."""
+        names = [r.get("genus") or "", (r["t"] or "").split(" ")[0]]
         out = []
         for g in names:
             if g not in self.coral_tids:
@@ -384,21 +426,24 @@ def check_seaslug(r, o, X):
     why = common(o)
     if o is None:
         return why, ""
+    kind, want = X.slug_kind(r["sp"]) or (None, None)
+    if kind is None:
+        return None, "no record in seaslug.json for its unit"
     tr, there = own_photo(fs.trim_id(o), r["f"])
     if not there:
         why.append("photo_gone")
-    if re.fullmatch(r"s\d+", r["sp"]):  # a species: the fish's rule and no egg annotation
+    if kind == "species":  # a species: the fish's rule and no egg annotation
         ok = there and bool(fs.usable(tr, X.pairs))
-        if off_species(tr, {int(r["sp"][1:])}):
+        if off_species(tr, {want}):
             why.append("other_taxon")
         if there and not ok:
             why = diag_species(tr, why)
             if fs.is_egg(tr, X.pairs):
                 why = [x for x in why if x != "rule"] + ["egg"]
         return order(why), "fetch_seaslugs.usable"
-    # a genus-level photo (g:<genus>), or a species with no name (x:<key>, with its genus): usable_gl
+    # a genus-level photo, or a species with no name (with its genus): usable_gl
     genus = X.genus_of(r)
-    inf = X.informal.get(r["sp"].split(":", 1)[1]) if ":" in r["sp"] else None
+    inf = want if kind == "informal" else None
     name = tr.get("t") or ""
     inside = bool(genus) and (name == genus or name.startswith(genus + " "))
     if tr.get("rk") not in GENUS_OR_BELOW:

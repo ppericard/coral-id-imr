@@ -479,8 +479,9 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   `authorityId` its id there; null when the content has none, as for a coral genus), `since` the day the entry was added,
   `status` `active` or `retired` (`to`: the unit or units it went to, set by hand), `old` its ids before the scheme.
 - **`node tools/units.js`** builds it from the content files and the file before it (the units are the families, the genera
-  and each `names` kind of species of a tree subject, the genus keys of a flat one; each id is `idUp` of the old id). It
-  never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
+  and each `names` kind of species of a tree subject, the genera of a flat one; each id is the unit's id as the content spells
+  it, read as the app reads it, `idsOfFile`: the tool converts nothing, and a unit met since the switch has an empty `old`).
+  It never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
   contract. A change that adds a unit (a species, a genus) runs it. `tests/units.test.js` also fails when an entry on `main`
   is missing from the file, and a retired id in use fails the build.
 - **The admin and the tools read both forms** (`idin.js`, loaded by `admin.html` after `core.js` and required by the

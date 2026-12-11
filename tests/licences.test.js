@@ -353,6 +353,51 @@ test('a request that fails writes nothing; --dry writes nothing; a second run ch
   assert.deepStrictEqual(r.left, []);
 });
 
+// The tool holds no unit id: it reads a photo's record and passes every key of the files through. So the files in the scheme's
+// spelling (REE-256: every unit key and `sp` a full id, the game files keyed by family) give the same report and the same
+// files, key for key, as the files in the spelling of before it (REE-256, plan §4 F5; Pierre, 2026-12-11 21:55).
+test('the files in either spelling of their units give the same report and the same files, key for key', () => {
+  const C = require('../core.js');
+  const key = k =>
+    /^s\d+$/.test(k)
+      ? C.idOf('fish', 'species', k)
+      : /^t\d+$/.test(k)
+        ? C.idOf('fish', 'family', 'Entry' + k)
+        : k === 'acropora'
+          ? C.idOf('coral', 'genus', 'Acropora')
+          : k;
+  // every key of the maps the units are keys of, and every `sp` and species list, in the scheme
+  const respell = (v, inUnits = false) =>
+    Array.isArray(v)
+      ? v.map(x => (inUnits && typeof x === 'string' ? key(x) : respell(x)))
+      : v && typeof v === 'object'
+        ? Object.fromEntries(
+            Object.entries(v).map(([k, x]) => {
+              const units = ['cand', 'photos', 'sheet', 'gen'].includes(k);
+              if (units && x && typeof x === 'object' && !Array.isArray(x))
+                return [k, Object.fromEntries(Object.entries(x).map(([u, L]) => [key(u), respell(L)]))];
+              if ((k === 'sp' || k === 'for' || k === 'species') && (typeof x === 'string' || Array.isArray(x)))
+                return [k, typeof x === 'string' ? key(x) : x.map(key)];
+              return [k, respell(x)];
+            })
+          )
+        : v;
+  const FILES = [...Object.keys(files(fixture())), 'fish.json'];
+  const old = fixture(),
+    scheme = fixture();
+  for (const f of FILES) fs.writeFileSync(path.join(scheme, f), JSON.stringify(respell(read(scheme, f))));
+  const a = run(old),
+    b = run(scheme);
+  assert.deepStrictEqual(b.left, a.left);
+  assert.deepStrictEqual(
+    [b.changed, b.opener, b.stricter, b.credit, b.sa, b.missing],
+    [a.changed, a.opener, a.stricter, a.credit, a.sa, a.missing]
+  );
+  assert.deepStrictEqual(b.asked, a.asked);
+  for (const f of FILES) assert.deepStrictEqual(read(scheme, f), respell(read(old, f)), `${f}: the same file, key for key`);
+  assert.ok(a.left.length > 0 && Object.keys(a.changed).length > 0, 'the case is not empty');
+});
+
 test('batches of 200 observations a request', () => {
   const r = py(`
 calls = []
