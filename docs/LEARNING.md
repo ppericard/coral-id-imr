@@ -1186,8 +1186,8 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), on the welcome card before the first question, or on a
+card before the next quiz question for a player who skipped the welcome: "Are you in IMR's Research Assistant programme?"
 (rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
 answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
 `reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at

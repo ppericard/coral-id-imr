@@ -56,17 +56,21 @@ former names.
 
 ## The pages
 
-- **Home** (the clean URL; `home.js`, `home.css`): two doors, all in one screen, and one credit line under them
-  (`.hcred`: "By Pierre Pericard · for IMR · Credits", linking `#about`). The doors grow to fill the screen above the
-  phone tab bar: on phones the Learn and Practice buttons (tab bar icon, label, one-line purpose) take the height left
-  past a capped photo band (at most 28% of the screen), Identify is a compact row. Learn is the primary door, Identify
-  the secondary one (DESIGN.md "Home hierarchy"). A subject with no key built (the sea slugs) has the Learn door
-  alone, across the whole row (`.hdoors.one`). In the Learn & practise door, under its buttons, a quiet line leads
-  to the subject's basics module ("New to corals? Start with the basics (5 min)" to `#coral/learn/basics`; "New to reef
-  fish?" on the fish: `UNITS` `basics` `ask`), only while the module is not done (`app.js` `basicsDone`, `basicsDue`),
-  the player has fewer than 50 answers (`home.js` `FEW`), and their record does not say "I had the IMR coral course" or
-  "I know corals well" (the former level question; an IMR yes counts). On phones a short link ("New to corals? Basics in 5 min ›") takes the place of the
-  door's "Learning phase" kicker and of the line, so Home still fits one screen at 360 × 640. Home's doors are drawn
+- **Home** (the clean URL; `home.js`, `home.css`): the quiz first and central (REE-488 step 2, [decision](../decisions/2026-12-11-home-quiz-first.md)),
+  the same for every player: one Play door, three support tiles under it, all in one screen, and one credit line
+  (`.hcred`: "By Pierre Pericard · for IMR · Credits", linking `#about`). The Play door (`.hdoor.play`) holds a band of
+  photos marked with the quiz's question ("Which genus?", `.hdask`), the title ("Name the corals"; `UNITS[id].door.play`),
+  one line and **Play the quiz** (`.next.hdplay`, the page's one filled button, the whole width of the door), which opens
+  the quiz. The support tiles (`.hsup`) are Learn, Identify and My progress (Identify shows the current subject's tool;
+  a subject with no key built, the sea slugs, has no Identify tile and two tiles across the row, `.hsup.two`). The door
+  grows to fill the screen above the phone tab bar, the extra height going to its photo band (at most 38% of the screen on
+  phones). Under the Play button, a quiet centred line leads to the subject's basics module ("New to corals? Basics first,
+  5 min ›" to `#coral/learn/basics`; "New to reef fish?" on the fish: `UNITS` `basics` `ask`), only while the module is not
+  done (`app.js` `basicsDone`, `basicsDue`), the player has fewer than 50 answers (`home.js` `FEW`), and their record does
+  not say "I had the IMR coral course" or "I know corals well" (the former level question; an IMR yes counts). The quiz
+  offers the basics first to every new player all the same (`quiz.js` `basicsOfferShow`). The phone tab bar and the
+  header's tabs put Quiz first (Quiz, Learn, Identify, Progress). A first visit opens the welcome card over Home
+  ([cards.md](cards.md#the-welcome-card)). Home's door is drawn
   before the data is in ("Load order in tiers" in ARCHITECTURE.md "Overview").
 - **About and credits** (`#about`; `home.js` `viewAbout`, tier 1): who made it, the IMR course content, the photos and
   their licences (each photo keeps its own credit), References (works cited by page or link: the Coral Finder book is

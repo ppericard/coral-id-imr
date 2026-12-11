@@ -1,6 +1,6 @@
 # Cards and prompts
 
-The cards and prompts the app shows around a game: the welcome tour, the first-launch question, the notes about a
+The cards and prompts the app shows around a game: the welcome card, the first-launch question, the notes about a
 change, the one-tap questions, the "Did you know?" tips and the reminders a game gives at a break. This is the
 specification of what the code does now; why each part was decided is in [docs/decisions/](../decisions/README.md) and
 the PRs. The rules they follow are mostly in [rules/ui.md](../rules/ui.md) (U1, U10, U11) and
@@ -13,19 +13,17 @@ the progress are synced as [sync.md](sync.md) says; a signed-in player's one-tim
 Every card comes from one builder, `app.js` `cardShow` (DESIGN.md "Cards"): the `.unlock` overlay with role dialog,
 `aria-modal`, labelled by its kicker and title; the focus on its main button, kept inside on Tab and given back on
 close; Escape, Enter and a tap outside as each card says (`esc`, `enter`, `tap`: as its main or secondary button, or a
-function); the quiz's answer keys never reaching the question behind; the tour's keys passing while it waits under the
-tour; `ulClose` for `route()`; and on close `qclockAgain` (the time to answer counts from the card's close). The callers
+function); the quiz's answer keys never reaching the question behind; `ulClose` for `route()`; and on close `qclockAgain` (the time to answer counts from the card's close). The callers
 keep their own rules (when a card is due, waiting while `#tour, .unlock` is up, what a button does): `quiz.js`
 `introShow` / `introCard`, `backShow`, `bonusOfferShow`; `progress.js` `recalcNotice`, `sorryNotice`; `sync.js`
 `signinNudge`. `tests/pages.smoke.js` opens every kind and checks the dialog, its title, the focus trap, Escape and the
 focus return.
 
-**One overlay at a time** (`pages.smoke.js` checks each): an achievement pop-up waits while a card or the tour is open,
+**One overlay at a time** (`pages.smoke.js` checks each): an achievement pop-up waits while a card is open,
 and a card that opens over one sends it back to wait (`achBlocked()`, `achHold()` in `progress.js`); leaving the page a
 card opened on (Back, a tab, a link; not a redraw of the same page) closes it and its keys (`route()` calls each card's
-`ulClose`), and first-meeting cards not shown yet come next time. Any `.unlock` card or offer due while the tour runs
-(the first genus cards on the tour's games step) waits under it, hidden by `html.touring .unlock`, and its keys let the
-tour's through; it shows, focused, when the tour closes.
+`ulClose`), and first-meeting cards not shown yet come next time. The welcome card is a card like the others: the first
+genus cards are not due while it is open (they come in the quiz it opens).
 
 ## Out-of-game prompts
 
@@ -49,36 +47,47 @@ never come back to back.
 (`PULSE.WAIT`, `TIP.WAIT`), the focus is on the question or title (Enter, Next's key, presses nothing), and a tap
 outside does nothing, so a double tap or the reflex tap on Next cannot answer or dismiss it.
 
-## The welcome tour
+## The welcome card
 
-`tour.js`: 6 steps, the first-launch question first (none for a subject that does not ask it, the sea slugs); 8 for a player with two subjects or more (below). Each step
-spotlights `sel` (fallback `alt`), joined with `also` into one frame, plus an optional separate `plus` spotlight (step 3:
-Practice in the menu). The bubble never covers a spotlight: `frame()` scrolls once per step so the target fits in the
-band between the pinned header and the phone tab bar, beside or above or below the bubble (`.tbub.wide` on wide screens
-when that is what it takes); a target taller than the band shows its top, or its bottom with `tall: 'end'` (the doors).
-`arrows: true` (step 3) draws a big bobbing arrow at each spotlight (`arrows()`, below or above it, else beside, never
-over the bubble or another spotlight; the phone sheet then sits midway between the two spotlights, and on wide screens
-the bubble stands one arrow away from the target). `html.touring` adds room below the page so the last element can
-scroll clear. `place()` then puts the bubble on the free side (phones: a sheet above the tab bar, or at the top with
-`.up`). The tour never writes the number of units: it changes (rule U8). The sign-in step holds the sign-in form
-([sync.md](sync.md#accounts-and-signing-in)).
+`welcome.js` (REE-488 step 2; Pierre, 2026-12-11 14:05 and 14:49: the quiz is the app's central element, one Home for every
+player; [decision](../decisions/2026-12-11-home-quiz-first.md)). It replaced the eight-step guided tour. One card (`cardShow`,
+kind `feature`, `.unlock.welcome`, 👋, kicker "Welcome to IMR Reef ID", title "Name reef life from photos", one line:
+"It starts easy and follows your answers.") shown once per browser over Home on the first visit, then straight into the
+quiz. It holds, in this order:
 
-### The subject to start with
+1. **The subject to start with**, only for a player with two subjects or more (`app.js` `subjMine`; every new player today:
+   the fish and the sea slugs have `open: 'all'`): one `.seg` row, a button per subject (`data-wsubj`: its icon, name, *beta*
+   tag), the subject on screen pressed. A tap on another one loads it (`setSubject`, which redraws the page and closes every
+   card); the card then comes back for that subject, with its own question. The pick is kept as the Home row keeps it
+   (`SUBJECT_KEY`, synced). The subject is never a forced choice: the one on screen is pressed from the start (it is the
+   corals' unless the player chose otherwise).
+2. **The first-launch question**, for a subject that asks it (`core.js` `startAsks`: not the sea slugs): "Are you in IMR's
+   Research Assistant programme?" as a `.seg` Yes | No (`data-start`: `imr`, `new`), neither pressed until tapped, with the
+   line "If you are, the IMR course's own units and names come first." The answer is kept at once (`model.js` `startSet`,
+   `via: 'member'`; `need(2)` first, model.js comes with the quiz tier). It is the one forced choice of the card: **Start the
+   quiz** stays disabled until it is answered.
+3. **Start the quiz** (`.next`, the card's one filled button, a play icon before its words, `data-wgo`): closes the card and
+   opens the quiz once the answer is saved. The quiz then offers the basics first ([the basics offer](#the-basics-offer)),
+   then the first genus cards.
 
-New players choose the subject they start with. `tour.js` `plan()` works out the steps (`DEF`, keyed `k`) at each step.
-A player with one subject open to them (`app.js` `subjMine`: the subjects `subjOpen` lets them play; a subject with
-`open: 'group'` opens only to the admin and its group's members) gets the six steps, with no word of another subject. A player with two subjects or more gets **pick**
-first, a forced choice like the first-launch question (no Skip, no Next until answered; Escape closes the tour, the
-subject stays as it was): "What do you want to start with?", a line saying the app has that many subjects, each with
-its own progress, switchable any time, and one `.startopt.tpick` button per subject (its icon, name, *beta* tag,
-`UNITS[id].pick` line). The pick is kept (`SUBJECT_KEY`, synced) and `setSubject` loads the subject; then **ask** (that
-subject's first-launch question), **swap** (spotlights the Home subject row `.hsubj`, else the header chip), then doors,
-sign-in, games, progress, help in that subject's words (`UNITS[id].tour[k]` `{t, d}`; the steps' own words are the
-corals'). A subject that opens by signing in during the tour (a group member on a new device: the sheet's reply names
-the group, the page reloads on the sign-in step) adds pick, the new subject's question when it differs from the one
-asked, and swap right after the sign-in step, the earlier steps unchanged; what the tour started with is kept for that
-reload (`sessionStorage` `reefid-tour-open` `{two, s}`). The fish and the sea slugs have `open: 'all'`, so
-today every new player gets the several-subject tour. `tests/pages.smoke.js` part `subjtour`.
+Under the button, one quiet line for a player who already has an account, "Already playing on another device? Sign in",
+which closes the card and opens the sign-in card (`sync.js` `signinNudge(false)`). Signing in has no other step in the
+welcome: the card is offered again at 20 answers, and from the header's Sign in at any time.
+
+**Keys and focus.** The focus is on the title (`tabIndex -1`), never on a button, so a reflex Enter answers nothing. Escape
+closes the card with nothing answered; the quiz then asks the question on its own card when it opens (`quiz.js`
+`startAskShow`, [below](#the-first-launch-question)). A card that is not answered is not asked again by the welcome: the
+seen mark is written when the card is shown (`reefid-tour`, a device key that kept the tour's name; backups and resets leave it
+alone, [storage.md](storage.md)).
+
+**When.** Once the data is in (`app.js` calls `welcomeFirst`), for a browser with no `reefid-tour` mark, never on its own for
+the admin browser; `?tour` in the address shows it again, and the ? help of a page with explanations carries "Show the
+welcome card again" (`data-tour`). It sets `toured`, so the first page opened from Home (`fromHome`) carries `tr: 1` in the
+visit log. What the tour taught (where to switch subjects, the games, My progress, help) is on each page's ? help.
+
+`tests/pages.smoke.js` parts `welcome` (`welcomeCheck`: one subject, three subjects, the subject picked, the sea slugs, no
+names step), `start` (the question forced, stored, Start the quiz), `newplayer` (a brand-new player through the card) and
+`overlays` (the first cards after it).
 
 ## The first-launch question
 
@@ -86,9 +95,9 @@ The IMR membership question (rule L10; LEARNING.md "The first-launch question").
 `startSet`, `startMerge`, `quiz.js` `startAskShow`, `app.js` `MEMBER_Q`, `startOptsHtml`.
 
 **Asking.** "Are you in IMR's Research Assistant programme?", a forced choice between **Yes** and **No** (`app.js`
-`startOptsHtml`: big buttons, one per row, each with its line), asked as the welcome tour's first step (no Skip, no Next
-and no arrow key until answered) or, for a player who skipped the tour (or closed it with Escape) or who never answered,
-on a card before the next photo-quiz question (`startGate`, `.unlock.startq`: the two answers only; Escape goes Home and the
+`startOptsHtml`: big buttons, one per row, each with its line), asked on the welcome card (a Yes | No switch, Start the quiz
+waits for it: [above](#the-welcome-card)) or, for a player who skipped the welcome (or closed it with Escape) or who never
+answered, on a card before the next photo-quiz question (`startGate`, `.unlock.startq`: the two answers only; Escape goes Home and the
 quiz asks again), whatever their answers so far. A subject with no IMR content (the sea slugs: no `SUBJECTS` `start` `member`, `core.js`
 `startAsks`) has no such step or card; a record of the former level question that it holds stays as it is, read as before.
 

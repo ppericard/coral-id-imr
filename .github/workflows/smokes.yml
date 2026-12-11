@@ -78,7 +78,7 @@ jobs:
           - name: pages overlays
             smoke: pages
             part: overlays
-            what: Page smoke test, overlays (cards, prompts, the one-tap question, the tour)
+            what: Page smoke test, overlays (cards, prompts, the one-tap question, the welcome card)
           - name: pages more
             smoke: pages
             part: more
@@ -86,7 +86,7 @@ jobs:
           - name: pages rest
             smoke: pages
             part: rest
-            what: Page smoke test, rest (Coral basics, credits, pages opened, the subject tour)
+            what: Page smoke test, rest (Coral basics, credits, pages opened, the welcome card's subjects)
           - name: draw
             smoke: draw
             what: Question draw test (photoSet and distractors on the real data, every genus, 4 player levels)
