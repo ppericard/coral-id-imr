@@ -59,9 +59,12 @@ not a fixed easiest format.
   question under the aim less the further under it sits. A pair's share of the draw peaks where its chance meets the
   aim and falls with every miss after (`tests/valueserve.test.js`). The first run's repeats came from the fallback
   taking the nearest offer, which pressed the pairs answered right, not the pairs missed.
-- **What stays open for the switch-on**: the share of 2-choice questions (37% for a new coral or sea-slug player on the
-  served models before their refit, against 22% and 16% under the bracket) and of typed questions for a new player (29%
-  on the fish). Both follow from what the served models say of a new player, and are read again on the refit.
+- **What stays open for the switch-on**: how many 2-choice questions a new player gets (corals 38% against the
+  bracket's 20% to 23%, the same on the refit's models; sea slugs 10% to 54% by run) and how many typed questions (a
+  new fish player: 20% to 33% on average, up to 48% in a run). The refit (#1911) does not change either. On Pierre's
+  point of 18:17 it does change the corals: a new coral player's offers hold a question other than a duel at or above
+  the aim in 75% of the first 50 questions, against 41% before; the sea slugs' model still has no part for a unit, a
+  format or a photo, and nothing can be told there.
 
 ## Consequences
 

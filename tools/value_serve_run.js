@@ -8,9 +8,10 @@
 //   node tools/value_serve_run.js [--answers 300] [--subjects coral,fish,seaslug] [--arms 2,1] [--seed 1,2,3]
 //                                 [--players plain,weak] [--out report.json]
 //
-// One run is one seed (the player's answers and the game's numbers), and two runs of one seed still differ a little
-// (the page's own clock and ids), so a figure is read over several seeds: the report names each run's seed when more
-// than one is asked.
+// One run is one seed (the player's answers and the game's numbers). A run follows its first answers (the model's own
+// player keeps the level its first answers gave it), and two runs of one seed still differ by a few points (not traced:
+// the game reads the page's clock), so a figure is read over several seeds, as a range: the report names each run's
+// seed when more than one is asked.
 //
 // The players:
 // - plain: answers right with the chance the question was planned with (its record's pp, the prediction its answer is
