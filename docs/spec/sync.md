@@ -482,13 +482,28 @@ No gate left: the app always offers it (the script kept it from v212).
 
 ## Accounts and signing in
 
-**Signing in** (`signIn()` in `sync.js`). A one-time card (`signinNudge()`, a `.tsync` box filled by `bindSync()`) offers
-the form after `NUDGE_AT` (20) answers played without an account (`reefid-nudge`; never in the admin-token browser), and
-the header's Sign in opens it at any time. The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its
-sign-in step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once, without
-using up the 20-answer one (`signinNudge(false)`); once signed in there, its button reads "Start playing" and opens the
-photo quiz. Closing the welcome card with Escape offers nothing. The account is the app's, not a subject's: the 20
-answers count in every subject (`sync.js` `answersAll`: each subject's `~level` ok + ko, which sign-out clears).
+**Signing in** (`signIn()` in `sync.js`). The header's Sign in opens the sign-in card at any time (`signinNudge()`, a
+`.tsync` box filled by `bindSync()`). The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its sign-in
+step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once
+(`signinNudge(true)`); once signed in there, its button reads "Start playing" and opens the photo quiz. Closing the welcome
+card with Escape offers nothing. **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
+not signed in, once per session, at the break at Next after the `GUEST_CARD.AT`-th answer of the session (5; the integrator's
+call, easy to correct; a later one when the next question brings a genus card): the same form in a card (`signinNudge(false,
+true)`, name and 4-digit code) with ONE argument for every guest, most of whom are not at IMR (Pierre, 2026-12-11 18:17: «Un
+seul argument pour tous! Je vois ça je zappe»): "Keep your progress. Sign in with a name and a 4-digit code: your progress is
+kept, here and on any other device." Nothing about IMR or a trainer, short enough to read in a second (`bindSync`, box class
+`guest`). A smaller "Continue as guest" under it. It is hard to skip: a tap beside it and Enter do
+nothing, its buttons take no tap for `GUEST_CARD.WAIT` ms, Escape is "Continue as guest"; whichever way it closes, the next
+question follows. The session is the app's own, the one-tap question's (`quiz.js` `pulseVisit`, `guestCardDue`: answers
+less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when the card last showed (a time; `1` from the
+one-time 20-answer card it replaced), so it is due again in the next session and not twice within a session gap (a change
+of subject starts a pulse session in the same visit). Never to a signed-in player, in the admin-token browser, with no
+sheet, before the subject's IMR question is answered (`quiz.js` `startGate`: its card comes first, even when the answers
+so far were given in another game), or with another card, the welcome card or an achievement toast up (`promptOk`). The order of a
+new player's cards is therefore the IMR question, the basics offer (asked before the first answer of a subject), the first
+cards of the path, then this card from the 5th answer of the session (REE-487; the integrator's call, easy to correct: the
+guest card is a nudge, so it waits behind the cards that start the game). The account is the app's, not a subject's: the
+session counts answers in every subject.
 
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.
