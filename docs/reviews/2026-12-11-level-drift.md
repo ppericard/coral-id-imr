@@ -718,6 +718,14 @@ losses, numbers and gate unchanged to the last digit), only the coverage and z²
 every arm, and five arms lost one forecast inside of 108 or 138 (coral `vol`, `dir`, `vol15`, `stable`, `stable2`;
 fish `stable2`). No reading below changes direction.
 
+**A second correction, not re-run yet (Codex on #1922).** Two answers of one forecast on the same unit also share the
+unit drift added through the earlier one, which the covariance left out. `drift.py` `evaluate` now adds it
+(`q1` times the number of answers on the unit through the earlier of the two). Only an arm whose fit has a unit drift
+above zero is touched: the fish `subject` arm. The table below and its coverage figures are the run before this
+change; the sheet's rows are not on the machine that made the correction, so the arm's coverage and z² are to be read
+as a little too sure (intervals a little too narrow) until `drift.py run --part q3` is run again on the extract.
+Every loss, number, gate and recommendation is unaffected: the covariance only enters the forecast's interval.
+
 | Arm | Corals: inside, z², mean band, gap | Fish |
 | --- | --- | --- |
 | `none` | 87.0%, 1.77, ±74, 0.010 | **95.7%, 1.03**, ±72, 0.012 |
