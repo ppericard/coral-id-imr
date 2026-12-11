@@ -346,17 +346,30 @@ ease, and `judging/schema.json` has the `code` field but the import does not tak
 
 **The two criteria that follow the subject and the view**
 
+Both follow the view, with no family exception (rule S1). Pierre, 2026-12-11 22:00 Manila, to this rewrite by view
+with the mushroom-coral line below (REE-386, option 1 of
+[the 2026-12-04 proposal](../docs/reviews/2026-12-04-fungiidae-zoom-levels.md)): «Oui, si tu veux, je suis pas
+complètement convaincu, mais ok, pourquoi pas.» Accepted, with his reservation.
+
 - **Reference pose** (`p`; `o` when the photo is off it):
   - Colony view (`wide`): the whole colony showing its growth form, close enough to read the form (the tips of a
-    branching colony, the edge and stalk of a table, the plates of a foliose one).
-  - Close-up (`medium`) and Corallites (`macro`): corallites readable, the surface facing the camera, walls and septa
-    in view.
-  - A mushroom coral (growth form `U`, one free-living polyp), in any view: the one whole polyp from above, its mouth
-    and septa visible.
-  - `o`: seen at an angle that foreshortens the form or the corallites (a colony edge-on or from low down so its tips
-    or top are lost, corallites at a grazing angle, a mushroom coral from the side). It caps nothing: it is one
-    shortfall, mild when the form or the corallites still read, strong when they do not.
-- **Key characters**: the growth form and the corallite structure, plain to see. Polyps or vesicles covering the
+    branching colony, the edge and stalk of a table, the plates of a foliose one). For a free-living mushroom coral
+    (growth form `U`), the whole corallum from above or a slight three-quarter view from above (the dome of a domed
+    disc), its outline and its mouth or mouths readable.
+  - Close-up (`medium`) and Corallites (`macro`): the skeletal structure the genus is told by, facing the camera, at a
+    zoom where it reads: separate corallites with their walls and septa; valleys and ridges with their septa where
+    there are no separate corallites; the septa with their teeth or lobes for a mushroom coral or another single
+    large polyp.
+  - `o`: seen at an angle that foreshortens the form or the structure (a colony edge-on or from low down so its tips
+    or top are lost, corallites or septa at a grazing angle, a mushroom coral from the side). It caps nothing: it is one
+    shortfall, mild when the form or the structure still reads, strong when it does not.
+- **Whole** is the whole of what the view asks for: the whole colony or the whole disc in the colony view; in a
+  close-up, a field of the structure that reads across it (for a mushroom coral, a field of septa whose teeth read). A
+  close-up that crops the colony or the disc is not partial.
+- **Key characters**, by view: the growth form in the colony view (a mushroom coral: its outline and mouths); the
+  corallite or septal structure in a close-up (a mushroom coral: its teeth and lobes), plain to see. A mushroom coral
+  close-up with only a few teeth in frame and no landmark (the mouth, the margin or several septa) is one mild
+  shortfall, because the tooth size its cues rest on cannot be read there. Polyps or vesicles covering the
   corallites hide them: a strong shortfall, except in the "extended by day" genera (`polyps`, above), where polyps out are
   how the genus is seen and cost nothing here (the fish's typical look, Q456, applied to a genus). Sediment, algae or a
   veil over the surface hide them too. This criterion has no tag: it moves the ease.
@@ -366,7 +379,7 @@ ease, and `judging/schema.json` has the `code` field but the import does not tak
 | Position | Tag | Values |
 | --- | --- | --- |
 | 1 | pose | `p` reference pose, `o` off it |
-| 2 | whole | `1` the whole of what the pose asks for is in the frame; `0` partial: the colony or the polyp cut by the frame or hidden by a diver, a fish or another coral, or the corallites that carry the reading cut |
+| 2 | whole | `1` the whole of what the view asks for is in the frame; `0` partial: in the colony view the colony or the mushroom coral cut by the frame or hidden by a diver, a fish or another coral; in a close-up, the structure that carries the reading cut or hidden |
 | 3 | light | `g` good: the coral well lit, its colours visible, whatever the background; `d` dim: the coral itself poorly or unevenly lit |
 | 4 | colour loss | `0` none, `1` slight, `2` strong (the warm colours mostly gone), `3` monochrome; the water's effect, read on the colours shown: a pale or bleached live colony shows its own colour, which is not a loss |
 | 5 | clarity | `s` the finest structures (septa and teeth, corallite walls, pores) crisp across the main subject, as quality Good's tests 1 and 2; `m` soft, or sharp on a part only; `b` smeared by motion, shake or a whole-frame veil |
@@ -378,9 +391,10 @@ ease, and `judging/schema.json` has the `code` field but the import does not tak
 The count follows rule P3: `k` and `x` are the photos marked `multi` above, which stay out of the games.
 
 **Ease.** The levels of [GRID.md](GRID.md) "The five levels", read for corals: a **5** is the reference pose for its view
-and form, whole, good light, sharp, large or medium, one coral, growth form and corallites plain, a clean background;
-every one met is a 5. A mild shortfall costs one level: a slight oblique, dim light, a slight colour loss, a busy
-background (other corals, a diver, clutter at the edges), a medium-small subject, a partial colony. **Caps** (the tool
+and form, whole, good light, sharp, large or medium, one coral, the key characters of its view plain, a clean
+background; every one met is a 5. A mild shortfall costs one level: a slight oblique, dim light, a slight colour loss, a
+busy background (other corals, a diver, clutter at the edges), a medium-small subject, a partial colony, a mushroom coral
+close-up with only a few teeth and no landmark. **Caps** (the tool
 applies them): `x`, colour loss `3` and `b` at most 2; colour loss `2` at most 3; a partial subject `0` at most 4;
 nothing else caps. The quality calibration above (dark or blue water, a diver, a half-filled frame, warm light) was for
 the fine-detail rating and holds for the clarity tag only: light, colour loss, background and size cost ease in their

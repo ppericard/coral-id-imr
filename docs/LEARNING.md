@@ -1012,8 +1012,9 @@ computed on these offers.
 - **The record** `o` (`core.js` `offPack`, `offRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)): the
   generator's version (`OFFER_V`) and the chances' source, the universe's size per stratum, and per offer its format, its
   unit's and observation's tags (and the other unit's for an Again or a duel), its chance, its spread, the observations
-  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 720,
-  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` was not
+  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 805,
+  the record before `o` plus `o` and the value draw's `vd` at their longest, and `vd`, then `o`, is left out of a record
+  it would push past it. `SEL_V` was not
   raised for it: nothing served moves.
 - **The question and the checks** (rule L11). Regression and mechanics, what follows from the rules alone:
   `tests/offers.test.js` holds, for the corals, the fish and the sea slugs' settings, that the universe is every unit met
@@ -1084,17 +1085,25 @@ A's draw with its value corrected and a fallback, the third selector the compari
   nearest the aim, each by 1 / prop (`nv`).
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
-- **Not logged yet.** The pick and each offer's chance to be served given the set go in a key of the selection record of
-  their own, `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md)),
-  added in a follow-up once the open sheet-script change (REE-478) has merged. Until then `offerTag` does not call the
-  draw and the answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling
-  chances.
+- **The record** `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md);
+  `core.js` `vdPack`, `vdRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)). On every record with `o`, as the
+  question is answered (`offerTag`, `valueTag`): the draw's version, the index in `o` of the offer it would have served,
+  each of `o`'s offers' chance to be served given them (to 0.0001) and its fallback. With `o`'s offers, their chances and
+  their sampling chances, a reading can weigh each answer by the chance any of the three rules would have served it. At
+  most 81 characters (`VD_MAX`), about 50 with 8 offers; `SEL_MAX` holds the longest record with it (805), and it is left
+  out, before `o`, of a record it would push past. Logged only: no rules version (rule D5); an older sheet script drops the
+  key and the app needs nothing back (rule D4). `SEL_V` is not raised: nothing served moves.
+- **Cost.** `tools/answercost.js` (no state model served there, so the draw takes its fallback with no value): about 25
+  calls an answer more, every count within its ceiling. Under a served model it reads the parts of one question per unit
+  in play once an answer (`core.js` `stateValue`): about 0.4 ms a question in Node on the rated world, 40 to 65 units in
+  play.
 - **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
   holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
   of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
   `stateStep`'s, that a photo remembered right discounts the offer and a missed one does not, and that it reads no number
-  of the game's and writes nothing, for the three subjects. No effect is claimed; the reading on the real log comes with
-  the logged field (rule L12: per player, the expected chance against the aim, beside the bracket's and today's rule's).
+  of the game's and writes nothing, for the three subjects. No effect is claimed. The reading on the real log (rule L12),
+  on `vd` beside `o`, `of` and `pp`: per player, the expected chance the value draw would have served against the aim,
+  beside the bracket's and today's rule's; its gate is rule L11's default.
 
 ### Which genus comes next: the progressive path
 
