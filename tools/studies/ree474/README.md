@@ -19,7 +19,8 @@ this tool calls instead of copying, and its own figures and `params.json` are un
   does. `side.trace` receives the filter's own state after each answer. A player's own slopes are filtered like their
   level.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/sheetdata/extract.js <raw dir> <extract.json> --names <private names.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree474/served.js <export.json> <rows.json> [--json <served.json>] [--long 500]
     python3 tools/studies/ree474/learnfit.py run <rows.json> <report.json> --subject <id> --out tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py r1 <served.json> tools/studies/ree474/results.json
@@ -29,10 +30,10 @@ this tool calls instead of copying, and its own figures and `params.json` are un
     python3 tools/studies/ree474/studyb.py --check [results-b.json]
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet, read-only through the Google Sheets
-connector, from its first answer: columns B to O (`bo-*.json`), R to W (`rw-*.json`), Y (`y-*.json`) and A
-(`a-*.json`), saved in a folder outside the repository and deleted after the runs. Never read: P, Q, X, the Activity
-tab. **The player is the unit** (REE-481): the shared prep turns each name into P1, P2... in memory, a player's devices
-joined, the rows before the Device column kept; no label is printed or written. (The first run, before REE-481, read
+connector by the fixed plan of [../../sheetdata/](../../sheetdata/README.md), turned into its canonical extract outside
+the repository and deleted after the runs. **The player is the unit** (REE-481, REE-482): each name a pseudonym P1,
+P2..., a player's devices joined, every row from the tab's first answer, never P, Q or X; no label is printed or
+written. (The first run, before REE-481, read
 devices from row 4268; the note's sections 2 to 9 are that run's, section 10 the re-run's.)
 
 - `served.js`: the rows the fit reads, with what the scoring record logged (`rows.json`, private); and reading R1:
