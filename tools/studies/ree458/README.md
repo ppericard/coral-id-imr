@@ -15,7 +15,8 @@ a player's devices joined, every row from the tab's first answer, never P, Q or 
     node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree458/read.js <export.json> [--json <out.json>]
 
-`read.js` takes the machine slot (rule W24). It copies no engine code: each device's rows are replayed through
+`read.js` takes the machine slot (rule W24). Except for the removed level question's rules (`startrules.js`, kept as the study's historical record from REE-475:
+`startCheck`, `startBand`, `CHOICE`), it copies no engine code: each device's rows are replayed through
 `core.js` `replayProgress` with the state option the sheet's replay uses
 (`../ree395/switchon/levels.js` `stateSetup` and `liveRow`, shared with that study), and the rules it reads are the
 engine's (`stateRoot`, `stateLv`, `stateSc`, `startCheck`, `startBand`, `CHOICE`, `START`). Only the served model's

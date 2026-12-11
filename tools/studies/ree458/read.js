@@ -2,8 +2,8 @@
 // adds to it (docs/reviews/2026-12-10-level-from-first-answers.md, its section 1 declared before the run). Read-only and
 // offline: it reads the export of ../ree395/rewrite-pr6/prep.js, kept outside the repository, and prints aggregates only,
 // devices as local labels D1, D2... (rules D1, D2, L12). Every rule it runs is the engine's: core.js replayProgress with
-// the state as the sheet serves it (../ree395/switchon/levels.js stateSetup, liveRow), stateRoot, stateLv, startCheck,
-// CHOICE, START; only the root's prior (the served model's pr) changes between the arms.
+// the state as the sheet serves it (../ree395/switchon/levels.js stateSetup, liveRow), stateRoot, stateLv, and the
+// removed level question's startCheck, CHOICE (kept in ./startrules.js, REE-475), START; only the root's prior (the served model's pr) changes between the arms.
 //
 //   node tools/studies/ree458/read.js <export.json> [--json <out.json>]
 'use strict';
@@ -11,6 +11,7 @@ const fs = require('fs'),
   path = require('path');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
+const H = require('./startrules.js'); // the removed level question's rules, as served when the study ran (REE-475)
 const {stateSetup, liveRow} = require(path.join(__dirname, '..', 'ree395', 'switchon', 'levels.js'));
 
 // The rules of the reading, declared in the note's section 1 before any row was read.
@@ -88,7 +89,7 @@ const allPr = x => ({new: x, imr: x, know: x});
 function declaredPr(M, V) {
   const [c, t0, k] = C.stateSc(M),
     out = {};
-  C.CHOICE.opts.forEach(([id, v]) => (out[id] = [c + k * (C.START.W * v.p - t0), V]));
+  H.CHOICE.opts.forEach(([id, v]) => (out[id] = [c + k * (C.START.W * v.p - t0), V]));
   return out;
 }
 
@@ -172,10 +173,10 @@ function device(d, xs, setup, fresh, s) {
       edge: best.g === RULE.GRID[0] || best.g === RULE.GRID[RULE.GRID.length - 1],
       gain: RULE.WIN.map(w => gainOf(neutral, best.A, Y, w)),
       // exploratory: the answer whose band (startBand, as startCheck reads a level) holds the oracle's start
-      band: C.CHOICE.opts
+      band: H.CHOICE.opts
         .map(o => o[0])
         .find(id => {
-          const b = C.startBand(id);
+          const b = H.startBand(id);
           return lv > b[0] && lv <= b[1];
         })
     };
@@ -183,17 +184,17 @@ function device(d, xs, setup, fresh, s) {
   // Q3 inputs, the window as the app fills it (every replayable answer from the first), with the neutral level; for an
   // unknown answer, every answer's verdict (exploratory)
   const met = new Set(),
-    W = neutral.slice(0, Math.max(...C.CHOICE.AT)).map(x => {
+    W = neutral.slice(0, Math.max(...H.CHOICE.AT)).map(x => {
       const e = byRow.get(x.r);
       met.add(e.u);
       return [Math.round(x.dm * 100) / 100, x.g, e.y, e.nu === 0 ? 1 : 0, met.size];
     }),
     verdicts = c =>
       Object.fromEntries(
-        C.CHOICE.AT.map(n => {
+        H.CHOICE.AT.map(n => {
           if (W.length < n) return [n, 'short'];
           const lv = levelAt(rows, neutral, n, d, gen, state, '');
-          return [n, C.startCheck(W.slice(0, n).map(w => w.slice(0, 4)), c, lv, W[n - 1][4], 0) || 'none'];
+          return [n, H.startCheck(W.slice(0, n).map(w => w.slice(0, 4)), c, lv, W[n - 1][4], 0) || 'none'];
         })
       );
   out.levels = [20, 40, 60].map(n => r3(levelAt(rows, neutral, n, d, gen, state, '')));
@@ -209,7 +210,7 @@ function device(d, xs, setup, fresh, s) {
     // exploratory (section 1.5): the declared means with a narrow variance
     out.narrow = {q1: Object.fromEntries(RULE.M.map(m => [m, settle(narrow, neutral, m)])), gain: RULE.WIN.map(w => gainOf(neutral, narrow, Y, w))};
     out.q3 = verdicts(declared);
-  } else out.q3Any = Object.fromEntries(C.CHOICE.opts.map(([id]) => [id, verdicts(id)]));
+  } else out.q3Any = Object.fromEntries(H.CHOICE.opts.map(([id]) => [id, verdicts(id)]));
   return out;
 }
 
@@ -259,7 +260,7 @@ function subject(s, xs) {
       },
       q3: {}
     };
-  C.CHOICE.AT.forEach(n => {
+  H.CHOICE.AT.forEach(n => {
     const a = decl.filter(x => x.q3[n] !== 'short');
     sum.q3[n] = {devices: a.length, lo: a.filter(x => x.q3[n] === 'lo').length, hi: a.filter(x => x.q3[n] === 'hi').length};
   });

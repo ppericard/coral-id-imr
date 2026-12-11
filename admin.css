@@ -6047,7 +6047,42 @@ a.adm-fchip {
   border-left: 1px solid var(--line);
   padding-left: 10px;
 }
-/* Fish Photo review (admin plan PR 9): the value rows of a tile, wrapping; the pass's value (not Pierre's yet) dashed. */
+/* The column chooser above the Players table (REE-484, admin.js renderUsers): one row of chips per group, the group's
+   own first. */
+.adm-ucols {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.adm-ucrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+/* A column's right edge drags to resize it (admin.js bindUsers). The handle sits over the header cell's edge: thin with a
+   mouse, wider where a finger drags (rule U4: touch by pointer, never width), the rule showing on hover, while dragging
+   and, on a touch screen, always. The header cell is sticky, so it is the handle's positioning box. */
+.adm-utbl .adm-ures {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  border-right: 2px solid transparent;
+}
+.adm-utbl .adm-ures:hover,
+.adm-utbl .adm-ures.drag {
+  border-right-color: var(--accent);
+}
+@media (pointer: coarse) {
+  .adm-utbl .adm-ures {
+    width: 16px;
+    border-right-color: var(--line);
+  }
+} /* Fish Photo review (admin plan PR 9): the value rows of a tile, wrapping; the pass's value (not Pierre's yet) dashed. */
 .adm-frev .adm-ftag button[aria-pressed='true'] {
   background: var(--accent);
   color: var(--accent-ink);

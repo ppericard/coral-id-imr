@@ -4,8 +4,12 @@ require('../../../tests/slot.js').testGuard();
 // served models. No sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path');
 const C = require('../../../core.js');
-const {choiceOf, declaredPr, settle, signP} = require('./read.js');
+const H = require('./startrules.js'); // the removed level question's rules, kept for this study (REE-475)
+const {choiceOf, declaredPr, settle, signP, run} = require('./read.js');
 
 test('the first logged Ability reads the answer under both sets of priors, the state fresh start, or nothing', () => {
   // 0.8 x p: today's priors 0, 0.5, 1.25 and the earlier 0, 0.4, 1.0
@@ -28,7 +32,7 @@ test('the declared priors sit where the Elo started a fresh player, on the state
   const M = {c: 0.6, p: {root: [1, 0]}, sc: {t0: 0.5, k: 1.2}},
     D = declaredPr(M, 1);
   // c + k (0.8 p - t0); the readers' map turned round (stateLv) gives 0.8 p back
-  C.CHOICE.opts.forEach(([id, v]) => {
+  H.CHOICE.opts.forEach(([id, v]) => {
     assert.ok(Math.abs(C.stateLv(C.stateSc(M), D[id][0]) - C.START.W * v.p) < 1e-3, id);
     assert.strictEqual(D[id][1], 1);
   });
@@ -47,4 +51,29 @@ test('the sign test is exact, two-sided, and silent under five devices', () => {
   assert.strictEqual(signP(5, 5), 0.063);
   assert.strictEqual(signP(0, 5), 0.063);
   assert.strictEqual(signP(3, 6), 1);
+});
+
+test('the runner replays a synthetic one-row export on the level question’s historical rules (REE-475)', () => {
+  // the rules kept for the study are what the app served: the three answers, their bands, the checkpoints
+  assert.deepStrictEqual(H.CHOICE.AT, [40, 60]);
+  assert.deepStrictEqual(H.startBand('imr'), [0.25, 0.875]);
+  assert.strictEqual(H.startCheck([], 'new', 0, 0, 0), null, 'between checkpoints: no verdict');
+  const row = require('../../../idin.js').idRowsIn([
+    C.logRow({t: '2026-11-01T08:00:00Z', g: 'Acropora', a: 'Acropora', ok: 1, m: 'live', ph: 'p1.jpg', e: 0.6, th: 0.4, ch: 'Acropora Porites', id: 'a1', s: 'coral'}, 'D1')
+  ])[0];
+  const x = {r: 5000, p: 'D1', s: 'coral', u: 'Acropora', fmt: 'live', g: 0.25, y: 1, sp: '', np: 0, nu: 0, mem: 0, e: 0.6, fit: true, zm: null, rk: '', row};
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ree458-')),
+    f = path.join(dir, 'export.json');
+  fs.writeFileSync(f, JSON.stringify({v: 1, rows: [x], first: 5000, last: 5000}));
+  try {
+    const res = run(f);
+    assert.strictEqual(res.extract.rows, 1);
+    const S = res.subjects.coral;
+    assert.strictEqual(S.summary.devices, 1);
+    assert.strictEqual(S.devices[0].replayed, 1, 'the row is replayed');
+    assert.strictEqual(S.devices[0].choice, 'imr','the first logged Ability 0.4 reads as the answer');
+    assert.deepStrictEqual(S.summary.q3[40], {devices: 0, lo: 0, hi: 0}, 'one answer: the window is short, no verdict');
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
 });
