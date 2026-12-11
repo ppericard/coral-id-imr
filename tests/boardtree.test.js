@@ -103,7 +103,7 @@ test('the sheet: the species level’s tree, on the real fish.json, is kept, rea
   // a player with a family learned and a species at Advanced: the board's % is My progress's, the species counted
   const Q = {[T.f[0][0]]: {ok: 9, ko: 0, mx: 1}, [units[0]]: {ok: 9, ko: 0, mx: 1}, '~level': {ok: 220, ko: 30, th: 1}},
     want = C.treeScore(Q, T, K).pct;
-  assert.ok(want > C.treeScore({[T.f[0][0]]: Q[T.f[0][0]]}, T, K).pct);
+  assert.ok(C.treeScore(Q, T, K).raw > C.treeScore({[T.f[0][0]]: Q[T.f[0][0]]}, T, K).raw);
   s.post({name: 'Bea', pin: '1234', data: fish(Q), summary: {board: 1, boards: {fish: T}}, answers: [], idform: C.idSwitchedList()});
   assert.ok(s.get({board: '1', s: 'fish'}).rows.some(x => x[0] === 'Bea' && x[1] === want));
 });

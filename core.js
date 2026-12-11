@@ -780,9 +780,11 @@
       // "Replayed <name>".
       replayed: {gen: d => genLooks(d), tab: 'Replayed'},
       progress: ['slate', 'photos', 'groups'],
-      // The first-launch question (CHOICE below): its words for this subject, one [answer, line] per CHOICE.opts id.
+      // It asks the first-launch question (core.js MEMBER: the IMR membership question, the same for every subject that
+      // has IMR content: member). opts: the words of the answers the former level question stored, [answer, line] per
+      // CHOICE.opts id, which the admin still shows for the records that hold them.
       start: {
-        q: 'How well do you know corals?',
+        member: true,
         opts: {
           new: ['I’m new to corals', 'Start from scratch: the app shows you the basics first.'],
           imr: [`I had the ${ORG.short} coral course`, `You have met the genera in the ${ORG.lecture}.`],
@@ -943,10 +945,10 @@
         apply: (F, X) => treeStructure(F, X)
       },
       progress: ['photos'],
-      // The fish welcome question (docs/FISH_PATH.md "The fish welcome question and the IMR answer"): the coral
-      // question's twin, the same three answers' variables (CHOICE.opts). "new" offers Fish basics first.
+      // It asks the first-launch question too (docs/FISH_PATH.md "The fish welcome question and the IMR answer"): the
+      // coral subject's twin, the same words of stored answers (opts).
       start: {
-        q: 'How well do you know reef fish?',
+        member: true,
         opts: {
           new: ['I’m new to reef fish', 'Start from scratch: the basics first, then a few easy families.'],
           imr: [`I’m at ${ORG.short} (Research Assistant programme)`, `You are learning the ${ORG.short} survey families.`],
@@ -1167,9 +1169,9 @@
         apply: (F, X) => srcsStructure(F, X)
       },
       progress: ['photos'],
-      // No IMR content: no "I'm at IMR" answer.
+      // No IMR content, so no IMR question (no member): its record is only that of the former level question, read as
+      // before (opts: its words).
       start: {
-        q: 'How well do you know sea slugs?',
         opts: {
           new: ['I’m new to sea slugs', 'Start from scratch: a few easy genera first.'],
           know: ['I know sea slugs well', 'A diver or a photographer: you can already name many genera.']
@@ -1339,8 +1341,14 @@
   };
   // A subject's first-launch answer (CHOICE): reefid-sync-<subject>-start, synced with the player's progress.
   const startKey = s => subjKey(s, 'start');
-  // An answer's words for a subject (SUBJECTS start): [answer, line], null for an unknown answer.
-  const startText = (s, c) => ((subjectOf(s).start || {}).opts || {})[c] || null;
+  // The words of a stored answer for a subject (SUBJECTS start opts): [answer, line], null for an unknown answer. via: how
+  // it was given; an answer to the IMR question (core.js MEMBER) is worded as that question's, not as the former level one.
+  // Whether a subject asks the first-launch question, the IMR question: a subject with IMR content (SUBJECTS start member).
+  const startAsks = s => !!(subjectOf(s).start || {}).member;
+  const startText = (s, c, via) =>
+    via === MEMBER.via && (c === MEMBER.yes || c === MEMBER.no)
+      ? [c === MEMBER.yes ? `In the ${ORG.short} programme` : `Not in the ${ORG.short} programme`, '']
+      : ((subjectOf(s).start || {}).opts || {})[c] || null;
 
   // Fish (fish.json, built by tools/build_fish.py; docs/spec/fish.md "The game's units: families, genera, species"):
   // treeGen(F, photos, sheet) makes each of the book's families a record the engine reads like a coral genus's (app.js
@@ -3324,12 +3332,70 @@
     });
     return left;
   }
+  // ---- The device's two queues moved once, with their own marker (REE-256 A1; docs/reviews/2026-12-11-id-scheme-plan.md
+  // §4.3 "The queues' own marker") ----
+  // The players' reports waiting to be sent (sync.js REPK) and the events waiting to be sent (sync.js EVQ) were left out of
+  // the move above: the sheet translated what they held. A phone that has run the move above for every subject never runs
+  // it again, so these two get a move of their own, run at every start until done, whatever IDS_MOVED says. Its marker,
+  // QUEUES_MOVED, is a version number (QUEUES_V): a later queue is added by raising it. An entry is mapped with its own
+  // subject, and only the fields that hold a unit id move; everything else, and the entry's place in its queue, is kept.
+  const QUEUES_MOVED = 'reefid-queues-moved',
+    QUEUES_V = 1;
+  const queueSubj = S => (S && S.renamed && S.renamed.scheme ? S : null);
+  const queueList = f => L => {
+    if (!Array.isArray(L)) return L;
+    const M = L.map(f);
+    return M.every((x, i) => x === L[i]) ? L : M;
+  };
+  // A report (sync.js reportDialog): its subject is the one its address names (w, the address it was sent from: routeIn;
+  // an address with no subject's prefix is the corals', as routeIn reads it). The unit expected and the one answered (g,
+  // a) and the game's mode (m) move, as the sheet's idReport reads them; the right answer the player suggested (fix) is a
+  // name picked or typed, never an id, so it is kept as written.
+  const queueReport = r => {
+    if (!isObj(r)) return r;
+    const S = queueSubj(routeIn(typeof r.w === 'string' ? r.w : '').S);
+    if (!S) return r;
+    const o = idReport(r, x => (typeof x === 'string' && x ? unitIn(S, x) : x));
+    if (o === r || ['g', 'a', 'm'].every(k => o[k] === r[k])) return r;
+    return o.fix === r.fix ? o : {...o, fix: r.fix};
+  };
+  // An event (sync.js ev): only a card seen (k 'card', msg its unit) and a comparison opened (k 'cmp', msg its two units
+  // joined by |, the smaller first, as learn.js writes it) hold units; s is their subject. Every other event as it is.
+  const queueEvent = x => {
+    if (!isObj(x) || (x.k !== 'card' && x.k !== 'cmp') || typeof x.msg !== 'string') return x;
+    const S = queueSubj(SUBJECTS.find(s => s.id === x.s));
+    if (!S) return x;
+    if (x.k === 'card') {
+      const n = unitIn(S, x.msg);
+      return n === x.msg ? x : {...x, msg: n};
+    }
+    const L = x.msg.split('|');
+    if (L.length !== 2) return x;
+    const P = L.map(u => unitIn(S, u));
+    return P[0] === L[0] && P[1] === L[1] ? x : {...x, msg: P[0] < P[1] ? P[0] + '|' + P[1] : P[1] + '|' + P[0]};
+  };
+  // Both queues moved, then read back: marked only when nothing is left to move (a refused write leaves it unmarked, tried
+  // again at the next start). Whether it marked them now.
+  function queuesMove(store) {
+    const v = store.get(QUEUES_MOVED, 0);
+    if (typeof v === 'number' && v >= QUEUES_V) return false;
+    const jobs = [
+      ['reefid-reports', queueList(queueReport)],
+      ['reefid-evq', queueList(queueEvent)]
+    ];
+    moveJobs(store, jobs, true);
+    if (moveJobs(store, jobs, false)) return false;
+    store.set(QUEUES_MOVED, QUEUES_V);
+    return true;
+  }
   // The whole move for every subject switched and not marked yet. K names the stores the sync keeps: log0 and anonq (the
   // answers queued signed out, and sent anonymously), acked (the answers kept for a restore), anonBase (the progress before
   // the first anonymous answer), account (the sign-in record: its queue, its merge baselines, the text of a send on its way
   // and the copy a light save's delta is against); the sheet's pooled statistics kept per subject are 'reefid-photo-stats-'
-  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked.
+  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked. The two queues'
+  // move (queuesMove) runs first, whatever this one has done before.
   function idsMove(store, K) {
+    queuesMove(store);
     const R = SUBJECTS.filter(S => S.renamed && S.renamed.scheme && !idsMoved(store, S));
     if (!R.length) return [];
     const ids = R.map(S => S.id),
@@ -5635,91 +5701,26 @@
     return Math.round(Math.min(START.HI, Math.max(START.LO, v)) * 100) / 100;
   }
 
-  // The first-launch question (docs/LEARNING.md "The first-launch question" and its fallback test; docs/spec/cards.md
-  // "The record" and "The fallback card"): a forced choice among three that initialises a few variables of the model,
-  // never a coded path (v.p, the level playerStart shrinks towards; v.basics, the basics module offered first). Each
-  // subject asks its own (SUBJECTS start), stored in reefid-sync-<subject>-start (startKey) as {c, t, at, via, w, v,
-  // hd, fb, h}. Inferred silently from ASK answers on (startInfer). The fallback (startCheck) reads the answers after
-  // the choice (w) at AT answers only, against the band the answer predicts: 'lo' below its floor with one-sided
-  // confidence ZL or the opening hold fired; 'hi' with MET units met, above its ceiling with confidence Z, the
-  // first-answer level (levelFit) above it too.
+  // The first-launch question is the IMR membership question (docs/LEARNING.md "The first-launch question"): "Are you in
+  // IMR's Research Assistant programme?", asked once per subject that has one (SUBJECTS start), stored in
+  // reefid-sync-<subject>-start (startKey) as {c, t, at, via, h, ...}. Its two answers are kept as the record's existing
+  // answers, so old records keep reading right: yes is 'imr' (model.js imrSaid reads it), no is 'new' (the default
+  // player's start), both with the via MEMBER.via. A record made by the former level question (new, imr, know; the
+  // fallback cards' fb, the silent ease, the inferred answer) keeps its fields: the variables of its answer (p, the level
+  // playerStart shrinks towards, which the replay reads too: startPriorAt) and the history of its choices.
+  const MEMBER = {via: 'member', yes: 'imr', no: 'new'};
   const CHOICE = {
-    ASK: 50,
-    AT: [40, 60], // the checkpoints of the fallback window (answers after the choice); the window ends at the last
-    Z: 1.96,
-    ZL: 0.84, // "lower": one-sided 80%
-    MET: 10, // the slate genera met before a 'hi' verdict: the same as the open-all offer's (model.js INTRO.OFFER.MET)
-    // [id, variables], in order from the lowest level to the highest (startBand); their words per subject: SUBJECTS start.
+    // [id, variables], in order from the lowest level to the highest; the words of a stored answer: SUBJECTS start.
     opts: [
-      ['new', {p: 0, basics: 1}],
-      ['imr', {p: 0.5, basics: 0}],
-      ['know', {p: 1.25, basics: 0}]
+      ['new', {p: 0}],
+      ['imr', {p: 0.5}],
+      ['know', {p: 1.25}]
     ]
   };
   const startOpt = c => CHOICE.opts.find(o => o[0] === c) || null;
   // The variables of a choice (none yet, or an unknown one: the default player's).
   const startVars = c => (startOpt(c) || CHOICE.opts[0])[1];
-  // The band of levels an answer predicts: [floor, ceiling], the edges midway between its prior and its neighbours'.
-  function startBand(c) {
-    const i = CHOICE.opts.findIndex(o => o[0] === c),
-      p = j => CHOICE.opts[j][1].p;
-    return [i > 0 ? (p(i - 1) + p(i)) / 2 : -Infinity, i >= 0 && i < CHOICE.opts.length - 1 ? (p(i) + p(i + 1)) / 2 : Infinity];
-  }
-  // The level that best explains answers A ([difficulty, guess rate, right]) on the ability scale (the app's
-  // g + (1 - g) sigmoid(level - difficulty)), searched over ELO.lo..hi, and its standard error 1 / sqrt(information).
-  const stSig = x => 1 / (1 + Math.exp(-x));
-  const stP = (th, d, g) => g + (1 - g) * stSig(th - d);
-  const stInfo = (th, d, g) => {
-    const q = stSig(th - d),
-      pr = stP(th, d, g);
-    return ((1 - g) * q * (1 - q)) ** 2 / Math.max(1e-9, pr * (1 - pr));
-  };
-  const stSe = (th, A) =>
-    1 /
-    Math.sqrt(
-      Math.max(
-        1e-9,
-        A.reduce((t, a) => t + stInfo(th, a[0], a[1]), 0)
-      )
-    );
-  function levelFit(A) {
-    let best = -Infinity,
-      bt = 0;
-    for (let i = 0, lo = -1.5, hi = 3; lo + i * 0.02 <= hi + 1e-9; i++) {
-      const th = lo + i * 0.02,
-        ll = A.reduce((t, a) => t + Math.log(a[2] ? stP(th, a[0], a[1]) : 1 - stP(th, a[0], a[1])), 0);
-      if (ll > best) ((best = ll), (bt = th));
-    }
-    return [Math.round(bt * 100) / 100, stSe(bt, A)];
-  }
-  // The verdict at a checkpoint (AT: 40 or 60 answers after the choice), null between them and when consistent: 'lo'
-  // or 'hi' (above: the opening hold alone is enough for 'lo'). w: the window's answers [d, g, right, first]; lv: the
-  // global level now; met: the slate genera met; held: the opening hold fired in the window.
-  function startCheck(w, c, lv, met, held) {
-    const n = (w || []).length;
-    if (!CHOICE.AT.includes(n) || !startOpt(c) || typeof lv !== 'number') return null;
-    const [floor, ceil] = startBand(c),
-      se = stSe(lv, w),
-      z = CHOICE.Z;
-    if (isFinite(floor) && (held || lv + CHOICE.ZL * se < floor)) return 'lo';
-    if (met < CHOICE.MET || lv - z * se <= ceil) return null;
-    // The guard: the first answers on each genus above the ceiling too (never a trigger on their own).
-    const F = w.filter(a => a[3]);
-    return F.length && levelFit(F)[0] > ceil ? 'hi' : null;
-  }
-  // The choices a fallback card offers: below the current one ('lo') or above it ('hi').
-  const startNext = (c, dir) => {
-    const i = CHOICE.opts.findIndex(o => o[0] === c);
-    return (dir === 'lo' ? CHOICE.opts.slice(0, Math.max(0, i)).reverse() : CHOICE.opts.slice(i + 1)).map(o => o[0]);
-  };
-  // An existing player with ASK answers or more is not asked: the choice is inferred from their global level (the Elo
-  // over all their answers, LEVEL), the choice whose starting level W x p is nearest (midpoints: under 0.2 new, under 0.7
-  // imr, else know). Shown as "inferred" in the admin's player journey.
-  function startInfer(P) {
-    const G = (P || {})[LEVEL],
-      t = G && typeof G.th === 'number' ? G.th : 0;
-    return CHOICE.opts.reduce((b, o) => (Math.abs(START.W * o[1].p - t) < Math.abs(START.W * b[1].p - t) ? o : b))[0];
-  }
+
   // The global record made at the first answer of a record without one: it starts from the player's history (every
   // answer so far, the answer-weighted mean ability of the genera), so their earlier answers keep counting.
   function levelSeed(P) {
@@ -7777,17 +7778,92 @@
       ct = p && typeof p.ct === 'string' ? p.ct : '';
     return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
   };
-  function stateKeys(t, fmt, taxa) {
-    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
-    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
+  // photo: the photos shown as one node (shown: their files), a photo alone itself, the set a question shows together
+  // one node of its own, sorted and joined: one set of parameters for what is shown (the offline fit's photo level).
+  function stateKeys(t, fmt, taxa, shown) {
+    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '',
+      ph = (shown || [])
+        .filter(f => typeof f === 'string' && f)
+        .sort()
+        .join(' ');
+    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {}), ...(ph ? {photo: ph} : {})};
   }
+  // A photo's descriptors as a pooled level's prior reads them (docs/reviews/2026-12-11-photo-prior-part.md; the
+  // offline fit's columns, which its loader reads through here): {column: value} from its record's own fields. ease: its
+  // judged ease 1 to 5 (e), counted against; one column per value of each of the seven judged tags (jt, in the code's
+  // order: judging/GRID.md), of its view (vw) and of its quality (ql) where a record names them; cropped: 1 when it is a
+  // crop of its original (cr). A record with none of these fields describes nothing: {}.
+  const ST_TAGS = ['pose', 'whole', 'light', 'colour', 'clarity', 'size', 'count'];
+  function statePhotoDesc(p) {
+    const out = {};
+    if (!isObj(p)) return out;
+    const e = Number(p.e),
+      jt = typeof p.jt === 'string' ? p.jt : '',
+      tag = (k, v) => {
+        if (/^[a-z0-9]+$/i.test(v)) out[k + '=' + v] = 1;
+      };
+    if (e >= 1 && e <= 5) out.ease = -e;
+    if (jt.length >= ST_TAGS.length) ST_TAGS.forEach((t, i) => tag(t, jt[i]));
+    if (typeof p.vw === 'string') tag('view', p.vw);
+    if (p.ql >= 1 && p.ql <= 3) tag('quality', String(p.ql));
+    if (Object.keys(out).length) out.cropped = p.cr ? 1 : 0;
+    return out;
+  }
+  // The descriptor fields of a photo record, alone (what a replay's photo map keeps of it: statePhotoMap), null when it
+  // has none.
+  const ST_DESC = ['e', 'jt', 'cr', 'vw', 'ql'];
+  function statePhotoRec(p) {
+    if (!isObj(p) || !['e', 'jt', 'vw', 'ql'].some(k => p[k] !== undefined && p[k] !== null && p[k] !== '')) return null;
+    const out = {};
+    ST_DESC.forEach(k => {
+      if (p[k] !== undefined && p[k] !== null && p[k] !== '') out[k] = k === 'cr' ? 1 : p[k];
+    });
+    return out;
+  }
+  // The descriptors of a question from its photos' records (seen): {z: each column's mean over the photos shown, a photo
+  // that describes nothing counting 0; k: the share of the photos shown that describe something}. A level's prior takes
+  // w . z less k times its unit's centre (stateParts), so a photo without a descriptor falls back to its unit.
+  function stateDesc(seen) {
+    const L = Array.isArray(seen) ? seen : [],
+      z = {};
+    let n = 0;
+    L.forEach(p => {
+      const d = statePhotoDesc(p);
+      if (!Object.keys(d).length) return;
+      n++;
+      Object.keys(d).forEach(c => (z[c] = (z[c] || 0) + d[c] / L.length));
+    });
+    return {z, k: L.length ? n / L.length : 0};
+  }
+  // Where a pooled node its level does not hold starts, its mean: 0, its parent's value. A level with a descriptor prior
+  // (L.w: {column: weight}, fitted; L.c: {unit: the weights times the mean descriptors of that unit's photos}) starts it
+  // at what the descriptors of the photos shown give, centred on the unit asked: a photo is placed among its unit's
+  // photos, never the unit among the others. No served model carries such a level yet.
+  function statePrior(L, st) {
+    if (!isObj(L.w) || !isObj(st.desc) || !isObj(st.desc.z)) return 0;
+    const u = (st.keys || {}).unit,
+      c = isObj(L.c) && typeof u === 'string' && Object.prototype.hasOwnProperty.call(L.c, u) ? Number(L.c[u]) || 0 : 0,
+      m = Object.keys(st.desc.z).reduce(
+        (s, k) => s + (Object.prototype.hasOwnProperty.call(L.w, k) ? Number(L.w[k]) || 0 : 0) * st.desc.z[k],
+        0
+      );
+    return r4(m - (Number(st.desc.k) || 0) * c);
+  }
+  // Whether a model has a level with a descriptor prior: only then does a question carry its photos' descriptors.
+  const statePriored = M => isObj(M) && Array.isArray(M.b) && M.b.some(L => isObj(L) && isObj(L.w));
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
-  // read as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), its photos' descriptors when a level of the model
+  // reads them (stateDesc, statePriored), the player's first-launch answer c; the pooled side read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
+    keys: stateKeys(
+      t,
+      fmt,
+      (seen || []).map(stateTaxon),
+      (seen || []).map(p => p && p.f)
+    ),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
+    ...(statePriored(M) ? {desc: stateDesc(seen)} : {}),
     c: String(c || ''),
     fix: true
   });
@@ -7814,7 +7890,8 @@
   // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
   // difficulty counts against). st: {M, keys: the
   // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
-  // (the photos or the observation shown; read only by a model with a photo memory), c: the player's first-launch answer
+  // (the photos or the observation shown; read only by a model with a photo memory), desc: its photos' descriptors
+  // (stateDesc; read only by a level with a descriptor prior, statePrior), c: the player's first-launch answer
   // in force (the root's start, M.pr, when the root is made), fix: the pooled
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
@@ -7842,7 +7919,7 @@
     (M.b || []).forEach(L => {
       const k = (st.keys || {})[L.id];
       if (typeof k !== 'string' || !k) return;
-      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
+      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [statePrior(L, st), L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
     });
     if (isObj(M.t))
       stateTime(
@@ -9067,11 +9144,13 @@
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
   // characters of a hash (SEL_STAMP).
+  // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
+  // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and its
-  // key: 716, under the cap.
+  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and vd at
+  // its longest (VD_MAX), each with its key: 805 (tests/offers.test.js measures it).
   const SEL_KEYS = [
       'v',
       't',
@@ -9095,14 +9174,15 @@
       'md',
       'fl',
       'im',
-      'o'
+      'o',
+      'vd'
     ],
     SEL_STAMP = /^[0-9a-z]{6}$/,
     selStamp = t => hash53(String(t)).slice(-6).padStart(6, '0'),
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 720;
+    SEL_MAX = 805;
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -9166,6 +9246,36 @@
     // no stratum gives more offers than it has cells
     if (OFF_S.some(k => of.filter(x => x.s === k).length > Ns[k])) return null;
     return {v: Number(h[1]), src: h[2], N: Ns, of, p, sd, c, mb: f[6]};
+  }
+  // The value draw's text vd (model.js valueDraw, offerTag; docs/spec/answer.md "Context"; the decision:
+  // docs/decisions/2026-12-11-value-draw-shadow.md): fields apart by a space, the draw's version (model.js VALUE_V), the
+  // index in o of the offer it would have served, each of o's offers' chance to be served given them, in o's order (to 4
+  // decimals, no leading 0, by commas: a length that stays bounded, a chance under 0.00005 reading 0), and why it fell back
+  // (one, nv; - for the tilted draw). For example "1 3 .1204,.0003,0,.6113,.268,0,0,.0004 -". The offers' sampling chances
+  // are o's (N, the formats, c). VD_MAX: its longest, two digits each for the version and the index, OFF_N chances of 5
+  // characters and their commas, the longest fallback.
+  const VD_FBS = ['one', 'nv'],
+    VD_MAX = 2 + 1 + 2 + 1 + (6 * OFF_N - 1) + 1 + 3;
+  const vdNum = x => {
+    const t = String(Math.round(Number(x) * 1e4) / 1e4);
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  // vd: {v, i, pr, fb}; '' when it would not read.
+  function vdPack(d) {
+    const s = [d.v, d.i, d.pr.map(vdNum).join(','), d.fb || '-'].join(' ');
+    return vdRead(s) ? s : '';
+  }
+  // vd read back: {v, i, pr, fb ('' for the tilted draw)}, or null when it does not check: OFF_N chances at most, the index
+  // among them, their sum 1 to their rounding.
+  function vdRead(s) {
+    if (typeof s !== 'string' || s.length > VD_MAX) return null;
+    const f = s.split(' ');
+    if (f.length !== 4 || !/^[1-9][0-9]?$/.test(f[0]) || !/^(0|[1-9][0-9]?)$/.test(f[1]) || !['-', ...VD_FBS].includes(f[3])) return null;
+    const pr = f[2].split(',').map(x => (/^(0|1|\.[0-9]{1,4})$/.test(x) ? Number(x) : NaN)),
+      i = Number(f[1]);
+    if (pr.length < 1 || pr.length > OFF_N || pr.some(isNaN) || i >= pr.length) return null;
+    if (Math.abs(pr.reduce((a, x) => a + x, 0) - 1) > pr.length * 0.00005 + 1e-9) return null;
+    return {v: Number(f[0]), i, pr, fb: f[3] === '-' ? '' : f[3]};
   }
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
   // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
@@ -9232,7 +9342,8 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
-        o: v => !!offRead(v)
+        o: v => !!offRead(v),
+        vd: v => !!vdRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
     const o = {};
@@ -9243,6 +9354,8 @@
     }
     // as many offers in g as in of
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
+    // vd only with o, one chance for each of its offers
+    if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -9417,14 +9530,17 @@
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
   // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
-  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning. A record that
+  // carries descriptor fields has them third (ability.js statePhotoRec: what a level's descriptor prior reads).
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
-      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__') {
+        const d = statePhotoRec(x);
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : '', ...(d ? [d] : [])];
+      }
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -9489,9 +9605,11 @@
         stateKeys(
           String(r[2]),
           fmtOf(String(r[5] || ''), split(r[10]).length),
-          split(r[6]).map(f => rec(f)[0])
+          split(r[6]).map(f => rec(f)[0]),
+          split(r[6])
         ),
-      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))],
+      ...(statePriored(M) ? {desc: r => stateDesc(split(r[6]).map(f => rec(f)[2]))} : {})
     };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
@@ -9739,6 +9857,7 @@
             M: o.state.M,
             keys: o.state.keys ? o.state.keys(r) : {},
             ph: o.state.ph ? o.state.ph(r) : fs,
+            ...(o.state.desc ? {desc: o.state.desc(r)} : {}),
             c: startChoiceAt(own(starts, id), r[1]),
             fix: !!o.state.fix,
             cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
@@ -10743,6 +10862,8 @@
     stateLv,
     stateRoot,
     stateKeys,
+    statePhotoDesc,
+    stateDesc,
     stateFmt,
     stateTaxon,
     stateQuestion,
@@ -10785,6 +10906,9 @@
     OFF_MAX,
     offPack,
     offRead,
+    VD_MAX,
+    vdPack,
+    vdRead,
     ctxOf,
     ansFmtOf,
     ctxRec,
@@ -10882,13 +11006,10 @@
     CHOICE,
     startKey,
     startText,
+    startAsks,
     startOpt,
     startVars,
-    startCheck,
-    startBand,
-    levelFit,
-    startNext,
-    startInfer,
+    MEMBER,
     levelSeed,
     accountOf,
     commonFactor,

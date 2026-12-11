@@ -199,8 +199,8 @@ test('the core reads a photo down to its ct, in the question and in every replay
     'ct on the line of t only; none, another line or an odd value: the unit alone'
   );
   const q = s => C.stateQuestion({}, 'coral:genus:Acropora', 'k4', s, '').keys;
-  assert.deepStrictEqual(q([ph[0]]), {fmt: 'k4', unit: 'coral:genus:Acropora'}, 'no ct: the unit alone');
-  assert.deepStrictEqual(q([ph[2]]), {fmt: 'k4', unit: 'coral:genus:Acropora'}, 'confirmed at the genus: no species');
+  assert.deepStrictEqual(q([ph[0]]), {fmt: 'k4', unit: 'coral:genus:Acropora', photo: 'p1'}, 'no ct: the unit alone');
+  assert.deepStrictEqual(q([ph[2]]), {fmt: 'k4', unit: 'coral:genus:Acropora', photo: 'p3'}, 'confirmed at the genus: no species');
   assert.strictEqual(q([ph[2], ph[1]]).species, 'Acropora tenuis', 'the first photo confirmed down to a species');
   const pm = C.statePhotoMap([{gen: {Acropora: {views: {wide: ph}}}}]);
   assert.deepStrictEqual(pm, {p1: ['', 'i1'], p2: ['Acropora tenuis', 'i2'], p3: ['Acropora', 'i3'], p4: ['', ''], p5: ['', '']});

@@ -51,7 +51,7 @@ the shared helpers, Settings), `zoom.js` (the full-size photo viewer), `gloss.js
 `SUBJECTS`, `routeOut` / `routeIn`, `scoreAnswer`, the achievement lists; written in its parts, `core/*.js`, which
 `tools/sync_core.py` joins into the one `core.js` the pages load), `model.js` (the learning model), `quiz.js`
 (the games, typed questions, the feedback sheet), `learn.js` (the Learn pages), `progress.js` (My progress,
-achievements, the leaderboard), `home.js`, `tour.js`, `tips.js`, `flag.js`, `sync.js` (Progress sync), `live.js`;
+achievements, the leaderboard), `home.js`, `welcome.js`, `tips.js`, `flag.js`, `sync.js` (Progress sync), `live.js`;
 `proto/` (the Lab and the basics modules); `sw.js`.
 
 **How it connects.** It loads the data files and `curation.json` ("Data files", "Photos per context", "Photos"), in the
@@ -405,7 +405,7 @@ Rules D1-D9 ([rules/sheet.md](rules/sheet.md)) govern it, [SECURITY.md](SECURITY
 - **Versioning and deploy**: [sync.md](spec/sync.md#versioning-and-deploy).
 - **Tests** of the sync: [sync.md › Tests](spec/sync.md#tests).
 - **Every card comes from one builder**, **Out-of-game prompts spaced out**: [cards.md](spec/cards.md#one-card-builder).
-- **Welcome tour**, **The subject to start with**: [cards.md › The welcome tour](spec/cards.md#the-welcome-tour).
+- **Welcome card** (the subject to start with, the IMR question, Start the quiz): [cards.md › The welcome card](spec/cards.md#the-welcome-card).
 - **First-launch question**, **One per subject**, **Fallback card**:
   [cards.md › The first-launch question](spec/cards.md#the-first-launch-question).
 - **Progress recalculated for everyone, and new game modes announced**, **The apology card**:

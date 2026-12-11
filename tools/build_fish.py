@@ -205,9 +205,13 @@ def worms_record(aid):
 
 
 def accepted(rec):
-    """Follow valid_AphiaID until an accepted record (WoRMS chains are short)."""
+    """Follow valid_AphiaID until an accepted record (WoRMS chains are short). A record of status "superseded rank" (the
+    same taxon at another rank under a new AphiaID: Tetrarogidae, a family, became the subfamily Tetraroginae on
+    2026-12-09, Aploactinidae Aploactininae) is kept as itself: WoRMS still files its genera under it (their
+    classifications, checked 2026-12-11), so following it would leave its species out of the node and the key label that
+    name it (REE-493). Once WoRMS moves them, the build's unplaced and empty reports name the node to update."""
     for _ in range(5):
-        if rec["status"] == "accepted" or not rec.get("valid_AphiaID") or rec["valid_AphiaID"] == rec["AphiaID"]:
+        if rec["status"] in ("accepted", "superseded rank") or not rec.get("valid_AphiaID") or rec["valid_AphiaID"] == rec["AphiaID"]:
             return rec
         rec = worms_record(rec["valid_AphiaID"])
     return rec
