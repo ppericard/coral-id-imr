@@ -9,21 +9,22 @@ const E = require('./extract.js'),
   C = require('../../../core.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
-// Four units of each subject with photos in its game pool, in the ids its log holds (old form), and their photos.
+const RANK = {coral: 'genus', fish: 'family', seaslug: 'genus'};
+// A unit in the id of before the scheme, whichever spelling the content files hold.
+const old = u => (C.idParts(u) ? C.idDown(u) : u);
+// Four units of each subject with photos in its game pool, in the ids its log held before the scheme, and their photos.
 const UNITS = Object.fromEntries(
   ['coral', 'fish', 'seaslug'].map(sid => {
     const S = C.subjectOf(sid),
-      pool = C.unitPool(S, S.pool.files.map(J)),
-      want = {coral: /^[A-Z]/, fish: /^f:/, seaslug: /^g:/}[sid];
+      pool = C.unitPool(S, S.pool.files.map(J));
     const L = Object.entries(pool)
-      .filter(([u, cols]) => want.test(u) && cols.length >= 2)
+      .filter(([u, cols]) => (C.idParts(C.idUp(old(u), sid)) || {}).rank === RANK[sid] && cols.length >= 2)
       .slice(0, 4)
-      .map(([u, cols]) => ({u, f: cols.map(c => c[0])}));
+      .map(([u, cols]) => ({u: old(u), f: cols.map(c => c[0])}));
     assert.strictEqual(L.length, 4, sid + ' has units with photos');
     return [sid, L];
   })
 );
-const RANK = {coral: 'genus', fish: 'family', seaslug: 'genus'};
 const hm = i =>
   `2026-11-${String(10 + Math.floor(i / 600)).padStart(2, '0')} ${String(8 + Math.floor((i % 600) / 60)).padStart(2, '0')}:${String(i % 60).padStart(2, '0')}`;
 // n answers of player who in subject sid, from minute t0: a choice question, every fourth one missed, a duel now and then
