@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 295 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 296 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 295;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 296;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -13698,17 +13698,92 @@ const CORE_ = (function () { const module = {exports: {}};
       ct = p && typeof p.ct === 'string' ? p.ct : '';
     return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
   };
-  function stateKeys(t, fmt, taxa) {
-    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
-    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
+  // photo: the photos shown as one node (shown: their files), a photo alone itself, the set a question shows together
+  // one node of its own, sorted and joined: one set of parameters for what is shown (the offline fit's photo level).
+  function stateKeys(t, fmt, taxa, shown) {
+    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '',
+      ph = (shown || [])
+        .filter(f => typeof f === 'string' && f)
+        .sort()
+        .join(' ');
+    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {}), ...(ph ? {photo: ph} : {})};
   }
+  // A photo's descriptors as a pooled level's prior reads them (docs/reviews/2026-12-11-photo-prior-part.md; the
+  // offline fit's columns, which its loader reads through here): {column: value} from its record's own fields. ease: its
+  // judged ease 1 to 5 (e), counted against; one column per value of each of the seven judged tags (jt, in the code's
+  // order: judging/GRID.md), of its view (vw) and of its quality (ql) where a record names them; cropped: 1 when it is a
+  // crop of its original (cr). A record with none of these fields describes nothing: {}.
+  const ST_TAGS = ['pose', 'whole', 'light', 'colour', 'clarity', 'size', 'count'];
+  function statePhotoDesc(p) {
+    const out = {};
+    if (!isObj(p)) return out;
+    const e = Number(p.e),
+      jt = typeof p.jt === 'string' ? p.jt : '',
+      tag = (k, v) => {
+        if (/^[a-z0-9]+$/i.test(v)) out[k + '=' + v] = 1;
+      };
+    if (e >= 1 && e <= 5) out.ease = -e;
+    if (jt.length >= ST_TAGS.length) ST_TAGS.forEach((t, i) => tag(t, jt[i]));
+    if (typeof p.vw === 'string') tag('view', p.vw);
+    if (p.ql >= 1 && p.ql <= 3) tag('quality', String(p.ql));
+    if (Object.keys(out).length) out.cropped = p.cr ? 1 : 0;
+    return out;
+  }
+  // The descriptor fields of a photo record, alone (what a replay's photo map keeps of it: statePhotoMap), null when it
+  // has none.
+  const ST_DESC = ['e', 'jt', 'cr', 'vw', 'ql'];
+  function statePhotoRec(p) {
+    if (!isObj(p) || !['e', 'jt', 'vw', 'ql'].some(k => p[k] !== undefined && p[k] !== null && p[k] !== '')) return null;
+    const out = {};
+    ST_DESC.forEach(k => {
+      if (p[k] !== undefined && p[k] !== null && p[k] !== '') out[k] = k === 'cr' ? 1 : p[k];
+    });
+    return out;
+  }
+  // The descriptors of a question from its photos' records (seen): {z: each column's mean over the photos shown, a photo
+  // that describes nothing counting 0; k: the share of the photos shown that describe something}. A level's prior takes
+  // w . z less k times its unit's centre (stateParts), so a photo without a descriptor falls back to its unit.
+  function stateDesc(seen) {
+    const L = Array.isArray(seen) ? seen : [],
+      z = {};
+    let n = 0;
+    L.forEach(p => {
+      const d = statePhotoDesc(p);
+      if (!Object.keys(d).length) return;
+      n++;
+      Object.keys(d).forEach(c => (z[c] = (z[c] || 0) + d[c] / L.length));
+    });
+    return {z, k: L.length ? n / L.length : 0};
+  }
+  // Where a pooled node its level does not hold starts, its mean: 0, its parent's value. A level with a descriptor prior
+  // (L.w: {column: weight}, fitted; L.c: {unit: the weights times the mean descriptors of that unit's photos}) starts it
+  // at what the descriptors of the photos shown give, centred on the unit asked: a photo is placed among its unit's
+  // photos, never the unit among the others. No served model carries such a level yet.
+  function statePrior(L, st) {
+    if (!isObj(L.w) || !isObj(st.desc) || !isObj(st.desc.z)) return 0;
+    const u = (st.keys || {}).unit,
+      c = isObj(L.c) && typeof u === 'string' && Object.prototype.hasOwnProperty.call(L.c, u) ? Number(L.c[u]) || 0 : 0,
+      m = Object.keys(st.desc.z).reduce(
+        (s, k) => s + (Object.prototype.hasOwnProperty.call(L.w, k) ? Number(L.w[k]) || 0 : 0) * st.desc.z[k],
+        0
+      );
+    return r4(m - (Number(st.desc.k) || 0) * c);
+  }
+  // Whether a model has a level with a descriptor prior: only then does a question carry its photos' descriptors.
+  const statePriored = M => isObj(M) && Array.isArray(M.b) && M.b.some(L => isObj(L) && isObj(L.w));
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
-  // read as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), its photos' descriptors when a level of the model
+  // reads them (stateDesc, statePriored), the player's first-launch answer c; the pooled side read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
+    keys: stateKeys(
+      t,
+      fmt,
+      (seen || []).map(stateTaxon),
+      (seen || []).map(p => p && p.f)
+    ),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
+    ...(statePriored(M) ? {desc: stateDesc(seen)} : {}),
     c: String(c || ''),
     fix: true
   });
@@ -13735,7 +13810,8 @@ const CORE_ = (function () { const module = {exports: {}};
   // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
   // difficulty counts against). st: {M, keys: the
   // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
-  // (the photos or the observation shown; read only by a model with a photo memory), c: the player's first-launch answer
+  // (the photos or the observation shown; read only by a model with a photo memory), desc: its photos' descriptors
+  // (stateDesc; read only by a level with a descriptor prior, statePrior), c: the player's first-launch answer
   // in force (the root's start, M.pr, when the root is made), fix: the pooled
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
@@ -13763,7 +13839,7 @@ const CORE_ = (function () { const module = {exports: {}};
     (M.b || []).forEach(L => {
       const k = (st.keys || {})[L.id];
       if (typeof k !== 'string' || !k) return;
-      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
+      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [statePrior(L, st), L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
     });
     if (isObj(M.t))
       stateTime(
@@ -15374,14 +15450,17 @@ const CORE_ = (function () { const module = {exports: {}};
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
   // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
-  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning. A record that
+  // carries descriptor fields has them third (ability.js statePhotoRec: what a level's descriptor prior reads).
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
-      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__') {
+        const d = statePhotoRec(x);
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : '', ...(d ? [d] : [])];
+      }
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -15446,9 +15525,11 @@ const CORE_ = (function () { const module = {exports: {}};
         stateKeys(
           String(r[2]),
           fmtOf(String(r[5] || ''), split(r[10]).length),
-          split(r[6]).map(f => rec(f)[0])
+          split(r[6]).map(f => rec(f)[0]),
+          split(r[6])
         ),
-      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))],
+      ...(statePriored(M) ? {desc: r => stateDesc(split(r[6]).map(f => rec(f)[2]))} : {})
     };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
@@ -15696,6 +15777,7 @@ const CORE_ = (function () { const module = {exports: {}};
             M: o.state.M,
             keys: o.state.keys ? o.state.keys(r) : {},
             ph: o.state.ph ? o.state.ph(r) : fs,
+            ...(o.state.desc ? {desc: o.state.desc(r)} : {}),
             c: startChoiceAt(own(starts, id), r[1]),
             fix: !!o.state.fix,
             cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
@@ -16687,6 +16769,8 @@ const CORE_ = (function () { const module = {exports: {}};
     stateLv,
     stateRoot,
     stateKeys,
+    statePhotoDesc,
+    stateDesc,
     stateFmt,
     stateTaxon,
     stateQuestion,
