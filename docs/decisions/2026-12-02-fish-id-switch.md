@@ -30,4 +30,4 @@ The one id scheme plan (REE-256) moves every subject's unit ids to `subject:rank
 
 - `SUBJECTS` fish `renamed.scheme` is the switch (rule S1: data, no per-subject code); `FISH_RVS` 11; record format 2 for the fish's answers.
 - The fish's units are `fish:family:Damselfishes`, `fish:genus:Naso`, `fish:species:s091` and `fish:sciname:s091` in the app, the device's stores and the sheet's keeping and computing; players see no change.
-- Specified in docs/spec/sync.md, data.md, storage.md, subjects.md, answer.md; tests: `tests/idswitchfish.test.js` (the closing scan of every fish store, the content, the copies), `tests/idswitchfishsheet.test.js` (the script run with the switch off and on).
+- Specified in docs/spec/sync.md, data.md, storage.md, subjects.md, answer.md; tests: `tests/idswitchfish.test.js` (the closing scan of every fish store, the content, the copies), `tests/idswitchsheet.test.js` (the script run with the switch off and on).
