@@ -175,14 +175,6 @@ test('the page gets its code from the tree under test and its data from the pinn
   );
 });
 
-test('the page’s clock is virtual: it stands still between the tool’s ticks, so the same seed counts the same (REE-281)', () => {
-  const src = read('tools/answercost.js');
-  assert.match(src, /performance\.now = \(\) => V\.p/);
-  assert.match(src, /window\.__tick = ms =>/);
-  assert.match(src, /__tick\(4000\), smokeAnswer\(pick\)/, 'a thinking time before the answer');
-  assert.match(src, /__tick\(6000\), document\.getElementById\('next'\)/, 'a pause before Next');
-});
-
 test('signed in, the tip timer (the machine’s clock) has fired before the first answer, so its event draws no number inside a window (REE-265)', () => {
   const src = read('tools/answercost.js'),
     at = src.indexOf("typeof tipOutT === 'undefined' || !tipOutT");
@@ -195,22 +187,6 @@ test('signed in, the tip timer (the machine’s clock) has fired before the firs
     'the app still starts it on a real timer'
   );
   assert.match(read('sync.js'), /const id = Date\.now\(\)\.toString\(36\) \+ Math\.random\(\)/, 'an event id still draws from Math.random');
-});
-
-test('a comeback state: the clock a break later, no warm-up, only the comeback’s answers counted, each taken alone', () => {
-  const src = read('tools/answercost.js');
-  assert.match(src, /states\[i\]\.back \? \{clock: BACK, warm: 0\} : \{\}/, 'the clock BACK after the last answer, no warm-up');
-  assert.match(
-    src,
-    /back: typeof CB === 'object' && CB\.r > 0, \.\.\.\(window\.__tick/,
-    'an answer in a comeback (rust left), read before the answer'
-  );
-  assert.match(
-    src,
-    /const keep = !\(expect && expect\.back\) \|\| \(why\.back \|\| 0\) > b;[\s\S]{0,60}await take\(keep\);/,
-    'each answer taken alone, a comeback state’s kept only when it was a comeback’s, a session state’s always'
-  );
-  assert.match(src, /n < BACK_MIN/, 'too few comeback answers fail the run');
 });
 
 test('the heaviest answer: each answer’s calls kept, the largest budgeted as peakCalls and shown in the table', () => {

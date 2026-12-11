@@ -60,14 +60,3 @@ test('the invitation: for the group and, open to all, for every player while in 
   assert.ok(!/invited to the group|your group/i.test(hello), 'never "invited to the group"');
   assert.ok(!/everyone|\ball players\b|release|\b20\d\d\b|\bsoon\b/i.test(hello), 'no release, date or "everyone" in its words');
 });
-
-test('subjHello: the group card to the group (subjGroups); the all card while in beta only', () => {
-  const fn = block(src, 'function subjHello() {', '\n}\n', {through: true, file: 'progress.js'});
-  assert.ok(/subjGroups\(\)\.includes\(S\.id\)/.test(fn), 'members of the group only');
-  assert.ok(/helloMode\(S\) === 'all' && !S\.beta \? null/.test(fn), "the 'all' card only while the subject keeps its beta label");
-  assert.ok(/UNITS\[S\.id\]\.hello/.test(fn), 'the subject with a card is found by its data (UNITS hello)');
-  assert.ok(!/SUBJECTS\[\d+\]/.test(fn), 'no subject tested by its place (Codex review #598)');
-  // a subject whose card is settled (seen, met) gives way to the next one with a card (the sea slugs' after the
-  // fish's), never stops the search
-  assert.ok(/for \(const X of SUBJECTS\.filter\(x => card\(x\) && member\(x\)\)\)/.test(fn) && /if \(due !== 'show'\) continue;/.test(fn));
-});

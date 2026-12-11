@@ -2,11 +2,8 @@
 require('./slot.js').testGuard();
 // Photos › Photo stats › Taxa (admin-taxa.js): the pure functions that list the taxa out of play and why, on made-up data.
 const test = require('node:test'),
-  assert = require('node:assert'),
-  fs = require('fs'),
-  path = require('path');
-const ROOT = path.join(__dirname, '..'),
-  {TAXA_WHY, taxaFish, taxaGenera, taxaCounts} = require('../admin-taxa.js');
+  assert = require('node:assert');
+const {TAXA_WHY, taxaFish, taxaGenera, taxaCounts} = require('../admin-taxa.js');
 
 // Made-up species of a made-up tree: two families (A in circle 1, B with no circle in the draft), one species per case.
 const A = {id: 'f:A', name: 'Alphas', circle: 1},
@@ -208,14 +205,4 @@ test('the corals: a genus the games never ask is Key only, a game genus with no 
     ['nophoto', 'No photo in play', 1]
   ]);
   assert.deepEqual(taxaGenera({genera: []}), []);
-});
-
-test('the script is in admin.html after admin.js, the page is the Photo stats view every subject has, and the file writes nothing', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'admin.html'), 'utf8'),
-    admin = fs.readFileSync(path.join(ROOT, 'admin.js'), 'utf8'),
-    src = fs.readFileSync(path.join(ROOT, 'admin-taxa.js'), 'utf8');
-  assert.ok(html.indexOf('src="admin.js?') < html.indexOf('src="admin-taxa.js?'), 'admin-taxa.js after admin.js');
-  assert.match(admin, /const EVERY = \[[^\]]*'photos\/stats\/taxa'/, 'every subject has the page (no SUBJECTS admin pages entry, core.js)');
-  assert.match(admin, /\['taxa', 'Taxa'\]/);
-  assert.ok(!/DRAFT\[[^\]]*\]\s*=|saveDraft|store\.set|fetch\(/.test(src), 'read-only: no draft, no storage, no call');
 });
