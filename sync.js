@@ -2486,9 +2486,9 @@ const answersAll = () =>
     const L = ((S.id === SUBJ.id ? P : store.get(subjKey(S.id, 'progress'), {})) || {})[LEVEL] || {};
     return n + (Number(L.ok) || 0) + (Number(L.ko) || 0);
   }, 0);
-// The guest card (REE-487; Pierre, 2026-12-11): to a player not signed in, once a session, after AT answers of it (quiz.js
-// guestCardDue, a session as the app counts it: SESSION.GAP). WAIT ms: its buttons take no tap, so the reflex tap on Next
-// cannot dismiss it. The integrator's calls, easy to correct: the count and the wait.
+// The guest card (docs/decisions/2026-12-11-guest-signin-card.md): to a player not signed in, once a session, after AT answers
+// of it (quiz.js guestCardDue, a session as the app counts it: SESSION.GAP). WAIT ms: its buttons take no tap, so the reflex
+// tap on Next cannot dismiss it. The count and the wait are the integrator's calls, easy to correct.
 const GUEST_CARD = {AT: 5, WAIT: 700};
 // The sign-in card: the form in a card (the account box, bindSync, which redraws itself as the player signs in); the focus
 // goes back to the question's Next. play: once signed in, its button opens the photo quiz (the skipped tour); the header's
@@ -2682,8 +2682,8 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
   // welcome (the point is no two players with one name), said in the label itself.
   const tail = name => (/\s/.test(name) ? 'add more of your surname' : `add your surname's initial (${name} B.)`);
   const form = (name = '', pin = '', hint = '') => {
-    // The guest card (signinNudge guest; REE-487) is for every guest, most of them not at IMR: one argument, short (Pierre,
-    // 2026-12-11 18:17: «Un seul argument pour tous! Je vois ça je zappe»), nothing about IMR or a trainer.
+    // The guest card (signinNudge guest) is for every guest, most of them not at IMR: one argument, short, nothing about IMR
+    // or a trainer (docs/decisions/2026-12-11-guest-signin-card.md).
     const guest = box.classList.contains('guest');
     box.innerHTML = `${
       guest

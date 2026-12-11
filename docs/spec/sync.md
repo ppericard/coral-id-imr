@@ -481,8 +481,12 @@ nothing, its buttons take no tap for `GUEST_CARD.WAIT` ms, Escape is "Continue a
 question follows. The session is the app's own, the one-tap question's (`quiz.js` `pulseVisit`, `guestCardDue`: answers
 less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when the card last showed (a time; `1` from the
 one-time 20-answer card it replaced), so it is due again in the next session and not twice within a session gap (a change
-of subject starts a pulse session in the same visit). Never signed in, in the admin-token browser, with no sheet, before
-the first-launch question is answered, or with another card, the tour or an achievement toast up (`promptOk`). The
+of subject starts a pulse session in the same visit). Never to a signed-in player, in the admin-token browser, with no
+sheet, before the subject's IMR question is answered (`quiz.js` `startGate`: its card comes first, even when the answers
+so far were given in another game), or with another card, the tour or an achievement toast up (`promptOk`). The order of a
+new player's cards is therefore the IMR question, the basics offer (asked before the first answer of a subject), the first
+cards of the path, then this card from the 5th answer of the session (REE-487; the integrator's call, easy to correct: the
+guest card is a nudge, so it waits behind the cards that start the game). The
 account is the app's, not a subject's: the session counts answers in every subject. Skipping the tour before its sign-in
 step (Skip or Escape) shows the same card (without the guest part) at once (skipped on the sign-in step itself, the form
 was seen and dismissed: no card then); once signed in there, its button reads "Start playing" and opens the photo quiz.

@@ -2248,7 +2248,7 @@ const pulseDue = (h = hashNow()) => {
   const v = pulseV();
   return a >= PULSE.FIRST && (c < at || c - at >= PULSE.EVERY * (st.x ? PULSE.AFTERX : 1)) && !!v && v.s === SUBJ.id && pulseSess(v);
 };
-// The guest card (REE-487; Pierre, 2026-12-11 14:05 and 14:07; sync.js GUEST_CARD, signinNudge): to a player not signed in,
+// The guest card (docs/decisions/2026-12-11-guest-signin-card.md; sync.js GUEST_CARD, signinNudge): to a player not signed in,
 // once per session, from the GUEST_CARD.AT-th answer of it, a card at the break at Next with the sign-in form in it and
 // "Continue as guest" under it. The session is the app's own, the pulse's (pulseVisit: answers under SESSION.GAP apart,
 // v.t0 its start, v.n its answers, counted in every game and every subject); NUDGE keeps when the card last showed, so it
