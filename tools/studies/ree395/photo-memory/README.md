@@ -7,12 +7,12 @@ Offline only: nothing here is served, changes the app, writes the sheet or reach
 The part itself is in `core/ability.js` (`stateParts`, `stateMem`), switched off with the state.
 
 **Inputs, private (rules D1, D2, L12).** The export of [PR 6's prep](../rewrite-pr6/README.md) (the Answers tab read
-read-only through the Google Sheets connector, never column A) and the folds of PR 6's `folds.py`, both kept outside
+read-only through the Google Sheets connector, players as P1, P2... from column A, never P, Q or X) and the folds of PR 6's `folds.py`, both kept outside
 the repository and deleted after the run. **Public inputs**, from the checkout: the photo records (`data.json`,
 `data/cand.json`, `fish-game.json`, `fish-photos.json`, `data/fish-cand.json`, the sea slugs' two), `core.js`, PR 5's
 and PR 6's tools.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export-ob.json> <folds.json>
     node tools/studies/ree395/photo-memory/replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>]

@@ -1,6 +1,7 @@
 // REE-437, step 3 of the engine rewrite: the fit's rows with the photo part's keys (README.md beside this file).
-// Read-only. The rows are the offline fit's own (../rewrite-pr5/prep.js rowsOf: the same private replies, the same
-// columns, devices as D1, D2..., never column A, B, P, Q or X); this file only adds to each row what three levels read:
+// Read-only. The rows are the offline fit's own (../rewrite-pr5/prep.js rowsOf, from the canonical extract of
+// tools/sheetdata/extract.js: players as P1, P2..., never P, Q or X); this file only adds to each row what three levels
+// read:
 //   o    the specimen: the observation its photos come from (core.js statePhotoMap, obsKey: the key of the state's
 //        photo memory; a photo without one is its own); '' when the photos shown come from several, or there is none
 //   kn   whether every photo shown has a record in today's content files (a count for the run's reading; no level)
@@ -70,17 +71,17 @@ if (require.main !== module) {
 const argv = process.argv.slice(2);
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, OUT] = argv;
-if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
-if (P5.inside(REPO, OUT) || P5.inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const [SRC, OUT] = argv;
+if (!SRC || !OUT) throw new Error('usage: prep.js <extract.json> <export.json> [--repo <checkout>]');
+if (P5.inside(REPO, OUT) || P5.inside(REPO, SRC)) throw new Error('the extract and the export stay outside the repository (rule D2)');
 const rd = f => {
   const p = path.join(REPO, f);
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null;
 };
 const S = {C: require(path.join(REPO, 'core.js')), A: require(path.join(REPO, 'analysis.js')), TT: require(path.join(REPO, 'taxtree.js')), rd};
-const B = {cg: P5.block(RAW, 'cg-'), l: P5.block(RAW, 'l-'), rv: P5.block(RAW, 'rv-'), y: P5.block(RAW, 'y-')};
-const X = addParts(P5.rowsOf(B, S), S);
-fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
+const E = P5.blocksOf(SRC);
+const X = addParts(P5.rowsOf(E.B, S), S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, read: {...X.read, extract: E.extract}, first: E.first, last: E.last}));
 // Per subject: the answers, those with a photo logged, with every photo found in today's records (and the devices with
 // 100 such answers or more: the fit's gate on the answers with a record), with one specimen, with several photos, with a
 // Key group.
@@ -101,4 +102,4 @@ Object.values(by).forEach(n => {
   n.devices_100_record = Object.values(n.dev).filter(x => x >= 100).length;
   delete n.dev;
 });
-console.log(`rows ${X.rows.length}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; ${JSON.stringify(by)}`);
+console.log(`rows ${X.rows.length}; players ${X.players} (by ${X.keyedBy}); left out ${JSON.stringify(X.left)}; ${JSON.stringify(by)}`);

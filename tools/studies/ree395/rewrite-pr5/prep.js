@@ -1,18 +1,13 @@
 // REE-395 rewrite, PR 5: the answer log as the offline fit's rows (tools/studies/ree395/rewrite-pr5/README.md).
-// Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private directory outside the
-// repository, and the public content files of a checkout; it writes one export, outside the repository too. Never read:
-// column A (Name), B (Time), P (Typed), X (Rejected tries). Each device id becomes D1, D2... at once, in order of first
-// appearance, and the raw id is dropped; the labels are local to one extract.
+// Read-only. It reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside the repository:
+// every row from the first, each linked to its player as P1, P2..., a player's devices joined, never P, Q or X) and the
+// public content files of a checkout; it writes one export, outside the repository too. Of the extract it reads columns
+// C to G (Genus shown, Answered, Right, Mode, Photos), L (Choices) and R to V (Subject, Rank, Taxon shown, Taxon
+// answered, Species shown), and the player.
 //
-//   node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json> [--repo <checkout>]
-//
-// The raw directory holds the connector's {range, values} replies, by file name (any number of each, any row chunks; a
-// reply's range gives its first row, so chunks are aligned by sheet row):
-//   cg-*.json  Answers columns C to G (Genus shown, Answered, Right, Mode, Photos)
-//   l-*.json   Answers column L (Choices)
-//   rv-*.json  Answers columns R to V (Subject, Rank, Taxon shown, Taxon answered, Species shown)
-//   y-*.json   Answers column Y (Device)
-// Rows without a device (logged before the Device column) are left out: the device is the players' stand-in.
+//   node tools/studies/ree395/rewrite-pr5/prep.js <extract.json> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr5/prep.js --check <export.json>
+//       the export's record of the rows read, kept and dropped by reason (read; checkRead) is there and adds up
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -22,28 +17,63 @@ const {oneValue} = require('../survey-b/count.js');
 // tapped (one name, four photos: its own format node, levelfit.py factor 'fmt'; Pierre, 2026-12-09 13:09 and 13:11).
 // A wink and a live answer are not quiz questions.
 const LEFT_OUT = ['wink', 'live'];
-const rowOf = range => Number(/![A-Z]+(\d+):/.exec(range)[1]);
+// The sheet's data: the canonical extract, the one reader of the answer log every study uses (REE-482).
+const SD = require('../../../sheetdata/extract.js');
 // The photos that describe a question (its species, its tags, the photo memory, the time block's photo intensity):
 // those of the unit asked. A Find the X shows four tiles of four units; only the asked unit's tile describes it, and the
 // game logs that tile alone in Photos (quiz.js answer: "|f: ... ph its own photo only", since #885). A Find the X row
 // that logs anything else has no photo-side key (keyPhotos returns none). mode: the logged mode; ph: the Photos logged.
 const FIND_RE = /\|f(\||$)/;
 const keyPhotos = (mode, ph) => (FIND_RE.test(String(mode || '')) ? (ph.length === 1 ? ph.slice() : []) : ph);
-function block(raw, pre) {
-  const out = new Map();
-  fs.readdirSync(raw)
-    .filter(f => f.startsWith(pre) && f.endsWith('.json'))
-    .forEach(f => {
-      const R = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8')),
-        r0 = rowOf(R.range);
-      (R.values || []).forEach((v, i) => out.set(r0 + i, v || []));
-    });
-  return out;
+// A study's blocks of the extract in a file ({cg, l, rv, bo, rw, p, y}: {sheet row: cells}), its record checked
+// (tools/sheetdata/extract.js check), with the extract's own record of the rows read: {B, first, last, extract}.
+function blocksOf(file) {
+  const X = SD.readCheck(file);
+  return {B: SD.blocks(X), first: X.first, last: X.last, extract: X.read};
+}
+// The player of a row, the unit of every gate (rule L12). B.p, the player the canonical extract names
+// (tools/sheetdata/extract.js: column A as P1, P2..., a player's devices joined, the rows before the Device column kept;
+// REE-481, REE-482). Without it (a made-up B), the device (B.y) stands in, as D1, D2... (the runs before REE-481).
+// {of(r): the label or null, miss: the left-out count's key for a row with none, size(): the players met}.
+function playerKey(B) {
+  const byName = !!(B.p && B.p.size),
+    map = new Map();
+  return {
+    byName,
+    miss: byName ? 'noname' : 'nodev',
+    of: r => {
+      const id = byName ? B.p.get(r) || '' : String((B.y.get(r) || [])[0] || '').trim();
+      if (!id) return null;
+      if (!map.has(id)) map.set(id, byName ? id : 'D' + (map.size + 1));
+      return map.get(id);
+    },
+    size: () => map.size
+  };
 }
 const words = x =>
   String(x || '')
     .split(/\s+/)
     .filter(Boolean);
+// What a prep read, kept and dropped, by reason (REE-481): recorded in its export (`read`) and printed, so a reader can
+// tell which rows a run rests on. n: the answer rows read (the header and empty rows aside); rows: those kept; left: the
+// prep's counts; drops: the keys of left that drop a row (the others count kept rows that lack a field, as PR 5's
+// nolineage and notaxon); K: the playerKey. checkRead(E): the export's record, or an Error when it is missing or its
+// counts do not add up (rows read = kept + dropped).
+function readRecord(n, rows, left, drops, K) {
+  const dropped = Object.fromEntries(drops.map(k => [k, left[k] || 0]));
+  return {rows: n, kept: rows.length, dropped, players: K.size(), keyed_by: K.byName ? 'name' : 'device', counts: {...left}};
+}
+function checkRead(E) {
+  const R = E && E.read,
+    nat = x => Number.isInteger(x) && x >= 0;
+  if (!R || !nat(R.rows) || !nat(R.kept) || !R.dropped || typeof R.dropped !== 'object') return new Error('the export holds no record of the rows read (prep.js read)');
+  if (!Object.values(R.dropped).every(nat)) return new Error('a dropped count is not a count');
+  const sum = R.kept + Object.values(R.dropped).reduce((s, x) => s + x, 0);
+  if (sum !== R.rows) return new Error(`rows read ${R.rows} != kept ${R.kept} + dropped ${sum - R.kept}`);
+  if (!Array.isArray(E.rows) || E.rows.length !== R.kept) return new Error(`kept ${R.kept} != the export's rows ${(E.rows || []).length}`);
+  if (!['name', 'device'].includes(R.keyed_by) || !nat(R.players)) return new Error('the record does not say what keys a player');
+  return R;
+}
 const binom = t => (/^[A-Z][a-z-]+ [a-z][a-z.-]*( |$)/.test(t || '') ? t.split(' ').slice(0, 2).join(' ') : '');
 
 // The lineage of a genus in tools/taxonomy.json `lineage.<subject>`: {rank: node id}, the root left out (it is the
@@ -97,11 +127,7 @@ function rowsOf(B, S) {
   const taxa = photoTaxa(C, rd),
     meta = A.photoMeta(data, rd('curation.json'), rd('quality.json'), rd('data/metrics.json'), C),
     metaF = A.photoMetaFish(rd('fish-game.json'));
-  const dmap = new Map();
-  const dev = id => {
-    if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
-    return dmap.get(id);
-  };
+  const K = playerKey(B);
   const unit = (s, id, sp) => {
     try {
       return C.unitIn(C.subjectOf(s), id, sp);
@@ -111,21 +137,22 @@ function rowsOf(B, S) {
   };
   const rows = [],
     seen = {},
-    left = {nodev: 0, format: 0, subject: 0, nolineage: 0, notaxon: 0},
+    left = {[K.miss]: 0, format: 0, subject: 0, nolineage: 0, notaxon: 0},
     find = {answers: 0, notile: 0},
     nodes = {};
+  let n = 0;
   const last = Math.max(...B.cg.keys());
   for (let r = Math.min(...B.cg.keys()); r <= last; r++) {
     const c = B.cg.get(r) || [],
-      v = B.rv.get(r) || [],
-      id = (B.y.get(r) || [])[0] || '';
+      v = B.rv.get(r) || [];
     if (!c[0] || c[0] === 'Genus shown') continue;
-    if (!id) {
-      left.nodev++;
+    n++;
+    const p = K.of(r);
+    if (!p) {
+      left[K.miss]++;
       continue;
     }
     const s = v[0] || 'coral',
-      p = dev(id),
       mode = c[3] || '',
       ch = words((B.l.get(r) || [])[0]),
       ph = keyPhotos(mode, words(c[4]));
@@ -134,7 +161,7 @@ function rowsOf(B, S) {
       continue;
     }
     const u = unit(s, c[0], v[4] || '');
-    // earlier answers of this device in the subject and on the unit, whatever their format
+    // earlier answers of this player in the subject and on the unit, whatever their format
     const kp = p + '|' + s,
       ku = kp + '|' + u,
       np = seen[kp] || 0,
@@ -182,7 +209,7 @@ function rowsOf(B, S) {
     // ph: the photos that describe the question (keyPhotos), which levelfit.py inert reads for the observer level
     rows.push({p, s, u, rk: v[1] || '', fmt, g: C.guessOf(mode, ch.join(' ')), y: c[2] === '1' ? 1 : 0, sp, lin, tags, np, nu, ph});
   }
-  return {rows, left, find, nodes, devices: dmap.size};
+  return {rows, left, find, nodes, players: K.size(), keyedBy: K.byName ? 'name' : 'device', read: readRecord(n, rows, left, [K.miss, 'subject', 'format'], K)};
 }
 
 const inside = (dir, f) => {
@@ -191,26 +218,38 @@ const inside = (dir, f) => {
 };
 
 if (require.main !== module) {
-  module.exports = {rowsOf, lineageOf, coralTaxa, photoTaxa, speciesOf, block, binom, inside, keyPhotos, LEFT_OUT};
+  module.exports = {rowsOf, playerKey, readRecord, checkRead, checkCli, blocksOf, lineageOf, coralTaxa, photoTaxa, speciesOf, binom, inside, keyPhotos, LEFT_OUT};
   return;
 }
 
+// prep.js --check <export.json>: exit 1 when the export holds no record of the rows read, or its counts do not add up.
+function checkCli(argv) {
+  if (argv[0] !== '--check') return false;
+  const R = checkRead(JSON.parse(fs.readFileSync(argv[1], 'utf8')));
+  if (R instanceof Error) {
+    console.error('✗ ' + R.message);
+    process.exit(1);
+  }
+  console.log(`✓ rows read ${R.rows}, kept ${R.kept}, dropped ${JSON.stringify(R.dropped)}; players ${R.players} (by ${R.keyed_by})`);
+  return true;
+}
 const argv = process.argv.slice(2);
+if (checkCli(argv)) return;
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, OUT] = argv;
-if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
-if (inside(REPO, OUT) || inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const [SRC, OUT] = argv;
+if (!SRC || !OUT) throw new Error('usage: prep.js <extract.json> <export.json> [--repo <checkout>]');
+if (inside(REPO, OUT) || inside(REPO, SRC)) throw new Error('the extract and the export stay outside the repository (rule D2)');
 const S = {
   C: require(path.join(REPO, 'core.js')),
   A: require(path.join(REPO, 'analysis.js')),
   rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))
 };
-const B = {cg: block(RAW, 'cg-'), l: block(RAW, 'l-'), rv: block(RAW, 'rv-'), y: block(RAW, 'y-')};
-const X = rowsOf(B, S);
-fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
+const E = blocksOf(SRC);
+const X = rowsOf(E.B, S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, read: {...X.read, extract: E.extract}, first: E.first, last: E.last}));
 const by = {};
 X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
 console.log(
-  `rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; Find the X ${JSON.stringify(X.find)}`
+  `rows read ${X.read.rows}, kept ${X.rows.length} ${JSON.stringify(by)}, dropped ${JSON.stringify(X.read.dropped)}; players ${X.players} (by ${X.keyedBy}); counts ${JSON.stringify(X.left)}; Find the X ${JSON.stringify(X.find)}`
 );

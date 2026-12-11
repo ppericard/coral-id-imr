@@ -5,15 +5,15 @@ The scripts of PR 6 of the engine rewrite (the ordered PR list on REE-395, 2026-
 Offline only: nothing here is served, changes the app, writes the sheet or reaches it from a test (rules D1, L11, L12).
 The state itself is in `core/ability.js` (`stateParts`, `stateStep`, `stateScore`), switched off.
 
-**Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet ("IMR Coral ID – RA progress" <!-- rename-app: keep -->),
-read read-only through the Google Sheets connector, the replies saved in a folder outside the repository and deleted
-after the run: columns B to O (`bo-*.json`), R to W (`rw-*.json`) and Y (`y-*.json`), in any row chunks. Never read:
-column A (Name), P (Typed), Q (Retyped right) and X (Rejected tries). Each device id becomes D1, D2... in memory, in
-order of first appearance, and never reaches a committed file; rows without a device are left out.
+**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab ("IMR Coral ID – RA
+progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md), outside the repository
+and deleted after the run: every row from the first answer, never P, Q or X, each answer linked to its player as P1,
+P2..., a player's devices joined (REE-481, REE-482). Of it `prep.js` reads columns B to O and R to W. The export records
+the rows read, kept and dropped by reason (`read`); `prep.js --check <export.json>` checks it.
 **Public inputs**, from the checkout: PR 5's `../rewrite-pr5/params.json` and `levelfit.py`, `core.js`, `data.json`,
 `fish.json`, `seaslug.json`.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]
          [--baseline v1|live]
@@ -50,7 +50,7 @@ The replay that judges the state with its time block before the switch-on (REE-4
 study's section 4). The results and their reading:
 [docs/reviews/2026-12-08-response-time-t3-replay.md](../../../../docs/reviews/2026-12-08-response-time-t3-replay.md).
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]
          [--baseline v1|live]

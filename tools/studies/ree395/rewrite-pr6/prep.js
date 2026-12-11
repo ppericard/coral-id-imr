@@ -1,21 +1,16 @@
 // REE-395 rewrite, PR 6: the answer log as the replay's rows (tools/studies/ree395/rewrite-pr6/README.md).
-// Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private directory outside the
-// repository, and the public content files of a checkout; it writes one export, outside the repository too. Never read:
-// column A (Name), P (Typed), Q (Retyped right), X (Rejected tries). Each device id becomes D1, D2... at once, in order
-// of first appearance, and the raw id is dropped; the labels are local to one extract.
+// Read-only. It reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside the repository:
+// every row from the first, each linked to its player as P1, P2..., a player's devices joined, never P, Q or X) and the
+// public content files of a checkout; it writes one export, outside the repository too. Of the extract it reads columns
+// B to O (Time, Genus shown, Answered, Right, Mode, Photos, Id, Expected, Ability, New photos, Choices, Seconds,
+// Enlarged, UTC offset), R to W (Subject, Rank, Taxon shown, Taxon answered, Species shown, Scoring) and the player.
 //
-//   node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr6/prep.js --check <export.json>   the record of the rows read adds up (PR 5's)
 //
-// The raw directory holds the connector's {range, values} replies, by file name (any number of each, any row chunks; a
-// reply's range gives its first row, so chunks are aligned by sheet row):
-//   bo-*.json  Answers columns B to O (Time, Genus shown, Answered, Right, Mode, Photos, Id, Expected, Ability, New
-//              photos, Choices, Seconds, Enlarged, UTC offset)
-//   rw-*.json  Answers columns R to W (Subject, Rank, Taxon shown, Taxon answered, Species shown, Scoring)
-//   y-*.json   Answers column Y (Device)
-// Rows without a device (logged before the Device column) are left out: the device is the players' stand-in.
-// Each row of the export: {r: its sheet row, p, s, u (the unit, in the scheme's spelling), fmt, g (the guess rate the game
-// logged), y, sp (the species of the photo), np, nu (the device's earlier answers in the subject and on the unit), mem
-// (the device's history with the most familiar photo shown, core.js memBucket: 0 never shown to 3 right twice), e (the
+// Each row of the export: {r: its sheet row, p (the player's label), s, u (the unit, in the scheme's spelling), fmt, g
+// (the guess rate the game logged), y, sp (the species of the photo), np, nu (the player's earlier answers in the subject
+// and on the unit), mem (the player's history with the most familiar photo shown, core.js memBucket: 0 never shown to 3 right twice), e (the
 // logged Expected), fit (a row PR 5's fit reads, its prep.js LEFT_OUT: a name chosen or typed, a Find the X), zm (the enlarging mark: 1, 0, null when not
 // logged) and rk (the rank asked), which the game passes to the state's time block and the log's replay rows leave out
 // (timereplay.js), row (the row as core.js replayProgress reads it, its units in the form the tools compute in)}.
@@ -36,11 +31,8 @@ function rowsOf(B, S) {
   const {C, idRowsIn, rd} = S;
   // every subject's photos, their taxon as the state reads it (PR 5's photoTaxa: a confirmed species only, REE-395)
   const taxa = P5.photoTaxa(C, rd);
-  const dmap = new Map();
-  const dev = id => {
-    if (!dmap.has(id)) dmap.set(id, 'D' + (dmap.size + 1));
-    return dmap.get(id);
-  };
+  // the player of each row (PR 5's playerKey: column A as P1, P2... when given, else the device)
+  const K = P5.playerKey(B);
   const unit = (s, id, sp) => {
     try {
       return C.unitIn(C.subjectOf(s), id, sp);
@@ -55,16 +47,18 @@ function rowsOf(B, S) {
   const rows = [],
     seen = {},
     shown = {},
-    left = {nodev: 0, wink: 0, subject: 0};
+    left = {[K.miss]: 0, wink: 0, subject: 0};
   const known = new Set(C.SUBJECTS.map(x => x.id));
+  let n = 0;
   const last = Math.max(...B.bo.keys());
   for (let r = Math.min(...B.bo.keys()); r <= last; r++) {
     const b = B.bo.get(r) || [],
-      v = B.rw.get(r) || [],
-      id = (B.y.get(r) || [])[0] || '';
+      v = B.rw.get(r) || [];
     if (!b[1] || b[1] === 'Genus shown') continue;
-    if (!id) {
-      left.nodev++;
+    n++;
+    const p = K.of(r);
+    if (!p) {
+      left[K.miss]++;
       continue;
     }
     const s = v[0] || 'coral',
@@ -73,8 +67,7 @@ function rowsOf(B, S) {
       left.subject++;
       continue;
     }
-    const p = dev(id),
-      ch = words(b[10]),
+    const ch = words(b[10]),
       ph = P5.keyPhotos(mode, words(b[5])), // the photos of the unit asked: a Find the X's tile (PR 5's keyPhotos)
       u = unit(s, b[1], v[4] || '');
     // earlier answers of this device in the subject and on the unit, whatever their format (PR 5's counts)
@@ -123,7 +116,8 @@ function rowsOf(B, S) {
       row: idRowsIn([row])[0]
     });
   }
-  return {rows, left, devices: dmap.size};
+  // a wink is no quiz answer: it counts among the rows dropped, with a player's earlier answers counted through it
+  return {rows, left, players: K.size(), keyedBy: K.byName ? 'name' : 'device', read: P5.readRecord(n, rows, left, [K.miss, 'subject', 'wink'], K)};
 }
 
 if (require.main !== module) {
@@ -132,19 +126,20 @@ if (require.main !== module) {
 }
 
 const argv = process.argv.slice(2);
+if (P5.checkCli(argv)) return; // prep.js --check <export.json>: PR 5's, the record of the rows read
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, OUT] = argv;
-if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
-if (P5.inside(REPO, OUT) || P5.inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const [SRC, OUT] = argv;
+if (!SRC || !OUT) throw new Error('usage: prep.js <extract.json> <export.json> [--repo <checkout>]');
+if (P5.inside(REPO, OUT) || P5.inside(REPO, SRC)) throw new Error('the extract and the export stay outside the repository (rule D2)');
 const S = {
   C: require(path.join(REPO, 'core.js')),
   idRowsIn: require(path.join(REPO, 'idin.js')).idRowsIn,
   rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))
 };
-const B = {bo: P5.block(RAW, 'bo-'), rw: P5.block(RAW, 'rw-'), y: P5.block(RAW, 'y-')};
-const X = rowsOf(B, S);
-fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys())}));
+const E = P5.blocksOf(SRC);
+const X = rowsOf(E.B, S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, read: {...X.read, extract: E.extract}, first: E.first, last: E.last}));
 const by = {};
 X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
-console.log(`rows ${X.rows.length} ${JSON.stringify(by)}; devices ${X.devices}; left out ${JSON.stringify(X.left)}`);
+console.log(`rows read ${X.read.rows}, kept ${X.rows.length} ${JSON.stringify(by)}, dropped ${JSON.stringify(X.read.dropped)}; players ${X.players} (by ${X.keyedBy})`);
