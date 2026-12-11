@@ -36,7 +36,7 @@ them is a translation someone must remember (§1.5 lists more than 30).
   at the end that no conversion is left.
 - **Two questions for Pierre** (§5): how `curation.json` is respelt under rule A1, and when the device's own
   one-time move is deleted.
-- **Eight PRs can be built in parallel tonight** without two of them on one sensitive file (§6).
+- **Nine PRs can be built in parallel tonight** without two of them on one sensitive file (§6).
 
 ## 0. What is decided, and what his words of 21:55 change
 
@@ -319,7 +319,8 @@ mappers (`idKeys`, `idList`, `idRecord`, `idUnits`, `idCopy`, `idBoard`, `idSumm
 `idRowKept`; `renamedId`, `unitIn`, `renameUnits`, `renameLogEntry`; `routeDown`, `routeUp`; `LEVELS` `pre` and
 `SUBJECTS` `sheets` (the prefixes `f:`, `g:`, `s:`, `sci:`); `idin.js` whole, with `idRowIn` and the admin's
 `doorIn` and `doorOut`; the request field `idform`; the cache keys' `~s` mark; the sheet's one-shots once they have
-run. The device's one-time move (`idsMove`, `unitJobs`) is the last, under §5 question 2.
+run. The device's one-time moves (`idsMove`, `unitJobs`, and A1's move of the two queues) are the last, under §5
+question 2.
 
 **What his words are not read to cover**, said here so that nobody reads them wider or narrower by accident:
 
@@ -363,12 +364,13 @@ anything is rewritten:
 
 - **What it refuses.** A request whose `idform` does not name every switched subject (the test #1932 already
   makes, `events.gs` `idformSeen_`), and, for good, a request that carries a unit not spelt in the scheme. The
-  second part is validation by the grammar, not a conversion, and it stays.
+  second part is validation by the grammar, not a conversion, and it stays. The first part is retired in a sheet
+  deployment of its own (S4) **before** any app stops sending the field (§4.3).
 - **How it refuses.** The whole request, before anything is logged or written, with `{ok: false, error: 'update'}`
   and no `log` field. The app drops an answer from its queue only when the reply's `log` confirms it
   (`sync.js:1272`), so a refused request leaves the queue whole.
 - **What the shell does next.** A shell that knows `update` asks its worker for the new version and reloads at
-  once (A1). An older shell treats the reply as a failed save and keeps its queue; its worker's own check reloads
+  once (A3). An older shell treats the reply as a failed save and keeps its queue; its worker's own check reloads
   it within minutes, as above.
 - **What the new shell does with an old device.** At its first start it moves the device's stores once
   (`core/content.js:69` `idsMove`: the progress, the cards, the queues, the answers kept for a restore), then sends
@@ -418,11 +420,35 @@ by a revert.
 | PR | What | Files | Sheet version | Players' records | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- |
 | R1 | #1933: the admin's doors and the guard | `admin.js`, `admin-analyses.js`, `idin.js`, `tests/` | No | None | Its own tests | ready |
-| K1 | **The formatter, and Python's door to it.** A new core part `core/ids.js` with `idOf(subject, rank, key)` and the path form; `idParts` and `idOf` on `tools/core_cli.js`'s list; `tools/unitids.py`, which only calls them (`parts(id)`, `of(subject, rank, key)`, and `load(name)` and `dump(name, value)`, the tools' one way in and out of a content file, reading either spelling through `core.js` `idsOfFile` until Z1). No Python copy of a rule (REE-421) | `core/ids.js`, `core/parts.txt`, `core/exports.js`, `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py`, `tests/` | Yes (a core part) | None | `idOf(idParts(id))` is `id` for all 2,029 units; `idOf` refuses each bad part; a round trip through Python | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
+| K1 | **The formatter, and Python's door to it, without touching `core/exports.js`** ("K1 and the exports lane" below). A new core part `core/ids.js`, listed before the exports, with `idOf(subject, rank, key)` and the path form, defined and tested but not exported yet; `idParts` and `idsOfFile`, both exported today, on `tools/core_cli.js`'s list; `tools/unitids.py`, which only calls them (`parts(id)`, `of(subject, rank, key)`, and `load(name)` and `dump(name, value)`, the tools' one way in and out of a content file, reading either spelling through `core.js` `idsOfFile` until Z1). No Python copy of a rule (REE-421) | `core/ids.js`, `core/parts.txt`, `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py`, `tests/` | Yes (a core part) | None | `idOf(idParts(id))` is `id` for all 2,029 units and `idOf` refuses each bad part, on `core.js` read through the tests' loader; `unitids.of` equals `idOf` on every unit; a round trip through Python | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
+| K1b | **The one export line.** `idOf` and the path functions join `core/exports.js`'s list; `unitids.of` calls `idOf` itself | `core/exports.js`, `tools/core_cli.js`, `tools/unitids.py` | Yes (a core part) | None | `tests/coreparts.test.js`; K1's tests through the export | about 15 min, as #1670 (16 min) |
 | R2 | **The shared reader carries the subject, and the out door follows the file.** Every function of `idin.js` calls its mapper as `(id, subject)` (the table below); `doorIn` can map up; `doorOut` writes each part of `curation.json` in the spelling the published file holds, so the file can be respelt (F4) with no change of code that day | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | None | Old-form rows of all three subjects through every reader come out in the scheme; a draft is published in the published file's spelling, old or new | 30 to 70 min, as #1672 (28 min) and #1669 (70 min) |
 | R3 | **The admin reads its content files through the in door.** `data.json`, the tree files, the game files, the candidates, `data/suggest.json`: whichever spelling a file holds, the admin gets the one it computes in. After this a file can be respelt without waiting for the admin | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js`, `tests/iddoors.test.js` (the file reads join the guard's list) | No | None | Each page's HTML identical with a file in either spelling; the admin smoke | about 1 h, as #1669 (70 min) and #1893 (13 min) |
 | R4 | **The admin holds the scheme.** Its registries, its draft and every page compute in `subject:rank:Key`; the doors map up what a file or a tab still holds in the old spelling; `unitSubj` reads the subject from the id. Built once for every subject | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js` | No | None; `curation.json` published byte for byte | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390 | 6 to 13 h, as #1890 (6.5 h) and #1737 (12.8 h) |
 | R5 | **The JS tools hold the scheme, each tool whole**: its rows through R2's reader and everything it compares them with (the genera of `data.json`, a truth file, a model's units) | `tools/abilityeval.js`, `analyses.js`, `fallbackeval.js`, `memreplay.js`, `reachsim.js`, `realcheck.js`, `rtprep.js`, `calibset.js`, their tests | No | None | Each tool's output on a fixed log equal before and after, unit ids mapped | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h) |
+
+**K1 and the exports lane** (Codex on this plan, third round). `core/exports.js` is a core part, so one lane (rule
+W27), and it is in five open PRs tonight (#1913, #1918, #1920, #1923, #1925). K1 must not be a sixth. Checked in
+the code:
+
+- A new part cannot export its own names from somewhere else. `core/exports.js` builds the one object `CORE` and
+  hands it over in its last two lines, and `tests/coreparts.test.js:49` holds that it is the last part. That test's
+  own example of a new part is `ids.js`, listed just before the exports (`:230`).
+- So K1 adds the part and `core/parts.txt` only. `idOf` is in `core.js`, tested through the tests' loader, and
+  reached by nothing outside yet.
+- The Python tools do not wait for the export. `idParts` is exported today (`core/exports.js:403`). Until K1b,
+  `unitids.of(subject, rank, key)` joins its three parts and has `idParts` check the result through
+  `tools/core_cli.js`: the grammar stays in the one JS place, and a test holds that `unitids.of` and `idOf` agree on
+  every unit. This is the one line of Python that K1b replaces by a call.
+- **K1b is the deferred line.** It starts when the exports lane is free: after the last of #1913, #1918, #1923 and
+  #1925 has merged (#1920 waits for Pierre, so it does not hold the lane), from `main`. If one of those PRs is still
+  open late, the integrator may instead ask that PR's agent to carry the line; that is its call.
+- `core/parts.txt` is a data file, not a core part. A second PR that adds a part meets K1 there on one line; it
+  merges `main` and regenerates (`python3 tools/sync_core.py --fix`).
+
+The same rule holds for every PR of this plan: A1, A2 and Z1 name the core parts they hold, and none of them adds
+an export while that lane is busy. A1 needs no new export: its move runs inside `idsMove`, which is exported and
+called already.
 
 Where each reader of R2 finds the subject (an old id does not say it; checked with a script: an old fish row
 through `idRowIn` with `idUp` comes back unchanged, where `idRowKept` translates it):
@@ -456,21 +482,22 @@ from a grep of file names, not from reading each tool). A tool that turns out to
 | S1 | #1932: the count of requests from old shells | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `selfupdate.gs`, `admin.js` | None | Yes | Its own tests | queued |
 | S2 | **The gate (§3), and every new row in the scheme.** The Reports and Cards writers, the live question, the summary and the Pages genus map keep the scheme; the admin's reads are answered in it | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | New report, card and page rows only. A refused request stores nothing and loses nothing | Yes, before S3 | §3's three shells; `tests/idboth.test.js`; the admin's Inbox and Cards on mixed rows | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
 | S3 | **Backup, then the one rewrite** (approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot, each cell mapped with its row's subject: Answers (Genus shown, Answered, Choices, a duel's Mode, Offered; the blank Subject, Rank and Taxon cells of the oldest coral rows); Reports (the subject from Where, the photos or the registry; a bare coral address in Where given its `coral/`, as REE-256's comment of 2026-12-01 planned); Cards; every saved copy and summary; the Pages genus maps; the `By genus` header; the Replayed rows dropped and the statistics rebuilt | `once.gs`, `tools/studies/ree256/` | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the backup, and by the converter kept under a tag (§4.4); not by a revert | On an extract before it runs: each player's replay equal before and after (`tools/studies/ree256/`). After: a fresh extract holds no old spelling; the Deploy log's counts; a row it could not attribute is left as it is and counted | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
-| S4 | **The sheet reads one spelling.** `idRowKept`, the `renameUnits` of `board.gs` and `pools.gs`, `formOut_` and `idAsk`, the two-form read of the files from `main`, the `~s` cache marks and the old one-shots go | `answers.gs`, `board.gs`, `pools.gs`, `requests.gs`, `replay.gs`, `stats.gs`, `once.gs` | None | Yes, by a revert, while Z1 has not merged | The replay of every player equal before and after on a fresh extract; `tests/idsonly.test.js` for the sheet | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
+| S4 | **The sheet reads one spelling, and its gate is the grammar alone.** The gate stops asking for `idform`: a request with the field, with part of it or without it is accepted when every unit it carries passes the grammar, and refused with `update` otherwise. `idRowKept`, the `renameUnits` of `board.gs` and `pools.gs`, `formOut_` and `idAsk`, the two-form read of the files from `main`, the `~s` cache marks and the old one-shots go | `answers.gs`, `board.gs`, `pools.gs`, `requests.gs`, `replay.gs`, `stats.gs`, `once.gs` | None | Yes, by a revert, while Z1 has not merged | The replay of every player equal before and after on a fresh extract; `tests/idsonly.test.js` for the sheet | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
 
 **The app.**
 
 | PR | What | Files | Sheet version | Players' records | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| A1 | **The app answers the gate, and the device's move covers the two queues it left out.** On `update` the app takes the new version at once. The one-time move also respells the report queue and the events queue, which until now relied on the sheet's translation | `sync.js`, `app.js`, `core/content.js` | Yes (a core part) | The device's two queues, respelt in place | A device state with both queues in the old spelling, moved, sent and logged once | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
+| A3 | **The app answers the gate at once.** On `update` it asks its worker for the new version and reloads, instead of waiting for the worker's own check. Not a precondition of S2: without it a shell still updates within minutes | `sync.js` | No | None | A refused save leaves the queue whole and the page reloads on the new version; `tests/net.smoke.js` | about 1 h, as #1669 (70 min) and #1671 (44 min) |
+| A1 | **A second one-time move respells the two queues the first left out.** The report queue (`reefid-reports`) and the events queue (`reefid-evq`) relied on the sheet's translation; they get **a move of their own, with its own marker** ("The queues' own marker" below). It goes live before S2 is deployed. It touches neither `sync.js` nor `core/exports.js`: the move runs at the top of `idsMove`, before its early return, and `sync.js` already calls `idsMove` at start-up (`sync.js:1949`) | `core/content.js` | Yes (a core part) | The device's two queues, respelt in place | Two device states, each with both queues in the old spelling: one that never moved, and **one whose `reefid-ids-moved` already lists all three subjects**. In both, the queues are moved, sent and logged once, and the marker is set only when both read back moved | 4 to 6 h, as #1760 (4.2 h) and #1722 (5.8 h) |
 | A2 | **Addresses and sheets spell the three parts.** `#fish/learn/family/Damselfishes` is read from the parts; a pair page names its two units in full; `SUBJECTS` `sheets` and its prefixes go. Old addresses are not read (2026-12-01 13:45) | `core/routes.js`, `core/visits.js`, `core/pages.js`, `app.js`, `learn.js` | Yes (a core part) | None. A bookmark of a pair page stops opening its page | Every page key and address of every subject round-trips; `tests/pages.smoke.js` | about 5 h, as #1679 (5.0 h) |
 
 **The end.**
 
 | PR | What | Files | Sheet version | Players' records | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- |
-| Z1 | **Every reader of two spellings and every door deleted** (§2's list, but the device's move), in the app, the admin, the tools and the core; `idform` no longer sent; `tools/studies/` files that call a deleted function moved to the scheme or retired with their tests | `core/tree.js`, `core/content.js`, `core/subjects.js`, `core/routes.js`, `core/exports.js`, `app.js`, `sync.js`, `idin.js` (deleted), `admin*.js`, `tools/` | Yes | None | `tests/iddoors.test.js` with every entry "no door"; `tests/idsonly.test.js`; the three subjects' smokes | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
-| Z2 | **The device's one-time move deleted**, with the alias tables it reads | `core/content.js`, `core/tree.js`, `app.js`, `sync.js` | Yes | §5 question 2 | `tests/idsonly.test.js` with no exception left | about 1 h, as #1669 (70 min) |
+| Z1 | **Every reader of two spellings and every door deleted** (§2's list, but the device's moves), in the app, the admin, the tools and the core; `idform` no longer sent, **only once S4's script is confirmed live** (§4.3, "The `idform` gate is retired before the field"); `tools/studies/` files that call a deleted function moved to the scheme or retired with their tests | `core/tree.js`, `core/content.js`, `core/subjects.js`, `core/routes.js`, `core/exports.js`, `app.js`, `sync.js`, `idin.js` (deleted), `admin*.js`, `tools/` | Yes | None | `tests/iddoors.test.js` with every entry "no door"; `tests/idsonly.test.js`; the three subjects' smokes | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
+| Z2 | **The device's two one-time moves deleted** (the stores' and the queues'), with the alias tables they read | `core/content.js`, `core/tree.js`, `app.js`, `sync.js` | Yes | §5 question 2 | `tests/idsonly.test.js` with no exception left | about 1 h, as #1669 (70 min) |
 
 ### 4.3 The order
 
@@ -479,15 +506,53 @@ R1 (#1933) ─┬─ R2 ─┬─ R4 ──────────────�
             │      └─ R5               │
             └─ R3 ──┐                  │
 K1 ─────────────────┼─ F1, F2, F3, F5 ─┼─ Z1 ── Z2
-                    └─ F4 (needs R2)   │
-S1 (#1932) ── S2 ── S3 ── S4 ──────────┤
-A1 (with S2), A2 ──────────────────────┘
+  └─ K1b (exports)  └─ F4 (needs R2)   │
+A1 ── S2 ── S3 ── S4 (live) ───────────┤
+S1 (#1932) ─┘        A2 ───────────────┘
 ```
 
 - R2 before F4: the out door must follow the published file's spelling before the file changes.
 - S2 live before S3 runs: after the gate nothing in an old spelling can be stored, so the rewrite is final.
+- A1 live before S2 is deployed: a phone with an old report or card event in its queue must be able to move it
+  before the sheet refuses it.
 - S4 after S3 and after F1 to F4: the sheet reads the files from `main`.
+- S4 confirmed live before Z1 merges (below).
 - Z1 last but one: only when the guard's list shows no door in use.
+- K1b when the exports lane is free (§4.2, "K1 and the exports lane").
+
+**The `idform` gate is retired before the field** (Codex on this plan, third round; rule D4: the app never gets
+ahead of the sheet). From S2 the sheet refuses a request whose `idform` does not name every switched subject. Z1's
+app sends no `idform`. If the two met, every load and save of the newest app would be refused as needing an
+update, and removing the requirement in Z1's own script would not help: the app is live minutes after the merge,
+the script only at its next self-update. So the order is fixed in three steps:
+
+1. **S4's script** stops asking for `idform` and gates by the grammar alone. It still accepts the field from apps
+   that send it, and ignores it.
+2. **S4 is confirmed live**: the Deploy log shows its deploy and a serving check OK (the floor's rule, Pierre,
+   2026-12-02 05:35), and `SHEET_FLOOR` moves to its version.
+3. **Then Z1 merges**, and its app stops sending the field. Because the floor is S4's version, the app needs no
+   gate of its own; if Z1 had to merge before the floor moved, its app would keep sending `idform` until the script
+   reports that version (`sheetV()`), as rule D4 says.
+
+S4's proof includes the three kinds of request against its script: the full `idform`, a partial one and none, each
+accepted when its units pass the grammar. Z1's proof includes its app against S4's script and, to show why the
+order matters, against S2's, where it must not be run.
+
+**The queues' own marker** (Codex on this plan, third round). The first move ends early on a phone that has done
+it: `core/content.js:70` keeps only the subjects not yet listed in `reefid-ids-moved`, and returns when none is
+left. Every phone that has opened the app since 2026-12-03 lists all three. Adding the two queues to that move's
+jobs would therefore do nothing on exactly the phones that are current, and a report or a card event queued on one
+of them before its switch, and never sent, would stay in the old spelling and be refused by the grammar gate for
+good. So A1 adds a second move, apart from the first:
+
+- its own marker, `reefid-queues-moved` (a version number, so that a later queue can be added the same way);
+- it runs at start-up whatever `reefid-ids-moved` says (at the top of `idsMove`, before the early return), on
+  `reefid-reports` and `reefid-evq`, each entry mapped with its own subject (a report's, a card event's `s`);
+- the marker is set only when both queues read back moved, as the first move does;
+- it is deleted with the first move, under §5 question 2.
+
+What the sheet's reply does to those two queues on a refusal was read for the answers only (`sync.js:1272`); that a
+refused report or event stays queued is for A1's tests to show.
 
 ### 4.4 The backup, a restore, and old exports
 
@@ -558,27 +623,33 @@ part, `sync.js` or `model.js`.
 `fish.json` and `tools/build_fish.py` (#1923, #1926, #1927), `data/fish-cand.json` and `data/suggest.json` (#1926,
 #1927), `app.js` (#1918, #1923, #1924, #1931), `admin.js` and `idin.js` (#1932, #1933).
 
-**Eight builders, no two on one sensitive file:**
+**Nine builders, no two on one sensitive file.** Checked against rule W27's list (each `core/*.js` part, each
+`.gs` part, `sync.js`, `model.js`): the core parts held are `core/ids.js` (new, lane 1) and `core/content.js`
+(lane 9), neither in an open PR; no lane edits `core/exports.js`, `core/tree.js`, `sync.js` or `model.js`; the
+`.gs` parts of lanes 4 and 5 are disjoint, and lane 4's are free once #1932 has merged. Three lanes carry a sheet
+version (1, 5, 9) and a fourth later (4); the queue assigns them one at a time.
 
 | Lane | PR | Its files | Sheet version | Start |
 | --- | --- | --- | --- | --- |
-| 1 | K1, the formatter and Python's door | `core/ids.js` (new), `core/parts.txt`, `core/exports.js` (one line), `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py` | **Yes** | Now. First to merge: F2 and F5 build on its names |
+| 1 | K1, the formatter and Python's door | `core/ids.js` (new), `core/parts.txt`, `tools/core_cli.js`, `tools/corecall.py`, `tools/unitids.py`. **Not `core/exports.js`**, which five open PRs hold: the export line is K1b, when that lane is free (§4.2) | **Yes** | Now. First to merge: F2 and F5 build on its names |
 | 2 | R2, the reader carries the subject | `idin.js`, `tests/idin.test.js`, `tests/iddoors.test.js` | No | When #1933 has merged |
 | 3 | R3, the admin's file reads through the door | `admin.js`, `admin-fish.js`, `admin-nodephotos.js`, `autosort.js` | No | When #1933 has merged; not the lines #1932 changes (`infraRows`) |
-| 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | **Yes** | When #1932 has merged |
+| 4 | S2, the gate and the new rows | `requests.gs`, `events.gs`, `anon.gs`, `live.gs`, `reports.gs`, `board.gs` | **Yes** | Built when #1932 has merged; merged when A1 is live |
 | 5 | S3, the one-shot, built and held | `once.gs`, `tools/studies/ree256/`, its test | **Yes** | Now. It merges only after S2 is live and the backup is checked |
 | 6 | F2, the corals' content and its tools | `data.json`, the instance's coral layer, `picks.json`, `tools/datajson.py`, `genera.py`, `instance.py`, `build_extra.py`, `health.py`, `game_forms.js`, `apply_*.py` | No | Now, against K1's names (`unitids.of`, `parts`, `load`, `dump`); it merges after K1 and R3 |
 | 7 | F5, the shared tools | `tools/licences.py`, `taxonomy.py`, `photos.py`, `photo_*.py`, `r2_*.py`, `curplay.py`, `brief.py`, `codeql_scope.py`, `ratedworld.js`, `units.js` | No | Now, against K1's names; it merges after K1 |
 | 8 | F4, `curation.json` respelt | `curation.json`, `tools/curation_respell.js`, its test | No | Now. Labelled `needs-pierre`; it merges after R2, and the script is run again on `main`'s copy right before |
+| 9 | A1, the queues' own move | `core/content.js` | **Yes** | Now: `core/content.js` is in no open PR. It must be live before S2 is deployed |
 
-**Next, as lanes free:** R4 and R5 after R2 and R3. F1 and F3 after #1923, #1926 and #1927. A1 after #1924 and
-with S2. A2 after K1 (`core/routes.js` is free tonight). S4, Z1 and Z2 at the end.
+**Next, as lanes free:** R4 and R5 after R2 and R3. F1 and F3 after #1923, #1926 and #1927. A3 after #1924
+(`sync.js`). A2 after K1 (`core/routes.js` is free tonight). K1b when `core/exports.js` is free. S4, Z1 and Z2 at
+the end.
 
 **Two cautions for tonight.** `data.json` is also written on `main` by the Candidate photos workflow: F2 moves that
 writer in the same PR, and on a conflict it takes `main`'s copy and runs its script again (rule W18). `admin.js`
 has three open PRs on it (#1932, #1933, #1924): it is not on W27's list, but R3 merges `main` often.
 
-None of the eight touches the engine refit (#1911), the Home work (#1931) or the guest card (#1924).
+None of the nine touches the engine refit (#1911), the Home work (#1931) or the guest card (#1924).
 
 ## 7. What was checked and how, what was not (rule W11)
 
@@ -604,6 +675,10 @@ None of the eight touches the engine refit (#1911), the Home work (#1931) or the
   `idform`; `tools/abilityeval.js` compares rows with names from `data.json`; the Cards view matches a card and an
   answer by the unit's id; a mapper needs the row's subject. Each is carried into this version (S1 and the gate;
   R5 "each tool whole"; the Cards rows rewritten in S3; the table of R2).
+- Codex's three findings on this version, each against the code: `core/content.js:70` ends the first move early
+  on a phone whose marker lists every subject; `core/exports.js` ends by handing over the one object `CORE`, and
+  `tests/coreparts.test.js:49` holds it as the last part, so a new part cannot export from elsewhere;
+  `core/tree.js:1519` builds `idform` in the app, which is live before the script (rule D4).
 
 **Not checked.**
 
