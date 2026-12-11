@@ -154,6 +154,62 @@
   };
 
   /* Key features: the generic fish with one detail in --hl */
+  // The unicornfish: the same fish with a real caudal peduncle, the body narrowing to a waist (x 226) and the tail fin
+  // flaring out behind it; its two scalpels straddle that waist.
+  const GU = {
+    ...G,
+    body: 'M44 96C52 62 92 40 140 40C172 40 190 64 204 82C212 86 218 89 226 90C228 90.2 230 90.6 232 91L232 103C230 103.4 228 103.8 226 104C218 105 212 108 204 112C190 130 172 150 140 150C92 150 52 130 44 96Z',
+    dorsal: 'M88 52C96 26 114 18 134 20C158 22 180 46 198 76Z',
+    anal: 'M150 144C158 166 176 168 192 150C196 140 200 128 202 116Z',
+    caudal: 'M224 90C234 89 242 85 252 78L292 54L274 97L292 140L252 116C242 109 234 105 224 104Z'
+  };
+  // A unicornfish's scalpel, as photos of Naso lituratus show it: a fixed bony plate, an oval on the peduncle's midline
+  // (y 97), centred at cx; its keel a ridge along the plate whose sharp point juts forward past the plate's front edge.
+  // The two plates make a bow tie across the waist: the front one on the body's side, the rear one on the fin's.
+  const SCUTE = (cx, rx, ry, y = 97) => {
+    const r = n => Math.round(n * 10) / 10,
+      P = (x, yy) => `${r(x)} ${r(yy)}`;
+    return (
+      `<ellipse class="hlf" cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" style="stroke:var(--hl);stroke-width:1.6"/>` +
+      `<path class="mk" d="M${P(cx + rx * 0.8, y - 1.2)}L${P(cx - rx - 6, y - 0.6)}L${P(cx + rx * 0.8, y + 1.8)}Z"/>`
+    );
+  };
+  // The two scalpels on a real photo (REE-486), a game photo of Naso lituratus (fish-game.json), cropped to its
+  // tail base: the two orange plates either side of the peduncle's waist, ringed and labelled like the drawings. Its
+  // credit under it and in the enlarged view (a tap; rule P5). The record is kept here too, so the credit stays if the
+  // photo leaves play.
+  const NASO_PH = {
+    f: 'fish-s056-cand-756246745',
+    o: '411117453',
+    a: '(c) Pierre Pericard, some rights reserved (CC BY)',
+    lic: 'cc-by',
+    t: 'Naso lituratus',
+    w: 1600,
+    h: 1280,
+    box: [380, 460, 640, 400],
+    ring: [605, 660, 78, 46]
+  };
+  const nasoPhoto = () => {
+    const P0 = NASO_PH,
+      [x, y, w, h] = P0.box,
+      [cx, cy, rx, ry] = P0.ring;
+    return `<figure class="fb-phf"><div class="bx-ph bx-zoom fb-ph" role="button" tabindex="0" aria-label="Enlarge photo: Naso lituratus, its two scalpels ringed" style="aspect-ratio:${w} / ${h};--ar:${(w / h).toFixed(4)}"><img alt="Naso lituratus, the tail base: two orange plates either side of its narrowest point" src="${img({f: P0.f}, 'm')}" style="width:${((P0.w / w) * 100).toFixed(2)}%;height:${((P0.h / h) * 100).toFixed(2)}%;left:${((-x / w) * 100).toFixed(2)}%;top:${((-y / h) * 100).toFixed(2)}%" draggable="false"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><ellipse class="bx-rim" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><line class="bx-lead" x1="${cx + 20}" y1="${cy + ry}" x2="${cx + 70}" y2="${cy + 120}"/></svg><span class="bx-lab bx-c" style="left:${((cx + 70 - x) / w) * 100}%;top:${((cy + 140 - y) / h) * 100}%">two scalpels</span>${ZOOMI}</div><figcaption><i>Naso lituratus</i> · © Pierre Pericard (CC BY)</figcaption></figure>`;
+  };
+  // The Two scalpels view shows both (Pierre, 2026-12-11 18:17): the drawing, where the plates sit on the whole fish,
+  // and the photo, what they look like; side by side on a wide screen, one above the other on a phone.
+  const nasoBoth = () => `<div class="fb-two">${FEAT.scalpel2()}${nasoPhoto()}</div>`;
+  const nasoBind = fig => {
+    const el = fig.querySelector('.fb-ph');
+    if (!el) return;
+    const p = {...((typeof photoLook === 'function' && photoLook(NASO_PH.f)) || NASO_PH)};
+    el.onclick = () => zoom([p], 0);
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        zoom([p], 0);
+      }
+    };
+  };
   const FEAT = {
     scalpel1: () =>
       fish({
@@ -165,11 +221,14 @@
       }),
     scalpel2: () =>
       fish({
-        vb: '120 20 240 180',
-        name: 'A unicornfish with two scalpels on the tail base',
-        extra:
-          '<path class="mk" d="M208 93L228 87L228 93Z"/><path class="mk" d="M208 104L228 98L228 104Z"/><circle class="ln hl" cx="220" cy="97" r="17" fill="none" stroke-dasharray="4 3"/>',
-        lab: [['two scalpels', 270, 186, 'middle', [268, 176, 236, 116]]]
+        // The whole fish (Pierre, 2026-12-11 18:17: the drawing shows where the scalpels sit on the whole body; the photo
+        // beside it shows them up close).
+        name: 'A unicornfish with two scalpels on the tail base: two fixed bony plates either side of its narrowest point, each with a keel pointing forward',
+        // Not folding spines: two fixed oval plates along the peduncle, the front one larger, each with a keel whose
+        // point projects forward (FAO's Randall 2001; Ho, Shen & Chang 2011; the step's view src).
+        g: GU,
+        extra: `${SCUTE(217, 9, 6.5)}${SCUTE(235, 8, 6)}<ellipse class="ln hl" cx="226" cy="97" rx="27" ry="16" fill="none" stroke-dasharray="4 3"/>`,
+        lab: [['two scalpels', 300, 192, 'middle', [298, 182, 248, 121]]]
       }),
     cover: () =>
       fish({
@@ -213,13 +272,13 @@
       ? '<circle class="fl" cx="98" cy="25" r="8"/><circle class="ey" cx="98" cy="25" r="3"/>'
       : `<clipPath id="${id}"><path d="${MBODY}"/></clipPath><g class="mk" clip-path="url(#${id})">${MARK[k]}</g>`;
   };
-  const featIcon = k =>
+  const featIcon = (k, g = k === 'scalpel2' ? GU : G) =>
     bxi(
       '0 0 320 190',
-      `<path class="fn" d="${G.dorsal}"/><path class="fn" d="${G.caudal}"/><path class="sk" d="${G.body}"/><circle class="ey" cx="68" cy="82" r="7"/>` +
+      `<path class="fn" d="${g.dorsal}"/><path class="fn" d="${g.caudal}"/><path class="sk" d="${g.body}"/><circle class="ey" cx="68" cy="82" r="7"/>` +
         {
           scalpel1: '<path class="mk" d="M208 98L238 88L238 98Z"/>',
-          scalpel2: '<path class="mk" d="M208 92L238 84L238 92Z"/><path class="mk" d="M208 106L238 98L238 106Z"/>',
+          scalpel2: SCUTE(217, 9, 6.5) + SCUTE(235, 8, 6),
           cover: '<path class="mk" d="M92 122L132 146L98 136Z"/>',
           barbels: '<path class="mk bar" d="M54 106C48 120 44 134 36 146M62 110C60 126 56 140 50 152"/>',
           trigger: '<path class="mk bar" d="M96 50L84 14M112 46L110 14M128 44L136 22"/>'
@@ -243,6 +302,7 @@
   // The public references that fill what the slides' text does not define, named on screen (rules C1, C2).
   const GLOS = 'fishIDER glossary (CSIRO, fishider.org/en/glossary)';
   const FINREF = 'Wikipedia, “Fish fin” (en.wikipedia.org)';
+  const FAO_ACAN = 'FAO species identification guide, Western Central Pacific, Acanthuridae (Randall 2001, fao.org)';
   const STEPS = [
     {
       id: 'shape',
@@ -529,15 +589,18 @@
           icon: featIcon('scalpel1'),
           fig: FEAT.scalpel1,
           say: 'A scalpel on the caudal peduncle, at the base of the tail. One scalpel: the surgeonfish.',
-          eg: 'Surgeonfish.'
+          eg: 'Surgeonfish.',
+          src: `The drawing: ${FAO_ACAN}: surgeonfishes, “a single folding antrorse spine on each side of caudal peduncle”, “a lancet-like spine on each side of caudal peduncle which folds into a deep horizontal groove”.`
         },
         {
           id: 'scalpel2',
           name: 'Two scalpels',
           icon: featIcon('scalpel2'),
-          fig: FEAT.scalpel2,
+          fig: nasoBoth,
+          bind: nasoBind,
           say: 'Two scalpels on the caudal peduncle: the unicornfish.',
-          eg: 'Unicornfish.'
+          eg: 'Unicornfish.',
+          src: `The plates: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”. The photo: Naso lituratus, iNaturalist observation 411117453 (© Pierre Pericard, CC BY), cropped to its tail base.`
         },
         {
           id: 'cover',

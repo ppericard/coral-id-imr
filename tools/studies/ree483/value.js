@@ -151,7 +151,13 @@ function subject(s, rows, ctxOf) {
     pool = {verified: 0, unverified: 0},
     out = {};
   players.forEach(p => {
-    const mine = rows.filter(x => x.p === p),
+    // the player's whole history by answer time (row[1]), the sheet's order for ties (uploads are appended, not inserted
+    // in time order, so the sheet order is not the time order; Array sort is stable)
+    const mine = rows
+        .filter(x => x.p === p)
+        .map((x, i) => [x, i])
+        .sort((a, b) => a[0].row[1] - b[0].row[1] || a[1] - b[1])
+        .map(a => a[0]),
       win = mine.filter(x => ctxOf(x.r));
     if (!win.length) return;
     const R = [];
