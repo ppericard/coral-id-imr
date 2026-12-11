@@ -1,9 +1,9 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-395 survey B's count script (tools/studies/ree395/survey-b/count.js): its three classifying helpers, on
 // synthetic inputs (Codex review of #1803). No sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
-const {pairReturn, oneValue, obsKey} = require('../tools/studies/ree395/survey-b/count.js');
+const {pairReturn, oneValue, obsKey} = require('./count.js');
 
 test('a mix-up pair returns only when one of its two units is asked and the other offered', () => {
   const miss = {u: 'A', a: 'B'};
@@ -26,7 +26,7 @@ test('a question takes a descriptor value only when every photo shown has that o
 });
 
 test('devices per photo count every photo answered, a photo answered only without a device as 0', () => {
-  const {devicesPer} = require('../tools/studies/ree395/survey-b/count.js');
+  const {devicesPer} = require('./count.js');
   assert.deepStrictEqual(devicesPer({p1: 3, p2: 1}, {p1: new Set(['D1', 'D2'])}), [2, 0]);
 });
 

@@ -1,4 +1,4 @@
-require('./slot.js').testGuard();
+require('../../../tests/slot.js').testGuard();
 // REE-26's L12 count (tools/studies/ree26/count.js) on a synthetic extract: one made-up player's coral answers, the sheet's
 // own script on the in-memory sheet of tests/gas.js. Never the real sheet (rule D1), no real name (rule D2).
 const test = require('node:test'),
@@ -8,11 +8,11 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree26');
+const ROOT = path.join(__dirname, '..', '..', '..'),
+  DIR = __dirname;
 const K = require(path.join(DIR, 'count.js')),
-  {LOG} = require(path.join(ROOT, 'tools', 'studies', 'ree256', 'extract.js'));
-const C = require('../core.js'),
+  {LOG} = require(path.join(__dirname, '..', 'ree256', 'extract.js'));
+const C = require('../../../core.js'),
   SRC = fs.readFileSync(path.join(ROOT, 'core.js'), 'utf8');
 
 // Four coral genera with photos in the game pool, and their photos.

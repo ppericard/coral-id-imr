@@ -1,4 +1,4 @@
-require('./slot.js').testGuard();
+require('../../../tests/slot.js').testGuard();
 // REE-256's gate check (tools/studies/ree256/): the extract's pseudonymiser (extract.js) and the B1-B4 run (check.js,
 // docs/reviews/2026-11-23-one-id-scheme.md §4 part B) on a synthetic extract: made-up players and answers on the real units,
 // the sheet's own script on the in-memory sheet of tests/gas.js. Never the real sheet (rule D1), no real name (rule D2).
@@ -9,11 +9,11 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree256');
+const ROOT = path.join(__dirname, '..', '..', '..'),
+  DIR = __dirname;
 const E = require(path.join(DIR, 'extract.js')),
   K = require(path.join(DIR, 'check.js'));
-const C = require('../core.js');
+const C = require('../../../core.js');
 const J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
 
 // ---- the pseudonymiser ----

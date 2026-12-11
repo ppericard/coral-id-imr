@@ -78,7 +78,7 @@ def _levelfit():
 LF = _levelfit()
 maxt = LF.maxt  # (t, p, p_adj) of each part, one list of per-player gains per part (the fit's step-down max-T)
 
-# ---- Declared before the real run (the README repeats them; tests/ree395rw5time.test.js checks they agree).
+# ---- Declared before the real run (the README repeats them; timefit.test.js checks they agree).
 RULE = {
     'min_answers': 100,  # PR 5's test player
     'min_players': 5,  # fewer: the measure cannot tell (rule L11's default gate)

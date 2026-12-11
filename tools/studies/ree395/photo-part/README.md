@@ -95,13 +95,15 @@ photos. About 100 s under the machine slot. The reading, and what would tell: th
 
 ## Tests
 
-- `tests/ree437photo.test.js`: the loader on made-up rows (the specimen, the set, the Key groups; a Find the X with
+- `tools/studies/ree395/photo-part/photo.test.js`: the loader on made-up rows (the specimen, the set, the Key groups; a Find the X with
   two tiles logged has none); the real Key views place every fish and sea slug unit; `--check` on the committed record
   and on changed copies.
-- `tests/ree437photofit.test.js` (slow; with numpy and scipy): on made-up players (`tests/ree437photo_fit.py`), a
+- `photofit.test.js` (slow; with numpy and scipy): on made-up players (`test_photofit.py`), a
   planted specimen spread switches the specimen on and leaves the photo off on top of it; a spread planted on each
   thing shown switches the photo on; nothing planted switches nothing on; the record passes the check and changed
   copies fail it.
+
+Run them with `node --test tools/studies/ree395/photo-part/photo.test.js` and `.../photofit.test.js`. It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
 
 ## Limits
 
