@@ -1,4 +1,4 @@
-# The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, not logged until its field is decided
+# The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its log field vd next
 
 Date: 2026-12-11. PR: #1907. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw, in shadow"; REE-479,
 REE-395.
@@ -34,9 +34,13 @@ its source:
   offer of value (no state served), the nearest offer by its sampling chance alone (`nv`).
 - **The offers the record holds**, so a reading of the log sees the set the draw read.
 
-**Not decided: the log field.** The pick and each offer's chance to be served given the set fit no key of the selection
-record (core.js `SEL_KEYS`); a new key is a data format, which waits for Pierre. Until then `offerTag` does not call the
-draw: nothing is logged and the answer costs nothing more.
+**The log field `vd`, decided, built next.** The pick and each offer's chance to be served given the set fit no key of
+the selection record (core.js `SEL_KEYS`): a new key is a data format. Pierre, 2026-12-11 10:18 Manila: «oui» to
+«J'ajoute la clé vd au journal pour que l'ombre puisse être mesurée ?». The key, after `o`, holds the draw's version,
+the index of the pick in `o`, each offer's chance to be served (4 significant digits) and the fallback; the sampling
+chances are already in `o`. It changes `core/rules.js` and so the generated Code.gs, which another open PR (REE-478)
+holds, so it lands in a follow-up PR once that one has merged. Until then `offerTag` does not call the draw: nothing is
+logged and the answer costs nothing more.
 
 ## Consequences
 
@@ -45,7 +49,7 @@ draw: nothing is logged and the answer costs nothing more.
 - `tests/offers.test.js` holds the formulas' mechanics (rule L11): the value the same when a part is written as two, the
   mean chance at the aim when offers lie on both sides, the division by the sampling chance, the two fallbacks, the
   information equal to `stateStep`'s, the repeat discount. No effect is claimed.
-- Once the field is decided: a key in `SEL_KEYS` and `selCheck` (a sheet changes file, rule D3; an older script drops
+- The follow-up: `vd` in `SEL_KEYS` and `selCheck` (a sheet changes file, rule D3; an older script drops
   it, so no gate, rule D4), one line in `offerTag`, the answer cost measured, and the reading on the real log (rule L12)
   beside the bracket's and today's rule's.
 - Specified in LEARNING.md "The value draw, in shadow".

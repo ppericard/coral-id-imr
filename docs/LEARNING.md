@@ -1023,9 +1023,11 @@ A's draw with its value corrected and a fallback, the third selector the compari
   nearest the aim, each by 1 / prop (`nv`).
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
-- **Not logged yet.** The pick and each offer's chance to be served given the set need a field of the selection record,
-  which is a data format: it waits for Pierre (the PR's "Choices I made"), so `offerTag` does not call it and the
-  answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling chances.
+- **Not logged yet.** The pick and each offer's chance to be served given the set go in a key of the selection record of
+  their own, `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md)),
+  added in a follow-up once the open sheet-script change (REE-478) has merged. Until then `offerTag` does not call the
+  draw and the answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling
+  chances.
 - **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
   holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
   of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
