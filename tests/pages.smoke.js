@@ -7622,12 +7622,15 @@ const PARTS = [
       if (at.key !== key || at.hash !== '#' + h || !at.el) fails.push(`${w}px deep link #${h}: ${JSON.stringify(at)}`);
       await q.close();
     }
-    // Home and Identify say "Coral ID Key" for the tool, and its page title too.
+    // Home's Identify tile (REE-488 step 2: it was the "Open the Coral ID Key" door) and Identify say "Coral ID Key" for the tool, and its page title too.
     await p.evaluate(() => (location.hash = ''));
     await p.waitForTimeout(600);
     const hk = await p.evaluate(() => ({
       cf: [...document.body.textContent.matchAll(/Coral Finder(?! 2022| book)/g)].length,
-      key: /Open the Coral ID Key/.test(document.body.textContent)
+      // the tile under the Play door: named Identify, its line the tool's name, its link the key's page
+      key: (t => !!t && /Coral ID Key/.test(t.querySelector('small').textContent) && /identify\/key/.test(t.getAttribute('href')))(
+        [...document.querySelectorAll('#view .hsup .hs')].find(a => /Identify/.test(a.querySelector('b').textContent))
+      )
     }));
     if (hk.cf || !hk.key) fails.push(`${w}px Home: the tool is not the Coral ID Key ${JSON.stringify(hk)}`);
     await p.evaluate(() => (location.hash = 'coral/identify/key'));
