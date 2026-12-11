@@ -70,7 +70,18 @@
   // A player's saved copy ({key: the JSON text of its value}, as userData hands it over) with the units of each subject's
   // progress, first-meeting cards and custom quiz mapped.
   const idSavedIn = (d, f = C.idIn) => C.idCopy(d, id => f(id));
-  const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idStmIn, idReportRowsIn, idSavedIn};
+  // The admin's two doors for the records it shares with the app and the files it writes (tests/iddoors.test.js lists every
+  // crossing and the door it uses). The app spells a unit in the scheme; the admin computes in the ids in use before it, and
+  // curation.json holds them. A value is a unit id, a pair "A|B", a list or any map keyed by units or holding them (core.js
+  // idsRead), so one function serves a flag, a report and a whole draft; what holds no unit of the other form comes back as it
+  // is, the very object. Two names for one form today (core.js idIn): the form the admin holds (in) and the form a file holds
+  // (out) are two answers that later steps change apart, each in this one place.
+  // The in door: what the app or the sheet handed over, brought to the form the admin holds.
+  const doorIn = (v, f = C.idIn) => C.idsRead(v, f);
+  // The out door: what goes into the draft or a file, brought to the form the file holds. It translates and never refuses: a
+  // draft that holds the other form (put there by whoever) is written in the file's form, silently.
+  const doorOut = (v, f = C.idIn) => C.idsRead(v, f);
+  const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idStmIn, idReportRowsIn, idSavedIn, doorIn, doorOut};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);
 })(this);
