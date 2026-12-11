@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-11 | [A sign-in card for guests at the 5th answer of each session, with one argument for everyone](2026-12-11-guest-signin-card.md) | #1924 |
 | 2026-12-11 | [The first-launch level question is removed, with its replacements](2026-12-11-level-question-removed.md) | #1909 |
 | 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its pick logged as vd](2026-12-11-value-draw-shadow.md) | #1907 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |

@@ -474,7 +474,7 @@
     // Already there with a card waiting under the tour (the first genus cards): keep that question and its cards; going
     // there again would draw a new one and drop the card already counted as met.
     if (to && !(here(to) && document.querySelector('.unlock'))) go(to);
-    if (ask && window.signinNudge) signinNudge(false);
+    if (ask && window.signinNudge) signinNudge(true);
     // A card that waited under the tour (app.css html.touring .unlock) now shows: give it the focus.
     const b = document.querySelector('.unlock .next');
     if (b) b.focus({preventScroll: true});

@@ -29,8 +29,8 @@ tour's through; it shows, focused, when the tour closes.
 
 ## Out-of-game prompts
 
-Few, well-spaced pop-ups (`promptOk` / `promptMark` in `quiz.js`, `reefid-prompt-at`). The sign-in card (from 20
-answers, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the card offering to go back to one at a time after Open
+Few, well-spaced pop-ups (`promptOk` / `promptMark` in `quiz.js`, `reefid-prompt-at`). The guest card (from the 5th answer
+of a session, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the card offering to go back to one at a time after Open
 all (`backDue`), the tips and the reminders below come at least `PROMPT.GAP` (10) answers apart, never with a card, the
 tour or an achievement toast on screen or waiting (`overlayBusy()`); one that falls too close waits. A right answer gets
 a ~400 ms celebration on the choice itself and on "✓ Yes" (`.cheer` in `app.css`; none with reduced motion); Next is
@@ -39,7 +39,8 @@ there at once.
 **The break at Next** (`quiz.js` `breakArm`): between an answer and the next question, at most one card. A card that
 wants the break arms Next unless another already did (first come, first served). `quiz.js` `answer` asks them in this
 order: a phase card (`phaseArm`), the Duel tab's relief card, the custom quiz's reminder; then, within the prompt
-spacing, the sign-in card (shown at once, `signinNudge`) or else the one-tap question; then the card for every unit met
+spacing, the guest card (`guestCardArm`: the sign-in form and "Continue as guest", hard to skip) or else the one-tap
+question; then the card for every unit met
 (`allMetArm`) and the tips (`tipAfter`). At the tap the card checks again and
 either shows (its card then decides whether the next question follows) or lets Next go on. A card that waits for a break
 is never shown right before a genus card (the next question planned, `NEXTQ`, brings none: `nextCards`), so two cards

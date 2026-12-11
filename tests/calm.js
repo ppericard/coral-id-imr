@@ -30,7 +30,8 @@ const curPlay = () => {
 // against a computation now (app.js VIEW_CHECK).
 const LIGHTSTUB = path.join(__dirname, 'lightstub.js'),
   FACHECK = path.join(__dirname, 'facheck.js'),
-  BASICSOFFER = path.join(__dirname, 'basicsoffer.js');
+  BASICSOFFER = path.join(__dirname, 'basicsoffer.js'),
+  GUESTCARD = path.join(__dirname, 'guestcard.js');
 const calm = b => {
   const nc = b.newContext.bind(b);
   b.newContext = async (o = {}) => {
@@ -39,6 +40,9 @@ const calm = b => {
     await c.addInitScript({path: FACHECK});
     // and tests/basicsoffer.js: the basics offer of a new player skipped, unless the smoke is about it (window.keepBasicsOffer).
     await c.addInitScript({path: BASICSOFFER});
+    // and tests/guestcard.js: the guest card of a player not signed in continued as a guest, unless the smoke is about it
+    // (window.keepGuestCard).
+    await c.addInitScript({path: GUESTCARD});
     // A smoke that asks (REEFID_IDVISIBLE=1: tests/pages.smoke.js) has the text on every page of every context read for a unit's id
     // shown as a name (tests/idvisible.js); what it finds is in idvisible.hits, which that smoke fails on at its end.
     if (process.env.REEFID_IDVISIBLE) await require('./idvisible.js').install(c);

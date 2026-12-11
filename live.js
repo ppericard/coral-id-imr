@@ -425,7 +425,7 @@ function liveJoin(code, msg = '') {
 }
 // The sign-in card (sync.js signinNudge); then = once signed in (watched while the page stays).
 function liveSignin(then) {
-  signinNudge(false, false);
+  signinNudge();
   const h = hashNow(),
     t = setInterval(() => {
       if (hashNow() !== h) return clearInterval(t);
