@@ -202,19 +202,19 @@ test('idfDays_: Manila days from 4-hour windows, the property and the cache each
   const s = loadCodeGs(),
     W = 144e5,
     win = iso => Date.parse(iso) / W;
-  // Manila is UTC+8: 2026-12-10T16:00Z is the start of 2026-12-11; the window before it ends at midnight.
+  // Manila is UTC+8: 2026-11-10T16:00Z is the start of 2026-11-11; the window before it ends at midnight.
   s.props.IDFORM_COUNT = JSON.stringify({
-    [win('2026-12-10T12:00:00Z')]: [0, 10], // 20:00 to 24:00 Manila, the 10th
-    [win('2026-12-10T16:00:00Z')]: [1, 5], //  00:00 Manila, the 11th
-    [win('2026-12-11T08:00:00Z')]: [0, 7], //  16:00 Manila, the 11th
-    [win('2026-12-11T12:00:00Z')]: [2, 3] //   20:00 Manila, the 11th
+    [win('2026-11-10T12:00:00Z')]: [0, 10], // 20:00 to 24:00 Manila, the 10th
+    [win('2026-11-10T16:00:00Z')]: [1, 5], //  00:00 Manila, the 11th
+    [win('2026-11-11T08:00:00Z')]: [0, 7], //  16:00 Manila, the 11th
+    [win('2026-11-11T12:00:00Z')]: [2, 3] //   20:00 Manila, the 11th
   });
   const r = run(s, 'idfDays_()');
   assert.deepStrictEqual(r.days, [
-    {day: '2026-12-11', old: 3, new: 15},
-    {day: '2026-12-10', old: 0, new: 10}
+    {day: '2026-11-11', old: 3, new: 15},
+    {day: '2026-11-10', old: 0, new: 10}
   ]);
-  assert.strictEqual(r.since, Date.parse('2026-12-10T12:00:00Z'), 'the first window counted');
+  assert.strictEqual(r.since, Date.parse('2026-11-10T12:00:00Z'), 'the first window counted');
   // The current window's cache is read too, without writing.
   s.get({stm: '1', idform: forms(s).none});
   const before = s.props.IDFORM_COUNT,
