@@ -57,10 +57,28 @@ function replies(dir) {
   const rw = ['coral', 'genus', '', '', '', 'd0.1'];
   const put = (pre, range, values) =>
     fs.writeFileSync(path.join(dir, `${pre}-${range.split('!')[1].match(/\d+/)[0]}.json`), JSON.stringify({range, values}));
-  put('a', 'Answers!A1:A6', [['Name'], ['Made-up One'], ['Made-up One'], ['Made-up Two'], [''], ['Made-up One']]);
-  put('bo', 'Answers!B1:O6', [['Time', 'Genus shown'], bo('Aaa', '1'), bo('Aaa', '0'), bo('Bbb', '1'), bo('Bbb', '1'), bo('Aaa', '1')]);
-  put('rw', 'Answers!R1:W6', [['Subject'], rw, rw, rw, rw, rw]);
-  put('y', 'Answers!Y1:Y6', [['Device'], [], ['dev-raw-1'], ['dev-raw-2'], ['dev-raw-2'], ['dev-raw-2']]);
+  put('a', 'Answers!A1:A8', [
+    ['Name'],
+    ['Made-up One'],
+    ['Made-up One'],
+    ['Made-up Two'],
+    [''],
+    ['Made-up One'],
+    ['~anon abc123def4'],
+    ['~deleted k9x2']
+  ]);
+  put('bo', 'Answers!B1:O8', [
+    ['Time', 'Genus shown'],
+    bo('Aaa', '1'),
+    bo('Aaa', '0'),
+    bo('Bbb', '1'),
+    bo('Bbb', '1'),
+    bo('Aaa', '1'),
+    bo('Aaa', '1'),
+    bo('Bbb', '0')
+  ]);
+  put('rw', 'Answers!R1:W8', [['Subject'], rw, rw, rw, rw, rw, rw, rw]);
+  put('y', 'Answers!Y1:Y8', [['Device'], [], ['dev-raw-1'], ['dev-raw-2'], ['dev-raw-2'], ['dev-raw-2'], ['dev-raw-3'], []]);
 }
 
 test('the extract: each answer linked to its player, devices joined, counts that add up, no name or device id in it', () => {
@@ -74,7 +92,8 @@ test('the extract: each answer linked to its player, devices joined, counts that
   const txt = fs.readFileSync(out, 'utf8'),
     X = JSON.parse(txt);
   assert.ok(!/Made-up|dev-raw/.test(txt + r.stdout), 'no name or device id in the extract or the log');
-  assert.deepStrictEqual(X.read, {rows: 5, kept: 4, dropped: {noname: 1}, players: 2, devices: 2});
+  // a device never signed in and a deleted account's answers are no player (the sheet's readlog.gs anonFlag_)
+  assert.deepStrictEqual(X.read, {rows: 7, kept: 4, dropped: {noname: 1, anon: 1, deleted: 1}, players: 2, devices: 2});
   assert.deepStrictEqual(
     X.rows.map(x => [x.r, x.p, x.d]),
     [
@@ -109,6 +128,24 @@ test('--check fails on an extract without its counts, with counts that do not ad
     f = path.join(dir, 'x.json');
   fs.writeFileSync(f, JSON.stringify({...X, read: undefined}));
   assert.strictEqual(spawnSync(process.execPath, [TOOL, '--check', f], {encoding: 'utf8'}).status, 1);
+});
+
+// Codex on #1908: the response-time exporters read the extract's cells again after rowsOf; each must write its export.
+test('the response-time exporters write an export from a small made-up extract', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sd-'));
+  fs.mkdirSync(path.join(dir, 'raw'));
+  replies(path.join(dir, 'raw'));
+  const ex = path.join(dir, 'x.json'),
+    folds = path.join(dir, 'folds.json');
+  assert.strictEqual(spawnSync(process.execPath, [TOOL, path.join(dir, 'raw'), ex, '--names', path.join(dir, 'n.json')]).status, 0);
+  fs.writeFileSync(folds, JSON.stringify({subjects: {}}));
+  ['rewrite-pr5/timeprep.js', 'rt-dimension/prep.js'].forEach(f => {
+    const out = path.join(dir, f.replace(/\W/g, '_') + '.json'),
+      r = spawnSync(process.execPath, [path.join(__dirname, '..', 'tools', 'studies', 'ree395', f), ex, folds, out], {encoding: 'utf8'});
+    assert.strictEqual(r.status, 0, f + ': ' + r.stderr);
+    const X = JSON.parse(fs.readFileSync(out, 'utf8'));
+    assert.deepStrictEqual([X.first, X.last, X.rows.length > 0], [1, 8, true], f);
+  });
 });
 
 test('the extract and the name map are refused inside the repository', () => {

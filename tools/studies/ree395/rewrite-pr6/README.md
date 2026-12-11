@@ -5,9 +5,9 @@ The scripts of PR 6 of the engine rewrite (the ordered PR list on REE-395, 2026-
 Offline only: nothing here is served, changes the app, writes the sheet or reaches it from a test (rules D1, L11, L12).
 The state itself is in `core/ability.js` (`stateParts`, `stateStep`, `stateScore`), switched off.
 
-**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab ("IMR Coral ID – RA
-progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md), outside the repository
-and deleted after the run: every row from the first answer, never P, Q or X, each answer linked to its player as P1,
+**Inputs, private (rules D1, D2, L12).** The canonical extract of the sync sheet's Answers tab
+("IMR Coral ID – RA progress" <!-- rename-app: keep -->), made by [tools/sheetdata/](../../../sheetdata/README.md),
+outside the repository and deleted after the run: every row from the first answer, never P, Q or X, each answer linked to its player as P1,
 P2..., a player's devices joined (REE-481, REE-482). Of it `prep.js` reads columns B to O and R to W. The export records
 the rows read, kept and dropped by reason (`read`); `prep.js --check <export.json>` checks it.
 **Public inputs**, from the checkout: PR 5's `../rewrite-pr5/params.json` and `levelfit.py`, `core.js`, `data.json`,

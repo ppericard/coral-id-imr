@@ -36,7 +36,9 @@ if (!SRC || !FOLDS || !OUT) throw new Error('usage: prep.js <extract.json> <fold
 if ([SRC, FOLDS, OUT].some(f => P5.inside(REPO, f))) throw new Error('the extract, the folds and the export stay outside the repository (rule D2)');
 const C = require(path.join(REPO, 'core.js'));
 const S = {C, idRowsIn: require(path.join(REPO, 'idin.js')).idRowsIn, rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))};
-const X = P6.rowsOf(P5.blocksOf(SRC).B, S);
+const E = P5.blocksOf(SRC),
+  B = E.B; // the extract's cells by column group, which the rows below read again (seconds, enlarging, choices)
+const X = P6.rowsOf(B, S);
 const F = JSON.parse(fs.readFileSync(FOLDS, 'utf8')).subjects;
 const num = x => (x === '' || x === undefined || x === null || !isFinite(Number(x)) ? null : Number(x));
 const words = x =>
@@ -45,7 +47,7 @@ const words = x =>
     .filter(Boolean);
 const full = (e, x) => (typeof e === 'number' ? C.holdE(e, String(x.row[5] || ''), String(x.row[10] || ''), x.row[C.LOG_SC]) : null);
 
-const out = {v: 1, first: Math.min(...B.bo.keys()), last: Math.max(...B.bo.keys()), subjects: {}, rows: []};
+const out = {v: 1, first: E.first, last: E.last, subjects: {}, rows: []};
 [...new Set(X.rows.map(x => x.s))].sort().forEach(s => {
   const rows = X.rows.filter(x => x.s === s),
     Sj = C.subjectOf(s),
