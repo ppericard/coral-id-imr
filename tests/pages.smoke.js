@@ -5466,13 +5466,15 @@ async function fishBasicsCheck(b, base) {
         await p.click(`.bx-picks button >> nth=${k}`);
         const m = await p.evaluate(() => {
           const f = document.querySelector('.bx-vfig'),
-            g = f && (f.querySelector('.bx-gfam') || f.querySelector('svg')),
-            r = g && g.getBoundingClientRect();
+            // a view's family covers, its teaching photo (Two scalpels, REE-486: its text alternative on the photo), or its drawing
+            g = f && (f.querySelector('.bx-gfam') || f.querySelector('.bx-ph') || f.querySelector('svg')),
+            r = g && g.getBoundingClientRect(),
+            im = g && g.classList.contains('bx-ph') && g.querySelector('img');
           return {
             h: r ? Math.round(r.height) : 0,
             say: ((document.querySelector('.bx-wsay') || {}).textContent || '').trim(),
             wide: document.documentElement.scrollWidth > innerWidth + 1,
-            alt: !g || g.tagName !== 'svg' || !!g.getAttribute('aria-label')
+            alt: im ? !!im.getAttribute('alt') : !g || g.tagName !== 'svg' || !!g.getAttribute('aria-label')
           };
         });
         if (!m.h || !m.say) fails.push(`${W} ${st} view ${k}: nothing drawn ${JSON.stringify(m)}`);
