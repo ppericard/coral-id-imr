@@ -918,7 +918,8 @@ The engine rewrite's selection (REE-395, its PR 8; [the decision](decisions/2026
 Pierre's words; the reference model's section 6.7, in the synthesis of 2026-12-05 on the branch claude/ree-395-synthesis)
 chooses among complete questions, with no unit drawn first: O, a bounded set of complete offers sampled over
 the whole universe, each with the chance it was sampled with. This builds O in shadow on every photo-quiz question and logs
-it; nothing is served from it, and the bracket above still serves. The value draw to come (PR 9) is judged on these offers.
+it; nothing is served from it, and the bracket above still serves. The value draw ("The value draw, in shadow", below) is
+computed on these offers.
 
 - **Where.** Every photo-quiz question, whatever route chose it, as it is answered (`quiz.js` `answer`, `model.js`
   `offerTag`), on the state it was answered on and before the answer moves anything: once an answer, whatever the
@@ -988,6 +989,49 @@ it; nothing is served from it, and the bracket above still serves. The value dra
   reads each pair once). Then for each of the 8 offers its alternatives (`distractors` for a names or a Find the X
   offer), one observation and its prediction. About 250 characters a record. `tools/answercost.js`: the figures and the
   ceilings are in `tools/answercost-budget.json`'s `about`.
+
+### The value draw, in shadow
+
+The engine rewrite's PR 9 (REE-479; [the decision](decisions/2026-12-11-value-draw-shadow.md), with Pierre's words): study
+A's draw with its value corrected and a fallback, the third selector the comparison of the two syntheses recommends
+(docs/reviews/2026-12-07-engine-reference-model-comparison.md section 4.4 and its question 8 (a); the synthesis's section
+6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`).
+
+- **The draw.** Among the offers a question's record holds (`o`), each is served with the chance
+  U_a · e^(y · P_a) / prop(a), normalised: P_a its chance, the state's as its answer would be scored (`offerChance`);
+  prop(a) the chance it was sampled with, m / N of its stratum times 1 / c of its observations (the generator's design);
+  y solved at each question so that the mean chance over the draw is the aim in force, the bracket's Ts (`bracketAim`),
+  by halving an interval that holds it until it stops shrinking (`valueChances`): no number is set.
+- **The value** (stage 0, the state served). How much the offer's answer would narrow the predictions the objective is
+  made of, the player naming a fresh specimen of each unit in play unaided (typed, no photo memory), covariance kept:
+  U_a = λ_a · ι_a · h_a / (1 + h_a · V_a) · Σ_n w_n · (Σ_k s_k(a) · s_k(n) · v_k)², the fall a rank-one step of the
+  state (`core.js` `stateStep`) brings to the variance of each target's logit (`valueGain`). k runs over the parts both
+  questions read that an answer moves (the player's root, unit and the unit it starts from; the pooled parts are fixed on
+  the device; the photo memory is left out), s their loadings, v their variances with the step's noise; h_a the
+  information of the answer and V_a the variance of its logit, as `stateStep` weighs them (`valueInfo`, held to it by
+  the tests). This is the comparison's correction (section 4.4, objection 1): a sum of each part's own fall changes when
+  a skill is written as two parts; this does not, and it counts a pair's part only as far as it changes the naming.
+- **Each term's source.** λ_a = min(1, P_a with the specimen taken as new / P_a), the discount of a repeat (the
+  synthesis's section 6.7, from S4): each memory key one no record holds; ι_a = 1, the photos' ceiling, which nothing
+  builds yet (section 6.3: 1 structurally); w_n equal over the units in play, no
+  edition weights being declared (section 4: "equally otherwise"; a common factor, which the draw does not read); one
+  band, no condition descriptor being built. Its parts are read through copies of the records (`valueRecs`), so a part
+  no record holds yet is made once and shared by every question that reads it, and nothing is written.
+- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer). With offers of value
+  on one side of the aim only, no y exists: the draw is its own limit, the offers of value nearest the aim, each by U /
+  prop (`fb` `one`). With no offer of value (no state served, so no variance; or nothing left to narrow), the offers
+  nearest the aim, each by 1 / prop (`nv`).
+- **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
+  the game's numbers and the offers' are untouched.
+- **Not logged yet.** The pick and each offer's chance to be served given the set need a field of the selection record,
+  which is a data format: it waits for Pierre (the PR's "Choices I made"), so `offerTag` does not call it and the
+  answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling chances.
+- **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
+  holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
+  of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
+  `stateStep`'s, that a photo remembered right discounts the offer and a missed one does not, and that it reads no number
+  of the game's and writes nothing, for the three subjects. No effect is claimed; the reading on the real log comes with
+  the logged field (rule L12: per player, the expected chance against the aim, beside the bracket's and today's rule's).
 
 ### Which genus comes next: the progressive path
 

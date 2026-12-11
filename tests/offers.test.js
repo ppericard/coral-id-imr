@@ -694,7 +694,26 @@ test("distractors gives the baseline's choices and draws its numbers, the pair s
 // The page's scripts share one global scope: a name of the generator's that a core export also has would replace it there
 // (a first build named its builder offerOf, the core's Offered column, and the page's answers failed).
 test("the generator's names are its own: no core export, no other script's top-level name", () => {
-  const names = ['wholeOffers', 'offerTag', 'offerCells', 'offerBuild', 'offerChance', 'offerAlloc', 'offerObs', 'offerData', 'offerDuels'];
+  const names = [
+    'wholeOffers',
+    'offerTag',
+    'offerCells',
+    'offerBuild',
+    'offerChance',
+    'offerState',
+    'offerAlloc',
+    'offerObs',
+    'offerData',
+    'offerDuels',
+    'valueDraw',
+    'valueChances',
+    'valueGain',
+    'valueInfo',
+    'valueMean',
+    'valueParts',
+    'valueRecs',
+    'VALUE_V'
+  ];
   names.forEach(n => assert.ok(!(n in C), n + ' is a core export'));
   const root = path.join(__dirname, '..');
   fs.readdirSync(root)
@@ -703,4 +722,160 @@ test("the generator's names are its own: no core export, no other script's top-l
       const src = fs.readFileSync(path.join(root, f), 'utf8');
       names.forEach(n => assert.ok(!new RegExp(`^(function ${n}\\b|(const|let|var) ${n}\\b)`, 'm').test(src), `${f} declares ${n}`));
     });
+});
+
+// The value draw on these offers, in shadow (model.js valueDraw; docs/LEARNING.md "The value draw"; the decision:
+// docs/decisions/2026-12-11-value-draw-shadow.md; REE-479, the engine rewrite's PR 9): each offer's chance to be served is
+// its value times e^(y P) over its sampling chance, y solved so that the mean chance is the aim, with study B's fallback
+// when no y exists. Regression and mechanics only (rule L11): what follows from the formulas, no effect claimed.
+const valueOf = E => vm.runInContext('({valueDraw, valueChances, valueGain, valueInfo, VALUE_V, bracketAim})', E.ctx);
+
+test('the value: the same when a skill is written as two parts; the draw holds the aim, divides by the sampling chance, falls back', () => {
+  const V = valueOf(engine('coral')),
+    near = (a, b, m) => assert.ok(Math.abs(a - b) < 1e-9, `${m}: ${a} against ${b}`);
+  // the comparison's section 4.4, objection 1: a part X of variance 0.5, or two parts X1 + X2 of 0.25 each, read by the
+  // same questions, predict the same; the value is the same (a sum of each part's own fall would halve it)
+  const X = [0],
+    X1 = [0],
+    X2 = [0],
+    other = [0];
+  const one = V.valueGain([[X, 1, 0.5]], [[[X, 1, 0.5]], [[other, 1, 0.3]]], 0.2, 1.1),
+    two = V.valueGain(
+      [
+        [X1, 1, 0.25],
+        [X2, 1, 0.25]
+      ],
+      [
+        [
+          [X1, 1, 0.25],
+          [X2, 1, 0.25]
+        ],
+        [[other, 1, 0.3]]
+      ],
+      0.2,
+      1.1
+    );
+  near(one, two, 'one part or two');
+  near(one, (0.2 / (1 + 0.2 * 1.1)) * 0.5 ** 2, 'h / (1 + h V) times the shared variance squared');
+  assert.strictEqual(V.valueGain([[X, 1, 0.5]], [[[other, 1, 0.3]]], 0.2, 1.1), 0, 'a target sharing no part: nothing');
+  // the tilted draw: the mean chance is the aim, whatever the values' scale
+  const ps = [0.6, 0.9, 0.95],
+    a = V.valueChances(ps, [1, 2, 1], [1, 1, 1], 0.85),
+    b = V.valueChances(ps, [10, 20, 10], [1, 1, 1], 0.85);
+  assert.strictEqual(a.fb, '');
+  near(
+    a.pr.reduce((s, x) => s + x, 0),
+    1,
+    'chances sum to 1'
+  );
+  near(
+    a.pr.reduce((s, x, i) => s + x * ps[i], 0),
+    0.85,
+    'the mean chance'
+  );
+  a.pr.forEach((x, i) => near(x, b.pr[i], 'the scale of U'));
+  // two offers of one chance: served in the ratio of their value over their sampling chance
+  const c = V.valueChances([0.6, 0.9, 0.9], [1, 1, 3], [1, 0.5, 0.5], 0.85);
+  near(c.pr[2] / c.pr[1], 3, 'U / prop');
+  const d = V.valueChances([0.6, 0.9, 0.9], [1, 1, 1], [1, 1, 0.25], 0.85);
+  near(d.pr[2] / d.pr[1], 4, 'sampled four times less often, served four times more');
+  // an offer of no value is never served
+  assert.strictEqual(V.valueChances([0.6, 0.9, 0.95], [1, 0, 1], [1, 1, 1], 0.85).pr[1], 0);
+  // the fallbacks: values on one side only, the nearest of them by U / prop; no value at all, the nearest by 1 / prop
+  const e = V.valueChances([0.5, 0.7, 0.7, 0.95], [1, 1, 3, 0], [1, 1, 1, 1], 0.85);
+  assert.strictEqual(e.fb, 'one');
+  same(e.pr, [0, 0.25, 0.75, 0]);
+  const f = V.valueChances([0.125, 0.25, 0.75, 0.75], [0, 0, 0, 0], [1, 1, 0.5, 1], 0.5);
+  assert.strictEqual(f.fb, 'nv');
+  near(f.pr[0], 0, 'farther');
+  near(f.pr[1], 1 / 4, 'tied at 0.25 from the aim: 1 / prop');
+  near(f.pr[2], 2 / 4, 'tied');
+  near(f.pr[3], 1 / 4, 'tied');
+  // every offer at the aim: no tilt
+  const g = V.valueChances([0.85, 0.85], [1, 3], [1, 1], 0.85);
+  assert.ok(g.fb === '' && g.y === 0 && Math.abs(g.pr[1] - 0.75) < 1e-12);
+});
+
+for (const subject of SUBJECTS) {
+  test(`${subject}: the value draw in shadow holds the aim on the offers, reads no number of the game's, writes nothing`, () => {
+    const E = engine(subject),
+      {F, ctx} = E,
+      V = valueOf(E);
+    // a state part-way in: the units met known, a few better than the aim, the root settled
+    ctx.P['~level'].st = [0.8, 0.1];
+    E.first.forEach((n, i) => (ctx.P[n].st = [0.2 * i, 0.2]));
+    let draws = 0,
+      tilted = 0;
+    const rnd = ctx.Math.random;
+    ctx.Math.random = () => (draws++, rnd());
+    for (let at = 0; at < 30; at++) {
+      const W = F.wholeOffers({at, play: E.pool, M: MODEL, c: ''}),
+        before = JSON.stringify([ctx.P, ctx.Q, F.getLast()]),
+        T = V.bracketAim().Ts,
+        D = V.valueDraw(W, T),
+        ps = W.offers.slice(0, W.kept).map(o => o.p);
+      assert.strictEqual(JSON.stringify([ctx.P, ctx.Q, F.getLast()]), before, 'nothing written');
+      assert.strictEqual(D.pr.length, W.kept);
+      assert.ok(Math.abs(D.pr.reduce((s, x) => s + x, 0) - 1) < 1e-9 && D.pr[D.i] > 0, `the pick at ${at}`);
+      // the sampling chance by the generator's design
+      W.offers.slice(0, W.kept).forEach((o, i) => assert.ok(Math.abs(D.prop[i] - W.m[o.s] / W.N[o.s] / o.c) < 1e-15));
+      assert.ok(
+        D.U.every(u => u > 0),
+        'every offer informs the root under a served model: ' + D.U
+      );
+      if (D.fb === '') {
+        tilted++;
+        assert.ok(Math.abs(D.pr.reduce((s, x, i) => s + x * ps[i], 0) - T) < 1e-9, `the mean chance at ${at}`);
+      } else assert.strictEqual(D.fb, 'one');
+      // seeded by the subject and the answers count: the same pick again
+      same(V.valueDraw(W, T), D);
+    }
+    ctx.Math.random = rnd;
+    assert.strictEqual(draws, 0, 'Math.random never read');
+    assert.ok(tilted > 0, 'some tilted draws');
+    // no model served: no variance, no value; the offer nearest the aim
+    const W = F.wholeOffers({at: 3, play: E.pool, M: null, c: ''}),
+      D = V.valueDraw(W, 0.85),
+      d = W.offers.slice(0, W.kept).map(o => Math.abs(o.p - 0.85));
+    assert.strictEqual(D.fb, 'nv');
+    assert.ok(d[D.i] === Math.min(...d));
+    assert.strictEqual(V.VALUE_V, 1);
+  });
+}
+
+test("the value reads the state's own step: its information is stateStep's, a remembered photo discounts it, a missed one does not", () => {
+  const E = engine('coral'),
+    {F, ctx} = E,
+    V = valueOf(E),
+    W = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''}),
+    o = W.offers.find(x => x.s === 'n'),
+    st = {...C.stateQuestion(MODEL, o.t, C.fmtOf(o.mq, o.chs.length), o.shown, ''), fs: o.shown.map(p => p.f)},
+    from = (ctx.GX(o.t) || {}).from,
+    parts = C.stateParts(st, ctx.P, o.t, from, false),
+    {m, V: v} = C.stateEta(parts),
+    g = C.statePredict(ctx.P, st, o.t, from, o.k, o.chs, 0).e,
+    h = V.valueInfo(m, g, 1),
+    copy = parts.map(x => [x[0].slice(), x[1], x[2], x[3]]);
+  // stateStep moves each part's variance by sg^2 v^2 h / (1 + h V), rounded to 4 places (core.js r4)
+  C.stateStep(copy, true, g, 1);
+  let moved = 0;
+  copy.forEach((x, i) => {
+    if (parts[i][3]) return;
+    const w = parts[i][0][1] + parts[i][2];
+    assert.ok(Math.abs(w - x[0][1] - (x[1] * x[1] * w * w * h) / (1 + h * v)) < 1e-4, `part ${i}`);
+    moved++;
+  });
+  assert.ok(moved >= 2, 'the root and the unit');
+  // the photo memory: remembered right, the repeat is discounted (lambda < 1); missed, it is not
+  const key = st.ph[0],
+    G = ctx.P['~level'],
+    at = i => V.valueDraw(W, 0.85).lam[i],
+    i = W.offers.indexOf(o);
+  assert.strictEqual(at(i), 1, 'a new specimen');
+  G.sm = {[key]: [1.5, 0.2, G.ok + G.ko]};
+  const known = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''});
+  assert.ok(V.valueDraw(known, 0.85).lam[i] < 0.95, 'remembered right');
+  G.sm = {[key]: [-1.5, 0.2, G.ok + G.ko]};
+  const missed = F.wholeOffers({at: 5, play: E.pool, M: MODEL, c: ''});
+  assert.strictEqual(V.valueDraw(missed, 0.85).lam[i], 1, 'missed');
 });
