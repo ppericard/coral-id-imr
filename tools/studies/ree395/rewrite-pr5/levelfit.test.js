@@ -154,7 +154,7 @@ test('prep.js reads the canonical extract: a player’s devices are one, a row b
   put(6, 'quiz', 'raw-device-two', ''); // no name: dropped by the extract and counted there
   put(7, 'wink', 'raw-device-one', 'Made-up Player Two'); // no quiz question: dropped by the fit and counted
   const E = SD.extract(R).X;
-  assert.deepStrictEqual(E.read.dropped, {noname: 1});
+  assert.deepStrictEqual(E.read.dropped, {noname: 1, anon: 0, deleted: 0});
   const X = Pr.rowsOf(SD.blocks(E), S),
     out = JSON.stringify(X);
   assert.ok(!/Made-up|raw-device/.test(out), 'no name and no device id leaves the loader');
