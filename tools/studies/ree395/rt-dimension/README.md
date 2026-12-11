@@ -12,7 +12,7 @@ after the run: the same files as PR 6's replay ([rewrite-pr6](../rewrite-pr6/REA
 X (Rejected tries). Each device id becomes D1, D2... in memory and never reaches a committed file.
 
     python3 tools/studies/ree395/rewrite-pr6/folds.py <rewrite-pr6 export.json> <folds.json>
-    node tools/studies/ree395/rt-dimension/prep.js <raw dir> <folds.json> <export.json>
+    node tools/studies/ree395/rt-dimension/prep.js <extract.json> <folds.json> <export.json>
     python3 tools/studies/ree395/rt-dimension/rtfit.py <export.json> [--results <results.json>] [--subject <id>] [--jobs N]
     python3 tools/studies/ree395/rt-dimension/rtfit.py --selftest
 
