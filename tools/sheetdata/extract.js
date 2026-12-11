@@ -10,13 +10,14 @@
 //   node tools/sheetdata/extract.js --check <extract.json>
 //       exit 1 when the extract holds no record of the rows read, kept and dropped by reason, or it does not add up
 //
-// The plan reads column A (Name: the player), B to O, R to W and Y (Device). Never P (Typed), Q (Retyped right) or X
+// The plan reads column A (Name: the player), B to O, R to W, Y (Device) and AB (Context). Never P (Typed), Q (Retyped right) or X
 // (Rejected tries): the players' typed text. Every row from the first answer (row 2), so the rows logged before the
 // Device column count. Each name becomes P1, P2... by first appearance, each device D1, D2...: a player's devices are one
 // player. No name and no device id reaches the extract.
 //
 // The extract: {v, tab, first, last, read: {rows, kept, dropped: {reason: n}, players, devices}, rows: [{r: the sheet
-// row, p: the player, d: the device or null, bo: [the 14 cells B to O], rw: [the 6 cells R to W]}]}. A row read is a
+// row, p: the player, d: the device or null, bo: [the 14 cells B to O], rw: [the 6 cells R to W], ab: the Context cell
+// AB]}]}. A row read is a
 // row of the plan's ranges with a Genus shown (C) that is not the header; it is dropped only when it has no player: no
 // name (noname), a device never signed in (anon) or a deleted account's answers (deleted), as the sheet reads them
 // (noPlayer). Each study then keeps the rows its own fit reads, and counts its own (blocks).
@@ -35,6 +36,9 @@ const COLS = [
   {pre: 'a', range: 'A', cells: 1, whole: true},
   {pre: 'bo', range: 'B:O', cells: 14},
   {pre: 'rw', range: 'R:W', cells: 6},
+  // AB, the Context (docs/spec/answer.md): the app build, the rules version and the selection record s, whose offers over
+  // the whole tree (o) PR 9's value draw reads (REE-483); in chunks, a cell holding up to about 1,000 characters
+  {pre: 'ab', range: 'AB', cells: 1},
   {pre: 'y', range: 'Y', cells: 1, whole: true}
 ];
 
@@ -104,7 +108,7 @@ function extract(B) {
       dropped[no === 1 ? 'anon' : 'deleted']++;
       continue;
     }
-    rows.push({r, p: P(name), d: dev ? D(dev) : null, bo, rw: pad(B.rw.get(r), 6)});
+    rows.push({r, p: P(name), d: dev ? D(dev) : null, bo, rw: pad(B.rw.get(r), 6), ab: pad((B.ab || new Map()).get(r), 1)[0]});
   }
   const names = {};
   pm.forEach((p, name) => (names[p] = name));

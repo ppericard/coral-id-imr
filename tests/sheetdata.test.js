@@ -27,6 +27,11 @@ test('the plan: every row from the first in chunks, column A for the player, nev
     ],
     'the narrow columns in one reply each, the wide groups in chunks'
   );
+  // the Context (AB: the selection record and its offers, REE-483) in the same chunks
+  assert.deepStrictEqual(
+    P.filter(x => x.file.startsWith('ab-')).map(x => x.range),
+    ['Answers!AB2:AB5001', 'Answers!AB5002:AB10001', 'Answers!AB10002:AB12001']
+  );
   const cols = new Set();
   P.forEach(x => {
     const [a, b] = /!([A-Z]+)\d+:([A-Z]+)\d+/.exec(x.range).slice(1);
@@ -79,6 +84,8 @@ function replies(dir) {
   ]);
   put('rw', 'Answers!R1:W8', [['Subject'], rw, rw, rw, rw, rw, rw, rw]);
   put('y', 'Answers!Y1:Y8', [['Device'], [], ['dev-raw-1'], ['dev-raw-2'], ['dev-raw-2'], ['dev-raw-2'], ['dev-raw-3'], []]);
+  // the Context column, its first rows blank as before the column (a reply with no values for them)
+  put('ab', 'Answers!AB1:AB8', [['Context'], [], [], ['{"v":300}']]);
 }
 
 test('the extract: each answer linked to its player, devices joined, counts that add up, no name or device id in it', () => {
@@ -106,6 +113,11 @@ test('the extract: each answer linked to its player, devices joined, counts that
   );
   assert.strictEqual(X.rows[0].bo.length, 14);
   assert.strictEqual(X.rows[0].rw.length, 6);
+  assert.deepStrictEqual(
+    X.rows.map(x => x.ab),
+    ['', '', '{"v":300}', ''],
+    'the Context cell carried, blank where the reply holds none'
+  );
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(names, 'utf8')), {P1: 'Made-up One', P2: 'Made-up Two'}, 'the name map, apart');
   assert.strictEqual(spawnSync(process.execPath, [TOOL, '--check', out], {encoding: 'utf8'}).status, 0);
   // a study's view of it
