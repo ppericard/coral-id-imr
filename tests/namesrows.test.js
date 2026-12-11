@@ -306,6 +306,21 @@ test('the names step: ticking Scientific names adds it, at the usual threshold, 
   assert.strictEqual(J.namesAsk(), false);
 });
 
+test('the simulation runner answers the names card as the profile wants: a fish profile with both names ends with the scientific row on', () => {
+  const P = require('../tools/learnprof.js'),
+    ticks = n => P.namesTicks(P.profOf(n, 'fish'));
+  assert.deepStrictEqual(ticks('lectureRA'), ['sp', 'sci'], 'both names (the default)');
+  assert.deepStrictEqual(ticks('casualDiver'), ['sp'], 'common names only');
+  const both = run();
+  both.namesAnswer(ticks('lectureRA'));
+  assert.strictEqual(both.Q.sci, true);
+  assert.ok(both.rowOn(both.row('sci')), 'scientific row on after the card');
+  const common = run();
+  common.namesAnswer(ticks('casualDiver'));
+  assert.ok(!common.rowOn(common.row('sci')), 'common only: scientific row stays off');
+  assert.ok(common.rowOn(common.row('sp')));
+});
+
 test('the names step turns nothing off: whatever is ticked, every row on stays on and no unit leaves the pool', () => {
   // So a question already on screen (drawn before the card) is never about a unit the answer took out of play: the card's
   // answer can only add (REE-475, a review finding on the earlier version that turned rows off).

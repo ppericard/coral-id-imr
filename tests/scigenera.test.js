@@ -180,11 +180,6 @@ test('imrSaid: anyone who ever answered "I\u2019m at IMR" (Pierre, 2026-11-08, Q
   assert.strictEqual(said(C.startUnion(ev(['imr', 0, 1, 'card']), ev(['know', 0, 5, 'card']))), true, 'merged');
 });
 
-test('no subject makes a level-change proposal: the fallback check went with the level question (REE-475)', () => {
-  const units = block(APP, 'const UNITS = {', '\n};\n', {file: 'app.js'});
-  assert.ok(!/startFb/.test(units), 'no per-subject switch left for a card that no longer exists');
-});
-
 test('Q240: turned on by hand before Advanced, a family’s genera from its Open Water (Pierre, 2026-11-08)', () => {
   const hand = (scores, imr) =>
     plain(

@@ -779,8 +779,19 @@ function play(cfg) {
     if (c3.offer === null && i >= 0 && document.querySelector('.unlock.intro [data-opens]')) c3.offer = i + 1;
     const ob = BEYOND && document.querySelector(`.unlock.intro [data-${BEYOND === 'yes' ? 'opens' : 'notnow'}]`);
     if (ob) ob.click();
+    // The names card (quiz.js namesAskShow, which takes the offer's place on a subject with a names step): the names the
+    // profile wants are ticked, then Done. A common-names player ticks the common names only.
+    const nc = document.querySelector('.unlock.namesq');
+    if (nc) {
+      if (bon.offer === null && i >= 0) bon.offer = i + 1;
+      const want = LEARNPROF.namesTicks(prof);
+      nc.querySelectorAll('[data-names]:not(:disabled)').forEach(x => {
+        x.checked = want.includes(x.dataset.names);
+      });
+      nc.querySelector('[data-namesdone]').click();
+    }
     // The bonus genera offer (every slate genus met): accepted.
-    const bo = document.querySelector('.unlock [data-bonus]');
+    const bo =document.querySelector('.unlock [data-bonus]');
     if (bo) {
       if (bon.offer === null && i >= 0) bon.offer = i + 1;
       // A player who wants the common names only (PROFILES names) declines the scientific names: Not now.
