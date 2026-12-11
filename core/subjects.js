@@ -298,9 +298,11 @@
       // "Replayed <name>".
       replayed: {gen: d => genLooks(d), tab: 'Replayed'},
       progress: ['slate', 'photos', 'groups'],
-      // The first-launch question (CHOICE below): its words for this subject, one [answer, line] per CHOICE.opts id.
+      // It asks the first-launch question (core.js MEMBER: the IMR membership question, the same for every subject that
+      // has IMR content: member). opts: the words of the answers the former level question stored, [answer, line] per
+      // CHOICE.opts id, which the admin still shows for the records that hold them.
       start: {
-        q: 'How well do you know corals?',
+        member: true,
         opts: {
           new: ['I’m new to corals', 'Start from scratch: the app shows you the basics first.'],
           imr: [`I had the ${ORG.short} coral course`, `You have met the genera in the ${ORG.lecture}.`],
@@ -461,10 +463,10 @@
         apply: (F, X) => treeStructure(F, X)
       },
       progress: ['photos'],
-      // The fish welcome question (docs/FISH_PATH.md "The fish welcome question and the IMR answer"): the coral
-      // question's twin, the same three answers' variables (CHOICE.opts). "new" offers Fish basics first.
+      // It asks the first-launch question too (docs/FISH_PATH.md "The fish welcome question and the IMR answer"): the
+      // coral subject's twin, the same words of stored answers (opts).
       start: {
-        q: 'How well do you know reef fish?',
+        member: true,
         opts: {
           new: ['I’m new to reef fish', 'Start from scratch: the basics first, then a few easy families.'],
           imr: [`I’m at ${ORG.short} (Research Assistant programme)`, `You are learning the ${ORG.short} survey families.`],
@@ -685,9 +687,9 @@
         apply: (F, X) => srcsStructure(F, X)
       },
       progress: ['photos'],
-      // No IMR content: no "I'm at IMR" answer.
+      // No IMR content, so no IMR question (no member): its record is only that of the former level question, read as
+      // before (opts: its words).
       start: {
-        q: 'How well do you know sea slugs?',
         opts: {
           new: ['I’m new to sea slugs', 'Start from scratch: a few easy genera first.'],
           know: ['I know sea slugs well', 'A diver or a photographer: you can already name many genera.']
@@ -857,6 +859,12 @@
   };
   // A subject's first-launch answer (CHOICE): reefid-sync-<subject>-start, synced with the player's progress.
   const startKey = s => subjKey(s, 'start');
-  // An answer's words for a subject (SUBJECTS start): [answer, line], null for an unknown answer.
-  const startText = (s, c) => ((subjectOf(s).start || {}).opts || {})[c] || null;
+  // The words of a stored answer for a subject (SUBJECTS start opts): [answer, line], null for an unknown answer. via: how
+  // it was given; an answer to the IMR question (core.js MEMBER) is worded as that question's, not as the former level one.
+  // Whether a subject asks the first-launch question, the IMR question: a subject with IMR content (SUBJECTS start member).
+  const startAsks = s => !!(subjectOf(s).start || {}).member;
+  const startText = (s, c, via) =>
+    via === MEMBER.via && (c === MEMBER.yes || c === MEMBER.no)
+      ? [c === MEMBER.yes ? `In the ${ORG.short} programme` : `Not in the ${ORG.short} programme`, '']
+      : ((subjectOf(s).start || {}).opts || {})[c] || null;
 

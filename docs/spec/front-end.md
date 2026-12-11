@@ -64,8 +64,8 @@ former names.
   alone, across the whole row (`.hdoors.one`). In the Learn & practise door, under its buttons, a quiet line leads
   to the subject's basics module ("New to corals? Start with the basics (5 min)" to `#coral/learn/basics`; "New to reef
   fish?" on the fish: `UNITS` `basics` `ask`), only while the module is not done (`app.js` `basicsDone`, `basicsDue`),
-  the player has fewer than `CHOICE.ASK` (50) answers, and their first-launch answer was not "I had the IMR coral
-  course" or "I know corals well". On phones a short link ("New to corals? Basics in 5 min ›") takes the place of the
+  the player has fewer than 50 answers (`home.js` `FEW`), and their record does not say "I had the IMR coral course" or
+  "I know corals well" (the former level question; an IMR yes counts). On phones a short link ("New to corals? Basics in 5 min ›") takes the place of the
   door's "Learning phase" kicker and of the line, so Home still fits one screen at 360 × 640. Home's doors are drawn
   before the data is in ("Load order in tiers" in ARCHITECTURE.md "Overview").
 - **About and credits** (`#about`; `home.js` `viewAbout`, tier 1): who made it, the IMR course content, the photos and
@@ -157,9 +157,8 @@ former names.
   sinks; ties, more mix-ups first; `TRICKY.N` (3) at most; never a pair with a mystery tile. Each chip reads "A ↔ B · 3
   of 5" (mixed up, offered together) and links to the pair's comparison where the subject has that page (`cmp`: the
   corals), a plain chip elsewhere; no section without a pair. Read only: the draw, the model and the score never see
-  it. A unit never met (no card, no answer, not opened by Open all) is a **"mystery" tile** for the players
-  its subject's `UNITS[id].mystery(c)` names from their first-launch answer `c` (every fish player; the corals' "I'm
-  new to corals" only): `progress.js` `mysteryOf`, a "?" in place of its name, with no cover, no link and no tooltip
+  it. A unit never met (no card, no answer, not opened by Open all) is a **"mystery" tile** for every player of every
+  subject, whatever they said at the first launch: `progress.js` `mysteryOf`, a "?" in place of its name, with no cover, no link and no tooltip
   naming it, on every view; the slate keeps its number, its tooltip naming the unit's own rank (`mystT`); display only.
   The grid holds the slate's units only; each opt-in set at another rank (the fish scientific genera and species) is
   its own section under the view (`boardParts`): its units met always, its "?" tiles only while the set is on. The

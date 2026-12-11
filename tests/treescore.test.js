@@ -238,13 +238,13 @@ test('the fish: every tree is the one it was before the trunk read the unit rank
     ].forEach(([on, sci]) => {
       const now = C.treeScoreTree(X, Fx, on, sci),
         was = fishTreeBefore(X, Fx, on, sci);
-      assert.strictEqual(now.f.length, 65, 'the 65 families in play on the trunk');
+      assert.strictEqual(now.f.length, 66, 'the 66 families in play on the trunk');
       assert.deepStrictEqual(now, was, `on ${on}, sci ${sci}`);
     });
     // the board's tree as the sheet makes it (SUBJECTS fish replayed tree)
     assert.deepStrictEqual(C.treeBoardTree(Fx), fishTreeBefore(X, Fx, true, true));
     assert.deepStrictEqual(C.subjectOf('fish').replayed.tree(Fx), C.treeBoardTree(Fx));
-    assert.strictEqual(C.treeBoardTree(Fx).s.length, 662);
+    assert.strictEqual(C.treeBoardTree(Fx).s.length, 664);
   });
   // the fish's constants, which the sea slugs share (core.js TREE_SCORE)
   assert.deepStrictEqual(K, {entries: 0.25, a: 11 / 15, b: 0.8, half: 0.5, pow: 0.5});

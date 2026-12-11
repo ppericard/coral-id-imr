@@ -3176,3 +3176,47 @@ his remarks that answer no question are left out (the report keeps them).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
      Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
      record: docs/decisions/2026-12-10-test-rules-shrink.md.
+
+## 2026-12-11
+
+- **15:04, the Flounders in circle 3 (REE-493).** To the integrator's 14:31 proposal (one family "Flounders" in circle 3,
+  the key's own label, grouping the families its family page names): «oui pour les flounders». Settles the ROADMAP
+  point of 2026-11-04 "Flounders (lefteye flounders only?)": the book's family page (p. 378) groups Bothidae,
+  Pleuronectidae and Paralichthyidae under Flounders (Q216's rule: a label of the book is a family of its own).
+  Applied: `tools/fish_source.json` (the key's label, teaching node t83), its species confirmed near Dauin (rule C8);
+  the soles' eye side, which the book and the FAO guide give differently, waits in the admin's Points (rule C5).
+- **09:11 to 09:27, removing the first-launch level question (REE-475; study #1902, REE-456).** On the study's choices:
+  the fallback check at 40 and 60 answers, «ca on n'a plus besoin du coup»; the first cards' "Had the IMR lecture? Open
+  all" box, «ca c'est independant»; the coral mystery tiles for "new" only, «C'est quoi cette exception a la noix?»;
+  the basics, «ca peut juste devenir une offre pour tout le monde a la place avec un bouton rigolo du genre "pas besoin,
+  je connais deja tout XD"» (the words «Nah, I know it all already 😎» approved 09:23: «parfait!»); the names step, «ca me
+  parait un peu tot non? Est-ce qu'elle ne devrait pas venir une fois qu'on a validé un niveau minimum sur les familles.
+  si le moteur est bon, pour un expert ca devrait arriver assez vite non?». At 09:23, to «On retire la question de
+  niveau dès maintenant, avec ces remplacements, sans attendre REE-474 ?»: «ok». Decides: the level question, the
+  fallback check and the inferred answer go; the IMR question stays on its own (REE-456 option a); the basics become an
+  offer to every new player with that skip button; the Open all box is independent of any answer; one mystery rule for
+  every subject; the fish names step moves out of the welcome. The names step's trigger (first family at Advanced, in
+  the place of the Scientific names offer card) is the integrator's proposal of 2026-12-11, not yet confirmed by
+  Pierre. Applied: rules/learning.md L10; LEARNING.md "The first-launch question"; spec/cards.md; PR for REE-475;
+  record: docs/decisions/2026-12-11-level-question-removed.md.
+- **09:43, the fish names step for IMR RAs too (REE-475).** «il faut homogeneiser le code, pas rajouter une nouvelle voie
+  dans le code»: shown to IMR RAs too, at the same moment as everyone; no exception of its own, no parallel trigger (it
+  is folded into the Scientific names offer's moment). Amends the 09:27 proposal's "skipped for an IMR RA". Applied:
+  docs/spec/cards.md "The names step"; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **10:46 to 10:48, the names card adds, and the six IMR genera stay (REE-475, #1909).** At 10:46: «On n'a jamais,
+  jamais, dit que c'etait l'un ou l'autre...». To «On pourrait plutôt demander « Lesquels veux-tu ajouter ? », en cochant
+  l'un, l'autre ou les deux, sans rien éteindre»: «plutot oui». To the six IMR-course genera opening from Open Water for an
+  IMR RA whatever the names rows say: «Oui, c'est une exception justifie par le parcours pedagogique»; to «c'etait
+  toujours ce qui etait prevu non?»: yes, until #1909 an IMR RA skipped the names step, so their scientific row stayed on.
+  Decides: the names card is a tick for Common names and one for Scientific names (either, both or none) and turns
+  nothing off, a row already on staying on; the six genera (Chromis, Dascyllus, Pomacentrus, Amphiprion, Heniochus, Naso)
+  are a declared subject-path exception (rule S1) that the Scientific names row's Off does not take away. Applied:
+  docs/spec/cards.md "The names step"; spec/fish-game.md; FISH_PATH.md "Which names a player learns"; DESIGN.md;
+  tests/scigenera.test.js lists the exception; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **22:00, the coral grid by view (REE-386, option 1 of the 2026-12-04 proposal).** To "the rewrite by view, plus one
+  line: a mushroom coral close-up with only a few teeth in frame and no landmark is one mild shortfall, because the
+  tooth size its cues rest on cannot be read there": «Oui, si tu veux, je suis pas complètement convaincu, mais ok,
+  pourquoi pas.» Decides, accepted with his reservation: the coral pose, whole and key-character lines follow the view,
+  with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
+  mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
+  to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.

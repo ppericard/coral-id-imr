@@ -47,3 +47,6 @@ How this PR writes it down is the integrator's call, easy to correct:
 - Still to do, each waiting for an open PR's files or for the pass: the draw and difficulty code reading the coral ease
   (`model.js`, `quiz.js`, `app.js`, `core/*`), removing the parity exception in `tests/subjects_parity.test.js`, and the
   coral judging file's code field (`judging/schema.json`, `tools/judging_cand.py`).
+
+Changed by: [2026-12-11-coral-grid-by-view.md](2026-12-11-coral-grid-by-view.md) (the pose, whole and key-character
+lines follow the view; the mushroom coral's "one whole polyp from above" holds for the colony view only).
