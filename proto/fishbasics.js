@@ -174,7 +174,7 @@
       `<path class="mk" d="M${P(cx + rx * 0.8, y - 1.2)}L${P(cx - rx - 6, y - 0.6)}L${P(cx + rx * 0.8, y + 1.8)}Z"/>`
     );
   };
-  // Variant B (REE-486): the two scalpels on a real photo, a game photo of Naso lituratus (fish-game.json), cropped to its
+  // The two scalpels on a real photo (REE-486), a game photo of Naso lituratus (fish-game.json), cropped to its
   // tail base: the two orange plates either side of the peduncle's waist, ringed and labelled like the drawings. Its
   // credit under it and in the enlarged view (a tap; rule P5). The record is kept here too, so the credit stays if the
   // photo leaves play.
@@ -193,8 +193,11 @@
     const P0 = NASO_PH,
       [x, y, w, h] = P0.box,
       [cx, cy, rx, ry] = P0.ring;
-    return `<div class="bx-ph bx-zoom fb-ph" role="button" tabindex="0" aria-label="Enlarge photo: Naso lituratus, its two scalpels ringed" style="aspect-ratio:${w} / ${h};--ar:${(w / h).toFixed(4)}"><img alt="Naso lituratus, the tail base: two orange plates either side of its narrowest point" src="${img({f: P0.f}, 'm')}" style="width:${((P0.w / w) * 100).toFixed(2)}%;height:${((P0.h / h) * 100).toFixed(2)}%;left:${((-x / w) * 100).toFixed(2)}%;top:${((-y / h) * 100).toFixed(2)}%" draggable="false"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><ellipse class="bx-rim" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><line class="bx-lead" x1="${cx + 20}" y1="${cy + ry}" x2="${cx + 70}" y2="${cy + 120}"/></svg><span class="bx-lab bx-c" style="left:${((cx + 70 - x) / w) * 100}%;top:${((cy + 140 - y) / h) * 100}%">two scalpels</span>${ZOOMI}</div><figcaption><i>Naso lituratus</i> · © Pierre Pericard (CC BY)</figcaption>`;
+    return `<figure class="fb-phf"><div class="bx-ph bx-zoom fb-ph" role="button" tabindex="0" aria-label="Enlarge photo: Naso lituratus, its two scalpels ringed" style="aspect-ratio:${w} / ${h};--ar:${(w / h).toFixed(4)}"><img alt="Naso lituratus, the tail base: two orange plates either side of its narrowest point" src="${img({f: P0.f}, 'm')}" style="width:${((P0.w / w) * 100).toFixed(2)}%;height:${((P0.h / h) * 100).toFixed(2)}%;left:${((-x / w) * 100).toFixed(2)}%;top:${((-y / h) * 100).toFixed(2)}%" draggable="false"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><ellipse class="bx-rim" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><line class="bx-lead" x1="${cx + 20}" y1="${cy + ry}" x2="${cx + 70}" y2="${cy + 120}"/></svg><span class="bx-lab bx-c" style="left:${((cx + 70 - x) / w) * 100}%;top:${((cy + 140 - y) / h) * 100}%">two scalpels</span>${ZOOMI}</div><figcaption><i>Naso lituratus</i> · © Pierre Pericard (CC BY)</figcaption></figure>`;
   };
+  // The Two scalpels view shows both (Pierre, 2026-12-11 18:17): the drawing, where the plates sit on the whole fish,
+  // and the photo, what they look like; side by side on a wide screen, one above the other on a phone.
+  const nasoBoth = () => `<div class="fb-two">${FEAT.scalpel2()}${nasoPhoto()}</div>`;
   const nasoBind = fig => {
     const el = fig.querySelector('.fb-ph');
     if (!el) return;
@@ -218,13 +221,14 @@
       }),
     scalpel2: () =>
       fish({
-        vb: '120 20 240 180',
-        name: 'A unicornfish with two scalpels on the tail base: two fixed bony plates one behind the other, each with a keel pointing forward',
+        // The whole fish (Pierre, 2026-12-11 18:17: the drawing shows where the scalpels sit on the whole body; the photo
+        // beside it shows them up close).
+        name: 'A unicornfish with two scalpels on the tail base: two fixed bony plates either side of its narrowest point, each with a keel pointing forward',
         // Not folding spines: two fixed oval plates along the peduncle, the front one larger, each with a keel whose
         // point projects forward (FAO's Randall 2001; Ho, Shen & Chang 2011; the step's view src).
         g: GU,
         extra: `${SCUTE(217, 9, 6.5)}${SCUTE(235, 8, 6)}<ellipse class="ln hl" cx="226" cy="97" rx="27" ry="16" fill="none" stroke-dasharray="4 3"/>`,
-        lab: [['two scalpels', 270, 186, 'middle', [268, 176, 236, 116]]]
+        lab: [['two scalpels', 300, 192, 'middle', [298, 182, 248, 121]]]
       }),
     cover: () =>
       fish({
@@ -592,7 +596,7 @@
           id: 'scalpel2',
           name: 'Two scalpels',
           icon: featIcon('scalpel2'),
-          fig: nasoPhoto,
+          fig: nasoBoth,
           bind: nasoBind,
           say: 'Two scalpels on the caudal peduncle: the unicornfish.',
           eg: 'Unicornfish.',
