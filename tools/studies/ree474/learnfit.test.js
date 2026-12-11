@@ -44,5 +44,15 @@ test(
     // nobody learns: nothing passes
     assert.deepStrictEqual(X.flat.on, [], JSON.stringify(X.flat));
     assert.deepStrictEqual(X.flat.noise, []);
+    // R7: a level is found from the answer where the error stays small to the end, one stray answer aside; never, when
+    // it ends off
+    assert.deepStrictEqual(X.found, [10, 28, null, 10, 10]);
+    // a typical player is found at once and without bias; an expert is known long before being found, still under their
+    // level at answer 50, and later still when the questions are capped at what suits a typical player
+    const [T, E] = [X.r7.typical, X.r7.expert];
+    assert.ok(T.aim[0] <= 20 && Math.abs(T.aim[2]) < 0.1, JSON.stringify(T));
+    assert.ok(E.aim[0] > E.aim[1] + 10, 'sure before right: ' + JSON.stringify(E));
+    assert.ok(E.aim[2] < -0.2, 'under their level at answer 50');
+    assert.ok(E.capped[0] > E.aim[0] && E.capped[3] > E.aim[3], 'easier questions, more of them right, found later');
   }
 );

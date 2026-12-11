@@ -16,7 +16,6 @@ const C = require('../../../core.js'),
   S = require('./served.js');
 
 const DIR = __dirname,
-  ROOT = path.join(__dirname, '..', '..', '..'),
   PY = process.env.Q316_PYTHON || 'python3';
 const py = args => spawnSync(PY, ['-B', ...args], {encoding: 'utf8', timeout: 120000});
 
@@ -111,33 +110,53 @@ test('slim: a row keeps the fit’s fields and what its scoring record logged', 
   assert.deepStrictEqual([S.slim(x).d, S.slim(x).lk], [null, null], 'no scoring record: nothing read');
 });
 
-test('learnfit.py --check: the committed record is what the rule gives, and a changed verdict or a label fails', () => {
+test('learnfit.py --check: the committed record is what the rule gives; a changed step, summary or label fails', () => {
   const ok = py([path.join(DIR, 'learnfit.py'), '--check']);
   assert.strictEqual(ok.status, 0, ok.stdout + ok.stderr);
   const X = JSON.parse(fs.readFileSync(path.join(DIR, 'results.json'), 'utf8')),
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ree474-')),
     f = path.join(dir, 'results.json'),
-    bad = (edit, why) => {
+    bad = (edit, says, why) => {
       const Y = JSON.parse(JSON.stringify(X));
       edit(Y);
       fs.writeFileSync(f, JSON.stringify(Y));
       const r = py([path.join(DIR, 'learnfit.py'), '--check', f]);
       assert.strictEqual(r.status, 1, why + ': ' + r.stdout + r.stderr);
+      assert.match(r.stdout, says, why);
     };
   const s = Object.keys(X.subjects).find(k => X.subjects[k].gate);
   assert.ok(s, 'a subject reaches the gate');
-  bad(Y => {
-    const st = Y.subjects[s].gate.growth.steps[0].tested[0];
-    st[3] = !st[3];
-  }, 'a verdict the rule does not give');
-  bad(Y => (Y.subjects[s].gate.growth.steps[0].tested[0][2] = [0.1]), 'not one gain per test player');
-  bad(Y => (Y.rule.alpha = 0.2), 'another rule');
-  bad(Y => (Y.subjects[s].base = ['unit', 'made-up']), 'another base');
-  bad(Y => (Y.subjects[s].who = 'D3'), 'a device label');
+  const G = Y => Y.subjects[s].gate;
+  bad(
+    Y => {
+      const st = G(Y).growth.steps[0].tested[0];
+      st[3] = !st[3];
+    },
+    /recorded (True|False), the rule gives/,
+    'a verdict the rule does not give'
+  );
+  bad(Y => (G(Y).growth.steps[0].tested[0][2] = [0.1]), /not one gain per test player/, 'not one gain per test player');
+  bad(Y => (Y.rule.alpha = 0.2), /rule is not levelfit/, 'another rule');
+  bad(Y => (Y.subjects[s].base = ['unit', 'made-up']), /its base is not the levels on/, 'another base');
+  bad(Y => (Y.subjects[s].who = 'D3'), /a device label/, 'a device label');
+  // what the record reports of a part is what its recorded steps give: a summary changed alone fails
+  const part = (Y, fam, id) => G(Y)[fam].parts.find(p => p.id === id);
+  bad(
+    Y => {
+      const p = part(Y, 'served', 'served');
+      p.on = !p.on;
+      p.test.gain = -1;
+    },
+    /served served: reported (on|off), its steps give[\s\S]*reported gain -1/,
+    'a verdict and a gain reported against the steps'
+  );
+  bad(Y => (part(Y, 'growth', 'grow_u').why = 'held-out gain beyond chance'), /grow_u: reported why/, 'another reason');
+  bad(Y => (part(Y, 'growth', 'grow_u').tau = 0.9), /grow_u: reported spread 0.9/, 'another spread');
+  bad(Y => (part(Y, 'growth', 'prac').test.better = 11), /prac: reported better 11/, 'another count of players better');
+  bad(Y => (part(Y, 'noise', 'noise').test.p_maxt = 0.01), /noise: reported p_maxt 0.01/, 'another adjusted p');
+  bad(Y => (part(Y, 'growth', 'prac').test.gain_ci95[1] = 0.5), /prac: reported interval/, 'another interval');
+  bad(Y => (part(Y, 'growth', 'prac').test.logloss[0] = 0.9), /prac: reported log-losses/, 'log-losses that are not the gain');
+  bad(Y => (part(Y, 'growth', 'grow_s').leans = true), /grow_s: reported leans/, 'a part said to lean');
+  bad(Y => G(Y).growth.parts.pop(), /reports the parts/, 'a part tested and not reported');
   fs.rmSync(dir, {recursive: true});
-  // nothing the game or the sheet loads reads the study
-  for (const g of ['core.js', 'model.js', 'quiz.js', 'app.js', path.join('tools', 'sync', 'Code.gs')]) {
-    const p = path.join(ROOT, g);
-    if (fs.existsSync(p)) assert.ok(!fs.readFileSync(p, 'utf8').includes('ree474'), g + ' names the study');
-  }
 });

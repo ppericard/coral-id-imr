@@ -71,6 +71,12 @@ def main():
     R0 = F.Run(L, world(rng, 0.0, 0.0), ['unit'])
     G0 = F.gate(R0)
     out['flat'] = {'on': G0['growth']['on'], 'growth': {t['id']: [t['on'], t.get('test', {}).get('gain')] for t in G0['growth']['parts']}, 'noise': G0['noise']['on']}
+    # 4. R7, a level known against a level found: the reading of a run's errors, and 60 simulated players of each kind
+    w = F.SIM['window']
+    out['found'] = [F.found_at([0.1] * 50), F.found_at([2.0] * 20 + [0.1] * 30), F.found_at([0.1] * 30 + [2.0] * 20), F.found_at([0.1] * 20 + [2.0] + [0.1] * 29), w]
+    S = F.simulate(L, 0.95, 0.46, 60)
+    out['r7'] = {who: {arm: [S[who][arm]['found'][1], S[who][arm]['known'][1], S[who][arm]['bias']['50'], S[who][arm]['right_50']] for arm in ('aim', 'capped')}
+                 for who in ('typical', 'expert')}
     print(json.dumps(out))
 
 

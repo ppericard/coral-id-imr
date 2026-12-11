@@ -28,15 +28,17 @@ unless marked.
 1. **The curve Pierre describes is what the served state draws for a beginner, and three things make it** (section
    6). A fish device that began on 2026-12-09 starts at 1318 points, the typical level; falls to 1048 by answer 242;
    climbs back to 1297 by answer 1,736. Its band is ±122 at answer 200 and ±119 at the end. So the chart ends where
-   it began, in a band that never moves, while the engine's own estimate rose by 249 points from its lowest.
+   it began, in a band that never moves, while the engine's own estimate rose by 175 points between answer 200 and
+   the last (two points fixed before the rows were read; the lowest point is only descriptive, section 4.1).
 2. **H2, the noise floor: supported, in both subjects.** At 1,000 answers or more the band is ±77 for the corals
    against a floor of ±74, and ±118 to ±119 for the fish against ±116 to ±117. It is close to that floor from about
    answer 200. The noise buys no prediction: +0.00015 nats per answer for the corals (4 players better, 6 worse, p 0.19),
    +0.00008 for the fish (5 and 5, p 0.15). Today's log puts it at 0 to 0.0003 per answer in every fold; the fish are
    served 0.00158.
 3. **The start, found after the declaration.** Every player starts at the pooled mean, because the first-launch
-   priors all sit there. A beginner's first 25 to 250 answers are the engine finding that they are under it: a fall of
-   200 to 300 points, in the same answers where they learn fastest. The learning shows only as the climb back.
+   priors all sit there. A beginner's first answers are the engine finding that they are under it: at answer 100 the
+   curve is 169 to 211 points under its start for the three long devices that fall, in the same answers where they
+   learn fastest. The learning shows only as the climb back.
 4. **H1, a growth part: not supported by this log.** No growth part passes the gate, in either subject, alone or on
    top of the served difficulty. The best, each player's own rate of learning a unit, gains +0.0013 nats for the
    corals (5 better, 6 worse, p 0.26) and +0.0001 for the fish (6 and 5, p 0.42). The state already follows the learning
@@ -55,10 +57,14 @@ unless marked.
    nats per answer, 8 players better and 3 worse, p 0.024, with a slope of −1.01. For the fish it does not (−0.0008, 6
    and 5). As declared the part also read the look-alike mark; that mark turned out to be written from the answer
    itself, and it was taken out after the first run (section 2.2).
-8. **Recognising an expert fast** (section 7). The filter knows a level to half a logit after 24 to 45 answers, which
-   is what an answer's information allows. A device that looks expert gets 60 to 75% of the information the others get
-   from answer 21 on, because it is asked units too easy for it: 4 units in its first 20 answers, 6 to 12 in its first
-   50. That is the opening's fixed pace, not the state's update.
+8. **Recognising an expert fast** (section 7; corrected after the review of the PR). On the log the filter is *sure*
+   of a level to half a logit after 24 to 45 answers. Sure is not right: the log holds no true level. On simulated
+   players whose level is known (R7), a typical player is found within half a logit at once, but an expert two
+   spreads above the mean is found only at a median of answer 63 (corals) and 59 (fish) when asked at the aim, while
+   the filter is sure of them from answer 23 and 20. At answer 50 it still puts them half a logit low. So **the
+   update itself is slow for an expert**, past Pierre's bound of 50. What they are asked adds to it: capped at
+   questions that suit a typical player, the median is 126 and 102. On the log, expert-looking devices get 60 to 75%
+   of the others' information per answer, on 4 units in their first 20 answers and 6 to 12 in their first 50.
 9. **What passes, and what a switch-on would take** (section 8). One part passes: the difficulty of the photo
    served, for the corals. It is the shortfall REE-437 already found (the specimen's own part), so its switch-on is
    REE-437's. The band and the start are not fixed by a part that passes the gate: they are a value to estimate again
@@ -280,6 +286,13 @@ players of each subject, with 214 coral answers and 408 and 188 fish answers: no
 4. **R4b's starting point** for a long player with no answer in the warm-up is answer 200, as in R2.
 5. **Section 1.9 and R6** (Pierre's words of 09:11), written before R6 ran.
 6. One coral row has no scoring record: it reads a difficulty of 0, with no indicator (a single row would set it).
+7. **After the review of the PR** (#1905): R7, declared in section 1.10 before it ran; then, after its declared run,
+   one exploratory arm (no unit part) and the mean unit part. R6 is now worded as what it measures, the filter's own
+   certainty. `learnfit.py --check` also holds each reported summary against its recorded steps.
+8. **After an independent cross-check**: the rise "from the lowest point" is kept as a description only (a minimum
+   searched over a whole curve rises afterwards even for a constant level), and the note reads rises between answers
+   fixed in advance. The limit of the noise search (it weighs answers, not players) is stated where it bears
+   (sections 3, 8 and 9).
 
 Compute: the corals 271 s, the fish 113 s, each under one clock and the machine slot. A first corals run (181 s) came
 before the correction above. The served replay ran twice and was not timed.
@@ -310,7 +323,11 @@ predicted better by either slope.
 
 **The noise found on today's log**: 0 to 0.0003 per answer on the root and 0 on a unit, in every fold of both
 subjects (median 0.0001). The corals are served 0.000347 on the state's scale, which is 0.00025 on the fit's: inside
-that range. The fish are served 0.00158: five to sixteen times above it.
+that range. The fish are served 0.00158: five to sixteen times above it. **A limit of that search**: it takes the pair
+that predicts the other players' answers best *per answer*, not per player, as the state's own replay does
+(`rewrite-pr6/replay.js` `noises`). A device with 1,700 answers weighs 17 times one with 100, and three devices hold
+59% of the fish answers. The gate on the noise is per player; the value found is not. A search that weighs players
+equally was not run (the rows are deleted), so the range above is the long devices' more than everyone's.
 
 **The base on today's log**: corals root 0.70, player spread 0.95, unit part 0.46; fish root 1.28, player spread 0.85,
 unit part 0.37 (served: 0.66). REE-474's question on a larger unit spread: the log asks for a smaller one for the
@@ -338,7 +355,14 @@ device's unit parts. "Floor": what the root's noise gives for the mean informati
 - **H3 does not hold**: between answer 200 and the last, the mean unit part moves by +4, +3, +5, +5, +1 and −5 points,
   while the root moves by +64, +43, +75, +175, +141 and −90. The learning is in the root.
 - **The curve ends under its start for 5 of the 6** (−69, −42, −21, −64 and −56 points), and the two fish beginners of
-  2026-12-09 are among them. Their rise from the lowest point is +249 and +192.
+  2026-12-09 are among them.
+- **Rises are read between answers fixed in advance** (section 1.6: answer 200 and the last): +64, +43, +75, +175,
+  +141 and −90. From answer 100 to the last: +142, +6, +12, +168, +105 and −57. Each is a difference of two points
+  of a curve whose band is ±73 to ±138 there, so one device's figure is loose; window means could not be added, the
+  rows being deleted.
+- **The "Lowest" column is a description, not a measure of progress.** A minimum searched over the whole curve is
+  followed by a rise even when the level is constant, so the rise from it (+249 and +192 for the two fish beginners)
+  overstates. It is kept to show where the curve bottoms, and it is read nowhere else in this note.
 
 ### 4.2 R0, learning with no model of it
 
@@ -428,9 +452,11 @@ success is within 5 points of the logged Expected in most blocks for the 3 fish 
 corals' success is above the raw logged Expected by 5 to 13 points in 6 blocks of 11); `served` passes for the corals
 and not for the fish.
 
-### 4.6 R6, how fast a level is known (section 1.9)
+### 4.6 R6, how fast the filter is sure of a level (section 1.9)
 
-Each test player held out, the base's filter without noise [measured].
+Each test player held out, the base's filter without noise [measured]. **This is the filter's own certainty, not its
+accuracy**: the log holds no true level, and a filter can be sure and off. R7 (section 4.7) measures the second on
+simulated players.
 
 | | Corals, 11 test players | Fish, 11 |
 | --- | --- | --- |
@@ -441,6 +467,44 @@ Each test player held out, the base's filter without noise [measured].
 | Their information per answer, answers 21 to 50 | 0.064, 0.072 | 0.055, 0.059, 0.072 |
 | The units they met in their first 20 and 50 answers | 4 and 9; 4 and 6 | 18 and 37; 5 and 11; 7 and 12 |
 | Typed questions in their first 50 answers | 0, 0 | 6, 2, 0 |
+
+### 4.7 R7, a level known against a level found (section 1.10; simulated)
+
+The filter's own rule on simulated players of constant, known level: 400 seeds of 200 answers for each cell. "Found":
+the answer from which the error stays within 0.5 logits (median, with the quartiles). "Known": the answer at which the
+filter's own standard deviation is under 0.5. The error is the filter's level minus the true one. All [simulated].
+
+| | Known | Found | Never in 200 answers | Mean error at 25, 50, 100 | Right in the first 50 |
+| --- | --- | --- | --- | --- | --- |
+| Corals, typical, at the aim | 23 | 10 (10 to 42) | 4 of 400 | −0.03, −0.03, −0.01 | 80% |
+| Corals, typical, capped | 24 | 12 (10 to 46) | 4 | −0.01, −0.02, −0.01 | 82% |
+| **Corals, expert (+1.91), at the aim** | 23 | **63** (36 to 108) | 24 | −0.76, −0.51, −0.32 | 89% |
+| Corals, expert, capped | 35 | 126 (74 to 198) | 94 | −0.94, −0.72, −0.49 | 96% |
+| Fish, typical, at the aim | 20 | 10 (10 to 38) | 5 | −0.02, −0.02, −0.01 | 80% |
+| Fish, typical, capped | 21 | 10 (10 to 43) | 4 | 0.00, −0.01, 0.00 | 82% |
+| **Fish, expert (+1.69), at the aim** | 20 | **59** (34 to 99) | 22 | −0.73, −0.48, −0.30 | 89% |
+| Fish, expert, capped | 27 | 102 (55 to 164) | 63 | −0.86, −0.65, −0.44 | 95% |
+
+Against the declared reading:
+
+- **Sure is not right.** The expert is known by answer 20 to 23 and found at 59 to 63: the review's point holds.
+- **The update is not fast enough at the aim**: 63 and 59, over the bound of 50, for both subjects. At answer 50 the
+  filter's standard deviation is 0.35 to 0.36 and it is still 0.48 to 0.51 logits under the expert's level.
+- **What the expert is asked doubles it for the corals** (126 against 63: the declared factor of 2, just) **and does not
+  reach the factor for the fish** (102 against 59: 1.7). Both causes are at work; the update comes first.
+- A typical player is found at once and without bias, capped or not.
+
+Exploratory, added after the declared run: with no unit part at all the expert at the aim is found at 53 in both
+subjects, with a mean error of −0.46 and −0.45 at answer 50; and with the unit part, the mean of the unit parts met is
++0.07 (corals) and +0.05 (fish) at answer 50, where the truth is 0. So the unit parts hold a small share of the
+expert's evidence, and most of the lag is the root's own.
+
+**Why the root lags** [inferred, from the update's rule; not tested apart]. Plain shrinkage toward the start would
+leave the corals' expert 0.27 logits low at answer 50 [arithmetic: the level times the variance left over the
+starting variance]; the filter is 0.46 low with no unit part. The update shrinks the variance by the information an
+answer is *expected* to give at the current estimate, whatever the answer was, and a right answer near the aim moves
+the level less than a wrong one moves it back. So after a run of right answers the filter has become sure faster than
+it has moved. It finds a player under its start quickly, and one far above it slowly.
 
 ## 5. The hypotheses, per subject
 
@@ -465,12 +529,13 @@ Sea slugs: 1 test player. The measure cannot tell, on every line.
    reaches the floor by answer 200 to 500 and stays there for good. This is H2, and it is the whole of "l'incertitude
    ne diminue pas".
 2. **The curve starts every player at the typical level.** For a beginner the first answers bring it down to their
-   own level, by 200 to 300 points. That fall is the engine being right about where they are. But they also learn
-   fastest in those answers, and the two cannot be told apart on the chart.
-3. **After that the state does follow them**, by about what the log shows with no model: 43 to 175 points over the
-   next 500 to 1,500 answers. That climb is smaller than the band (±76 for the corals, ±119 for the fish) and brings
-   the curve back to about where it started. So "le niveau ne progresse pas" is true of the chart and not of the
-   estimate.
+   own level: 169 to 211 points under the start at answer 100, for the three long devices that fall. That fall is the
+   engine being right about where they are. But they also learn fastest in those answers, and the two cannot be told
+   apart on the chart.
+3. **After that the state does follow them**, by about what the log shows with no model: 43 to 175 points between
+   answer 200 and the last, for the five who learn. That climb is of the size of the band (±76 for the corals, ±119
+   for the fish) or under it, and brings the curve back to about where it started. So "le niveau ne progresse pas"
+   is true of the chart and not of the estimate.
 4. **What the level measures.** The root is the player's level on a unit they have never met. A player who has
    played for a long time knows many more units and is better on each; the first is the progress bar's subject, and
    only the second moves the root. The fit sees the learning of a unit clearly on the corals (+0.27 logits per unit of
@@ -485,26 +550,36 @@ of the tab, and this study reads devices from row 4268 (section 9).
 Pierre, 2026-12-11 09:11: «Le moteur *devrait* etre capable de reconnaitre vite un expert. Si ce n'est pas le cas
 c'est que le moteur n'est pas assez bon».
 
-- **The update is not what is slow** [measured, arithmetic]. A level is known to a standard deviation s after about
+This section was corrected after the review of the PR. Its first version read the filter's certainty (R6) as its
+accuracy and concluded that the update was not what is slow. R7 says otherwise.
+
+- **The filter is sure of a level fast** [measured, arithmetic]. Its standard deviation falls to s after about
   (1 / s² − 1 / v0) / h answers. With the players' spread on today's log (v0 0.91 for the corals, 0.72 for the fish)
-  and an answer at the aim (h about 0.11), half a logit takes 24 to 26 answers. The filter does that on the log: 24
-  to 45 answers. #1902's 27 answers for the simulated coral expert is that figure.
-- **What is slow is what an expert is asked** [measured]. The devices that look expert get 0.055 to 0.072 of
-  information per answer from answer 21, against a median of 0.093 to 0.099 for the others: about 60 to 75%. They are
-  right 90 to 100 times in 100 on the easiest units. An answer a player gets right 98 times in 100 gives under 0.02
-  [arithmetic]. Four of the five met 4 to 7 units in their first 20 answers and 6 to 12 in their first 50; the fifth
-  met 37. #1902's 63 answers for the fish expert is about half the information per answer [arithmetic].
-- **Which hypothesis explains it: H5's family, the draw and the opening, not H1 to H4.** The engine holds success at
-  the aim for a player whose level it knows. For an expert it does not know yet, the open units cap how hard a
-  question can be, so success sits near 100% and each answer says little.
+  and an answer at the aim (h about 0.11), half a logit takes 24 to 26 answers; on the log it takes 24 to 45.
+- **It is right about a typical player at once, and about an expert late** [simulated, R7]. Asked at the aim, an
+  expert two spreads above the mean is found within half a logit at a median of answer 63 (corals) and 59 (fish),
+  past Pierre's bound of 50; at answer 50 the filter is sure to 0.36 and still 0.5 low. **So the update is part of
+  what is slow, and the first part.** Pierre's challenge holds against the engine's update, not only against what it
+  asks.
+- **What an expert is asked makes it up to twice as slow** [simulated, measured]. Capped at questions that suit a
+  typical player, the median is 126 and 102. On the log the devices that look expert get 0.055 to 0.072 of
+  information per answer from answer 21, against a median of 0.093 to 0.099 for the others; four of the five met 4 to
+  7 units in their first 20 answers and 6 to 12 in their first 50.
+- **Which hypothesis explains it.** Neither H1 to H4. Two causes, in this order: the update's own lag for a player
+  far above its start (found after the declaration; section 4.7 says why [inferred]), then H5's family, the draw and
+  the opening, which keep an unknown expert on questions too easy to say much. #1902's 27 answers for a simulated
+  coral expert and 63 for a fish expert are of the same size as R7's [inferred: another world and another draw].
 - **The beginner who is never found within 0.5 logits in 100 answers** (#1902) is a simulated learner who improves
   fast. That one is H1's family: a root that moves by noise alone lags a level that rises. On the real log the
-  beginners' level moves by 43 to 132 points over 700 to 1,700 answers, the filter knows it to 0.3 logits by answer
+  beginners' level moves by 43 to 132 points over 700 to 1,700 answers, the filter is sure of it to 0.3 logits by answer
   100, and no growth part predicts better. Real beginners here learn more slowly than the simulated ones [inferred].
-- **Should the opening's pace follow the state's certainty?** [inferred; not built, not simulated here.] Yes for what
-  the log shows: `model.js` `OPEN.MAX` (3 units in any 15 answers [code]) is a hand-set cap, and it is what keeps an
-  expert on 4 to 12 easy units for 50 answers. The state already holds what a certainty-driven pace needs: its
-  prediction on a unit not opened yet, with its variance. Two cautions, from #1902 and from this log. The certainty to
+- **Should the opening's pace follow the state's certainty?** [inferred; not built; R7's capped arm is the only
+  simulation of it here.] Yes, with a caution R7 adds: the state's certainty is ahead of its accuracy for an expert,
+  so a pace that waits for the state to be sure that a player is strong waits for an estimate that is late. The pace
+  alone will not make recognition fast; the update has to stop being sure before it is right, or the questions have to
+  be chosen to tell an expert apart while the band is wide. As for the pace: `model.js` `OPEN.MAX` (3 units in any 15
+  answers [code]) is a hand-set cap, and it is what keeps an expert on 4 to 12 easy units for 50 answers. The state
+  already holds what a certainty-driven pace needs: its prediction on a unit not opened yet, with its variance. Two cautions, from #1902 and from this log. The certainty to
   read is the unit's, not the root's alone: an IMR-course RA knows some units and not others, 2.4 logits apart, and
   #1902's rule on the root's lower bound opened everything for that RA in 8 to 9 seeds of 10. And the opening's own
   brake (no opening while `OPEN.K` units are shaky) must stay, read from the state: it is what stops a wrong opening
@@ -534,7 +609,10 @@ puts it at 0 to 0.0003 per answer for both subjects.
 
 - At the next refit the fish's noise falls from 0.00158 to that range, and their band from ±117 to about ±59 to ±77
   [arithmetic: the floor at the folds' noises, for 0.115 of information per answer]. The corals' served noise is
-  already in the range.
+  already in the range. **That range comes from a search that weighs answers, not players** (section 3): three long
+  devices hold 59% of the fish answers, so the narrower band is what suits them, and it is not shown to suit the
+  shorter players. Before a refit takes it, the search is to be run again with each player weighing the same, and
+  both values reported.
 - With no noise at all the band would narrow with the square root of the answers (±30 to ±44 at 700 to 1,700 answers),
   and the level would stop following anyone. The log does not ask for that: 0 is found in one fold of eleven.
 - A band that narrows and a level that follows learning need the learning held by a part with few numbers, which is
@@ -547,9 +625,14 @@ with a wide variance, and the first-launch priors are estimated (they sit at the
 three fish devices could be read, `tools/studies/ree395/switchon/README.md`). What misleads is drawing the search for
 the level and the learning as one line from the typical level. Options for the Journey, for the integrator and
 Pierre: draw the curve from the answer where its band reaches its floor; or mark the first answers as "finding the
-level"; or show the rise from the lowest point beside the level. None changes a score.
+level"; or show the rise between two answers fixed in advance beside the level (never from the lowest point, which
+overstates). None changes a score.
 
-**4. The opening's pace** (section 7): a mechanics study in the rated world before any build.
+**4. The update's lag for a player far above the start, and the opening's pace** (sections 4.7 and 7). R7 shows the
+lag on simulated experts; nothing here tests a remedy. Candidates, each to be judged in the rated world with #1902's
+arms and then on the log [inferred]: an update whose variance falls by what an answer did tell, not by what it was
+expected to tell; questions chosen to separate levels while the band is wide; a start that uses what the player says
+of themselves, which bears on REE-456's question of removing the level question. Then the pace.
 
 **5. The look-alike mark in the scoring record** holds part of the outcome (section 2.2). A reading that takes it as
 a predictor of the answer is wrong by construction. The game itself reads it only to weigh a right answer's progress
@@ -567,14 +650,21 @@ a predictor of the answer is wrong by construction. The game itself reads it onl
   unit part and the root already follow a player answer by answer, so a growth part adds little to that, even where
   the fit estimates a clear slope. The gate does not say players do not learn; R0 says they do.
 - **R0 is in-sample**: each long player's constant level is fitted on the answers it is read on.
-- **The noises are estimated with the pooled side held**, on players whose answers are in it, on a grid.
+- **The noises are estimated with the pooled side held**, on players whose answers are in it, on a grid, **and per
+  answer, not per player**: the long devices decide them (sections 3 and 8). The equal-player search was not run.
+- **R7 is a simulation of the filter on our own made-up players**: a constant level, the same on every unit, no
+  learning, a draw reduced to one rule. It decides what follows from the update's rule and nothing about real
+  experts; the lag it shows was not looked for on the log, which holds no true level.
+- **Single points of a wide curve.** Every rise read on the served curve is a difference of two points, each known to
+  ±73 to ±138. The lowest point is descriptive only.
 - **The logged difficulty may also change with the app's versions** (a rescaling of the ratings), not only with the
   players: whether one fell inside these rows was not checked [guess]. If so, R4a's fall overstates what the players
   alone moved.
 - **Adaptive selection**: the questions follow the player. R5 shows the difficulty served rising with practice, so a
   slope on practice and the difficulty served cannot be fully told apart; the corals' negative subject slope (section
   3) is left unexplained.
-- **Section 7's recommendation is not simulated.** The level-question study's world (#1902, open) would test it.
+- **No remedy of section 8, item 4, is simulated or built.** The level-question study's world (#1902, open) would
+  test them.
 - **Not run**: the state's own replay with each part in `core.js`; the parts are in the fit's filter, which mirrors
   the state's step. Sea slugs: nothing can be told.
 

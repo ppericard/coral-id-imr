@@ -3,6 +3,7 @@
 
     python3 tools/studies/ree474/learnfit.py run <rows.json> <report.json> [--subject <id>] [--out <results.json>]
     python3 tools/studies/ree474/learnfit.py r1 <served.json> <results.json>
+    python3 tools/studies/ree474/learnfit.py sim <results.json>
     python3 tools/studies/ree474/learnfit.py --check [results.json]
 
 Read-only and offline (README.md beside this file; docs/reviews/2026-12-11-learning-in-the-player-state.md, whose
@@ -479,9 +480,127 @@ def write(path, o):
         f.write('\n')
 
 
+# ---- R7 (the note's 1.10): a level known against a level found, on simulated players whose true level is known.
+SIM = {'answers': 200, 'seeds': 400, 'guess': 0.25, 'aim': 0.8, 'expert': 2.0, 'first': 4, 'more': 3, 'every': 15, 'window': 10, 'within': 0.5}
+
+
+def recognise(L, sd_player, sd_pu, level, capped, seed):
+    """One simulated player of constant true `level` (in logits around the pooled mean, the same on every unit) through
+    levelfit's own held-out filter, without noise. The units open as the game paces them (SIM first, more, every); each
+    question is on one open unit at random, at the difficulty that puts the filter's own estimate at SIM aim, and with
+    `capped` never harder than the one that puts a typical player (level 0) there. Returns {err: the filter's level
+    minus the true one after each answer, sd: its own standard deviation, right: the answers}."""
+    import random
+
+    rng = random.Random(seed)
+    set_variant(L, 'base')
+    g = SIM['guess']
+    s = (SIM['aim'] - g) / (1 - g)
+    aim = math.log(s / (1 - s))
+    M = {'sd': {'player': sd_player, 'pu': sd_pu}, 'fixed': [0.0], 'effects': {'species': {}}}
+    now = {'a': 0.0, 'd': {}}
+    out = {'err': [], 'sd': [], 'right': [], 'units': []}
+
+    def rows():  # each row is made from the filter's state after the answer before it (trace, below)
+        for i in range(SIM['answers']):
+            u = 'u%d' % rng.randrange(SIM['first'] + SIM['more'] * (i // SIM['every']))
+            b = now['a'] + now['d'].get(u, 0.0) - aim
+            if capped:
+                b = min(b, -aim)
+            M['effects']['species']['q%d' % i] = b  # the question's difficulty, one pooled node of its own
+            yield {'p': 'sim', 'u': u, 'sp': 'q%d' % i, 'g': g, 'y': int(rng.random() < g + (1 - g) * L.sig(level - b))}
+
+    def trace(i, r, S):
+        now['a'], now['d'] = S['a'], S['d']
+        out['err'].append(S['a'] - level)
+        out['sd'].append(math.sqrt(max(0.0, S['va'])))
+        out['right'].append(r['y'])
+        out['units'].append(sum(S['d'].values()) / len(S['d']))  # the mean unit part over the units met: the truth is 0
+
+    L.predict(rows(), M, ['player', 'pu', 'species'], {'trace': trace})
+    return out
+
+
+def found_at(err):
+    """The first answer, from the SIM window-th, from which the mean absolute error over the last window answers stays
+    at or under SIM within to the end; None when it never does."""
+    w, n = SIM['window'], len(err)
+    ok = [sum(abs(x) for x in err[i - w:i]) / w <= SIM['within'] for i in range(w, n + 1)]
+    last_bad = max((i for i, x in enumerate(ok) if not x), default=-1)
+    return None if last_bad == len(ok) - 1 else w + last_bad + 1
+
+
+def quartiles(xs, never):
+    """[q25, median, q75] of the answers xs, a None counted past the end (`never`)."""
+    v = sorted(never if x is None else x for x in xs)
+    return [v[len(v) // 4], v[len(v) // 2], v[(3 * len(v)) // 4]]
+
+
+def simulate(L, sd_player, sd_pu, seeds=None):
+    """R7 for one subject's spreads: {player: {arm: its figures over the seeds}}. The arm aim_no_unit (the arm at the
+    aim with no unit part: the level is the only part of the player's side) and the mean unit part (units) were added
+    after the declared run, to see where an expert's evidence goes: exploratory."""
+    seeds = seeds or SIM['seeds']
+    out = {}
+    for who, level in (('typical', 0.0), ('expert', SIM['expert'] * sd_player)):
+        out[who] = {'level': round(level, 3)}
+        for arm, capped, pu in (('aim', False, sd_pu), ('capped', True, sd_pu), ('aim_no_unit', False, 0.0)):
+            runs = [recognise(L, sd_player, pu, level, capped, 1000 + k) for k in range(seeds)]
+            never = SIM['answers'] + 1
+            out[who][arm] = {
+                'found': quartiles([found_at(r['err']) for r in runs], never),
+                'never_found': sum(1 for r in runs if found_at(r['err']) is None),
+                'known': quartiles([next((i + 1 for i, x in enumerate(r['sd']) if x < SIM['within']), None) for r in runs], never),
+                'bias': {str(k): round(mean([r['err'][k - 1] for r in runs]), 3) for k in (25, 50, 100)},
+                'sd': {str(k): round(mean([r['sd'][k - 1] for r in runs]), 3) for k in (25, 50, 100)},
+                'units': {str(k): round(mean([r['units'][k - 1] for r in runs]), 3) for k in (25, 50, 100)},
+                'right_50': round(mean([mean(r['right'][:50]) for r in runs]), 3),
+            }
+    return out
+
+
+TQ975 = (12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228, 2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086)
+
+
+def summary_bad(p, t, tau):
+    """What a part's reported summary p (entry) says that its last recorded step does not give: t, levelfit.replay's
+    figures for it (its verdict, the test over its gains); tau, the spread the step recorded (None: a part with none).
+    The interval is checked up to 21 players (TQ975); the two mean log-losses only through their difference, the gain.
+    A part's pooled slopes and the folds' noises are estimates of the fit, not figures the rule decides on: they are
+    not in the steps."""
+    bad = []
+    if bool(p.get('on')) != t['on']:
+        bad.append(f'reported {"on" if p.get("on") else "off"}, its steps give {"on" if t["on"] else "off"}')
+    if p.get('why') != t['why']:
+        bad.append(f'reported why {p.get("why")!r}, its steps give {t["why"]!r}')
+    if p.get('tau') != (None if tau is None else round(tau, 4)):
+        bad.append(f'reported spread {p.get("tau")}, its steps hold {tau}')
+    g = t.get('gains')
+    if not g:
+        if p.get('test'):
+            bad.append('reports a test its steps do not hold')
+        return bad
+    T, n = p.get('test') or {}, len(g)
+    want = {'players': n, 'gain': round(t['gain'], 5), 'better': t['better'], 'worse': t['worse'], 'p': round(t['p'], 4), 'p_maxt': round(t['p_maxt'], 4)}
+    for k, v in want.items():
+        if T.get(k) != v:
+            bad.append(f'reported {k} {T.get(k)}, its gains give {v}')
+    ci, ll = T.get('gain_ci95') or [], T.get('logloss') or []
+    if 1 < n <= len(TQ975) + 1:
+        half = TQ975[n - 2] * math.sqrt(sum((x - t['gain']) ** 2 for x in g) / (n - 1) / n)
+        if len(ci) != 2 or abs(ci[0] - (t['gain'] - half)) > 2e-5 or abs(ci[1] - (t['gain'] + half)) > 2e-5:
+            bad.append(f'reported interval {ci}, its gains give [{t["gain"] - half:.5f}, {t["gain"] + half:.5f}]')
+    if len(ll) != 2 or abs((ll[0] - ll[1]) - t['gain']) > 1.1e-4:
+        bad.append(f'reported log-losses {ll}, whose difference is not the gain')
+    if bool(p.get('leans')) != ((not t['on']) and t['gain'] > 0 and 3 * t['better'] >= 2 * n):
+        bad.append(f'reported leans {p.get("leans")}, its gains say otherwise')
+    return bad
+
+
 def check(path=RESULTS):
     """The record against the rule: levelfit's RULE, each family's recorded steps giving the recorded verdicts when the
-    rule is applied to them again (levelfit.replay), the base the levels on in params.json, and no device label."""
+    rule is applied to them again (levelfit.replay), each part's reported summary being what its last step gives
+    (summary_bad), the base the levels on in params.json, and no device label."""
     L = levelfit()
     text = open(path).read()
     X = json.loads(text)
@@ -505,15 +624,26 @@ def check(path=RESULTS):
                     continue
                 # a part with no spread has no spread rule (the note's 1.5): any spread above the floor stands in
                 steps = [{'on': st['on'], 'tested': [[e[0], 1.0 if e[1] is None else e[1], e[2], e[3]] for e in st['tested']]} for st in G['steps']]
-                on_again = [best for _, best in L.replay(steps) if best]
+                again = L.replay(steps)
+                on_again = [best for _, best in again if best]
                 if on_again != G['on']:
                     bad.append(f'{s} {fam}: recorded on {G["on"]}, the rule gives {on_again}')
-                for (res, _), st in zip(L.replay(steps), G['steps']):
+                last, taus = {}, {}
+                for (res, _), st in zip(again, G['steps']):
+                    last.update(res)
                     for e in st['tested']:
+                        taus[e[0]] = e[1]
                         if bool(e[3]) != res[e[0]]['on']:
                             bad.append(f'{s} {fam} {e[0]}: recorded {e[3]}, the rule gives {res[e[0]]["on"]}')
                         if e[2] and len(e[2]) != S['tested_players']:
                             bad.append(f'{s} {fam} {e[0]}: not one gain per test player')
+                # what the record reports of each part is what its last step gives
+                ids = [p.get('id') for p in G.get('parts', [])]
+                if sorted(ids) != sorted(last):
+                    bad.append(f'{s} {fam}: reports the parts {sorted(ids)}, its steps test {sorted(last)}')
+                for p in G.get('parts', []):
+                    if p.get('id') in last:
+                        bad += [f'{s} {fam} {p["id"]}: {b}' for b in summary_bad(p, last[p['id']], taus[p['id']])]
     for b in bad:
         print('results.json:', b)
     print('results.json: ok' if not bad else f'results.json: {len(bad)} problem(s)')
@@ -523,6 +653,16 @@ def check(path=RESULTS):
 def main(argv):
     if argv[:1] == ['--check']:
         return check(*argv[1:2])
+    if argv[:1] == ['sim'] and len(argv) == 2:  # R7, simulated, at each subject's spreads as the record's base holds them
+        L, rec = levelfit(), json.load(open(argv[1]))
+        rec['simulated'] = {'declared': SIM, 'subjects': {}}
+        for s, S in rec['subjects'].items():
+            if S.get('base_fit'):
+                sd = S['base_fit']['sd']
+                rec['simulated']['subjects'][s] = {'sd': [sd['player'], sd['pu']], **simulate(L, sd['player'], sd['pu'])}
+                print(s, json.dumps(rec['simulated']['subjects'][s]), flush=True)
+        write(argv[1], rec)
+        return 0
     if argv[:1] == ['r1'] and len(argv) == 3:  # served.js's report (reading R1) copied into the record
         S, rec = json.load(open(argv[1])), json.load(open(argv[2]))
         rec['served'] = {'long': S['long'], 'subjects': S['subjects']}

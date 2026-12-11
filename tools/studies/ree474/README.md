@@ -23,6 +23,7 @@ this tool calls instead of copying, and its own figures and `params.json` are un
     node tools/studies/ree474/served.js <export.json> <rows.json> [--json <served.json>] [--long 500]
     python3 tools/studies/ree474/learnfit.py run <rows.json> <report.json> --subject <id> --out tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py r1 <served.json> tools/studies/ree474/results.json
+    python3 tools/studies/ree474/learnfit.py sim tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py --check [results.json]
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet, read-only through the Google Sheets
@@ -41,19 +42,29 @@ players, as D1, D2... in memory only; no label is printed or written.
   difficulty (`d`) alone; `rows.json` keeps the mark (`lk`) for R5's blocks only.
 - `learnfit.py run`: one subject per run (one clock each, at rule L11's cap; it takes the machine slot). The gate:
   each family of `PARTS` through `levelfit.py` `select` (`prac`, `grow_u`, `grow_s`; `noise`; `served`). The readings
-  beside it: R0, R2, R4a, R4b, R4c, R5 and R6, as the note's sections 1.6 and 1.9 define them.
+  beside it: R0, R2, R4a, R4b, R4c, R5 and R6, as the note's sections 1.6 and 1.9 define them. R6 is the filter's own
+  certainty, not its accuracy. The two noises are the pair that predicts the other players best per answer, not per
+  player (as `../ree395/rewrite-pr6/replay.js` `noises`): the long devices decide them.
+- `learnfit.py sim`: reading R7 (the note's 1.10), simulated: players of constant, known level through the fit's own
+  filter (`recognise`), asked at the aim or capped at what suits a typical player, at each subject's spreads as the
+  record's `base_fit` holds them. When the filter is sure of a level (`known`) against when it is within half a logit
+  of it for good (`found`). Written to the record's `simulated` key; the arm `aim_no_unit` and `units` are exploratory.
 - `results.json`: the record. Aggregates only. Per subject: the gate's parts (`on`, `why`, `tau`, the pooled slopes,
   the test's figures) and each family's steps as `levelfit.py` keeps them (`[id, spread, the per-player gains at full
   precision, passes]`; a part with no spread has `null`), then the readings, one unlabeled entry per player, in the
   order of their answer counts. `served`: R1, copied from `served.js`'s report.
 - `learnfit.py --check` (standard library only): `RULE` is `levelfit.py`'s; each family's recorded steps give the
-  recorded verdicts when the rule is applied to them again (`levelfit.py` `replay`); one gain per test player; the base
-  is the levels on in `params.json`; no device label.
+  recorded verdicts when the rule is applied to them again (`levelfit.py` `replay`); each part's reported summary is
+  what its last step gives (`summary_bad`: its verdict and reason, its spread, the players, the gain with its interval,
+  the players better and worse, both p values, the log-losses' difference, "leans"); one gain per test player; the
+  base is the levels on in `params.json`; no device label. A part's pooled slopes, the folds' noises and the readings
+  are not in the steps and are not checked.
 
 Tests, beside the tools: `served.test.js` (`served.js` on made-up players: the curve is the Journey's, the band meets
-its floor; `--check` on the committed record and on changed copies) and `learnfit.test.js`, tagged slow (with numpy and
-scipy, `test_check.py`: the filter without a side is unchanged; planted learning passes the gate and raises
-the level; nothing passes when nobody learns).
+its floor; `--check` on the committed record and on changed copies: a step, a reported summary or a label changed
+alone fails, each for its own reason) and `learnfit.test.js`, tagged slow (with numpy and scipy, `test_check.py`: the
+filter without a side is unchanged; planted learning passes the gate and raises the level; nothing passes when nobody
+learns; R7's reading of a run, a typical player found at once, an expert sure before right and later when capped).
 
 **Limits.** The device is the players' stand-in, and rows before the Device column (sheet row 4268) are not read: a
 player who used several devices, or played before that row, is cut into pieces here. The noises are estimated with the
