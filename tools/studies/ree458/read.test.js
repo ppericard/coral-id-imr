@@ -17,6 +17,11 @@ test('the first logged Ability reads the answer under both sets of priors, the s
   assert.strictEqual(choiceOf(0.5712, 0.5712), 'fresh');
   assert.strictEqual(choiceOf(0.21, 0.57), null);
   assert.strictEqual(choiceOf(null, 0.57), null);
+  // a first row logged before the subject's first-launch question shipped holds no answer (REE-481's whole histories)
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-03T12:00:00+08:00'), 'coral'), null);
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-04T12:00:00+08:00'), 'coral'), 'new');
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-04T12:00:00+08:00'), 'fish'), null);
+  assert.strictEqual(choiceOf(0.4, 0.57, Date.parse('2026-11-06T12:00:00+08:00'), 'fish'), 'imr');
 });
 
 test('the declared priors sit where the Elo started a fresh player, on the state scale, in the answers order', () => {

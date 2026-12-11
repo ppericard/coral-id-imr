@@ -5,14 +5,14 @@ whose section 1 was declared and committed before any row was read (rule L11). I
 first-launch level question (REE-456); nothing here changes the app, writes the sheet or reaches it from a test (rules
 D1, L11, L12).
 
-**Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector,
-the replies saved in a folder outside the repository and deleted after the run: columns B to O (`bo-*.json`), R to W
-(`rw-*.json`) and Y (`y-*.json`). Never read: column A (Name), P (Typed), Q (Retyped right), X (Rejected tries), the
-Activity tab or any other column holding names. The rows are built by
-[../ree395/rewrite-pr6/prep.js](../ree395/rewrite-pr6/README.md), which relabels each device D1, D2... at once (the labels
-are local to one extract); its export stays outside the repository.
+**Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector by
+the fixed plan of [../../sheetdata/](../../sheetdata/README.md), turned into its canonical extract outside the
+repository and deleted after the run: **the player is the unit** (REE-481, REE-482), each name a pseudonym P1, P2...,
+a player's devices joined, every row from the tab's first answer, never P, Q or X. The rows are built from it by
+[../ree395/rewrite-pr6/prep.js](../ree395/rewrite-pr6/README.md); its export stays outside the repository.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/sheetdata/extract.js <raw dir> <extract.json> --names <private names.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree458/read.js <export.json> [--json <out.json>]
 
 `read.js` takes the machine slot (rule W24). It copies no engine code: each device's rows are replayed through
