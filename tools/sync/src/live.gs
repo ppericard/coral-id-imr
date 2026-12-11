@@ -11,7 +11,8 @@
 // script answers 'input' and never takes it for a progress save) → {ok, code, tk}; {lv: 'host', code, tk, act?, q?} →
 // the trainer's view (lvHostView_); {lv: 'join', code, nick} → {ok, pid, pk, name}; {lv: 'poll', code, pid, pk, hx} →
 // the student's view (lvView_; hx: how many revealed questions the page went through); {lv: 'answer', code, pid, pk, qi,
-// c} → {ok}. Errors: input, role, pin, wait, archived, user, gone (no such session, or ended), phase, full, busy, lock.
+// c} → {ok}. Errors: input, role, pin, wait, archived, user, gone (no such session, or ended), phase, full, busy, lock,
+// update (the gate: an old app shell, or a question whose choices are no units of the scheme; lv_, lvOld_).
 const LV = {TTL: 21600, MAX: 6 * 3600e3, PLAYERS: 40, JOINS: 400, GRACE: 3000, QMAX: 30, LIM: [5, 120], BASE: 100, BONUS: 100, TOP: 5, LOCK: 5000};
 const lvKey_ = (code, k) => 'lv:' + code + (k ? ':' + k : '');
 const lvCode_ = x => (/^\d{6}$/.test(String(x || '')) ? String(x) : '');
@@ -34,12 +35,16 @@ function lvPoints_(ok, ms, limMs){
 // A question as the trainer's page sends it, filtered: {ph: [{f, u, v}] (1-3 photos: the file stem, the address to show,
 // the view), ch: [[id, label]] (exactly 4, ids distinct), k: the right choice's index}; null when anything does not fit.
 // An address is the site's img/, or https on a host name, with no quote, space, bracket or backslash.
-const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/, LV_ID = /^[A-Za-z][A-Za-z0-9: -]{0,63}$/;
+const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/;
+// A choice's id is a unit of the scheme (core.js idParts), kept as it is sent for the length of the game (REE-256 S2).
+const lvId0_ = c => (Array.isArray(c) && CORE_.idParts(String(c[0])) ? String(c[0]) : '');
+// Does a question name a choice that is no unit of the scheme (an app shell that still holds the ids of before it)? Then
+// the trainer's action is refused with the gate's 'update' (lvAct_; events.gs UPDATE_), never 'input'.
+const lvOld_ = q => !!q && typeof q === 'object' && Array.isArray(q.ch) && q.ch.some(c => Array.isArray(c) && c[0] != null && String(c[0]) !== '' && !lvId0_(c));
 function lvQ_(q){
   if (!q || typeof q !== 'object' || !Array.isArray(q.ph) || !Array.isArray(q.ch)) return null;
   const ph = q.ph.slice(0, 3).map(p => (p && LV_F.test(String(p.f)) && LV_U.test(String(p.u)) ? {f: String(p.f), u: String(p.u), v: word_(p.v, /^[a-z]{1,12}$/, 12)} : null));
-  // The choices' ids in the form the sheet keeps (core.js idIn), checked in it; lv_ gives them back in the asker's.
-  const ch = q.ch.map(c => (Array.isArray(c) && LV_ID.test(String(CORE_.idIn(c[0]))) && !protoWord_(String(CORE_.idIn(c[0]))) ? [String(CORE_.idIn(c[0])), lvText_(c[1], 60)] : null));
+  const ch = q.ch.map(c => (lvId0_(c) && !protoWord_(lvId0_(c)) ? [lvId0_(c), lvText_(c[1], 60)] : null));
   if (!ph.length || ph.some(p => !p) || ch.length !== 4 || ch.some(c => !c || !c[1]) || new Set(ch.map(c => c[0])).size !== 4) return null;
   if (!Number.isInteger(q.k) || q.k < 0 || q.k > 3) return null;
   return {ph: ph, ch: ch, k: q.k};
@@ -94,6 +99,7 @@ function lvStart_(p){
 function lvAct_(S, act, q, L, now){
   if (act === 'q') {
     if (S.ph !== 'lobby' && S.ph !== 'rev' || S.qi + 1 >= S.n) return 'phase';
+    if (lvOld_(q)) return 'update';
     const Q = lvQ_(q);
     if (!Q) return 'input';
     Object.assign(S, {ph: 'q', qi: S.qi + 1, q: Q, op: now, ends: now + S.lim * 1000, rev: null});
@@ -245,7 +251,12 @@ function lv_(p){
   // A game's first requests (start, host, join) are counted as old or new (idformSeen_); its polls and answers come from a
   // shell that already joined, and counting a poll a second would only add cache writes.
   const form = k === 'start' || k === 'host' || k === 'join' ? idformSeen_(p) : CORE_.idForm(p.idform);
-  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
+  // The gate (events.gs UPDATE_): a first request from an old shell (idfOld_; today's live requests carry no av, so the
+  // check is the count's, and the question's grammar, lvOld_, is what refuses an old trainer's page).
+  if ((k === 'start' || k === 'host' || k === 'join') && idfOld_(p, form)) return gateNo_(p, 'live ' + k, 'idform');
+  const r = k === 'host' ? lvHost_(p) : null;
+  if (r && r.error === 'update') gateLog_(p, 'live host', 'question');
+  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? r : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
 }
 // A live reply's units in the form its asker holds (core.js idForm), when it names the game's subject: the question's
 // choices (q.ch), the history's choice ids (hist) and the student's past answers (past), which the page logs as answers.

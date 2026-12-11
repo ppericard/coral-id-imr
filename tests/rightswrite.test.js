@@ -655,10 +655,10 @@ test("a live game's host is checked again at each question and reveal: a right t
   const Q = {
     ph: [{f: 'acropora-1', u: 'img/acropora-1-m.webp', v: 'wide'}],
     ch: [
-      ['Montipora', 'Montipora'],
-      ['Acropora', 'Acropora'],
-      ['Porites', 'Porites'],
-      ['Pocillopora', 'Pocillopora']
+      ['coral:genus:Montipora', 'Montipora'], // (the scheme: the sheet's gate, REE-256 S2)
+      ['coral:genus:Acropora', 'Acropora'],
+      ['coral:genus:Porites', 'Porites'],
+      ['coral:genus:Pocillopora', 'Pocillopora']
     ],
     k: 1
   };

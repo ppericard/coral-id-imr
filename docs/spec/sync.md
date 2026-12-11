@@ -366,7 +366,7 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   surprise cards met (`wink`, keyed by unit, the earlier count kept), under the key's name and the one from before the
   rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
   tree of each subject: `idSummary`, `idBoard`; the summary's own units, `genera` and `review`, are the summary subject's,
-  `sumSubj_`, the corals', whose old ids are bare names: read with that subject), a report's units (`idReport`), the live game's choice ids (`lvQ_`), an
+  `sumSubj_`, the corals', whose old ids are bare names: read with that subject), an
   admin merge's copy, an answer on an old IMR entry of the fish (`t01`, which an old app may still send: `renameLogEntry`
   takes it to its family, the species shown picking it for `t13` and `t46`, in the scheme), and every content file read
   from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
@@ -375,8 +375,24 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   old one, and returns the file itself when no id moves). A save's delta (`dz`) is applied to the saved copy as the app
   holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds one unit under
   both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and genus names,
-  never a unit id. The Reports tab, the admin's and the tools' readers stay in the old form (`idIn`), and so does the live
-  game's question (it is kept for the length of a game).
+  never a unit id. The Reports tab, the Cards tab and the live game's question (kept for the length of a game) keep each
+  unit as it is sent, in the scheme, never respelt (the gate, below); the admin's and the tools' readers stay in the old
+  form (`idIn`).
+- **The gate** ([REE-256](https://linear.app/reef-id/issue/REE-256) S2; [the plan](../reviews/2026-12-11-id-scheme-plan.md)
+  §3): a request from an app shell that still holds the ids of before the scheme is refused whole with
+  `{ok: false, error: 'update'}` only (never `input` or `busy`, no `log`, `rep` or `ev`: the device keeps every queue),
+  before anything is counted, logged or written, and logged once a sender in 6 hours in Events (kind `gate`). Refused: a
+  request of a kind that always carries `idform` (below) whose `idform` lacks a switched subject, by the count's rule
+  (`events.gs` `idfOld_`: an app build's `av` only, so the admin, the monitors and the tools are outside); a save or an
+  anonymous send of an app build whose answers, saved copy or summary hold a unit spelt as before the scheme
+  (`idAnswerOld_`, `idOld_`: one subject's own reading, `core.js` `unitIn`, would respell it); a live question whose
+  choices are no units of the scheme (`lvOld_`). Reports and card events are taken item by item, never their batch
+  refused: a report's Expected, Answered or Mode cell spelt as before the scheme is written blank and set aside in Events
+  (kind `aside`, Id the report's); a card or comparison whose message is no unit of the scheme goes to Events as kind
+  `aside`; the reply carries `rep` or `ev`, and `aside` with how many. A report's suggested genus (`fix`) is the name the
+  player typed, never checked as a unit; a species sheet's report keeps the Key today's app sends (`s091`) until its
+  sheets spell their unit (A2). Tests: `tests/idgate.test.js`; the old shells' proof:
+  `tools/studies/ree256-gate/oldshells.js`.
 - **What it computes with** is one form per subject whatever the log holds: every Answers row of a switched subject is
   read in the scheme (`idRowKept`: the tab keeps the rows as they were logged, an old row is read as the scheme's, so the
   replays, the pooled statistics and their fold, the hold's ids and the exposure see one form), and what it caches for the
@@ -1109,8 +1125,9 @@ shown before the answers that followed (REE-41; `docs/decisions/2026-12-02-cards
   `s`: the subject), whatever opened it.
 
 The sheet keeps them in the **Cards** tab, same columns as Events (`events_`, `cardClean_`): Message the unit, or the
-pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characters, only the characters of an id), Detail
-`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; a message that reads as no unit is dropped. The tab
+pair, each a unit of the scheme as it is sent (`core.js` `idParts`, at most 64 characters), the smaller first, Detail
+`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; an empty message is dropped, and one that names no
+unit of the scheme is set aside in Events (kind `aside`, see "Unit ids in both forms", the gate). The tab
 is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
 the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
 - **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).

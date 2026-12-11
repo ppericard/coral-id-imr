@@ -31,23 +31,23 @@ test('the app queues the log only from the script that keeps it (CARDS_SHEET), n
     [GATE + 3, true]
   ]) {
     const A = page(s, {v: v === undefined ? 0 : v, ls: v === undefined ? {'reefid-sheet-v': '0'} : {}});
-    A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
-    A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
+    A.ctx.ev('card', {msg: 'coral:genus:Acropora', s: 'coral', st: 1});
+    A.ctx.ev('cmp', {msg: 'coral:genus:Acropora|coral:genus:Montipora', s: 'coral'});
     assert.strictEqual(evq(A).length, on ? 2 : 0, `v ${v}`);
   }
 });
 
 test('a visit logs a unit and a pair once each, 30 at most, on top of the 15 messages the errors have', () => {
   const A = page(loadCodeGs(withData()), {v: GATE});
-  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
-  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
-  A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
-  A.ctx.ev('cmp', {msg: 'Acropora|Montipora', s: 'coral'});
+  A.ctx.ev('card', {msg: 'coral:genus:Acropora', s: 'coral', st: 1});
+  A.ctx.ev('card', {msg: 'coral:genus:Acropora', s: 'coral', st: 1});
+  A.ctx.ev('cmp', {msg: 'coral:genus:Acropora|coral:genus:Montipora', s: 'coral'});
+  A.ctx.ev('cmp', {msg: 'coral:genus:Acropora|coral:genus:Montipora', s: 'coral'});
   assert.deepStrictEqual(
     evq(A).map(e => [e.k, e.msg]),
     [
-      ['card', 'Acropora'],
-      ['cmp', 'Acropora|Montipora']
+      ['card', 'coral:genus:Acropora'],
+      ['cmp', 'coral:genus:Acropora|coral:genus:Montipora']
     ]
   );
   for (let i = 0; i < 60; i++) A.ctx.ev('card', {msg: 'U' + i, s: 'coral', st: 0});
@@ -84,9 +84,9 @@ test("the log never takes an error its place: a full queue drops the log's oldes
 test('an app that plays a card and a comparison reaches the Cards tab, never the Events tab', async () => {
   const s = loadCodeGs(withData()),
     A = page(s, {v: GATE});
-  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
-  A.ctx.ev('card', {msg: 'f:Damselfishes', s: 'fish', st: 0});
-  A.ctx.ev('cmp', {msg: 'Porites|Acropora', s: 'coral'});
+  A.ctx.ev('card', {msg: 'coral:genus:Acropora', s: 'coral', st: 1});
+  A.ctx.ev('card', {msg: 'fish:family:Damselfishes', s: 'fish', st: 0});
+  A.ctx.ev('cmp', {msg: 'coral:genus:Porites|coral:genus:Acropora', s: 'coral'});
   A.ctx.ev('err', {msg: 'boom', src: 'quiz.js:1:1'});
   A.ctx.sendEvents();
   await later();
@@ -95,9 +95,9 @@ test('an app that plays a card and a comparison reaches the Cards tab, never the
   assert.deepStrictEqual(
     C.slice(1).map(r => [r[2], r[3], JSON.parse(r[6])]),
     [
-      ['card', 'Acropora', {s: 'coral', st: 1}],
-      ['card', 'f:Damselfishes', {s: 'fish', st: 0}],
-      ['cmp', 'Acropora|Porites', {s: 'coral'}]
+      ['card', 'coral:genus:Acropora', {s: 'coral', st: 1}],
+      ['card', 'fish:family:Damselfishes', {s: 'fish', st: 0}],
+      ['cmp', 'coral:genus:Acropora|coral:genus:Porites', {s: 'coral'}]
     ],
     'a pair is kept smaller first'
   );
@@ -111,33 +111,52 @@ test('an app that plays a card and a comparison reaches the Cards tab, never the
   assert.strictEqual(s.sheets.Cards.rows.length, 4, 'nothing logged twice');
 });
 
-test('Code.gs keeps only what a unit or a pair can be: the rest is dropped before it counts or is written', () => {
+test('Code.gs keeps only what a unit or a pair of the scheme can be: the rest is set aside in Events, an empty one dropped', () => {
   const s = loadCodeGs(),
     post = L => s.post({dev: DEV, events: L});
   post([
     mk(1, 'card', '=HYPERLINK("x")'),
     mk(2, 'card', ''),
-    mk(3, 'card', 'Acropora', {s: '<b>coral</b>', st: 'yes'}),
-    mk(4, 'cmp', 'Acropora'),
-    mk(5, 'cmp', 'Acropora|Acropora'),
+    mk(3, 'card', 'coral:genus:Acropora', {s: '<b>coral</b>', st: 'yes'}),
+    mk(4, 'cmp', 'coral:genus:Acropora'),
+    mk(5, 'cmp', 'coral:genus:Acropora|coral:genus:Acropora'),
     mk(6, 'cmp', 'a|b|c'),
-    mk(7, 'cmp', 'Montipora|Acropora', {s: 'Coral!'}),
+    mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora', {s: 'Coral!'}),
     mk(8, 'card', 'x'.repeat(65)),
-    mk(9, 'card', 'g:Naso', {s: 'fish', name: 'Ana', unit: 'Porites'})
+    mk(9, 'card', 'fish:genus:Naso', {s: 'fish', name: 'Ana', unit: 'Porites'}),
+    mk(10, 'card', 'g:Naso', {s: 'fish'})
   ]);
   const R = s.sheets.Cards.rows.slice(1);
   assert.deepStrictEqual(
     R.map(r => [r[9], r[1], r[2], r[3], r[6]]),
     [
-      ['e0003', DEV, 'card', 'Acropora', '{"s":"","st":1}'],
-      ['e0007', DEV, 'cmp', 'Acropora|Montipora', '{"s":""}'],
-      ['e0009', DEV, 'card', 'g:Naso', '{"s":"fish","st":0}']
+      ['e0003', DEV, 'card', 'coral:genus:Acropora', '{"s":"","st":1}'],
+      ['e0007', DEV, 'cmp', 'coral:genus:Acropora|coral:genus:Montipora', '{"s":""}'],
+      ['e0009', DEV, 'card', 'fish:genus:Naso', '{"s":"fish","st":0}']
     ]
   );
   assert.ok(!JSON.stringify(R).includes('Ana') && !JSON.stringify(R).includes('Porites'), 'no field the sheet does not name');
-  assert.ok(!s.sheets.Events, 'no Events tab was made for them');
+  // What names no unit or pair of the scheme (an old spelling among them: REE-256 S2) is set aside in Events, as text that
+  // never runs as a formula, with only {k, s}; the empty one is dropped.
+  const E = s.sheets.Events.rows.slice(1);
+  assert.deepStrictEqual(
+    E.map(r => [r[9], r[2], r[3], r[6]]),
+    [
+      ['e0001', 'aside', '=HYPERLINK("x")', '{"k":"card","s":"coral"}'],
+      ['e0004', 'aside', 'coral:genus:Acropora', '{"k":"cmp","s":"coral"}'],
+      ['e0005', 'aside', 'coral:genus:Acropora|coral:genus:Acropora', '{"k":"cmp","s":"coral"}'],
+      ['e0006', 'aside', 'a|b|c', '{"k":"cmp","s":"coral"}'],
+      ['e0008', 'aside', 'x'.repeat(65), '{"k":"card","s":"coral"}'],
+      ['e0010', 'aside', 'g:Naso', '{"k":"card","s":"fish"}']
+    ]
+  );
+  assert.ok(
+    E.every(r => typeof r[3] === 'string'),
+    'no formula'
+  );
+  assert.ok(!JSON.stringify(E).includes('Ana'));
   // Sent again: an id already logged is skipped.
-  post([mk(3, 'card', 'Acropora'), mk(7, 'cmp', 'Montipora|Acropora')]);
+  post([mk(3, 'card', 'coral:genus:Acropora'), mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora')]);
   assert.strictEqual(s.sheets.Cards.rows.length, 4);
 });
 
@@ -145,7 +164,7 @@ test('Code.gs counts the log apart: over its cap it is dropped and the errors of
   const s = loadCodeGs(),
     post = (L, dev = DEV) => s.post({dev, events: L});
   let n = 0;
-  const cards = k => Array.from({length: k}, () => mk(n++, 'card', 'U' + n));
+  const cards = k => Array.from({length: k}, () => mk(n++, 'card', 'coral:genus:U' + n));
   for (let i = 0; i < 6; i++) assert.strictEqual(post(cards(50)).ok, true);
   assert.strictEqual(s.sheets.Cards.rows.length - 1, 300);
   const r = post([...cards(5), mk(n++, 'err', 'boom')]);
@@ -168,14 +187,21 @@ test('Code.gs counts the log apart: over its cap it is dropped and the errors of
 
 test('readEvents cards: 1 serves the Cards tab to an admin, newest first; the Events read is as before', () => {
   const s = loadCodeGs();
-  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora', {st: 1}), mk(2, 'cmp', 'Montipora|Porites'), mk(3, 'err', 'boom')]});
+  s.post({
+    dev: DEV,
+    events: [
+      mk(1, 'card', 'coral:genus:Acropora', {st: 1}),
+      mk(2, 'cmp', 'coral:genus:Montipora|coral:genus:Porites'),
+      mk(3, 'err', 'boom')
+    ]
+  });
   assert.strictEqual(s.post({readEvents: 1, cards: 1}).error, 'token');
   const C = s.post({readEvents: 1, cards: 1, token: TOK}).rows;
   assert.deepStrictEqual(
     C.map(r => [r[0], r[2], r[3], r[4]]),
     [
-      ['e0002', DEV, 'cmp', 'Montipora|Porites'],
-      ['e0001', DEV, 'card', 'Acropora']
+      ['e0002', DEV, 'cmp', 'coral:genus:Montipora|coral:genus:Porites'],
+      ['e0001', DEV, 'card', 'coral:genus:Acropora']
     ]
   );
   assert.strictEqual(C[0][1], Date.parse(at(2)));
@@ -191,12 +217,12 @@ test('readAnswers with devs: 1 ends each row with its Device (index 25, 24 null)
     ans = (id, extra = {}) => ({
       id,
       t: at(Number(id.slice(1))),
-      g: 'Acropora',
-      a: 'Acropora',
+      g: 'coral:genus:Acropora',
+      a: 'coral:genus:Acropora',
       ok: 1,
       m: 'quiz',
       ph: 'p-1',
-      ch: 'Acropora Montipora',
+      ch: 'coral:genus:Acropora coral:genus:Montipora',
       e: 0.5,
       ...extra
     });
@@ -225,7 +251,7 @@ test('readAnswers with devs: 1 ends each row with its Device (index 25, 24 null)
     lean = s.post({readAnswers: 1, token: TOK, devs: 1, lean: 1});
   assert.deepStrictEqual(copy(C.rowsUnpack(lean.lean)), copy(withDev));
   // The Cards tab's Device is that key: a view joins what a device was shown to what it answered.
-  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora')]});
+  s.post({dev: DEV, events: [mk(1, 'card', 'coral:genus:Acropora')]});
   const dev = s.post({readEvents: 1, cards: 1, token: TOK}).rows[0][2];
   assert.deepStrictEqual(withDev.filter(r => r[25] === dev).length, 2);
 });
@@ -255,12 +281,12 @@ const DEV2 = 'p0p0p0p0p0',
   ans = id => ({
     id,
     t: at(Number(id.slice(1))),
-    g: 'Acropora',
-    a: 'Acropora',
+    g: 'coral:genus:Acropora',
+    a: 'coral:genus:Acropora',
     ok: 1,
     m: 'quiz',
     ph: 'p-1',
-    ch: 'Acropora Montipora',
+    ch: 'coral:genus:Acropora coral:genus:Montipora',
     e: 0.5
   });
 const save = (s, name, L, dev) => s.post({name, pin: '1234', data: {}, summary: {}, answers: L, dev});
@@ -270,8 +296,8 @@ const twoPlayers = () => {
   const s = loadCodeGs();
   save(s, 'Ana', [ans('a1'), ans('a2')], DEV);
   save(s, 'Ben', [ans('a3')], DEV2);
-  s.post({dev: DEV, events: [mk(1, 'card', 'Acropora'), mk(2, 'cmp', 'Montipora|Porites')]});
-  s.post({dev: DEV2, events: [mk(3, 'card', 'Porites')]});
+  s.post({dev: DEV, events: [mk(1, 'card', 'coral:genus:Acropora'), mk(2, 'cmp', 'coral:genus:Montipora|coral:genus:Porites')]});
+  s.post({dev: DEV2, events: [mk(3, 'card', 'coral:genus:Porites')]});
   return s;
 };
 
@@ -280,7 +306,7 @@ test('a deleted account leaves nothing in the Cards tab: deleted with its answer
     const s = twoPlayers();
     assert.strictEqual(cardsOf(s).length, 3);
     assert.ok(s.post({userDelete: 'Ana', ...(answers ? {answers: true} : {}), token: TOK}).ok);
-    assert.deepStrictEqual(cardsOf(s), [[DEV2, 'Porites']], `answers ${answers}: only Ben's row is read`);
+    assert.deepStrictEqual(cardsOf(s), [[DEV2, 'coral:genus:Porites']], `answers ${answers}: only Ben's row is read`);
     assert.ok(!JSON.stringify(s.sheets.Cards.rows).includes(DEV), `answers ${answers}: its device is in no row of the tab`);
     assert.deepStrictEqual(
       s.sheets.Cards.rows.slice(1).map(r => r[9]),
@@ -305,7 +331,7 @@ test("a device that another player's answers still come from keeps its rows, and
 test("anonDelete cleans the Cards rows of the anonymous device it deletes, never a named player's", () => {
   const s = twoPlayers();
   s.post({anon: 'abcdefghij', anonAnswers: [ans('a5')], dev: 'q1q1q1q1q1'});
-  s.post({dev: 'q1q1q1q1q1', events: [mk(9, 'card', 'Goniopora')]});
+  s.post({dev: 'q1q1q1q1q1', events: [mk(9, 'card', 'coral:genus:Goniopora')]});
   const id = require('vm').runInContext("aid_('~anon abcdefghij')", s.ctx);
   assert.strictEqual(cardsOf(s).length, 4);
   assert.ok(s.post({anonDelete: [id], token: TOK}).ok);
@@ -313,14 +339,14 @@ test("anonDelete cleans the Cards rows of the anonymous device it deletes, never
     cardsOf(s)
       .map(r => r[1])
       .sort(),
-    ['Acropora', 'Montipora|Porites', 'Porites']
+    ['coral:genus:Acropora', 'coral:genus:Montipora|coral:genus:Porites', 'coral:genus:Porites']
   );
 });
 
 test("an archived record's device is left out of the Cards read; the rows stay for its owner's Journey, never for a live device", () => {
   const s = twoPlayers();
   assert.ok(s.post({userArchive: {from: 'Ana', into: 'Ana-old'}, token: TOK}).ok);
-  assert.deepStrictEqual(cardsOf(s), [[DEV2, 'Porites']], 'the archive is out of the normal read');
+  assert.deepStrictEqual(cardsOf(s), [[DEV2, 'coral:genus:Porites']], 'the archive is out of the normal read');
   assert.strictEqual(s.sheets.Cards.rows.length - 1, 3, 'nothing deleted');
   // A new Ana on the same device makes it a live device again.
   save(s, 'Ana', [ans('b1')], DEV);
@@ -329,8 +355,8 @@ test("an archived record's device is left out of the Cards read; the rows stay f
 
 test('signing out or deleting the account on a device drops the log still queued, never sent under the next player', () => {
   const A = page(loadCodeGs(withData()), {v: GATE});
-  A.ctx.ev('card', {msg: 'Acropora', s: 'coral', st: 1});
-  A.ctx.ev('cmp', {msg: 'Acropora|Porites', s: 'coral'});
+  A.ctx.ev('card', {msg: 'coral:genus:Acropora', s: 'coral', st: 1});
+  A.ctx.ev('cmp', {msg: 'coral:genus:Acropora|coral:genus:Porites', s: 'coral'});
   A.ctx.ev('err', {msg: 'boom', src: 'quiz.js:1:1'});
   A.ctx.signOutClear(true);
   assert.deepStrictEqual(

@@ -13,12 +13,13 @@ const tool = require('../tools/report_image.js');
 const ROOT = path.join(__dirname, '..');
 const syncSrc = fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8');
 
-const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: n, ko: 0}})});
+// (units in the scheme, as today's app sends them: the sheet's gate, REE-256 S2)
+const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: n, ko: 0}})});
 const rep = (id, extra = {}) => ({
   id,
   t: '2026-11-21T00:00:00Z',
   why: 'photo',
-  g: 'Acropora',
+  g: 'coral:genus:Acropora',
   a: '',
   fix: '',
   note: 'blurry',

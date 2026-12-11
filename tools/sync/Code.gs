@@ -418,6 +418,8 @@ function doGet_(e){
   // pairs and offsets in that form (see formOut_); without it, the form the sheet keeps.
   // (counted as old or new, idformSeen_, when the request carries units: not the board, the achievements or the admin's answers)
   const form = e.parameter.stats || e.parameter.stm || e.parameter.name ? idformSeen_(e.parameter) : CORE_.idForm(e.parameter.idform);
+  // The gate (events.gs UPDATE_): the statistics, the models and a load asked by an old shell are refused; it updates.
+  if ((e.parameter.stats || e.parameter.stm || e.parameter.name) && idfOld_(e.parameter, form)) return json_(gateNo_(e.parameter, e.parameter.stats ? 'photo stats' : e.parameter.stm ? 'state models' : 'load', 'idform'));
   if (e.parameter.stats) { TIM_.op = 'stats'; const sid = statsSid_(e.parameter.s), st = statsServed_(sid) || stats_(true, sid), vs = selfVersionsGet_();
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
@@ -474,7 +476,9 @@ function loadPost_(p){
   Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
   par.name = typeof p.gname === 'string' ? p.gname : '';
   par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
-  return loadReq_(par, idformSeen_(p));  // a list or a comma string, as a save's body (doPost_)
+  const form = idformSeen_(p);  // a list or a comma string, as a save's body (doPost_)
+  if (idfOld_(p, form)) return json_(gateNo_(p, 'load', 'idform'));  // the gate (events.gs UPDATE_)
+  return loadReq_(par, form);
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -580,9 +584,16 @@ function doPost_(e){
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
   // idform: the subjects whose unit ids the app holds in the new form (core.js idForm), told in the request's body as in
-  // a GET's query. Every unit id the request carries is brought to the form the sheet keeps, whoever sent it; the reply is
-  // given in the asker's form (formOut_).
+  // a GET's query. A request that passes the gate below carries every unit in the scheme, the form the sheet keeps; the
+  // reply is given in the asker's form (formOut_).
   const form = idformSeen_(p);
+  // The gate (events.gs UPDATE_), before the lock and before anything is counted, logged or written: an old shell; then an
+  // answer or the summary spelt as before the scheme (the saved copy is checked once a light save's delta has rebuilt it,
+  // below). The device keeps its answers queued.
+  if (idfOld_(p, form)) return json_(gateNo_(p, 'save', 'idform'));
+  const app = idfApp_(p), sum0 = p.summary && typeof p.summary === 'object' ? p.summary : {};
+  if (app && Array.isArray(p.answers) && p.answers.some(idAnswerOld_)) return json_(gateNo_(p, 'save', 'answers'));
+  if (app && CORE_.idSummary(sum0, (id, sid) => CORE_.idKept(id, sid || sumSubj_())) !== sum0) return json_(gateNo_(p, 'save', 'summary'));
   const lock = lock_();
   let out, held = true;
   try {
@@ -645,6 +656,9 @@ function doPost_(e){
       if (!ld) return json_({ok: false, error: 'delta', rev: rev});
       p.data = ld;
     }
+    // The saved copy spelt as before the scheme anywhere (core.js idCopy: each subject's progress, cards, custom list and
+    // surprise cards): the gate refuses the save whole, nothing written (events.gs UPDATE_).
+    if (app && CORE_.idCopy(p.data, CORE_.idKept) !== p.data) return json_(gateNo_(p, 'save', 'saved copy'));
     // The saved copy's units in the form the sheet keeps (core.js idCopy: each subject's progress, cards and custom list).
     p.data = CORE_.idCopy(p.data, CORE_.idKept);
     // Caps: at most 40 new accounts and 3000 answers per name every 6 hours; over that, nothing is written and the
@@ -1964,8 +1978,9 @@ function repImgRelabel_(from, into){
   return n;
 }
 function logReports_(p){
-  // The units a report names (the expected, the answered, the suggested, a duel's mode) in the form the sheet keeps (core.js idReport).
-  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50).map(r => CORE_.idReport(r, CORE_.idIn));
+  // The units a report names (the expected, the answered, a duel's mode) are written as the app sends them, never respelt
+  // (REE-256 S2): see rows below. The suggested genus (fix) is a name the player typed or picked, never a unit: text.
+  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50);
   if (!L.length) return {ok: true, rep: true};
   const lock = lock_();
   try {
@@ -2004,17 +2019,28 @@ function logReports_(p){
       // Written before the report's row, and refused (not thrown) when the tab cannot take it: a report is never lost nor
       // its retry made to skip the image (an image row left by a failed report is replaced by the retry, same id).
       try { repImgPut_(r.id, who, d, size); keep[r.id] = 1; imgs[r.id] = 1; } catch (e) {} });
-    // A unit is a genus name, a scientific genus (g:Platax) or a family (f:Damselfishes; an old entry id renamed to
-    // it): letters first, then letters, digits, spaces or dashes.
-    const G = /^([fg]:)?[A-Za-z][A-Za-z0-9 -]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/;
-    const un = x => CORE_.SUBJECTS.reduce((y, S) => CORE_.renamedId(S, y), x);
-    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], whole_(un(r.g), G, CAP_.unit), whole_(un(r.a), G, CAP_.unit),
-      text_(r.fix, CAP_.unit), text_(r.note, 1000), word_(r.m, M, 40), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
+    // A unit cell (Expected, Answered) holds a unit of the scheme (fish:family:Damselfishes), or what today's app sends from
+    // a species' sheet, the species' Key alone (s091), until its sheets spell their unit (REE-256 A2): letters first, then
+    // letters, digits, colons or dashes, kept whole (whole_). The Mode is a word, or a duel's words and units joined by |,
+    // kept whole up to the Answers tab's cap for a mode (CAP_.mode: a duel's two units in the scheme pass 40 characters).
+    // A cell spelt as before the scheme (idOld_: an app shell from before the switches, or a queue its move could not
+    // respell) is not placed: the report is written with that cell blank, and the cell as sent is set aside in the Events
+    // tab (kind 'aside': the cell's name and the text, Id the report's), counted in the reply (aside). The report is never
+    // held back for it, nor its batch refused: sync.js sendReports sends the same first batch until it is answered rep.
+    const G = /^[A-Za-z][A-Za-z0-9:-]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/, off = [];
+    const cell = (r, k, f) => { const v = r[k], t = v == null ? '' : String(v), w = idOld_(t) || (k === 'm' && t.split('|').some(x => idOld_(x))) ? '' : f(t);
+      if (t && !w) off.push([r, k, t]);
+      return w; };
+    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], cell(r, 'g', t => whole_(t, G, CAP_.unit)), cell(r, 'a', t => whole_(t, G, CAP_.unit)),
+      text_(r.fix, CAP_.unit), text_(r.note, 1000), cell(r, 'm', t => whole_(t, M, CAP_.mode)), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
+    if (off.length) { const ev = sheet_('Events', EVH), NAME = {g: 'Expected', a: 'Answered', m: 'Mode'}, at = ev.getLastRow() + 1, extra = at + off.length - 1 - ev.getMaxRows();
+      if (extra > 0) ev.insertRowsAfter(ev.getMaxRows(), extra);
+      ev.getRange(at, 1, off.length, EVH.length).setValues(off.map(([r, k, t]) => [new Date(r.t || Date.now()), '', 'aside', text_('report ' + NAME[k] + ': ' + t, 300), '', text_(r.w, 80), JSON.stringify({rep: String(r.id), cell: NAME[k]}), '', '', String(r.id)])); }
     if (rows.length) { const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
       if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
       if (Object.keys(keep).length && sh.getLastColumn() < REP.length) sh.getRange(1, REP.length).setValue(REP[REP_IMG]).setFontWeight('bold');  // a tab from before the Image column
       sh.getRange(at, 1, rows.length, REP.length).setValues(rows); }
-    return Object.keys(imgs).length ? {ok: true, rep: true, img: imgs} : {ok: true, rep: true};
+    return Object.assign({ok: true, rep: true}, Object.keys(imgs).length ? {img: imgs} : {}, off.length ? {aside: off.length} : {});
   } finally { lock.releaseLock(); }
 }
 // For "Your feedback helped" (core.js helpedDue: the player who sent a report the admin marks done is told once):
@@ -3101,7 +3127,8 @@ function roleAct_(p, who, act){
 // script answers 'input' and never takes it for a progress save) → {ok, code, tk}; {lv: 'host', code, tk, act?, q?} →
 // the trainer's view (lvHostView_); {lv: 'join', code, nick} → {ok, pid, pk, name}; {lv: 'poll', code, pid, pk, hx} →
 // the student's view (lvView_; hx: how many revealed questions the page went through); {lv: 'answer', code, pid, pk, qi,
-// c} → {ok}. Errors: input, role, pin, wait, archived, user, gone (no such session, or ended), phase, full, busy, lock.
+// c} → {ok}. Errors: input, role, pin, wait, archived, user, gone (no such session, or ended), phase, full, busy, lock,
+// update (the gate: an old app shell, or a question whose choices are no units of the scheme; lv_, lvOld_).
 const LV = {TTL: 21600, MAX: 6 * 3600e3, PLAYERS: 40, JOINS: 400, GRACE: 3000, QMAX: 30, LIM: [5, 120], BASE: 100, BONUS: 100, TOP: 5, LOCK: 5000};
 const lvKey_ = (code, k) => 'lv:' + code + (k ? ':' + k : '');
 const lvCode_ = x => (/^\d{6}$/.test(String(x || '')) ? String(x) : '');
@@ -3124,12 +3151,16 @@ function lvPoints_(ok, ms, limMs){
 // A question as the trainer's page sends it, filtered: {ph: [{f, u, v}] (1-3 photos: the file stem, the address to show,
 // the view), ch: [[id, label]] (exactly 4, ids distinct), k: the right choice's index}; null when anything does not fit.
 // An address is the site's img/, or https on a host name, with no quote, space, bracket or backslash.
-const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/, LV_ID = /^[A-Za-z][A-Za-z0-9: -]{0,63}$/;
+const LV_U = /^(img\/|https:\/\/[A-Za-z0-9.-]+\/)[A-Za-z0-9_.\/%~+=&?:-]{1,400}$/, LV_F = /^[A-Za-z0-9_. -]{1,120}$/;
+// A choice's id is a unit of the scheme (core.js idParts), kept as it is sent for the length of the game (REE-256 S2).
+const lvId0_ = c => (Array.isArray(c) && CORE_.idParts(String(c[0])) ? String(c[0]) : '');
+// Does a question name a choice that is no unit of the scheme (an app shell that still holds the ids of before it)? Then
+// the trainer's action is refused with the gate's 'update' (lvAct_; events.gs UPDATE_), never 'input'.
+const lvOld_ = q => !!q && typeof q === 'object' && Array.isArray(q.ch) && q.ch.some(c => Array.isArray(c) && c[0] != null && String(c[0]) !== '' && !lvId0_(c));
 function lvQ_(q){
   if (!q || typeof q !== 'object' || !Array.isArray(q.ph) || !Array.isArray(q.ch)) return null;
   const ph = q.ph.slice(0, 3).map(p => (p && LV_F.test(String(p.f)) && LV_U.test(String(p.u)) ? {f: String(p.f), u: String(p.u), v: word_(p.v, /^[a-z]{1,12}$/, 12)} : null));
-  // The choices' ids in the form the sheet keeps (core.js idIn), checked in it; lv_ gives them back in the asker's.
-  const ch = q.ch.map(c => (Array.isArray(c) && LV_ID.test(String(CORE_.idIn(c[0]))) && !protoWord_(String(CORE_.idIn(c[0]))) ? [String(CORE_.idIn(c[0])), lvText_(c[1], 60)] : null));
+  const ch = q.ch.map(c => (lvId0_(c) && !protoWord_(lvId0_(c)) ? [lvId0_(c), lvText_(c[1], 60)] : null));
   if (!ph.length || ph.some(p => !p) || ch.length !== 4 || ch.some(c => !c || !c[1]) || new Set(ch.map(c => c[0])).size !== 4) return null;
   if (!Number.isInteger(q.k) || q.k < 0 || q.k > 3) return null;
   return {ph: ph, ch: ch, k: q.k};
@@ -3184,6 +3215,7 @@ function lvStart_(p){
 function lvAct_(S, act, q, L, now){
   if (act === 'q') {
     if (S.ph !== 'lobby' && S.ph !== 'rev' || S.qi + 1 >= S.n) return 'phase';
+    if (lvOld_(q)) return 'update';
     const Q = lvQ_(q);
     if (!Q) return 'input';
     Object.assign(S, {ph: 'q', qi: S.qi + 1, q: Q, op: now, ends: now + S.lim * 1000, rev: null});
@@ -3335,7 +3367,12 @@ function lv_(p){
   // A game's first requests (start, host, join) are counted as old or new (idformSeen_); its polls and answers come from a
   // shell that already joined, and counting a poll a second would only add cache writes.
   const form = k === 'start' || k === 'host' || k === 'join' ? idformSeen_(p) : CORE_.idForm(p.idform);
-  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? lvHost_(p) : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
+  // The gate (events.gs UPDATE_): a first request from an old shell (idfOld_; today's live requests carry no av, so the
+  // check is the count's, and the question's grammar, lvOld_, is what refuses an old trainer's page).
+  if ((k === 'start' || k === 'host' || k === 'join') && idfOld_(p, form)) return gateNo_(p, 'live ' + k, 'idform');
+  const r = k === 'host' ? lvHost_(p) : null;
+  if (r && r.error === 'update') gateLog_(p, 'live host', 'question');
+  return liveAs_(k === 'start' ? lvStart_(p) : k === 'host' ? r : k === 'join' ? lvJoin_(p) : k === 'poll' ? lvPoll_(p) : k === 'answer' ? lvAnswer_(p) : {ok: false, error: 'input'}, form);
 }
 // A live reply's units in the form its asker holds (core.js idForm), when it names the game's subject: the question's
 // choices (q.ch), the history's choice ids (hist) and the student's past answers (past), which the page logs as answers.
@@ -3489,15 +3526,66 @@ function oldApp_(what, who){
 // newest IDF.KEEP windows, the copy never lowers a number). The admin reads the days from readInfra_ (idfDays_).
 const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, APP: /^\d{1,9}-[0-9a-f]{6,64}$/};
 const idfKey_ = (w, old) => 'idf:' + w + (old ? ':o' : ':n');
+// The one rule of an old shell (S1: the count above and the gate below read it alike): a request from an app build (its av
+// in IDF.APP's form) whose idform (core.js idForm) lacks any subject switched today.
+const idfApp_ = p => IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av));
+const idfOld_ = (p, form) => idfApp_(p) && CORE_.idSwitchedList().some(id => form.indexOf(id) < 0);
 function idformSeen_(p){
   const form = CORE_.idForm(p.idform);
   try {
-    if (!IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av))) return form;
-    const old = CORE_.idSwitchedList().some(id => form.indexOf(id) < 0), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
+    if (!idfApp_(p)) return form;
+    const old = idfOld_(p, form), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
     c.put(k, String(Number(c.get(k) || 0) + 1), IDF.TTL);
   } catch (e) {}
   return form;
 }
+// The gate (REE-256 S2; docs/reviews/2026-12-11-id-scheme-plan.md §3): every row the sheet writes from now on spells its units
+// subject:rank:Key, so a request from an app shell that still holds the ids of before the scheme is refused whole, before
+// anything is counted, logged or written, with UPDATE_ only: never 'input' or 'busy', on which sync.js sendEvents drops a
+// batch for good, and no log, rep or ev, so the app keeps every queue whole (sync.js drops an answer only on log, a report
+// only on rep). Its worker reloads it onto the current shell within minutes, whose one-time moves (core.js idsMove,
+// queuesMove) respell the device's stores and queues; that shell sends them once. Two checks:
+// - idform, on the kinds that always carry it (a load, a save, an anonymous send, a subject's statistics, the player-state
+//   models, a live game's start, host and join): refused when the request is old by the count's rule (idfOld_). Reports and
+//   events never carry idform and never meet it; nor do the admin's requests (av=admin, or a token) until it holds the scheme
+//   (REE-256 R4), nor the monitors and tools (any other av).
+// - the grammar, on the units a request carries: refused when one is spelt as before the scheme (idOld_, idAnswerOld_ and the
+//   save's own checks in doPost_). On a save and an anonymous send it reads the same requests as the idform check, an app
+//   build's (idfApp_): any other caller (a tool, a test, a shell too old to send its build) is no app shell, and its units
+//   are still brought to the scheme on receipt (core.js idKept) until the sheet reads one spelling (REE-256 S4, whose gate
+//   is the grammar alone, for every caller), so the rows it writes are in the scheme either way. A live question is checked
+//   whoever sends it (live requests carry no av; lvOld_). Reports and card events are taken item by item instead
+//   (logReports_, events_), whoever sends them.
+// Each refused request is logged once a device (or sender) in 6 hours in Events, kind 'gate', with what was refused and why.
+const UPDATE_ = {ok: false, error: 'update'};
+// Is x spelt as before the scheme? A text one of the subjects' own readings (core.js unitIn: the old entry table, then the
+// alias table) would respell: the subject s's when known, else any subject's. A unit of the scheme, a word that names no
+// unit ('', a mode, quiz) and a species' Key alone (s091) are not. This only tells: nothing is respelt here.
+function idOld_(x, s){
+  if (typeof x !== 'string' || !x) return false;
+  const S = s ? CORE_.subjectOf(s) : null;
+  return (S ? [S] : CORE_.SUBJECTS).some(T => CORE_.unitIn(T, x) !== x);
+}
+// Is an answer (a save's or an anonymous send's, as logAnswers_ reads it) spelt as before the scheme, anywhere its units
+// sit (core.js idEntry: shown, answered, the choices, a duel's mode, what was offered; renameLogEntry: an old fish entry)?
+// Read with its subject (s; none: the first subject's, as logAnswers_ reads an old app's).
+function idAnswerOld_(a){
+  if (!a || typeof a !== 'object') return false;
+  const sj = word_(a.s, /^[a-z]{1,20}$/, 20) || CORE_.SUBJECTS[0].id, a0 = CORE_.idEntry(a, id => CORE_.idKept(id, sj));
+  return a0 !== a || CORE_.renameLogEntry(CORE_.subjectOf(sj), a0) !== a0;
+}
+// The Events line of a refusal: once per sender (dev, else what) in 6 hours, under the old apps' cap. Never throws.
+function gateLog_(p, what, why){
+  try {
+    const dev = typeof p.dev === 'string' && /^[a-z0-9]{8,16}$/.test(p.dev) ? p.dev : '', c = CacheService.getScriptCache(), k = 'gate:' + (dev || what) + ':' + why;
+    if (c.get(k)) return;
+    c.put(k, '1', 21600);
+    if (over_('old', 300, 1)) return;
+    sheet_('Events', EVH).appendRow([new Date(), dev, 'gate', safe_('refused, update: ' + what + ' (' + why + ')'), '', '', '', text_(p.av, 20), '', 'gate' + Date.now().toString(36)]);
+  } catch (e) {}
+}
+// The refusal of a request p of kind what (its words in Events), for why: UPDATE_, logged (gateLog_).
+const gateNo_ = (p, what, why) => { gateLog_(p, what, why); return Object.assign({}, UPDATE_); };
 // The stored windows, {window: [old, new]}; {} when none or unreadable.
 function idfStored_(){
   try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty(IDF.PROP) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; }
@@ -3570,11 +3658,11 @@ function behind_(p){
 // tab's read window.
 const CARD_K = {card: 1, cmp: 1}, CARDS_TAB = 'Cards', CARDS_READ = 10000;
 const EVK = {err: 1, photo: 1, sync: 1, pulse: 1, load: 1, pages: 1, fromhome: 1, card: 1, cmp: 1};
-// What the sheet keeps of a card or cmp event: [Message, Detail]. A unit id as the sheet keeps it (core.js idIn, 64
-// characters at most, only the characters an id has), a pair's two sorted; the subject's id and the start flag, nothing
-// else. A message that reads as no unit leaves the event out ('').
+// What the sheet keeps of a card or cmp event: [Message, Detail]. A unit id of the scheme as it is sent (core.js idParts:
+// subject:rank:Key, 64 characters at most; REE-256 S2), a pair's two sorted; the subject's id and the start flag, nothing
+// else. A message that reads as no unit of the scheme gives '' (events_ sets the event aside). Nothing is respelt.
 function cardClean_(x){
-  const u = v => { const t = String(v == null ? '' : v); return t.length > CAP_.unit ? '' : word_(CORE_.idIn(t), /^[a-zA-Z0-9_.:~ -]+$/, CAP_.unit); };
+  const u = v => { const t = String(v == null ? '' : v); return t.length <= CAP_.unit && CORE_.idParts(t) ? t : ''; };
   const s = word_(x.s, /^[a-z0-9-]*$/, 20);
   if (x.k === 'cmp') {
     const L = String(x.msg == null ? '' : x.msg).split('|');
@@ -3676,8 +3764,12 @@ function events_(p){
   const dev = String(p.dev || '');
   if (!/^[a-z0-9]{8,16}$/.test(dev)) return {ok: false, error: 'input'};
   let L = p.events.filter(x => x && EVK[x.k] && /^[a-z0-9]{1,20}$/.test(String(x.id))).slice(0, 50);
-  // A cards-seen event that names no unit is dropped before it counts.
-  L = L.filter(x => !CARD_K[x.k] || cardClean_(x)[0]);
+  // A cards-seen event with no message is dropped before it counts. One whose message is no unit of the scheme (cardClean_:
+  // an app shell that still holds the ids of before it; REE-256 S2) is set aside, never refused with its batch: it goes to
+  // the Events tab as kind 'aside', its message as sent and {k, s} in Detail, for the admin, and the reply says how many
+  // (aside); the batch's other events are logged as ever.
+  L = L.filter(x => !CARD_K[x.k] || (x.msg != null && String(x.msg) !== ''));
+  const aside = x => !!CARD_K[x.k] && !cardClean_(x)[0];
   if (!L.length) return {ok: true, ev: true};
   const lock = lock_();
   try {
@@ -3691,6 +3783,7 @@ function events_(p){
     const num = (x, lo, hi) => { const v = Number(x); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v * 100) / 100)) : ''; };
     const row = x => {
       const pg = v => word_(v, /^[a-zA-Z0-9~|_.-]*$/, 40);
+      if (aside(x)) return [new Date(x.t || Date.now()), dev, 'aside', text_(x.msg, 300), '', text_(x.pg, 80), JSON.stringify({k: x.k, s: word_(x.s, /^[a-z0-9-]*$/, 20)}), text_(x.av, 20), text_(x.ua, 40), String(x.id)];
       const det = x.k === 'pulse'
         ? JSON.stringify({r: ['easy', 'ok', 'hard'].indexOf(x.r) >= 0 ? x.r : '', m: word_(x.m, /^[a-z-]*$/, 20), n: num(x.n, 0, 10000), rr: num(x.rr, 0, 100), lv: num(x.lv, -5, 5), met: num(x.met, 0, 100)})
         : x.k === 'load'
@@ -3702,7 +3795,8 @@ function events_(p){
     // The pages summaries in their own tab, the other events in Events; an id already in its tab is skipped. The ids are
     // read from the last EV_WINDOW rows; a request with an id made before the window began (a retry from a device that
     // stayed offline after a lost reply) reads the rows before it too, so the tab's whole id column.
-    [['Events', L.filter(x => x.k !== 'pages' && !CARD_K[x.k])], [PAGES_TAB, L.filter(x => x.k === 'pages')], [CARDS_TAB, L.filter(x => CARD_K[x.k])]].forEach(([tab, M]) => {
+    const off = L.filter(aside).length;
+    [['Events', L.filter(x => (x.k !== 'pages' && !CARD_K[x.k]) || aside(x))], [PAGES_TAB, L.filter(x => x.k === 'pages')], [CARDS_TAB, L.filter(x => CARD_K[x.k] && !aside(x))]].forEach(([tab, M]) => {
       if (!M.length) return;
       const sh = sheet_(tab, EVH), n = sh.getLastRow() - 1, from = Math.max(2, n - EV_WINDOW + 2);
       const ids = n > 0 ? sh.getRange(from, EVH.length, Math.min(n, EV_WINDOW), 1).getValues().map(r => String(r[0])) : [], seen = new Set(ids);
@@ -3713,7 +3807,7 @@ function events_(p){
         if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);
         sh.getRange(at, 1, rows.length, EVH.length).setValues(rows); }
     });
-    return {ok: true, ev: true};
+    return off ? {ok: true, ev: true, aside: off} : {ok: true, ev: true};
   } finally { lock.releaseLock(); }
 }
 // POST {readEvents: 1, token} → {ok, rows: [[id, time ms, device, kind, message, where, page, detail, app, browser]]},
@@ -5719,6 +5813,10 @@ function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress re
   const id = String(p.anon || '');
   if (!/^[a-z0-9]{8,16}$/.test(id)) return {ok: false, error: 'input'};
   const L = p.anonAnswers.slice(0, 100), form = idformSeen_(p);
+  // The gate (events.gs UPDATE_): an old shell, or an answer spelt as before the scheme, refuses the send whole, before
+  // anything is counted or logged; the device keeps its queue.
+  if (idfOld_(p, form)) return gateNo_(p, 'anonymous answers', 'idform');
+  if (idfApp_(p) && L.some(idAnswerOld_)) return gateNo_(p, 'anonymous answers', 'answers');
   // Counters are read and written under the script lock, so concurrent requests cannot both pass a cap.
   const lock = lock_();
   try {
