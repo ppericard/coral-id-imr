@@ -134,3 +134,22 @@ again on **coral rows after 11748 only**, and never on the earlier rows.
   expected to read "cannot tell yet" [inferred from committed notes, not from the rows].
 - One clock per run, rule L11's 40-minute cap, each under the machine slot (rule W24). A run stopped by the clock reads
   "the measure cannot tell". A run is repeated only for a fault in the tools, named in section 5.
+
+### 1.9 Amendment, declared before any fit: the player is the unit, every row counts (REE-481, REE-482)
+
+Added on 2026-12-11 at about 10:40 Manila, before any fit or replay of this refit ran. Until then the only reading of
+the rows was part A's gate count (section 2).
+
+- **Why.** The study tools linked answers by device and left out the rows before the Device column. That was never
+  Pierre's rule: rule D2 lets agents read the names, and only what is committed stays anonymous. Pierre, 2026-12-11
+  09:57: «On s'en fout de quel appareils ils ont utilise... On a sauvegarde les donnees de tout le monde depuis le
+  debut». Then 10:02 and 10:05 (REE-482): one extraction tool for every study.
+- **The rows** (in place of section 1.1). The whole Answers tab from row 2 to row 16,225, fetched by the fixed plan of
+  `tools/sheetdata/extract.js` (#1908): columns A, B to O, R to W and Y; never P, Q, X, the Activity tab or any other
+  name column. Each answer is linked to its player as P1, P2..., and a player's devices are joined. The name map stays in
+  a private file outside the repository.
+- **The unit** of every gate, fold and weighting of sections 1.3 to 1.5 is the player, not the device. A test player has
+  at least 100 answers the fit reads in the subject, wherever they were logged.
+- **Part A's later cohort** stays the coral rows after 11748, counted by player. The earlier rows are still never used
+  for it.
+- Nothing else of sections 1.2 to 1.8 changes.
