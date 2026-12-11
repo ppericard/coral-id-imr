@@ -12,12 +12,14 @@ here reaches the sheet (rule D1).
 1. **The fetch plan** (`--plan`). The tab's last row comes from the connector's sheet metadata
    (`gridProperties.rowCount` of the Answers tab). The plan lists each range to fetch through the Google Sheets
    connector from row 2, and the file name to save the reply under, in a folder outside the repository: column A (Name:
-   the player) and Y (Device) in one reply each, B to O and R to W in chunks of 5,000 rows. One reply for column A is
+   the player) and Y (Device) in one reply each, B to O, R to W and AB (Context, for the bracket's reading) in chunks of
+   5,000 rows. One reply for column A is
    large enough for the connector to save it to a file, so the names stay out of the agent's context. **Never P (Typed), Q (Retyped right) or X
    (Rejected tries)**, the players' typed text: the plan does not hold them. A reply too large for the agent's context is
    saved to a file by the connector; move that file to the plan's name.
 2. **The extract.** Every row from the first answer, those logged before the Device column included, in one row format:
-   `{r: the sheet row, p: the player, d: the device or null, bo: the 14 cells B to O, rw: the 6 cells R to W}`. Each name
+   `{r: the sheet row, p: the player, d: the device or null, bo: the 14 cells B to O, rw: the 6 cells R to W, ab: the
+   Context}`. Each name
    becomes P1, P2... by first appearance, so a player's devices are one player (rule L12: the player is the unit of
    every gate); each device id becomes D1, D2... No name and no device id reaches the extract.
 3. **The counts, always** (`read`): rows read (a row with a Genus shown that is not the header), kept, dropped by
@@ -30,9 +32,9 @@ here reaches the sheet (rule D1).
 
 The replies, the extract and the name map stay outside the repository (the tool refuses a path inside it) and are
 deleted after the runs. A study reads the extract through `blocks` (the cells by the column groups the studies index:
-`bo`, `rw`, `cg` C to G, `l` L, `rv` R to V, the player `p` and the device `y`); today
+`bo`, `rw`, `cg` C to G, `l` L, `rv` R to V, `ab` AB, the player `p` and the device `y`); today
 `../studies/ree395/rewrite-pr5/prep.js` (`blocksOf`), and through it `rewrite-pr6/prep.js`, `rewrite-pr5/timeprep.js`,
-`photo-part/prep.js` and `rt-dimension/prep.js`. A study that needs another column adds it to the plan here.
+`photo-part/prep.js` and `rt-dimension/prep.js`; and `../studies/ree395/bracket-real/read.js`. A study that needs another column adds it to the plan here.
 
 Tests: `tests/sheetdata.test.js` (the plan's ranges, P, Q and X never in it; the extract on made-up replies: a row
 before the Device column kept, one player on two devices one player, the counts, the name map apart; `--check`).

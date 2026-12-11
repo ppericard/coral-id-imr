@@ -1,22 +1,20 @@
 // REE-395, the status review's step 1 (docs/reviews/2026-12-10-bracket-real-log.md, its section 1 declared before the
 // run): the bracket served since SEL_V 4, read on the real answer log, and the gap between the planned prediction pp
 // (model.js plannedP, what the bracket picks on) and the scored one pd (core.js holdE, the state's since the switch-on).
-// Read-only and offline: it reads the Sheets connector's saved replies of the Answers tab, kept in a private folder
-// outside the repository, and prints aggregates only, players as local labels P1, P2... (rules D1, D2, L12).
+// Read-only and offline: it reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside the
+// repository: every row from the first, each linked to its player as P1, P2..., a player's devices joined, never P, Q or
+// X) and prints aggregates only, players as those labels (rules D1, D2, L12).
 //
-//   node tools/studies/ree395/bracket-real/read.js <raw dir> [--json <out.json>]
+//   node tools/studies/ree395/bracket-real/read.js <extract.json> [--json <out.json>]
 //
-// The replies, any row chunks, each aligned by the first row of its range, the files the shared prep reads
-// (../rewrite-pr6/prep.js): bo-*.json (columns B to O: Time, Genus shown, Answered, Right, Mode, ..., Choices),
-// rw-*.json (R to W; R is the Subject), y-*.json (Y, Device), a-*.json (A, Name) and ab-*.json (AB, Context). Never
-// read: P (Typed), Q (Retyped right), X (Rejected tries), the Activity tab. The player is the unit (REE-481): PR 5's
-// prep.js playerKey turns each name into P1, P2... in memory, a player's devices joined; without a-*.json each device
-// stands in as D1, D2... The field `dev` of the output holds that label.
+// Of the extract it reads columns B to O (Time, Genus shown, Answered, Right, Mode, ..., Choices), R (Subject), AB
+// (Context) and the player (REE-481, REE-482), through PR 5's prep.js playerKey. The output's `dev` holds the player.
 'use strict';
 const fs = require('fs'),
   path = require('path');
 const C = require(path.join(__dirname, '..', '..', '..', '..', 'core.js'));
 const P5 = require(path.join(__dirname, '..', 'rewrite-pr5', 'prep.js'));
+const SD = require(path.join(__dirname, '..', '..', '..', 'sheetdata', 'extract.js'));
 
 const BAND = 0.1, // model.js SHADOW_BAND
   HIT = 0.03, // question 1's tolerance (docs/LEARNING.md "The bracket", "The reading")
@@ -126,11 +124,13 @@ function bandKind(s, Ts) {
   return {kind: k.length === 1 ? k[0] : 'ambiguous', src: 'of'};
 }
 
-function load(raw) {
-  const BO = P5.block(raw, 'bo-'),
-    RW = P5.block(raw, 'rw-'),
-    AB = P5.block(raw, 'ab-'),
-    K = P5.playerKey({a: P5.block(raw, 'a-'), y: P5.block(raw, 'y-')});
+function load(file) {
+  const X = SD.readCheck(file),
+    B = SD.blocks(X),
+    BO = B.bo,
+    RW = B.rw,
+    AB = B.ab,
+    K = P5.playerKey(B);
   const rows = [],
     read = {rows: 0, dropped: {[K.miss]: 0}};
   [...BO.keys()]
@@ -166,7 +166,7 @@ function load(raw) {
       });
     });
   // what was read, kept and dropped, by reason (REE-481)
-  rows.read = {...read, kept: rows.length, players: K.size(), keyed_by: K.byName ? 'name' : 'device'};
+  rows.read = {...read, kept: rows.length, players: K.size(), keyed_by: K.byName ? 'name' : 'device', extract: X.read};
   return rows;
 }
 
@@ -185,8 +185,8 @@ const byKey = (rows, key) => {
 };
 const devOrder = a => [...a].sort((x, y) => Number(x[0].slice(1)) - Number(y[0].slice(1)));
 
-function run(raw) {
-  const rows = load(raw);
+function run(file) {
+  const rows = load(file);
   const withS = rows.filter(r => r.s && isQuiz(r));
   const out = {extract: {rows: rows.length, first: rows[0] && rows[0].row, last: rows[rows.length - 1].row, newest: rows[rows.length - 1].time, read: rows.read}};
   const sv = byKey(withS, r => r.s.v);
@@ -427,7 +427,7 @@ function run(raw) {
 if (require.main === module) {
   const args = process.argv.slice(2);
   if (!args[0]) {
-    console.error('usage: node tools/studies/ree395/bracket-real/read.js <raw dir> [--json <out.json>]');
+    console.error('usage: node tools/studies/ree395/bracket-real/read.js <extract.json> [--json <out.json>]');
     process.exit(2);
   }
   const res = run(args[0]),

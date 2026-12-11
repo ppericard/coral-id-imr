@@ -11,7 +11,16 @@
    },
    "kept": 16224,
    "players": 19,
-   "keyed_by": "name"
+   "keyed_by": "name",
+   "extract": {
+    "rows": 16224,
+    "kept": 16224,
+    "dropped": {
+     "noname": 0
+    },
+    "players": 19,
+    "devices": 18
+   }
   },
   "bySelV": {
    "1": {
