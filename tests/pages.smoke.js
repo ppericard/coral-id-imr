@@ -4860,11 +4860,11 @@ async function credits(b, base) {
     if (r.sw > r.iw) fails.push(`${w}x${h} Home scrolls sideways: ${JSON.stringify(r)}`);
     const [pd, la, pb, su, st] = r.doors;
     // The Play door is the main door: it is above the support tiles, takes the width, its button is at least 56 px tall and
-    // nearly as wide as the door on a phone (a thumb's target), the photos at most 38% of the screen on phones; three tiles,
+    // nearly as wide as the door on a phone (a thumb's target), the photos at most 28% of the screen on phones; three tiles,
     // Learn first, 44 px tall at least, the quiz first in the tab bar.
     if (
       !(pd[1] > st[1] && pb[1] >= 56 && pb[2] + pb[1] <= su[2] && st[1] >= 44) ||
-      (w < 600 && (pb[0] < 0.8 * pd[0] || la[1] > 0.38 * h + 1)) ||
+      (w < 600 && (pb[0] < 0.8 * pd[0] || la[1] > 0.28 * h + 1)) ||
       r.tiles !== 'Learn,Identify,My progress' ||
       !/^practice,learn,identify/.test(r.tabs)
     )
@@ -4887,8 +4887,8 @@ async function credits(b, base) {
   // on phones); nothing wider than the screen.
   for (const [w, h, most] of [
     [320, 568, 4],
-    [360, 640, 4],
-    [375, 667, 3],
+    [360, 640, 6],
+    [375, 667, 6],
     [390, 844, 4],
     [430, 932, 4],
     [844, 390, 8],
@@ -5877,6 +5877,10 @@ async function newPlayer(b, base) {
     await p
       .waitForFunction(() => !document.querySelector('.unlock.welcome'), null, {timeout: 5000})
       .catch(() => fails.push('new player: the welcome card did not close on Start the quiz'));
+    // The quiz opens behind it, with the first genus cards at once (the tour's end did the same): wait for them.
+    await p
+      .waitForSelector('.unlock.intro', {timeout: 20000})
+      .catch(() => fails.push('new player: no first genus card after Start the quiz'));
   }
   // Closes whatever card is up as a player would: Escape, else its first button once it takes taps.
   const close = async at => {

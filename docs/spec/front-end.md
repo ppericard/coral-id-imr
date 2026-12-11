@@ -63,7 +63,7 @@ former names.
   one line and **Play the quiz** (`.next.hdplay`, the page's one filled button, the whole width of the door), which opens
   the quiz. The support tiles (`.hsup`) are Learn, Identify and My progress (Identify shows the current subject's tool;
   a subject with no key built, the sea slugs, has no Identify tile and two tiles across the row, `.hsup.two`). The door
-  grows to fill the screen above the phone tab bar, the extra height going to its photo band (at most 38% of the screen on
+  grows to fill the screen above the phone tab bar, the extra height going to its photo band (at most 28% of the screen on
   phones). Under the Play button, a quiet centred line leads to the subject's basics module ("New to corals? Basics first,
   5 min ›" to `#coral/learn/basics`; "New to reef fish?" on the fish: `UNITS` `basics` `ask`), only while the module is not
   done (`app.js` `basicsDone`, `basicsDue`), the player has fewer than 50 answers (`home.js` `FEW`), and their record does
