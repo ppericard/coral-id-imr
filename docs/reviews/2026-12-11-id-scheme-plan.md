@@ -148,7 +148,7 @@ Device stores not moved, on purpose (decision records of the three switches): `r
 | `pools.gs:112`-`118` `photoCheck_` | Knows a photo by its unit, the unit's old name and the old entry |
 | `once.gs:49`-`77` | The 2026-11-06 one-shot that rewrote the fish's `t01` rows: the precedent for phase C |
 
-Not found: any count of requests that name no switched subject. `idform` is read at `requests.gs:94`, `:151`,
+Not found: any count of requests whose `idform` leaves out a switched subject. `idform` is read at `requests.gs:94`, `:151`,
 `:259`, `anon.gs:24` and `live.gs:245`, and counted nowhere; `events.gs:23` `oldApp_` counts only requests with no
 app version. Step 7 of the first note was not built.
 
@@ -319,11 +319,22 @@ from merged PRs with `tools/effort.py --like`.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | A1 | **The guard and the two missing doors.** The list of doors (§2 test 5). The admin's reads of the stores the app writes, and its writes of a unit into the draft, each through one function. `importFlags` uses it (#1921's line moves there) | `admin.js`, `tests/` | No | None | Yes | Test 5; `tests/flag.test.js`; the admin smoke | about 30 min, as #1672 (28 min) and #1668 (8 min) |
 | A2 | **The id module cut out, with its formatter.** `core/ids.js` (a cut of whole statements, no change of behaviour), `idOf`, `ID_STORED` with `idsLoad` and `idsStore` built on the existing readers, the hand-made ids of §1.3 replaced (`analysis.js`, `autosort.js`, `proto/fishkey.js`, `reports.js:92`, `reports.gs:106`) | `core/tree.js`, `core/content.js`, `core/parts.txt`, `core/exports.js`, `reports.gs` | Yes (the code moves inside `Code.gs`) | None | Yes | Tests 1 to 4; `core.js` exports unchanged; `tests/idspell.smoke.js` | 1 to 4 h, as #1669 (70 min), #1671 (44 min) and #1760 (4.2 h) |
-| A3 | **The admin computes in the scheme.** Its registries keyed by scheme ids; files in through `idsLoad`; its requests name every subject (`idform`), so the sheet answers in the scheme, and `idin.js` maps up what a tab still holds in the old form instead of mapping everything down; the draft held in the scheme and written through `idsStore`, so `curation.json` comes out byte for byte as today; `unitSubj` reads the subject from the id | `admin*.js`, `idin.js`, `reports.js`, `autosort.js`, `analysis.js` | No | None. `curation.json`: unchanged bytes, proved | Yes | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390 | 6 to 13 h, as #1890 (6.5 h), #1722 (5.8 h) and #1737 (12.8 h) |
-| A4 | **The tools compute in the scheme.** The seven tools that read the log through `idin.js` follow A3's flip; the Python builders mint through `idOf` (`tools/corecall.py`) and still write today's files through `idsStore` | `tools/*.js`, `tools/*.py`, `tools/core_cli.js` | No | None | Yes | Each built file byte for byte as before; `tests/idin.test.js` | about 30 min to 1 h, as #1672 (28 min) and #1669 (70 min) |
+| A3 | **The admin computes in the scheme.** Its registries keyed by scheme ids; files in through `idsLoad`; its requests name every subject (`idform`), so the sheet answers in the scheme; at each of its eleven reads it passes `idin.js` the scheme's mapper explicitly, which maps up what a tab still holds in the old form; the draft held in the scheme and written through `idsStore`, so `curation.json` comes out byte for byte as today; `unitSubj` reads the subject from the id. **`idin.js`'s default stays the old form**: the tools that call it with no mapper get exactly what they get today (see "A3 and the tools" below) | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js`; `idin.js` only if a mapper is added, its default untouched | No | None. `curation.json`: unchanged bytes, proved | Yes | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390; `tests/idin.test.js` unchanged (the default form), and each tool's output on a fixed log equal before and after | 6 to 13 h, as #1890 (6.5 h), #1722 (5.8 h) and #1737 (12.8 h) |
+| A4 | **The tools compute in the scheme, each tool whole.** Each of the seven tools that read the log through `idin.js` moves in one change: its rows (the scheme's mapper passed to `idRowsIn`) **and** everything it compares them with (the genera of `data.json`, a truth file, a model's units, read through `idsLoad`). When the last one has moved, `idin.js`'s default flips and the old-form default is removed. The Python builders mint through `idOf` (`tools/corecall.py`) and still write today's files through `idsStore` | `tools/*.js`, `idin.js`, `tools/*.py`, `tools/core_cli.js` | No | None | Yes | Each tool's output on a fixed log fixture equal before and after, unit ids mapped; each built file byte for byte as before; `tests/idin.test.js` moved to the new default in the same PR | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h): seven tools, each with its fixture |
 
 After A3, the admin and the app hold the same ids. The flag import needs no translation, a new shared store cannot
 bring the wrong form, and the fish-or-sea-slug guess of `unitSubj` is gone.
+
+**A3 and the tools** (Codex on this plan). `idin.js` is shared: the admin loads it, and seven tools require it and
+call it with no mapper, so they get the old form. Those tools also compare the rows with names they read
+themselves. `tools/abilityeval.js` is the example: it builds `GAME` from the unchanged `data.json`
+(`:75`, `C.gameOf(DATA)`, bare genus names), brings its rows down with `idRowsIn` (`:118`), then keeps a confused
+genus only when `GAME.has()` it (`:200`, `:312`). If A3 flipped the shared default, the rows would hold
+`coral:genus:Acropora`, `GAME` would still hold `Acropora`, no answer would match, and the tool would drop its
+confusion updates without an error: a study's results would change silently until A4. So A3 does not touch the
+default. Every function of `idin.js` already takes its mapper as an argument (`f = C.idIn`); the admin passes the
+scheme's, and a caller that passes none is unchanged. A3 is then safe alone, and so is each tool's move in A4. The
+other six tools were not read for this pattern here: A4 reads each one before it moves it.
 
 ### Phase B: the writers switch. No player's record changes; each PR is reversible by a revert that rebuilds the files
 
@@ -345,11 +356,34 @@ question 2.
 
 | PR | What | Lanes | Sheet version | Players' records | Reversible | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| C0 | **The count the first note's step 7 needs.** The sheet counts, per day, the requests that name no switched subject, in the Deploy log or a line of the Alerts tab. **Can merge now** | `requests.gs`, `events.gs` | Yes | None | Yes | A request without `idform` is counted once; one with it is not | 15 to 45 min, as #1670 (16 min) and #1671 (44 min) |
+| C0 | **The count the first note's step 7 needs.** The sheet counts, per day, the app requests whose `idform` does not name **every** switched subject (`idForm(p.idform)` compared with `idSwitchedList()`), in the Deploy log or a line of the Alerts tab. See "What C0 counts" below. **Can merge now** | `requests.gs`, `events.gs` | Yes | None | Yes | Counted once each: a request with no `idform`, one naming only the sea slugs, one naming the sea slugs and the fish. Not counted: one naming all three, in any order; a request of a kind that never carries `idform`; an admin read | 15 to 45 min, as #1670 (16 min) and #1671 (44 min) |
 | C1 | **New rows in the scheme.** The Reports and Cards writers and the live question keep the scheme (`idIn` becomes `idKept` at `reports.gs:65`, `events.gs:70`, `live.gs:42`). Their readers already read both forms | `reports.gs`, `events.gs`, `live.gs` | Yes | New report and card rows only; nothing a player sees | Yes before C2 | `tests/idboth.test.js`; the admin's Inbox and Cards views on mixed rows | about 1 h, as #1671 (44 min) and #1669 (70 min) |
 | C2 | **Backup, then the one rewrite** (the first note's step 8, approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot: the unit cells of Answers (Genus shown, Answered, Choices, a duel's Mode, Offered), the blank Subject, Rank and Taxon cells of the oldest coral rows, the Reports cells, every saved copy and summary; the Replayed rows dropped and the statistics rebuilt. The Cards rows too if §5 question 4 says so | `once.gs`, `answers.gs` | Yes | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the inverse map (`idDown`, one to one) and by the backup; not by a revert | On an extract before it runs: each player's replay equal before and after (the first note's §4 B5, with `tools/studies/ree256/`). After: a fresh extract holds no old form; the Deploy log's counts | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
 | C3 | **Clean-up** (rule W3). The reading of the old form in stored data removed: `idRowKept`, the `renameUnits` of `board.gs:240` and `pools.gs:174`, the down-map of `idAsk`, the admin's and the tools' two-form reads. Kept for good: the translation of what the sheet receives, the alias tables, the registry | `core/ids.js`, `requests.gs`, `answers.gs`, `board.gs`, `pools.gs`, `sync.js`, `idin.js` | Yes | None. An app from before the switches stops being answered in its form: it must update (rule W3) | Yes, by a revert, while the alias tables stay | The first note's §4 A10 (a device state saved before the switch loses nothing); `tests/subject-neutral.test.js` | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
 | C4 | **One replay path; `By genus` retired** (the first note's step 11; REE-28) | `requests.gs`, `board.gs`, `sync.js` | Yes | None | Yes | The board's percentages and each subject's hold unchanged | Sized with REE-28's step, not here |
+
+**What C0 counts** (Codex on this plan). An app builds its `idform` from the subjects its own build has switched
+(`core/tree.js:1516` `idSwitchedList`, `:1519` `idformParam`). The three switches merged one at a time, so three
+kinds of old app exist, and two of them send an `idform` that is not empty:
+
+| App build | Its `idform` | Ids it still holds in the old form |
+| --- | --- | --- |
+| Before the sea slugs' switch (#1714) | none | every subject's |
+| Between the sea slugs' and the fish's (#1722) | `seaslug` | the fish's and the corals' |
+| Between the fish's and the corals' (#1737) | `fish,seaslug` | the corals' |
+| Since the corals' | `coral,fish,seaslug` | none |
+
+So "has an `idform`" is the wrong test: it would read the two middle rows as current and could show zero while
+those apps are still in use. The count is of requests whose named subjects are fewer than the script's switched
+subjects. Two more points keep the count honest:
+
+- **Only the kinds of request that always carry `idform`** are counted: the load, the save, the anonymous send, a
+  subject's statistics, the player-state models and the live game (`sync.js:659`). An events or a report post never
+  carries it, from any app.
+- **The admin's reads are told apart.** On `main` the admin sends `idform` on one request only (`admin.js:10958`);
+  its other reads would each count as an old app until A3 makes them name every subject. Its plain `?stats=1`
+  without a token (`admin.js:10957`) looks like an app's request: C0 must say how it tells it apart, or the count is
+  read only once A3 is live.
 
 **The order that matters.** A1 to A4 in that order, A1 first because it is the smallest and closes today's gap. C0
 any time. B after C0 shows no old app. C1, then C2 after the window and the backup, then C3. B and C1 do not depend
@@ -397,7 +431,8 @@ files, which the app, the sheet and the tools all read.
 *Context.* On 2026-11-26 you said «ok pour les 2» to: after 14 days <!-- effort-ok: a waiting window, not an
 estimate --> with no old app, and a backup to pCloud, the log, the report cells and the saved copies are rewritten
 once in the new spelling. The count that was to show "no old app" was never built, so today nothing proves the
-window. The log gives a partial view: an answer sent by an app older than the switch is marked as such in its row.
+window. An old app here is any app from before the corals' switch of 2026-12-03, those of the two days between
+the three switches included (§4, "What C0 counts"). The log gives a partial view: an answer sent by an app older than the switch is marked as such in its row.
 
 - (a) **The count is built now (C0), and the 14 days <!-- effort-ok: a waiting window, not an estimate --> run from
   the day it is live.** The log's marks since 2026-12-03 are read at once, as an early signal. *Recommended:* only
@@ -440,8 +475,8 @@ Read from the files of the open PRs on 2026-12-11 at about 19:00 Manila (rule W2
 | A1 | `admin.js`, `tests/` | `admin.js` is also in #1909 (the level question's removal). **Can run** once #1909 merges or if it carries `needs-pierre`; no overlap with the engine refit (#1911: `core/rules.js`), the Home work (#1917 is a prototype page; a build of it would take `home.js` and `app.js`, a guess) or the guest card (#1924: `app.js`, `quiz.js`, `sync.js`, `live.js`, `tour.js`) |
 | C0 | `requests.gs`, `events.gs`, a sheet version | **Can run now**: no open PR touches those parts. It takes its version at merge behind the open PRs that also change the script (#1913, #1918, #1920, #1923) |
 | A2 | `core/tree.js`, `core/content.js`, `core/exports.js`, `core/parts.txt` | **Waits**: `core/tree.js` is in #1918 and #1923, `core/exports.js` in six open PRs. No conflict with the refit's own part, but a cut of `tree.js` under two open PRs would collide |
-| A3 | `admin*.js`, `idin.js`, `reports.js`, `autosort.js`, `analysis.js` | **Waits** for A1 and A2; `idin.js` and `admin.js` are in #1909 |
-| A4 | `tools/` | After A3. `tools/build_fish.py` is in #1923 and #1926 |
+| A3 | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js` | **Waits** for A1 and A2; `admin.js` is in #1909 |
+| A4 | `tools/`, `idin.js` | After A3. `idin.js` is in #1909; `tools/build_fish.py` is in #1923 and #1926 |
 | B1 | The builders and `fish.json` | After C0's count. `fish.json` and `tools/build_fish.py` are in #1923 and #1926 tonight |
 | C1, C2, C3 | `.gs` parts, `sync.js` | Not tonight: C2 waits for the window and §5 question 3; `sync.js` is in #1909 and #1924 |
 
@@ -465,6 +500,9 @@ So tonight: **C0**, and **A1** as soon as `admin.js` is free. Neither touches th
   data files at the root and under `data/`, and every key or value of `curation.json` that is a unit, through
   `core.js` `idParts`. The counts of §1.3 are their output.
 - The sizes: `python3 tools/effort.py --like` on the fifteen PRs cited.
+- Codex's two findings on this plan, each against the code before the plan changed: an app's `idform` is its own
+  build's switched subjects (`core/tree.js:1516`-`1520`), so a build between two switches sends a partial one;
+  `tools/abilityeval.js:75`, `:118`, `:200`, `:312` compares rows from `idRowsIn` with names from `data.json`.
 - The lanes: the file lists of the open PRs, through the GitHub REST API.
 
 **Not checked.**
