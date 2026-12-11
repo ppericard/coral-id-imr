@@ -61,12 +61,70 @@
     });
     return left;
   }
+  // ---- The device's two queues moved once, with their own marker (REE-256 A1; docs/reviews/2026-12-11-id-scheme-plan.md
+  // §4.3 "The queues' own marker") ----
+  // The players' reports waiting to be sent (sync.js REPK) and the events waiting to be sent (sync.js EVQ) were left out of
+  // the move above: the sheet translated what they held. A phone that has run the move above for every subject never runs
+  // it again, so these two get a move of their own, run at every start until done, whatever IDS_MOVED says. Its marker,
+  // QUEUES_MOVED, is a version number (QUEUES_V): a later queue is added by raising it. An entry is mapped with its own
+  // subject, and only the fields that hold a unit id move; everything else, and the entry's place in its queue, is kept.
+  const QUEUES_MOVED = 'reefid-queues-moved',
+    QUEUES_V = 1;
+  const queueSubj = S => (S && S.renamed && S.renamed.scheme ? S : null);
+  const queueList = f => L => {
+    if (!Array.isArray(L)) return L;
+    const M = L.map(f);
+    return M.every((x, i) => x === L[i]) ? L : M;
+  };
+  // A report (sync.js reportDialog): its subject is the one its address names (w, the address it was sent from: routeIn;
+  // an address with no subject's prefix is the corals', as routeIn reads it). The unit expected and the one answered (g,
+  // a) and the game's mode (m) move, as the sheet's idReport reads them; the right answer the player suggested (fix) is a
+  // name picked or typed, never an id, so it is kept as written.
+  const queueReport = r => {
+    if (!isObj(r)) return r;
+    const S = queueSubj(routeIn(typeof r.w === 'string' ? r.w : '').S);
+    if (!S) return r;
+    const o = idReport(r, x => (typeof x === 'string' && x ? unitIn(S, x) : x));
+    if (o === r || ['g', 'a', 'm'].every(k => o[k] === r[k])) return r;
+    return o.fix === r.fix ? o : {...o, fix: r.fix};
+  };
+  // An event (sync.js ev): only a card seen (k 'card', msg its unit) and a comparison opened (k 'cmp', msg its two units
+  // joined by |, the smaller first, as learn.js writes it) hold units; s is their subject. Every other event as it is.
+  const queueEvent = x => {
+    if (!isObj(x) || (x.k !== 'card' && x.k !== 'cmp') || typeof x.msg !== 'string') return x;
+    const S = queueSubj(SUBJECTS.find(s => s.id === x.s));
+    if (!S) return x;
+    if (x.k === 'card') {
+      const n = unitIn(S, x.msg);
+      return n === x.msg ? x : {...x, msg: n};
+    }
+    const L = x.msg.split('|');
+    if (L.length !== 2) return x;
+    const P = L.map(u => unitIn(S, u));
+    return P[0] === L[0] && P[1] === L[1] ? x : {...x, msg: P[0] < P[1] ? P[0] + '|' + P[1] : P[1] + '|' + P[0]};
+  };
+  // Both queues moved, then read back: marked only when nothing is left to move (a refused write leaves it unmarked, tried
+  // again at the next start). Whether it marked them now.
+  function queuesMove(store) {
+    const v = store.get(QUEUES_MOVED, 0);
+    if (typeof v === 'number' && v >= QUEUES_V) return false;
+    const jobs = [
+      ['reefid-reports', queueList(queueReport)],
+      ['reefid-evq', queueList(queueEvent)]
+    ];
+    moveJobs(store, jobs, true);
+    if (moveJobs(store, jobs, false)) return false;
+    store.set(QUEUES_MOVED, QUEUES_V);
+    return true;
+  }
   // The whole move for every subject switched and not marked yet. K names the stores the sync keeps: log0 and anonq (the
   // answers queued signed out, and sent anonymously), acked (the answers kept for a restore), anonBase (the progress before
   // the first anonymous answer), account (the sign-in record: its queue, its merge baselines, the text of a send on its way
   // and the copy a light save's delta is against); the sheet's pooled statistics kept per subject are 'reefid-photo-stats-'
-  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked.
+  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked. The two queues'
+  // move (queuesMove) runs first, whatever this one has done before.
   function idsMove(store, K) {
+    queuesMove(store);
     const R = SUBJECTS.filter(S => S.renamed && S.renamed.scheme && !idsMoved(store, S));
     if (!R.length) return [];
     const ids = R.map(S => S.id),
