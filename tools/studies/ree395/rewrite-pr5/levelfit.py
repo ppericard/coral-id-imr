@@ -272,6 +272,11 @@ def pooled_eta(r, M, facs):
     return eta
 
 
+# Two more keys of predict's side (REE-485, ../../ree485/README.md), each off when absent (the filter is then what it
+# was, to the last digit). vol: the level's drift learned per player, an object with q (the drift added to the level's
+# variance before this answer) and step(surprise, information, the variance of the answer's logit without q), called
+# after the answer, whose new q is read from the next answer on (../../ree485/drift.py Vol: Glicko-2's volatility, one
+# answer a rating period). learn: a function of the row; an answer it refuses is predicted and moves no part.
 def predict(rows, M, facs, side=None):
     """The next-answer chance of each row of one held-out player, in their order. Their level a (variance SD_player^2)
     and unit deviations d_u (SD_pu^2) start at 0; after each answer each moves by its variance times the surprise,
@@ -285,12 +290,15 @@ def predict(rows, M, facs, side=None):
     read and never changed}."""
     va = M['sd'].get('player', 0.0) ** 2
     vu0 = M['sd'].get('pu', 0.0) ** 2
+    vol, learn = (side or {}).get('vol'), (side or {}).get('learn')
     q = (side or {}).get('q') or (0.0, 0.0)
     trace = (side or {}).get('trace')
     slopes = [(n, weight(n), [0.0, M['sd'].get(n, 0.0) ** 2]) for n in facs if n.startswith('slope:')]
     a, d, vd, out = 0.0, {}, {}, []
     for i, r in enumerate(rows):
         g, u = guess(r), r['u']
+        if vol:
+            va += vol.q
         ws = [w(r) for _, w, _ in slopes]
         va += q[0]
         m = pooled_eta(r, M, facs) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
@@ -302,7 +310,11 @@ def predict(rows, M, facs, side=None):
         d1 = (1 - g) * s * (1 - s)
         grad = (r['y'] - p) * d1 / (p * (1 - p))
         h = d1 * d1 / (p * (1 - p))
+        if learn and not learn(r):
+            grad = h = 0.0
         den = 1 + V * h
+        if vol:
+            vol.step(grad, h, V - vol.q)
         a += va * grad / den
         d[u] = d.get(u, 0.0) + vu * grad / den
         va -= va * va * h / den
