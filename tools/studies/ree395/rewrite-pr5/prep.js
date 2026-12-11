@@ -1,22 +1,13 @@
 // REE-395 rewrite, PR 5: the answer log as the offline fit's rows (tools/studies/ree395/rewrite-pr5/README.md).
-// Read-only. It reads the Sheets connector's saved replies of the Answers tab from a private directory outside the
-// repository, and the public content files of a checkout; it writes one export, outside the repository too. Never read:
-// B (Time), P (Typed), Q (Retyped right), X (Rejected tries): the players' typed text stays out. Column A (Name), when
-// given, keys each row to its player (playerKey): each name becomes P1, P2... at once, in order of first appearance, and
-// the name is dropped; without it, each device id becomes D1, D2... The labels are local to one extract.
+// Read-only. It reads the canonical extract of the Answers tab (tools/sheetdata/extract.js, outside the repository:
+// every row from the first, each linked to its player as P1, P2..., a player's devices joined, never P, Q or X) and the
+// public content files of a checkout; it writes one export, outside the repository too. Of the extract it reads columns
+// C to G (Genus shown, Answered, Right, Mode, Photos), L (Choices) and R to V (Subject, Rank, Taxon shown, Taxon
+// answered, Species shown), and the player.
 //
-//   node tools/studies/ree395/rewrite-pr5/prep.js <raw dir> <export.json> [--repo <checkout>]
+//   node tools/studies/ree395/rewrite-pr5/prep.js <extract.json> <export.json> [--repo <checkout>]
 //   node tools/studies/ree395/rewrite-pr5/prep.js --check <export.json>
 //       the export's record of the rows read, kept and dropped by reason (read; checkRead) is there and adds up
-//
-// The raw directory holds the connector's {range, values} replies, by file name (any number of each, any row chunks; a
-// reply's range gives its first row, so chunks are aligned by sheet row):
-//   cg-*.json  Answers columns C to G (Genus shown, Answered, Right, Mode, Photos)
-//   l-*.json   Answers column L (Choices)
-//   rv-*.json  Answers columns R to V (Subject, Rank, Taxon shown, Taxon answered, Species shown)
-//   y-*.json   Answers column Y (Device)
-//   a-*.json   Answers column A (Name), optional: the player (REE-481). With it every row with a name counts, those
-//              logged before the Device column included; without it, rows without a device are left out.
 'use strict';
 const fs = require('fs'),
   path = require('path');
@@ -26,23 +17,38 @@ const {oneValue} = require('../survey-b/count.js');
 // tapped (one name, four photos: its own format node, levelfit.py factor 'fmt'; Pierre, 2026-12-09 13:09 and 13:11).
 // A wink and a live answer are not quiz questions.
 const LEFT_OUT = ['wink', 'live'];
-const rowOf = range => Number(/![A-Z]+(\d+):/.exec(range)[1]);
+// The sheet's data: the canonical extract, the one reader of the answer log every study uses (REE-482).
+const SD = require('../../../sheetdata/extract.js');
 // The photos that describe a question (its species, its tags, the photo memory, the time block's photo intensity):
 // those of the unit asked. A Find the X shows four tiles of four units; only the asked unit's tile describes it, and the
 // game logs that tile alone in Photos (quiz.js answer: "|f: ... ph its own photo only", since #885). A Find the X row
 // that logs anything else has no photo-side key (keyPhotos returns none). mode: the logged mode; ph: the Photos logged.
 const FIND_RE = /\|f(\||$)/;
 const keyPhotos = (mode, ph) => (FIND_RE.test(String(mode || '')) ? (ph.length === 1 ? ph.slice() : []) : ph);
-function block(raw, pre) {
-  const out = new Map();
-  fs.readdirSync(raw)
-    .filter(f => f.startsWith(pre) && f.endsWith('.json'))
-    .forEach(f => {
-      const R = JSON.parse(fs.readFileSync(path.join(raw, f), 'utf8')),
-        r0 = rowOf(R.range);
-      (R.values || []).forEach((v, i) => out.set(r0 + i, v || []));
-    });
-  return out;
+// A study's blocks of the extract in a file ({cg, l, rv, bo, rw, p, y}: {sheet row: cells}), its record checked
+// (tools/sheetdata/extract.js check), with the extract's own record of the rows read: {B, first, last, extract}.
+function blocksOf(file) {
+  const X = SD.readCheck(file);
+  return {B: SD.blocks(X), first: X.first, last: X.last, extract: X.read};
+}
+// The player of a row, the unit of every gate (rule L12). B.p, the player the canonical extract names
+// (tools/sheetdata/extract.js: column A as P1, P2..., a player's devices joined, the rows before the Device column kept;
+// REE-481, REE-482). Without it (a made-up B), the device (B.y) stands in, as D1, D2... (the runs before REE-481).
+// {of(r): the label or null, miss: the left-out count's key for a row with none, size(): the players met}.
+function playerKey(B) {
+  const byName = !!(B.p && B.p.size),
+    map = new Map();
+  return {
+    byName,
+    miss: byName ? 'noname' : 'nodev',
+    of: r => {
+      const id = byName ? B.p.get(r) || '' : String((B.y.get(r) || [])[0] || '').trim();
+      if (!id) return null;
+      if (!map.has(id)) map.set(id, byName ? id : 'D' + (map.size + 1));
+      return map.get(id);
+    },
+    size: () => map.size
+  };
 }
 // The player of a row, the unit of every gate (rule L12). B.a, column A (Name), when the raw directory holds it
 // (a-*.json): each name becomes P1, P2... by first appearance, in memory only, so a player's devices are one player and
@@ -235,7 +241,7 @@ const inside = (dir, f) => {
 };
 
 if (require.main !== module) {
-  module.exports = {rowsOf, playerKey, readRecord, checkRead, checkCli, lineageOf, coralTaxa, photoTaxa, speciesOf, block, binom, inside, keyPhotos, LEFT_OUT};
+  module.exports = {rowsOf, playerKey, readRecord, checkRead, checkCli, blocksOf, lineageOf, coralTaxa, photoTaxa, speciesOf, binom, inside, keyPhotos, LEFT_OUT};
   return;
 }
 
@@ -254,17 +260,17 @@ const argv = process.argv.slice(2);
 if (checkCli(argv)) return;
 const i = argv.indexOf('--repo');
 const REPO = path.resolve(i > 0 ? argv[i + 1] : path.join(__dirname, '..', '..', '..', '..'));
-const [RAW, OUT] = argv;
-if (!RAW || !OUT) throw new Error('usage: prep.js <raw dir> <export.json> [--repo <checkout>]');
-if (inside(REPO, OUT) || inside(REPO, RAW)) throw new Error('the raw replies and the export stay outside the repository (rule D2)');
+const [SRC, OUT] = argv;
+if (!SRC || !OUT) throw new Error('usage: prep.js <extract.json> <export.json> [--repo <checkout>]');
+if (inside(REPO, OUT) || inside(REPO, SRC)) throw new Error('the extract and the export stay outside the repository (rule D2)');
 const S = {
   C: require(path.join(REPO, 'core.js')),
   A: require(path.join(REPO, 'analysis.js')),
   rd: f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))
 };
-const B = {cg: block(RAW, 'cg-'), l: block(RAW, 'l-'), rv: block(RAW, 'rv-'), y: block(RAW, 'y-'), a: block(RAW, 'a-')};
-const X = rowsOf(B, S);
-fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, read: X.read, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
+const E = blocksOf(SRC);
+const X = rowsOf(E.B, S);
+fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, read: {...X.read, extract: E.extract}, first: E.first, last: E.last}));
 const by = {};
 X.rows.forEach(r => (by[r.s] = (by[r.s] || 0) + 1));
 console.log(

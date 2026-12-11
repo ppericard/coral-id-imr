@@ -14,7 +14,7 @@ Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only),
 **Public inputs**, from the checkout: `../switchon/served.js` (the served models), `../photo-memory/state.json`,
 `../rewrite-pr5/params.json`, the content files, `tools/ratedworld.js` (the units' forms as the game reads them).
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr7/replay.js <export.json> <folds.json> [--json <report.json>]
          [--guess <guess.json>] [--baseline v1|live]
