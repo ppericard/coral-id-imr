@@ -273,16 +273,20 @@ test('the question: one name, four photos of four units, the look-alikes first, 
 
 test('planPhoto: like a duel (no card, no comeback, no mix-up queued, the contrast gap), it takes the contrast slot', () => {
   const pp = cut(quiz, "function planPhoto(cur = 'quiz', at = answersSoFar()) {", '\n}\n', {file: 'quiz.js'});
-  // held: a mix-up queued, unless it waits out of reach (docs/LEARNING.md "Within reach"), as for the duel.
+  // held: a mix-up queued, unless it waits out of reach (docs/LEARNING.md "Within reach"), as for the duel; vq: the value
+  // draw served (model.js SERVE 2), whose offers hold the Find the X.
   assert.ok(
-    pp.includes('const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);'),
+    pp.includes('const findQ = !vq && !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);'),
     'planPhoto asks planFind under the duel conditions'
   );
-  assert.ok(pp.includes('if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {'), 'the duel: the same conditions');
+  assert.ok(
+    pp.includes('if (!vq && !cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {'),
+    'the duel: the same conditions'
+  );
   // (with its selection record, route findx: selTag, REE-377)
   assert.match(pp, /if \(findQ\) \{\s*twoAt = at;\s*return selOn\(findQ, 'findx',/);
   // After the duel (a duel drawn first keeps its share), before the exam.
-  assert.ok(pp.indexOf('planFind(') > pp.indexOf('duelPick(list') && pp.indexOf('planFind(') < pp.indexOf('examReady(t)'));
+  assert.ok(pp.indexOf('planFind(') > pp.indexOf('duelPick(list') && pp.indexOf('planFind(') < pp.lastIndexOf('examReady(t)'));
   // A Find the X stops the questions planned ahead, as a duel does.
   const ctx = {};
   vm.createContext(ctx);

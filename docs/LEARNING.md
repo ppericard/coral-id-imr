@@ -825,7 +825,7 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   take-back in the draw ("The reserve in the game"); 4, the bracket served ("The bracket"): from it, `sa` and `sb` read
   a question the bracket chose, and the selectors themselves are unchanged; 5, the bracket picks on the prediction the
   answer is scored with (REE-436; "The bracket", "Its chance"): `pp` and `of` are the state's chance while the subject's
-  state is on.
+  state is on; 6, the value draw served (`SERVE` 2, built switched off: "The value draw served").
 - **The generator's record** `g` (REE-395 step 2, [the decision](decisions/2026-12-07-selection-record-generator.md)):
   a question the bracket builds as several offers also logs, in one text (`core.js` `genPack`, `genRead`), the
   generator's version (`model.js` `GEN_V`, left out while it is 1) and, one entry an offer, its observation tag, its
@@ -1020,7 +1020,8 @@ computed on these offers.
 The engine rewrite's PR 9 (REE-479; [the decision](decisions/2026-12-11-value-draw-shadow.md), with Pierre's words): study
 A's draw with its value corrected and a fallback, the third selector the comparison of the two syntheses recommends
 (docs/reviews/2026-12-07-engine-reference-model-comparison.md section 4.4 and its question 8 (a); the synthesis's section
-6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`).
+6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`), until
+`SERVE` 2 serves it ("The value draw served", below).
 
 - **The draw.** Among the offers a question's record holds (`o`), each is served with the chance
   U_a · e^(y · P_a) / prop(a), normalised: P_a its chance, the state's as its answer would be scored (`offerChance`);
@@ -1045,10 +1046,17 @@ A's draw with its value corrected and a fallback, the third selector the compari
   does not read); one band, no condition descriptor being built. Each question's parts are read on fresh copies of the
   records, so it reads the parts its own prediction reads and nothing is written; two questions share a part by the
   record and field that hold it.
-- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer). With offers of value
-  on one side of the aim only, no y exists: the draw is its own limit, the offers of value nearest the aim, each by U /
-  prop (`fb` `one`). With no offer of value (no state served, so no variance; or nothing left to narrow), the offers
-  nearest the aim, each by 1 / prop (`nv`).
+- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer).
+  - `one`: offers of value on one side of the aim only, so no y exists. Each offer of value is drawn by U / prop times
+    its **reach of the aim** (`model.js` `offerReach`): exp(−z² / 2), z the distance of its chance from the aim, both
+    read as the logit of knowing its format asks (the guess part and a comeback's recall taken out: `offerLogit`), over
+    the spread of its own logit (the state's `sd`). It is the weight "Within reach" already gives a unit under the aim
+    (`reachOf`), with the state's own spread as its width: no number is set. An offer the state is unsure of keeps its
+    value's weight; one it places surely far from the aim loses it. With no spread left the draw is its own limit, the
+    offers of value nearest the aim, each by U / prop. That limit alone would serve the 2-choice question whenever every
+    offer is under the aim, since half of its chance is the guess; with the reach the value still chooses.
+  - `nv`: no offer of value (no state served, so no variance; or nothing left to narrow). The offers nearest the aim,
+    each by 1 / prop.
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
 - **The record** `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md);
@@ -1070,6 +1078,97 @@ A's draw with its value corrected and a fallback, the third selector the compari
   of the game's and writes nothing, for the three subjects. No effect is claimed. The reading on the real log (rule L12),
   on `vd` beside `o`, `of` and `pp`: per player, the expected chance the value draw would have served against the aim,
   beside the bracket's and today's rule's; its gate is rule L11's default.
+
+### The value draw served
+
+The engine rewrite's PR 10 (REE-492; [the decision](decisions/2026-12-11-value-draw-served.md), with Pierre's words):
+the value draw above serves the photo quiz's questions in place of the bracket. **Built switched off**: `model.js`
+`SERVE` 2 serves it (`valueOn`); `SERVE` stays 1, the bracket, so nothing changes for any player until a later step
+switches it on (REE-492: after the drift study REE-485 and its refit, and the reading of `vd` on real players, REE-483's
+method).
+
+- **Where.** The photo quiz (`quiz.js` `planPhoto`, `planValue`): every question but a unit's first cards and a unit due
+  after its card (the path's: a card is no offer). A comeback's question goes through the same draw, each offer's chance
+  with its unit's recall. A question beside a card of its own is the draw's. A unit at its mastery exam when the draw
+  asks it gets the exam's question, as when the bracket's draw asks it. With no offer (none met) the bracket's rule plans
+  the question.
+- **The custom quiz is the same engine on fewer units** (Pierre, 2026-12-12 06:18 Manila: «le quiz personnalisé il doit
+  aussi tourner sur le nouveau moteur avec les mêmes règles que le quiz normal … la seule différence, c'est les unités
+  qu'on choisit de jouer»). Its questions go through the same draw: the offers hold only the cells that ask a unit the
+  player chose (`model.js` `offerCells` `ask`), and the value counts those units; the formats, the aim, the fallback,
+  the brake and the record are the same. The choices and a duel's other side come from the units the player has
+  unlocked, never a locked one (rule L4). No Again there either, and no mastery exam, as today.
+- **The question asked is the offer drawn**: its unit, its observation's photos (the corallites as the hint where
+  `photoSet` gives one), its format and its choices, from the offers over the whole tree made for this question
+  (`model.js` `wholeOffers`, at the answers count it shows at). Four names with 0 to 3 traps, a duel, a Find the X (the
+  other three tiles drawn as `planFind` draws them) or typed: whatever the value and the aim make worth asking. No unit is
+  drawn first, no route proposes a question, no schedule gate (traps by ability, the typed share, the Find the X's
+  chance) is read.
+- **No Again: one 2-choice format, the duel** (Pierre, 2026-12-10 16:40 and 2026-12-11 14:51). A pair the player mixed up
+  is a duel offer from the mix-up on, beside the look-alike pairs (`model.js` `offerCells`, `OFFER_V` 3): no post-miss
+  trigger, no fixed delay, no queue. A miss queues nothing (`quiz.js` `answer`: `rematchAdd` is not called, so the
+  feedback no longer says the pair comes back) and the queue is never read; the custom quiz has no Again either. What
+  the Again did and where it goes: its trigger after a miss and its spacing (`CONTRAST.GAP`, `Q`), its reach coin, its
+  waiting age `wa`, its pending kind: gone; its prompt "Again: A or B?": the duel's "Look-alikes: A or B?"; its mode
+  `quiz|k2` (the state's `again` format part): the duel's `quiz|d|k2` (`qduel`); a mimicry pair's Again on the pair's
+  species: a duel on the units' own photos (the offers leave the mimicry class out); the line "This pair comes back as a
+  duel in a moment" and its counter (`reefid-again-told`): not shown. The Duel tab is unchanged.
+- **The record** (`SEL_V` 6, read only where it serves). Made as the question is planned: `r` by its format (`draw`,
+  `duel`, `findx`; `comeback`), `pp` the chance the draw read, and the offers it was drawn from with its pick (`o`, `vd`:
+  `model.js` `offerSel`), which `offerTag` then keeps at the answer. The sheet's keys are unchanged.
+- **Its numbers.** None new: the value, the aim and the fallbacks are the value draw's; the offers' `OFFER_M` is PR 8's.
+- **Pressing a weak pair** (Pierre, 2026-12-11 14:52: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer
+  dessus jusqu'à ce que ça fasse mal»). The brake is the model's own. No cap is set.
+  - **What brakes.** Each miss on a pair lowers the chance the state gives its questions. The draw holds the mean chance
+    at the aim, so it serves a question under the aim less the further under it sits: through the tilt when the offers
+    lie on both sides of the aim, through the reach of the aim when they all lie on one side ("The value draw, in
+    shadow", the fallbacks). A 2-choice answer also tells the least of all formats, half of its chance being the guess,
+    so its value is the lowest; and each answer narrows what the next one can tell.
+  - **What it does with a weak pair.** The draw targets the pair only while its chance still sits over the aim: a strong
+    player, whose other questions are too easy. Its share of the draw grows up to the point where its chance meets the
+    aim, and falls with every miss after that. For a player near the aim or under it, the share falls from the first
+    misses on. `tests/valueserve.test.js` holds the three cases on a made-up game.
+  - **What the runs show** (`tools/value_serve_run.js`: a new player of each subject, 300 answers, three seeds, on the
+    models served before the refit of 2026-12-11 and on the refit's, #1911; the tables are in #1920). After a missed
+    2-choice question its pair is back within 10 questions in 6% to 27% of cases by subject: about as often as after
+    one answered right (9% to 24%). Under the bracket it is 81% to 100%, which is the Again. A player who cannot tell
+    one pair apart meets it as a duel 3 to 12 times in 300 answers, at most 4 times in 20 questions; the state lowers
+    the chance it gives the pair, and it comes back 14 to 115 questions after a miss (the bracket: 2 to 8).
+  - **What it does not brake: how many 2-choice questions are served.** Corals: 38% before the refit and 32% on it,
+    against the bracket's Again and duel together at 22% to 23%. Fish: 24% and 22%, against 23% and 20%. Sea slugs:
+    33% and 26% on average, from 15% to 51% by run, against 20%. The share is highest in the runs where the engine
+    places the player under the aim from start to end. One pair came 8 times in 20 questions in one sea-slug run (5 at
+    most elsewhere; the bracket: 2 to 6). The share comes from the offers, which hold two duels for every look-alike
+    pair and for every pair ever mixed up, and from the aim.
+  - **Typed questions reach a new player.** No schedule keeps them for later: the draw serves them once the engine
+    thinks the 4-name questions are too easy. Corals: 6% of a new player's answers before the refit, 15% on it. Fish:
+    20%, and 30% on it (8% to 53% over nine runs on its fish model). Sea slugs: 13% and 16%, up to 42% in a run. The
+    bracket: 6% at most on average. With the share of 2-choice questions, it is what Pierre sees before the switch-on
+    (REE-492).
+  - **The model's typed chance on a unit just met rests on almost no answer** (the real log to 2026-12-11, 16,239
+    answers, 17 players; the refit's model replayed on each player's history, rule L12). Today's schedule asks a typed
+    question only on a unit at half progress, so the log's 696 typed answers sit on units already known: 16 earlier
+    answers on the unit at the median, against 7 for a 4-name answer. Only 11 are on a unit the player had answered
+    fewer than 3 times (fish, 2 players): 6 right, where the model expects 9.7. With 3 to 5 earlier answers on the
+    fish (52 answers, 5 players) it expects 0.04 too much; from 6 on it is within 0.04. The 4-name answers on a unit answered
+    fewer than 3 times (2,849) are predicted well (fish: 0.86 right, 0.86 expected). Too few answers and players to
+    conclude; the direction is that typing a name just met is harder than the model says. The cause is in the model's
+    shape: one difficulty for the typed format (the fish's, new in the refit: −0.19), estimated where typed answers
+    exist, and applied unchanged to a unit just met. The draw then reads a typed question there as a little harder
+    than a 4-name one, and the most informative, since it has no guess. What would fix it is a part of the model, not
+    a cap: the typed format's difficulty read against what the player holds of the unit (its earlier answers on it),
+    estimated by the fit and switched on by its test. That needs typed answers on units barely met, which today's
+    schedule never asks.
+- **The question and the checks** (rule L11). Regression: with `SERVE` 1, the questions planned and their records are
+  `main`'s on a seeded run (`tests/valueserve.test.js`, pinned on `main`). Mechanics: with `SERVE` 2, every question is
+  the offer `vd` names (its unit, observation, format, the duel's other unit), its chance the offer's, the record kept
+  whole by the sheet; a pair mixed up before is served as a duel with no miss in the session; a pair queued as a miss
+  would queue it changes nothing; a pair missed again and again is let go (above). The switched-on run
+  (`tools/value_serve_run.js`: the real app on its own files, the served state models held, a new player of each subject
+  answering right with the planned chance, and one who cannot tell one pair apart; the offers the draw read at each
+  question against its aim) is in the PR. Its player is the model's own, so it says what follows from the rules, not what
+  players learn; a run follows its first answers, and two runs of one seed still differ, so a figure is read over
+  several seeds as a range. No effect is claimed.
 
 ### Which genus comes next: the progressive path
 
@@ -1280,6 +1379,10 @@ proposed, and the bracket decides: the question is built as several offers and i
 the band around the aim. An Again not served waits in its place, as a pair out of reach does. The duel's pair is drawn by
 `model.js` `pairWorthFn`, its two units' draw weights times the pair's confusion score for this player (`confOf`), in
 place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
+
+**Where the value draw serves** (`SERVE` 2, built switched off: "The value draw served") there is no Again and no
+queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read, in the custom quiz as in
+the photo quiz.
 
 ### Look-alike duels slipped into the photo quiz
 
