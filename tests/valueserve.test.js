@@ -160,8 +160,8 @@ const digest = L =>
     .digest('hex');
 
 // The off path's pin: this test's seeded run (play below, SERVE 1, the state model served, a pair queued as a miss would
-// queue it) on origin/main at 11cc3741 with #1913 merged (the parent of this branch), computed there with this same file
-// (VALUESERVE_PIN=1 prints it). A change that means to move the photo quiz's questions or their records with the switch
+// queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741 and on it with #1913
+// merged (this branch's parent): the same digest. A change that means to move the photo quiz's questions or their records with the switch
 // off pins it again and says why.
 const MAIN_PIN = 'b2fc55a1932b8d16c3cfa3702c41080fffbe4321dbc17f950b780c728f15aa62';
 module.exports = {game, play, digest};
@@ -226,7 +226,7 @@ test('switched on: a pair mixed up before is served as a duel with no miss to tr
     for (const x of play(G, 30)) if (x.raw.auto) pairs.add(x.raw.auto);
     assert.strictEqual(G.app.rematch.length, 0, 'nothing queued');
   }
-  assert.ok(pairs.has('C|D') || pairs.has('E|F'), `a pair mixed up served as a duel: ${[...pairs]}`);
+  assert.deepStrictEqual([...pairs].sort(), ['A|B', 'C|D', 'E|F'], 'the pairs mixed up served as duels, beside the look-alikes');
   // A pair queued as a miss would queue it, due at once: never an Again, the same questions as with nothing queued.
   const a = play(game({serve: 2}), 30, ['C', 'D']),
     b = play(game({serve: 2}), 30);
