@@ -3176,3 +3176,12 @@ his remarks that answer no question are left out (the report keeps them).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
      Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
      record: docs/decisions/2026-12-10-test-rules-shrink.md.
+
+## 2026-12-11
+
+- **15:04, the Flounders in circle 3 (REE-493).** To the integrator's 14:31 proposal (one family "Flounders" in circle 3,
+  the key's own label, grouping the families its family page names): «oui pour les flounders». Settles the ROADMAP
+  point of 2026-11-04 "Flounders (lefteye flounders only?)": the book's family page (p. 378) groups Bothidae,
+  Pleuronectidae and Paralichthyidae under Flounders (Q216's rule: a label of the book is a family of its own).
+  Applied: `tools/fish_source.json` (the key's label, teaching node t83), its species confirmed near Dauin (rule C8);
+  the soles' eye side, which the book and the FAO guide give differently, waits in the admin's Points (rule C5).

@@ -236,7 +236,7 @@ test('every circle: the genera of circles 2 and 3 are units as circle 1’s are'
         .flatMap(f => f.genera.filter(id => F.genera.find(g => g.id === id).species.some(s => sp.has(s)))),
     of = c => plain(X.sci.filter(n => X.gen[n].circle === c));
   [1, 2, 3].forEach(c => assert.deepStrictEqual(of(c), want(c), 'circle ' + c));
-  assert.deepStrictEqual([of(1).length, of(2).length, of(3).length], [130, 5, 102]);
+  assert.deepStrictEqual([of(1).length, of(2).length, of(3).length], [130, 5, 104]);
   assert.ok(!X.gen['g:Rhincodon'] && !X.gen['g:Alopias'], 'a surprise card’s genus: none');
   // a circle-2 species' genus, as a circle-1 one: its record, its sibling genus the trap, its family's line and circle
   const g = X.gen['g:Aeoliscus'],

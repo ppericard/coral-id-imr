@@ -665,6 +665,8 @@
   "s680": {"sp":"Hazeus profusus","names":[]},
   "s681": {"sp":"Hazeus maculipinna","names":[]},
   "s682": {"sp":"Grammistes sexlineatus","names":[{"name":"Lined soapfish","from":["dauin","fb2","inatMain"]},{"name":"Goldenstriped soapfish","from":["fbMain","fb6","inat"],"alt":["Goldstriped soapfish"]}]},
-  "s683": {"sp":"Pogonoperca punctata","names":[{"name":"Spotted soapfish","from":["dauin","fb6","inatMain"]}],"left":["Bearded soapfish"]}
+  "s683": {"sp":"Pogonoperca punctata","names":[{"name":"Spotted soapfish","from":["dauin","fb6","inatMain"]}],"left":["Bearded soapfish"]},
+  "s684": {"sp":"Bothus pantherinus","names":[{"name":"Panther flounder","from":["dauin","fb6","inatMain"]},{"name":"Leopard flounder","from":["fbMain","fb10","inat"]}]},
+  "s685": {"sp":"Pseudorhombus dupliciocellatus","names":[{"name":"Three twinspot flounder","from":["dauin","inatMain"]},{"name":"Ocellated flounder","from":["fbMain","fb4","inat"]}]}
  }
 }

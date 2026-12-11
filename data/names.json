@@ -263,7 +263,7 @@
 }
 },
 "fish":{
-"date":"2026-11-18",
+"date":"2026-12-11",
 "sp":{
 "Acanthurus nigricaudus":{"now":"Acanthurus nigricauda"},
 "Achirus hartzfeldii":{"now":"Heteromycteris hartzfeldii"},
@@ -295,11 +295,11 @@
 "Chromis retrofasciata":{"now":"Pycnochromis retrofasciatus"},
 "Concholabrus fasciatus":{"now":"Cheilinus fasciatus","iname":"Concholabrus fasciatus"},
 "Coryphopterus inframaculatus":{"now":"Fusigobius inframaculatus"},
+"Crenimugil seheli":{"now":"Moolgarda seheli"},
 "Diploprion bifasciatum":{"now":"Diploprion bifasciatus"},
-"Diproctacanthus xanthurus":{"now":"Labropsis xanthura","iname":"Diproctacanthus xanthurus"},
 "Halichoeres annularis":{"now":"Halichoeres marginatus"},
 "Halichoeres hartzfeldi":{"now":"Halichoeres hartzfeldii"},
-"Moolgarda seheli":{"now":"Crenimugil seheli","iname":"Moolgarda seheli"},
+"Labropsis manabei":{"now":"Diproctacanthus manabei","iname":"Labropsis manabei"},
 "Myripristis vittatus":{"now":"Myripristis vittata"},
 "Neotrygon orientale":{"now":"Neotrygon orientalis","iname":"Neotrygon orientale"},
 "Novaculichthys macrolepidotus":{"now":"Novaculoides macrolepidotus"},
@@ -319,14 +319,13 @@
 "Scarus ghoban":{"now":"Scarus ghobban"},
 "Scarus spilurus":{"now":"Chlorurus spilurus"},
 "Scolopsis bilineatus":{"now":"Scolopsis bilineata"},
-"Siganus margaritiferus":{"now":"Siganus fuscescens","iname":"Siganus margaritiferus"},
 "Thalassoma hardwickii":{"now":"Thalassoma hardwicke"},
 "Xyrichtys pavo":{"now":"Iniistius pavo"},
 "Zebrasoma veliferum":{"now":"Zebrasoma velifer"}
 },
 "gen":{
 "Concholabrus":"Cheilinus",
-"Moolgarda":"Crenimugil",
+"Crenimugil":"Moolgarda",
 "Premnas":"Amphiprion"
 }
 }
