@@ -115,11 +115,11 @@ def coral_inputs():
     The files are read in the scheme (tools/unitids.py load): a genus is its unit id there and its record carries its name.
     taxonomy.json is a reference of taxa: its genera stay keyed by the genus's name (a name is not an id), which is read
     from the record."""
-    d = unitids.load("data.json")
+    d = unitids.load("data.json", root=ROOT)
     # A genus's candidates are in data.json and in data/cand.json: the two files meet at the genus's Key (idkey.py),
     # whichever spelling each holds until the switch is done.
     waiting = {}
-    for src in (d, unitids.load("data/cand.json") if (ROOT / "data/cand.json").exists() else {}):
+    for src in (d, unitids.load("data/cand.json", root=ROOT) if (ROOT / "data/cand.json").exists() else {}):
         for k, L in (src.get("cand") or {}).items():
             waiting.setdefault(key_of(k), []).extend(L)
     X = (d.get("x") or {}).get("gen") or {}
@@ -150,7 +150,7 @@ def photo_names(files):
     files photos by teaching entry)."""
     out = {}
     for name in files:
-        d = unitids.load(name)
+        d = unitids.load(name, root=ROOT)
         for unit, ps in [*(d.get("cand") or {}).items(), *(d.get("photos") or {}).items()]:
             for p in ps if isinstance(ps, list) else []:
                 w = (p.get("t") or "").split() if isinstance(p, dict) else []
@@ -165,7 +165,7 @@ def fish_inputs():
     WoRMS AphiaID `ref`, iNaturalist taxon `inat` and WoRMS name `now` as tools/build_fish.py last wrote them; `game`
     = in the game, for the report), the photo names (every candidate, data/fish-cand.json, and every photo in play,
     fish-game.json: the admin flags their names, data/names.json) and the checklist (FishBase's Philippine Table 1)."""
-    F = unitids.load("fish.json")
+    F = unitids.load("fish.json", root=ROOT)
     sci = {f["id"]: f.get("sci") or [] for f in F.get("families") or []}
     rank = {r["name"]: r.get("rank") for r in (F.get("ref") or {}).values()}
     gen = {}

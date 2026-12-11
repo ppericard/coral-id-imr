@@ -134,11 +134,9 @@ def load(path, default):
 
 def units(root, name, default=None):
     """A content file of the repository at root with its units in the scheme (tools/unitids.py load, whichever spelling
-    the file holds), `default` when it is missing or unreadable. --root names the repository whose files are read, so
-    unitids reads that one."""
-    unitids.ROOT = str(root)
+    the file holds), `default` when it is missing or unreadable. --root names the repository whose files are read."""
     try:
-        return unitids.load(name)
+        return unitids.load(name, root=str(root))
     except (OSError, ValueError):
         return default
 

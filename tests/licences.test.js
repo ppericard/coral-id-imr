@@ -358,13 +358,19 @@ test('a request that fails writes nothing; --dry writes nothing; a second run ch
 // files, key for key, as the files in the spelling of before it (REE-256, plan §4 F5; Pierre, 2026-12-11 21:55).
 test('the files in either spelling of their units give the same report and the same files, key for key', () => {
   const C = require('../core.js');
+  // (the fixture writes the ids by hand, as the builders' files will hold them; each is checked against the grammar)
+  const mint = (subject, rank, k) => {
+    const id = `${subject}:${rank}:${k}`;
+    assert.ok(C.idParts(id), id);
+    return id;
+  };
   const key = k =>
     /^s\d+$/.test(k)
-      ? C.idOf('fish', 'species', k)
+      ? mint('fish', 'species', k)
       : /^t\d+$/.test(k)
-        ? C.idOf('fish', 'family', 'Entry' + k)
+        ? mint('fish', 'family', 'Entry' + k)
         : k === 'acropora'
-          ? C.idOf('coral', 'genus', 'Acropora')
+          ? mint('coral', 'genus', 'Acropora')
           : k;
   // every key of the maps the units are keys of, and every `sp` and species list, in the scheme
   const respell = (v, inUnits = false) =>

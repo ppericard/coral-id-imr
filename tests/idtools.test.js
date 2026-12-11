@@ -26,13 +26,19 @@ const read = (dir, f) => JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
 
 // One unit key in the scheme: the fish species by their Key, the fish's old IMR entries (t01...) by the family they name here,
 // the corals' genera by their names. Keys already of the scheme pass (idempotent, as the readers are).
+// (the fixtures write the ids by hand, as the builders' files will hold them; each is checked against the grammar)
+const mint = (subject, rank, k) => {
+  const id = `${subject}:${rank}:${k}`;
+  assert.ok(C.idParts(id), id);
+  return id;
+};
 const key = k =>
   /^s\d+$/.test(k)
-    ? C.idOf('fish', 'species', k)
+    ? mint('fish', 'species', k)
     : /^t\d+$/.test(k)
-      ? C.idOf('fish', 'family', 'Entry' + k)
+      ? mint('fish', 'family', 'Entry' + k)
       : /^[A-Z][a-z]+$/.test(k)
-        ? C.idOf('coral', 'genus', k)
+        ? mint('coral', 'genus', k)
         : k;
 // A content file with every unit it holds in the scheme: the maps keyed by unit (cand, photos, sheet, curation's), every `sp`
 // and every list of species ids.
@@ -81,7 +87,7 @@ from idkey import key_of
 def keys(v):
     return sorted(key_of(u) for u in v)
 def run(root):
-    X.ROOT = Path(root); unitids.ROOT = str(root)
+    X.ROOT = Path(root)
     c, f = X.coral_inputs(), X.fish_inputs()
     f['species'] = {n: {**s, 'app': {**s['app'], 'id': key_of(s['app']['id'])}} for n, s in f['species'].items()}
     f['photos'] = {n: keys(u) for n, u in f['photos'].items()}

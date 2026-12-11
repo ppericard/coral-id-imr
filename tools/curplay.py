@@ -103,9 +103,8 @@ def read(root, cur):
     def get(name):
         # read in the scheme, whichever spelling the file holds (REE-256: the deploy runs this on the candidates and the
         # curation while they are respelt one by one, and the players' copy always holds the scheme)
-        unitids.ROOT = os.path.abspath(root)
         try:
-            return unitids.load(name)
+            return unitids.load(name, root=os.path.abspath(root))
         except FileNotFoundError:
             return None
     S, cand = get('data/suggest.json'), get('data/fish-cand.json')
@@ -121,8 +120,7 @@ def main(argv):
         cliargs.usage_error(__doc__, f'Not a directory: {pos[-1]!r}' if pos else None)
     root = pos[0] if pos else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
     import unitids
-    unitids.ROOT = os.path.abspath(root)
-    cur = unitids.load('curation.json')  # in the scheme, whichever spelling the file holds; curation.json is only read (rule A1)
+    cur = unitids.load('curation.json', root=os.path.abspath(root))  # in the scheme, whichever spelling the file holds; curation.json is only read (rule A1)
     s = slim(read(root, cur))
     text = json.dumps(s, ensure_ascii=False, separators=(',', ':'))
     tmp = os.path.join(root, 'curation-play.json.tmp')
