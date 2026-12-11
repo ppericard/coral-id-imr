@@ -1,15 +1,14 @@
-# The Again after a miss, and the fish level after a few misses: Pierre's answers of 2026-12-11 (REE-436, REE-395)
+# The Again after a miss, and the fish level after a few misses: one player's answers of 2026-12-11 (REE-436, REE-395)
 
 **Status: a short study (read-only).** It changes no code of the app, no sheet tab and no rule. Written against
-`origin/main` at `0f9b7d6e`. No player but Pierre is described, and his rows only as "Pierre's" (rule D2; he asked for
-this reading).
+`origin/main` at `0f9b7d6e`. The measured player is P6, the stable label of this extract (`tools/sheetdata/extract.js`
+labels players P1, P2... by first appearance); no name is written (rule D2).
 
-**Pierre's words.** 2026-12-11 14:17 Manila, after being told that step 2 (#1896, `SEL_V` 5) brought "fewer early Agains
-for fish": «J'en ai encore un paquet des "Again" qui m'enfoncent à chaque fois que je fais une erreur». 14:22: «Aujourd'hui
-j'ai fait quelques dizaines de réponses sur les poissons, dont plusieurs fausses, et mon niveau Elo s'est effondré... Le
-niveau ne devrait pas pouvoir bouger autant sur la base des toutes dernières réponses». The decision it bears on:
-2026-12-10 16:40 (REE-395), Again becomes one 2-choice format among others, with no explicit post-miss rule; the engine
-chooses.
+**The question.** A player's report of 2026-12-11, relayed by the integrator after step 2 (#1896, `SEL_V` 5) was said
+to bring "fewer early Agains for fish": «J'en ai encore un paquet des "Again" qui m'enfoncent à chaque fois que je fais
+une erreur», and «Le niveau ne devrait pas pouvoir bouger autant sur la base des toutes dernières réponses». The
+decision it bears on: 2026-12-10 16:40 (REE-395), Again becomes one 2-choice format among others, with no explicit
+post-miss rule; the engine chooses.
 
 **Labels (rule W11).** [code]: read in the repository at `0f9b7d6e`. [measured]: computed on the Answers tab read on
 2026-12-11 at about 14:20 Manila (rows 2 to 16255; newest row 2026-12-11 14:14) through `tools/sheetdata/extract.js`'s
@@ -24,29 +23,30 @@ model's own simulated players. [inferred]: this note's reading. Elo points are t
    offers are under the band (chance below aim − 0.1); a strong player's Agains are never there. **In a comeback the
    bracket does not apply at all.** No Again is ever served without a miss; the "Again" offers of the whole tree
    (PR 8) are shadow only.
-2. **What Pierre met today** [measured]. 30 fish answers, 14:08 to 14:14, **all of them comeback questions** (`|c`: his
-   first fish answers since 2026-11-20), so step 2 never chose one of them. 8 misses; 7 were followed by an Again, 6 of
-   them exactly 2 questions later, 1 three later; the Agains were 7 of his 30 questions (23%), 6 of 7 right. One chain:
-   Dascyllus/Pomacentrus missed, its Again missed, its second Again right. Before step 2, on his November fish play
-   (758 answers), 36 of 40 misses were followed by an Again, all 2 questions later, 35 of 37 right: the same rule; what
-   changed today is his miss rate after three weeks away (27% against 5%).
-3. **The level** [measured]. Replayed as the Journey replays it, his fish level went from **1512 to 1416 (−96)** over
+2. **The fish answers logged after step 2** [measured]. 30, all from P6, 14:08 to 14:14, **all of them comeback
+   questions** (`|c`: P6's first fish answers since 2026-11-20), so step 2 never chose one of them. 8 misses; 7 were
+   followed by an Again, 6 of them exactly 2 questions later, 1 three later; the Agains were 7 of the 30 questions
+   (23%), 6 of 7 right. One chain: Dascyllus/Pomacentrus missed, its Again missed, its second Again right. Before step
+   2, on P6's November fish play (758 answers), 36 of 40 misses were followed by an Again, all 2 questions later, 35 of
+   37 right: the same rule; what changed is the miss rate after three weeks away (27% against 5%).
+3. **The level** [measured]. Replayed as the Journey replays it, P6's fish level went from **1512 to 1416 (−96)** over
    the 30 answers. Misses on first-time questions: −113 (7 misses, −10 to −24 each). The one missed Again: −27.
-   Right answers: +44 (22 answers, +0 to +5 each). **The Agains are not what sank the level: they moved it by −13 in all
-   (+14 for the 6 right, −27 for the one missed), against −83 for the other questions.** With the fish drift the refit found (0.000148 per answer instead
-   of the served 0.00158), the same 30 answers give **−32**; the refit's whole fish model (PR #1911) also −32.
+   Right answers: +44 (22 answers, +0 to +5 each). **The Agains are not what sank the level: they moved it by −13 in
+   all (+14 for the 6 right, −27 for the one missed), against −83 for the other questions.** With the fish drift the
+   refit found (0.000148 per answer instead of the served 0.00158), the same 30 answers give **−32**; the refit's whole
+   fish model (PR #1911) also −32.
 4. **The 12-10 decision built now** [code, simulated]. Taking out the post-miss trigger and keeping the Again as an
    offer the bracket may serve gives **no Again at all** under `SEL_V` 5: the bracket chooses among photos of one
    question already planned, never between formats, so nothing would propose an Again until PR 10 serves the whole-tree
    offers. A short file-world run with strong simulated fish players confirms it (section 4).
 
-**Recommendation** [inferred]. What Pierre felt is two things. The level's swing is the served fish drift, the
-refit's case (#1911): that is the change that answers «le niveau ne devrait pas pouvoir bouger autant». The Agains
-he met are the post-miss rule, unchanged by step 2 and untouched by the bracket in a comeback; building the 12-10
-decision now would remove the Again for every player until PR 10, not let the engine choose it. Two ways, for Pierre:
-(a) keep the Again as it is until PR 10 serves it as a format (recommended: it is right 6 times of 7 for him, 79% for
-the fish players under `SEL_V` 4, and it is the one path that drills a confusion), or (b) switch the trigger off now, knowing that
-no player meets an Again until PR 10.
+**Recommendation** [inferred]. The report holds two things. A level that falls this far after a few misses is the
+served fish drift, the refit's case (#1911): that is the change that answers «le niveau ne devrait pas pouvoir bouger
+autant». An Again after every miss is the post-miss rule, unchanged by step 2 and untouched by the bracket in a
+comeback; building the 12-10 decision now would remove the Again for every player until PR 10, not let the engine
+choose it. Two ways, for the owner's decision: (a) keep the Again as it is until PR 10 serves it as a format
+(recommended: P6 answered 6 of 7 right, the fish players under `SEL_V` 4 79%, and it is the one path that drills a
+confusion), or (b) switch the trigger off now, knowing that no player meets an Again until PR 10.
 
 ## 1. What makes an Again appear today [code]
 
@@ -71,35 +71,35 @@ no player meets an Again until PR 10.
   Again: every pair the player has mixed up, «no queue, no spacing, no reach coin») are logged in shadow only, as is
   PR 9's value draw on them. Duels (`CONTRAST.P` 0.1, both units met) need no miss and stay.
 
-## 2. Pierre's answers [measured]
+## 2. P6's answers [measured]
 
-Read per subject from his rows; an Again is a 2-choice row that is not a duel (`|k2` without `|d`) whose two choices
-are the pair of a miss within the 11 questions before it. His rows of today carry no selection record in the plan's
-columns (the `SEL_V` is in column AB, which the plan does not fetch), so the app build is not verified; it does not
-matter here, since a comeback question keeps the baseline rule under every `SEL_V`.
+Read per subject from P6's rows; an Again is a 2-choice row that is not a duel (`|k2` without `|d`) whose two choices
+are the pair of a miss within the 11 questions before it. The rows after step 2 carry no selection record in the
+plan's columns (the `SEL_V` is in column AB, which the plan does not fetch), so the app build is not verified; it does
+not matter here, since a comeback question keeps the baseline rule under every `SEL_V`.
 
-| Pierre's fish answers | Answers | Misses | Misses followed by an Again | Delay (questions) | Agains, right | Agains after a missed Again (chain) |
+| P6's fish answers | Answers | Misses | Misses followed by an Again | Delay (questions) | Agains, right | Agains after a missed Again (chain) |
 | --- | --- | --- | --- | --- | --- | --- |
-| Today, 14:08 to 14:14 (all comeback) | 30 | 8 | 7 | 2 (6), 3 (1) | 7, 6 right | 1 (one chain of 2) |
+| 2026-12-11, 14:08 to 14:14 (all comeback) | 30 | 8 | 7 | 2 (6), 3 (1) | 7, 6 right | 1 (one chain of 2) |
 | Before step 2 (2026-11-06 to 11-20) | 758 | 40 | 36 | 2 (36) | 37, 35 right | 2 (chains of 2 at most) |
 
-His other subjects before step 2, the same rule: corals 244 answers, 48 misses, 42 followed (2 to 4 questions later),
-42 Agains 34 right, 8 missed Agains followed by another; sea slugs 165 answers, 26 misses, 25 followed, 24 Agains 20
-right. He has no row under the bracket outside today's comeback (none between 2026-12-02 and 2026-12-10). No other
-player answered between step 2's merge and the read, so nothing yet reads step 2 itself (its gate: about 1,500
-answers, LEARNING.md "The reading of `SEL_V` 5"). For scale, every fish player under `SEL_V` 4 (2026-12-08 13:00 to
-2026-12-11 08:30, 4,216 answers): 831 misses, 771 followed by an Again (508 of them 2 questions later), 790 Agains, 79%
-right, chains of missed Agains up to 6 on one pair.
+P6's other subjects before step 2, the same rule: corals 244 answers, 48 misses, 42 followed (2 to 4 questions
+later), 42 Agains 34 right, 8 missed Agains followed by another; sea slugs 165 answers, 26 misses, 25 followed, 24
+Agains 20 right. P6 has no row under the bracket outside this comeback (none between 2026-12-02 and 2026-12-10). The
+log holds no other answer after step 2's merge, so nothing yet reads step 2 itself (its gate: about 1,500 answers,
+LEARNING.md "The reading of `SEL_V` 5"). For scale, every fish player under `SEL_V` 4 (2026-12-08 13:00 to 2026-12-11
+08:30, 4,216 answers): 831 misses, 771 followed by an Again (508 of them 2 questions later), 790 Agains, 79% right,
+chains of missed Agains up to 6 on one pair.
 
-## 3. The fish level after each answer today [measured]
+## 3. P6's fish level after each answer of 2026-12-11 [measured]
 
 `core.js` `replayProgress` one answer at a time, each on the state the previous left (`admin-journey-pure.js`
 `jLevelGen`'s path), with the served fish model (`tools/sync/src/statemodel.gs`, `m13pdeql`) and the rules in force,
-from his first fish answer; the stepwise replay ends where the whole replay does (1416). The level is `eloShow` of the
+from P6's first fish answer; the stepwise replay ends where the whole replay does (1416). The level is `eloShow` of the
 global level. Two other arms, reported and not built: the served model with the root's drift set to the refit's
 0.000148, and the refit's whole fish model from PR #1911 (`m1dhxng1`, its root spread 0.831 and its unit parts too).
 
-| Today's 30 answers | Answers | Served model | Refit's drift only | Refit's model |
+| P6's 30 answers of 2026-12-11 | Answers | Served model | Refit's drift only | Refit's model |
 | --- | --- | --- | --- | --- |
 | Level before | | 1512 | 1515 | 1522 |
 | Misses, first-time questions | 7 | −113 (−10 to −24 each) | −36 | −37 |
@@ -108,12 +108,12 @@ global level. Two other arms, reported and not built: the served model with the 
 | Right on an Again | 6 | +14 | +3 | +5 |
 | **Level after** | 30 | **1416 (−96)** | **1483 (−32)** | **1490 (−32)** |
 
-Each miss costs about 20 points because the served model holds the level loosely: the root's spread after his 770
+Each miss costs about 20 points because the served model holds the level loosely: the root's spread after P6's 770
 earlier answers is 0.44 logits (about ±150 points at 95%), and a miss at a chance of 0.9 is a surprise of 0.9. That
 looseness is the drift, 0.00158 a fish answer, which REE-474 found 5 to 16 times what the log supports (#1905, H2)
 and the refit sets to 0.000148. With it each miss costs 3 to 9 points. A right answer at 0.9 is no surprise, so it
-moves the level by 0 to 5 under any model: the asymmetry Pierre sees is the arithmetic of a strong player's expected
-answers, and its size is the drift's.
+moves the level by 0 to 5 under any model: the asymmetry is the arithmetic of a strong player's expected answers, and
+its size is the drift's.
 
 ## 4. The 12-10 decision built now [code, simulated]
 
@@ -142,3 +142,4 @@ trigger before PR 10? No. Nothing here says what either arm teaches.
 - The Again is recognised from its choices, not from the selection record (column AB is not in the fixed plan).
 - The level replay starts each arm from the same rows with the model swapped; the refit's model is the branch's, not
   served, and its fingerprint was set to the served one in a scratch copy so the rules in force accept it.
+- P6 is a label of this extract only; another extract may number the players differently.
