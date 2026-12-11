@@ -160,9 +160,9 @@ const digest = L =>
     .digest('hex');
 
 // The off path's pin: this test's seeded run (play below, SERVE 1, the state model served, a pair queued as a miss would
-// queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741 and on it with #1913
-// merged (this branch's parent): the same digest. A change that means to move the photo quiz's questions or their records with the switch
-// off pins it again and says why.
+// queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741, again at a3aa22ac,
+// and on it with #1913 merged (this branch's parent): the same digest. A change that means to move the photo quiz's
+// questions or their records with the switch off pins it again and says why.
 const MAIN_PIN = 'b2fc55a1932b8d16c3cfa3702c41080fffbe4321dbc17f950b780c728f15aa62';
 module.exports = {game, play, digest};
 if (process.env.VALUESERVE_PIN) {
