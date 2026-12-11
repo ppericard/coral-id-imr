@@ -597,6 +597,59 @@
       gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
     return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
   }
+  // What answering each of some questions would tell about the predictions of others, under the state (model.js valueDraw:
+  // the value draw in shadow, docs/LEARNING.md "The value draw, in shadow"; docs/decisions/2026-12-11-value-draw-shadow.md):
+  // for each question q of qs ({st, t, from, k, chs, R}: its state inputs as stateQuestion makes them, as statePredict reads
+  // them), the fall a rank-one step on its answer brings to the variance of each target's logit, summed over the targets
+  // ts ({st, t, from}: the player naming a fresh specimen of a unit unaided), covariance kept:
+  //   u = h / (1 + h V) sum_n (sum_k s_k(q) s_k(n) v_k)^2
+  // k the parts both read that an answer moves (not fixed, a loading on the chance; the photo memory left out), s their
+  // loadings, v their variances with the step's noise; h the information of the right-or-wrong answer and V the variance
+  // of the question's logit, as stateStep weighs them (stateStep's h: the chance g + (1 - g) R sig(m), g the guess part).
+  // Each question's parts are read on fresh copies of the records (nothing written; a part another question would make is
+  // never seen, so each reads what its own prediction reads) and named by the record and field that hold them (a part no
+  // record holds yet under the name it will have), so two questions share a part when they read the same name. Returns
+  // {offers: [{u, h, V, parts}], targets: [parts]}, parts as [[name, loading, variance]] (stateFall's).
+  function stateValue(P, qs, ts) {
+    const named = (st, t, from) => {
+      const own = {},
+        S = new Proxy(own, {
+          get: (o, n) =>
+            Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P[n] && typeof P[n] === 'object' ? (o[n] = {...P[n]}) : undefined
+        }),
+        parts = stateParts({...st, ph: []}, S, t, from, true),
+        names = new Map();
+      for (const n of Object.keys(own))
+        for (const f of Object.keys(own[n])) if (Array.isArray(own[n][f]) && !names.has(own[n][f])) names.set(own[n][f], n + '\n' + f);
+      return parts.filter(x => !x[3] && x[1]).map(x => [names.has(x[0]) ? names.get(x[0]) : x[0], x[1], x[0][1] + x[2]]);
+    };
+    const targets = ts.map(x => named(x.st, x.t, x.from));
+    const offers = qs.map(q => {
+      const R = typeof q.R === 'number' ? q.R : 1,
+        {m, V} = stateEta(stateParts(q.st, P, q.t, q.from, false)),
+        // the guess part as statePredict reads it: the chance with no recall
+        g = statePredict(P, q.st, q.t, q.from, q.k, q.chs, 0).e,
+        s = sigm(m),
+        p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+        d1 = (1 - g) * R * s * (1 - s),
+        h = (d1 * d1) / (p * (1 - p)),
+        parts = named(q.st, q.t, q.from);
+      return {u: stateFall(parts, targets, h, V), h, V, parts};
+    });
+    return {offers, targets};
+  }
+  // The fall in the targets' predictions of stateValue for a question of parts A, over the targets' parts Ts (each
+  // [[name, loading, variance]]), h and V its answer's information and its logit's variance: h / (1 + h V) sum_n (sum_k
+  // shared s_k(a) s_k(n) v_k)^2. The same when a part is written as two that every question reads together.
+  function stateFall(A, Ts, h, V) {
+    let s = 0;
+    for (const T of Ts) {
+      let cv = 0;
+      for (const [x, sa, v] of A) for (const [y, sn] of T) if (x === y) cv += sa * sn * v;
+      s += cv * cv;
+    }
+    return (h / (1 + h * V)) * s;
+  }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
   // "Response time"): a right answer's two ability steps (the unit shown and the global level) are taken times w =

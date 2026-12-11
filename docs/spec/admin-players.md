@@ -94,12 +94,31 @@ one page to see, sort and manage the players, names joined to the anonymous stat
   loaded, else the player list's, or the last visit when it is later, marked "visit" in muted type and never a "now"
   pill; written "now" under `RECENT.NOW` = 5 minutes as a green pill, "12 min ago", "3 h ago" today,
   "yesterday 18:40" ("yest. 18:40" on phones), then the date, the full date and time on hover; `ago()` in `admin.js`;
-  the default sort, most recent first, and one tap on Last brings it back; the subjects' own Last columns stay answers
+  the default sort, most recent first; the subjects' own Last columns stay answers
   only), Devices (distinct devices of their
-  pages-opened summaries), Groups (their groups), then a group of columns per subject (`SCOLS`: Answers, Right, Last,
-  Sessions with their median length, Progress for the replayed subject, **Photos** and **Spread**). Every column title
-  sorts (`UCOLS`, `SF.us` / `SF.ud`); "you" marks the synced name; a player hidden from the leaderboard has a greyed name
-  (muted, italic, "hidden from the leaderboard" in its title).
+  pages-opened summaries), Groups (their groups), then a group of columns per subject (`SCOLS`: Answers, Right,
+  Last, Sessions with their median length, Progress for the replayed subject, **Photos** and **Spread**). "you" marks the
+  synced name; a player hidden from the leaderboard has a greyed name (muted, italic, "hidden from the leaderboard" in
+  its title).
+- **Every column sorts, shows or hides, and resizes** (REE-484; Pierre, 2026-12-11 10:29 and 10:30 Manila: «une colonne
+  avec les ELO score et leur incertitude pour chaque matiere, et un tableau dynamique ou je peux selectionner les
+  colonnes a afficher, et redimensionner la taille des colonnes», «et trier sur chaque colonne bien sur»). A title
+  sorts up on the first click and down on the next (`SF.us` / `SF.ud`, kept with the other Players filters), except a
+  **date column** (Last, and each subject's Last answer), which brings the most recent first on its first click and the
+  oldest on the next (`pcFirst`; the integrator's call after the merge train, easy to correct); numbers sort
+  as numbers and "–" goes last in both directions (`pcSort`, `admin-players-pure.js`, tested in
+  `tests/playerscols.test.js`). **Columns**, in the table's header, opens a chooser: a chip per column and one per group
+  (the player's own, then each subject's) showing or hiding it, the name always shown; **Reset** brings every column
+  back. A column's right edge drags to resize it (double click: back to its own width). The choice and the widths are
+  kept on the device (`reefid-admin-ucols`: `{hide: [keys], w: {key: px}}`, `ucPrefs`); a column added later shows until
+  hidden. The default is every column (the integrator's call, easy to correct).
+- **Level, a later change** (REE-484; not built yet: it waits for a sheet change). Pierre asked (2026-12-11 10:29 Manila)
+  for each subject's Elo score with its uncertainty, in this table. It cannot be replayed in the browser: the level needs
+  each player's first-launch answer and reset, which only their saved copy holds, and Players reads no saved copy one
+  player at a time (sheet v42, the smoke's "saved copies read one by one"). So the player list (`users`) will carry, per
+  subject, the level and its 95% margin, computed in `replayedAll_` as `rp` is (a sheet change, after the PRs now holding
+  `Code.gs`: #1909, #1907, #1911); the column then reads it like Progress does. Built once on the path every subject
+  shares (rule S1). The built-and-tested browser version is kept on the branch `claude/ree484-level`.
 - **Use outside the quiz counts as activity** (REE-237; Pierre, 2026-11-23 16:33 Manila: «Définitivement», admin
   only, nothing changes for players): a player who opens the app without answering (say only Identify › Key) is active,
   not inactive. The page summaries of the sheet's Pages tab ([sync.md](sync.md#pages-opened); no sheet change: the admin

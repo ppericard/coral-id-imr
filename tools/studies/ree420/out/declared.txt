@@ -1,0 +1,33 @@
+REE-420 study A, part 3: Poor photos on the real log. Declared on 2026-12-10 (Manila), before any table was computed
+(rule L11). Only the row counts per subject and the number of devices were known.
+
+Question (a value and an effect, read on the real log; no simulation):
+  On photos already in play, how much harder is a photo rated Poor than a Fair or Good photo of the same unit, and do
+  players still identify it?
+
+Data, read only:
+  - the sync sheet's Answers tab, columns Time to Device (B:Y); the Name column, the Activity tab and every name column
+    are never read; a device stands in for a player; rows logged before the Device column are counted apart;
+  - the public ?stats=1 reply (the per-photo ratings the app itself downloads: difficulty, answers, unit; the unit offsets);
+  - data.json, curation.json, quality.json (a coral photo's quality: Pierre's rating, else the automatic one, as core.js
+    applySlots reads it); fish-game.json (a fish photo's judged ease and tags).
+
+Readings:
+  R1 Corals, the engine's own number. Per game photo, residual = its served difficulty - its genus's offset. Compared by
+     quality (Poor, Fair, Good) over the photos with 5 rating answers or more; the difference Poor - Fair and Poor - Good
+     in logits, with a bootstrap interval over photos, overall and within genus x view.
+  R2 Corals, the answers. Photo-quiz answers by the qualities of the photos shown: any Poor, all Good, the rest. Right
+     rate, the app's expected rate, right - expected. Devices as the unit: the mean of the device means and their range,
+     for the devices with 20 answers or more in the class.
+  R3 Identifiable. Poor photos shown alone (one photo in the question): right rate against the guess rate of the format;
+     the photos with 8 answers or more whose right rate is at or under the guess rate + 10 points, counted per quality.
+  R4 Fish, where low-quality photos play by decision. By judged ease (1-2, 3, 4-5) and by the clarity tag b (blurred or
+     murky): the same residual and the same right - expected. REE-85's study is the earlier reading.
+
+What each reading can conclude (rule A5), fixed in advance:
+  - Clear: at least 30 Poor photos with 5 rating answers or more, and at least 5 devices with 20 answers or more on Poor
+    photos, and an interval that leaves 0 out.
+  - Within the margin: the same counts, the interval holds 0.
+  - Not enough data yet: fewer; then the study says what a sample of Poor photos in play would need.
+  A Poor photo counts as "still identified" when its right rate, shown alone, is within 10 points of the Fair photos'
+  in the same format and well above the format's guess rate. One identification threshold is not fitted here.
