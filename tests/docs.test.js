@@ -702,7 +702,7 @@ const DOC_MARKS = {
   'docs/reference/lit-componential-difficulty.md': [36, 700],
   'docs/reference/lit-photo-memory.md': [30, 470],
   'docs/reference/lit-response-time.md': [37, 870],
-  'judging/BRIEF.md': [29, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03 (REE-386); its code table's rows are long
+  'judging/BRIEF.md': [34, 300], // + "Ease: 1 to 5" for the corals, 2026-12-03, its lines by view, 2026-12-11 (REE-386); long table rows
   'judging/GRID.md': [7, 300], // new, 2026-12-03: the 1 to 5 grid the three subjects share (REE-386)
   'judging/FISH.md': [47, 520],
   'judging/PROMPT.md': [3, 160],
@@ -736,6 +736,7 @@ const DOC_MARKS = {
   'tools/studies/ree395/survey-b/README.md': [3, 160], // new, 2026-12-04: REE-395 survey B's log counts and their inputs
   'tools/studies/ree395/rewrite-pr1/README.md': [3, 160], // new, 2026-12-07: REE-395 rewrite PR 1's four log readings
   'tools/studies/ree395/bracket-real/README.md': [3, 130], // new, 2026-12-10: the bracket read on the real log, its inputs
+  'tools/sheetdata/README.md': [5, 160], // new, 2026-12-11: the answer log's one extraction tool for every study (REE-482)
   'tools/studies/ree395/photo-part/README.md': [11, 480], // new, 2026-12-10: REE-437's photo part of the offline fit; its levels' table has long rows
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
   'tools/studies/ree474/README.md': [7, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds

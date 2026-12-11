@@ -3217,3 +3217,10 @@ his remarks that answer no question are left out (the report keeps them).
   #1909's basics offer kept; one Home for every player, IMR's Research Assistants included. Changes rule U12 (the two
   doors of 2026-11-03 are replaced). Applied: rules/ui.md U12; DESIGN.md "Home hierarchy", "The welcome card";
   docs/spec/cards.md "The welcome card"; spec/front-end.md; record: docs/decisions/2026-12-11-home-quiz-first.md; PR #1931.
+- **22:00, the coral grid by view (REE-386, option 1 of the 2026-12-04 proposal).** To "the rewrite by view, plus one
+  line: a mushroom coral close-up with only a few teeth in frame and no landmark is one mild shortfall, because the
+  tooth size its cues rest on cannot be read there": «Oui, si tu veux, je suis pas complètement convaincu, mais ok,
+  pourquoi pas.» Decides, accepted with his reservation: the coral pose, whole and key-character lines follow the view,
+  with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
+  mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
+  to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
