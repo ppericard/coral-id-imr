@@ -16,8 +16,7 @@
 // player. No name and no device id reaches the extract.
 //
 // The extract: {v, tab, first, last, read: {rows, kept, dropped: {reason: n}, players, devices}, rows: [{r: the sheet
-// row, p: the player, d: the device or null, bo: [the 14 cells B to O], rw: [the 6 cells R to W], ab: the Context cell
-// AB]}]}. A row read is a
+// row, p: the player, d: the device or null, bo: [the 14 cells B to O], rw: [the 6 cells R to W], ab: the Context]}. A row read is a
 // row of the plan's ranges with a Genus shown (C) that is not the header; it is dropped only when it has no player: no
 // name (noname), a device never signed in (anon) or a deleted account's answers (deleted), as the sheet reads them
 // (noPlayer). Each study then keeps the rows its own fit reads, and counts its own (blocks).
@@ -36,10 +35,8 @@ const COLS = [
   {pre: 'a', range: 'A', cells: 1, whole: true},
   {pre: 'bo', range: 'B:O', cells: 14},
   {pre: 'rw', range: 'R:W', cells: 6},
-  // AB, the Context (docs/spec/answer.md): the app build, the rules version and the selection record s, whose offers over
-  // the whole tree (o) PR 9's value draw reads (REE-483); in chunks, a cell holding up to about 1,000 characters
-  {pre: 'ab', range: 'AB', cells: 1},
-  {pre: 'y', range: 'Y', cells: 1, whole: true}
+  {pre: 'y', range: 'Y', cells: 1, whole: true},
+  {pre: 'ab', range: 'AB', cells: 1} // the Context (the selector's record), for the bracket's reading: about 1 KB a row, so in chunks
 ];
 
 // The fetch plan up to the tab's last row (the connector's sheet metadata gives it: gridProperties.rowCount).
@@ -139,11 +136,13 @@ const readCheck = f => {
 };
 
 // A study's view of the extract: the cells by the column groups the studies index ({row: cells}), each row's player and
-// device. bo: B to O; rw: R to W; cg: C to G; l: L; rv: R to V; p: the player; y: the device (null: none logged).
+// device. bo: B to O; rw: R to W; cg: C to G; l: L; rv: R to V; ab: AB, the Context; p: the player; y: the device
+// (null: none logged).
 function blocks(X) {
-  const B = {bo: new Map(), rw: new Map(), cg: new Map(), l: new Map(), rv: new Map(), p: new Map(), y: new Map()};
+  const B = {bo: new Map(), rw: new Map(), cg: new Map(), l: new Map(), rv: new Map(), ab: new Map(), p: new Map(), y: new Map()};
   X.rows.forEach(x => {
     B.bo.set(x.r, x.bo);
+    B.ab.set(x.r, [x.ab || '']);
     B.rw.set(x.r, x.rw);
     B.cg.set(x.r, x.bo.slice(1, 6));
     B.l.set(x.r, [x.bo[10]]);
