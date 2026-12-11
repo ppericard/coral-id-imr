@@ -219,11 +219,15 @@ n_found is the answer from which the engine's error on the unit asked stays with
   starts the engine at the beginner's level before learning [inferred].
 - **The lectureRA**: the error stays around 0.6 to 0.8 logits. The RA knows the lecture's genera (logit +0.2) and not the
   others (−2.2); the unit spread the model allows (0.53 on the corals) shrinks that 2.4-logit difference [inferred].
-- **Q against N**: their level estimates are the same model with the same prior; they differ only by the very first
-  question's draw (p 0.5 or 1.25 against 0). With the world's wide root (sd 2.7) one early miss can move the root by
-  2 logits (seed 2, corals lectureRA: −2.25 on its second answer under Q), so the seeds' paths part early; X shares Q's
-  first draw and moves with it. The gaps between Q and N in the table are that volatility, not the answer [inferred,
-  from the traces].
+- **Q against N**: where the player never presses Open all (the beginner and the lectureRA), the two arms' level
+  estimates are the same model with the same prior; they differ only by the very first question's draw (p 0.5 or 1.25
+  against 0). With the world's wide root (sd 2.7) one early miss can move the root by 2 logits (seed 2, corals
+  lectureRA: −2.25 on its second answer under Q), so the seeds' paths part early; X shares Q's first draw and moves with
+  it. For those players the gaps between Q and N in the table are that volatility, not the answer [inferred, from the
+  traces]. The expert is another case: under Q it calls `introAll('card')` before its first answer, so Q and N also
+  differ in the units open for every later question, and so in the evidence the estimate gets. The expert's gaps
+  between Q and N (fish: median 29 against 63) mix that opening with the first draw, and this study does not separate
+  them [inferred: no arm isolates the opening].
 
 ### 3.2 The adaptation (Q2)
 

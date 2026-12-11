@@ -299,8 +299,12 @@ function main(argv) {
     learners = (opt('learners') || PLAN.learners.join(',')).split(','),
     subjects = (opt('subjects') || PLAN.subjects.join(',')).split(','),
     budget = Math.min(PLAN.budgetMin, Number(opt('budget') || PLAN.budgetMin)),
-    t0 = Date.now(),
-    served = servedModels(),
+    t0 = Date.now();
+  // The reading compares n_found and n_open with the 20 and 50 gates and the last window with the first two: a shorter
+  // run would score an unreached value as N + 1 and a missing window as zero, and could read "met".
+  const minAnswers = PLAN.windows[PLAN.windows.length - 1][1];
+  if (!(N >= minAnswers)) throw new Error(`--answers ${N}: the declared reading needs at least ${minAnswers} answers`);
+  const served = servedModels(),
     report = {plan: PLAN, seeds, N, model: {}, cells: [], readings: [], cut: false};
   for (const subject of subjects) {
     const U = RW.unitsOf(subject),
