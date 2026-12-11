@@ -492,7 +492,7 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   `idSavedIn` a player's saved copy (`userPost`), and `idsRead` a stored analyses report (`admin-analyses.js` `anLoad`,
   `tools/analyses.js`) and `calibration-set.json` (`tools/calibset.js` `docIn`). The tools that read the log:
   `tools/abilityeval.js` `normalise` (so `barjudge.js` and `fieldeval.js`), `analyses.js`, `memreplay.js`, `realcheck.js`,
-  `rtprep.js`, `fallbackeval.js`. Idempotent, and a reply with no id of the new form comes back as the very same object, so
+  `rtprep.js`. Idempotent, and a reply with no id of the new form comes back as the very same object, so
   today's data reads exactly as before. The content files they read (`data.json`, `fish.json`, the game files,
   `curation.json`) and the units the admin builds from them (`autosort.js` `treeUnitsOf`, `analysis.js` `modMeta`) are in
   the form kept until the builders write the new ids; `tests/idin.test.js` holds all of it on old, new and mixed fixtures.

@@ -6,7 +6,7 @@
 // one place (idIn), so the step that moves a subject changes that one line. Idempotent, and each function returns what it
 // was given when no id moves, so today's data (all of it in the old form) reads exactly as before.
 // Pure functions, no DOM. Loaded by admin.html after core.js, and required by the tools that read the answer log
-// (tools/abilityeval.js, analyses.js, memreplay.js, realcheck.js, rtprep.js, fallbackeval.js) and by tools/calibset.js.
+// (tools/abilityeval.js, analyses.js, memreplay.js, realcheck.js, rtprep.js) and by tools/calibset.js.
 (function (root) {
   'use strict';
   const C = typeof module !== 'undefined' && module.exports ? require('./core.js') : root;
