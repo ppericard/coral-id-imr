@@ -71,6 +71,9 @@ const server = http.createServer((req, res) => {
     const sig = x => 1 / (1 + Math.exp(-x)),
       logit = q => Math.log(q / (1 - q)),
       G = slateGenera();
+    // The basics offer (quiz.js basicsOfferShow, REE-475) stands in place of the first question of every new player: each
+    // player here has answered it (the offer is marked answered), so the first question is the path's own.
+    BASICS_OFFERED.add(SUBJ.id);
     let seed = 7;
     const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const q0 = question;

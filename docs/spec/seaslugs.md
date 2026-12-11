@@ -113,7 +113,7 @@ name (rhinophores, gills, mantle, cerata, parapodia, headshield, side gill) on d
 their groups ([basics.md › Sea slug basics](basics.md#sea-slug-basics-protoseaslugbasicsjs)).
 
 The species have their sheets but no game unit yet; no key (rule S3: so no Identify door on Home and no Identify tab, `UNITS.seaslug` has no `identify`), no
-first-launch "I'm at IMR" answer, no level-change card (`startFb: false`, as the fish). Their words where the fish's are
+first-launch IMR question (no `SUBJECTS` `start` `member`; its record of the former level question is read as before), the basics offer as every subject's. Their words where the fish's are
 written into shared pages are `UNITS` fields (`door`: Home's Learn door and, for a subject with a key, the Identify door and the key page; `lede`: the genera page; `words`:
 each sheet's ? text, a species' rank by its observers in the Philippines, the links, the "No photo yet" drawing).
 

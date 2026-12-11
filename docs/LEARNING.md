@@ -965,8 +965,9 @@ computed on these offers.
 - **The record** `o` (`core.js` `offPack`, `offRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)): the
   generator's version (`OFFER_V`) and the chances' source, the universe's size per stratum, and per offer its format, its
   unit's and observation's tags (and the other unit's for an Again or a duel), its chance, its spread, the observations
-  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 720,
-  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` was not
+  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 805,
+  the record before `o` plus `o` and the value draw's `vd` at their longest, and `vd`, then `o`, is left out of a record
+  it would push past it. `SEL_V` was not
   raised for it: nothing served moves.
 - **The question and the checks** (rule L11). Regression and mechanics, what follows from the rules alone:
   `tests/offers.test.js` holds, for the corals, the fish and the sea slugs' settings, that the universe is every unit met
@@ -1037,17 +1038,25 @@ A's draw with its value corrected and a fallback, the third selector the compari
   nearest the aim, each by 1 / prop (`nv`).
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
-- **Not logged yet.** The pick and each offer's chance to be served given the set go in a key of the selection record of
-  their own, `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md)),
-  added in a follow-up once the open sheet-script change (REE-478) has merged. Until then `offerTag` does not call the
-  draw and the answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling
-  chances.
+- **The record** `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md);
+  `core.js` `vdPack`, `vdRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)). On every record with `o`, as the
+  question is answered (`offerTag`, `valueTag`): the draw's version, the index in `o` of the offer it would have served,
+  each of `o`'s offers' chance to be served given them (to 0.0001) and its fallback. With `o`'s offers, their chances and
+  their sampling chances, a reading can weigh each answer by the chance any of the three rules would have served it. At
+  most 81 characters (`VD_MAX`), about 50 with 8 offers; `SEL_MAX` holds the longest record with it (805), and it is left
+  out, before `o`, of a record it would push past. Logged only: no rules version (rule D5); an older sheet script drops the
+  key and the app needs nothing back (rule D4). `SEL_V` is not raised: nothing served moves.
+- **Cost.** `tools/answercost.js` (no state model served there, so the draw takes its fallback with no value): about 25
+  calls an answer more, every count within its ceiling. Under a served model it reads the parts of one question per unit
+  in play once an answer (`core.js` `stateValue`): about 0.4 ms a question in Node on the rated world, 40 to 65 units in
+  play.
 - **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
   holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
   of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
   `stateStep`'s, that a photo remembered right discounts the offer and a missed one does not, and that it reads no number
-  of the game's and writes nothing, for the three subjects. No effect is claimed; the reading on the real log comes with
-  the logged field (rule L12: per player, the expected chance against the aim, beside the bracket's and today's rule's).
+  of the game's and writes nothing, for the three subjects. No effect is claimed. The reading on the real log (rule L12),
+  on `vd` beside `o`, `of` and `pp`: per player, the expected chance the value draw would have served against the aim,
+  beside the bracket's and today's rule's; its gate is rule L11's default.
 
 ### Which genus comes next: the progressive path
 
@@ -1186,48 +1195,27 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject (`SUBJECTS` `start`: its words), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour (the fish add a names step right after it, which
-sets the What I learn rows and no model variable: [cards.md](spec/cards.md#the-names-step-at-the-welcome)). It sets a few
-variables of the model, never a path (rule L10): `core.js` `CHOICE.opts` new {p: 0, basics: 1}, imr {p: 0.5, basics: 0}, know {p: 1.25, basics: 0}.
-p is the level the answers are shrunk towards in `core.js` `playerStart` (hence the first questions on each new unit
-and, through shaky, the pace of the opening); basics offers the subject's basics module first. "new" is the default
-player (a new player is a beginner). An existing player with fewer than `CHOICE.ASK` answers is asked once, on the
-card; a player with `CHOICE.ASK` (50) answers or more is not asked: the answer is
-inferred from the global level, the option whose `START.W` × p is nearest (`core.js` `startInfer`). Kept per subject in
-`reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with its history, so a replay uses the answer in force at
-each answer (`model.js` `startSet`, `startMerge`; `core.js` `startUnion`).
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
+card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+(rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
+answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
+`reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at
+each answer (`model.js` `startSet`, `startMerge`; `core.js` `startUnion`, `MEMBER`): yes is `imr` (read by `model.js`
+`imrSaid`: the IMR units first, the IMR names, the IMR fish genera from Open Water), no is `new`, the default player's
+start (p 0). A yes keeps the `imr` answer's prior, `core.js` `CHOICE.opts` p 0.5, the level `playerStart` shrinks a unit
+never answered towards, as every IMR answer had.
 
-**The fallback test, redesigned around the global level** (`core.js` `startCheck`, `model.js` `startStep`, `startDue`).
-Everyone may have picked wrong, so the answers after the choice are checked, at `CHOICE.AT` = 40 and 60 answers only (at
-20, with few units open, even a mediocre player gets everything right). The variant built ("Ba80H") makes "lower" the
-sensitive side, its card a gentle offer, because a true beginner left on a harder path is the costliest error; "higher"
-takes the 95% of the admin's level margin. Each answer predicts a band of levels, its edges midway between the priors
-(`core.js` `startBand`: new under 0.25, IMR course 0.25 to 0.875, know well above). With the global level and its
-standard error over the window:
-
-- **Lower** ('lo', only for the answers with a floor): the level is below the floor with one-sided 80% confidence
-  (`CHOICE.ZL` = 0.84), or the opening hold fired in the window (it eases the questions, so the misses do not show in
-  the level). Its card is a gentle offer: the basics module (taking
-  it moves the variables one band down silently, the answer kept: `model.js` `startEase`), or a lower answer.
-- **Higher** ('hi'): with `CHOICE.MET` (10) slate units met, the level is above the ceiling with 95% confidence
-  (`CHOICE.Z` = 1.96) and, as a guard, the level fitted on each unit's first answer alone (before the game has adapted
-  to it) is above it too (`core.js`
-  `levelFit`): a player who did well only on the few units met is not moved up.
-
-A card shows once per answer and direction, never the opposite of the last move made on a fallback card, never for an
-inferred answer, and never for a subject whose units say `startFb` false (the fish and the sea slugs, until their
-level is better calibrated).
-
-**The fish values** (checked 2026-11-20, simulation only: [review](reviews/2026-11-20-fish-welcome-values-check.md);
-re-run on 2026-11-23 after REE-249's fix, the same readings but the beginner's level at 60, now 0.83: [review](reviews/2026-11-23-fish-sim-typed-bug-inventory.md)):
-the fish use the corals' `CHOICE.opts`. On the fish profiles of `tools/learnprof.js` (assumptions, not fits), the first
-20 answers' surprise under the truthful answer: "new" holds (beginner −0.01; corals 0.08); "imr" and "know"
-under-predict the lecture RA, strong RA and expert (0.11 to 0.12), as much as on the corals (0.09 to 0.14). The bands
-do not fit the levels in either subject; on the fish, at answer 60 the beginner is at 1.13 (corals 0.76) and the
-lecture RA at 1.98, so with today's bands the cards would offer "higher" to 7 of 10 truthful lecture RAs. Recommended
-(not built): keep the shared values and the fish's cards off; refit the bands on real fish players before turning the
-cards on.
+**What the former level answer drove, and what does it now.** The start level (p 0, 0.5, 1.25) stays only as the prior of
+a stored answer, so every old record replays as before (rule D9). The basics module offered first to "new" is now offered
+to every new player of a subject that has one, before the first cards, with the skip button «Nah, I know it all already
+😎» (`quiz.js` `basicsOfferShow`). The first cards' "Had the IMR lecture? Open all" box is shown to every player (its own
+rule, `introCard` `all`). The mystery tiles follow one rule for every subject and player (`progress.js` `mysteryOf`). The
+fallback check at 40 and 60 answers (its cards "lower" and "higher", the silent ease) and the answer inferred
+at 50 answers are gone; a record that holds their fields (`w`, `v`, `hd`, `wt`, `fb`, `ease`, `via` inferred) keeps them,
+unread except `ease` (the variables in force, `startEff`) and `fb` (`imrOf`). The fish names step is asked, for every
+player, in the place of the Scientific names offer card, when the player's first family reaches Advanced
+([cards.md](spec/cards.md#the-names-step)). The opening's
+pace (`openPace`, `OPEN.MAX`) is unchanged: it waits for the engine's certainty (REE-474).
 
 ### Comeback after a break
 
@@ -1769,7 +1757,8 @@ not logged `|h` ([the decision](decisions/2026-12-05-reserve-take-back.md)). Che
 The scientific genera of every circle's families are units too (`core.js` `treeGenSets`, `app.js` `treeGenera`): a
 photo, then genus names, the sibling genera as look-alikes. Offered to every player as an opt-in set; once on, each
 genus opens once its family is at Advanced (`app.js` `sciOpen`). A player who ever answered "I'm at IMR" gets the IMR
-genera without the offer, each once its family is at Open Water. **Families met first**: while a slate family may
+genera without the offer, each once its family is at Open Water, whatever the names rows say (a declared exception: the
+course teaches them; the row's Off keeps them, `app.js` `autoOf` and the set's `keep`). **Families met first**: while a slate family may
 still open, the genera wait (`model.js` `laterWaits`). Their share of the questions follows "The rank share".
 
 **Do the genera delay the families?** Measured read-only on 2026-11-20 (rated world, fish, `--app truth`, learner
@@ -3213,12 +3202,8 @@ learning change".
   consecutive questions), those right after a miss (`afterMiss`), and the questions where the rule "an opening only
   after a right answer" (`model.js` `openRight`) alone held it, with the opening chance it held back (`blocked`).
 - **The first-launch answer** (`--choice new|imr|know|auto`, default `new`; `auto`: the beginner and the casual diver
-  new, the lecture RA imr, the strong RA and the expert know; `--fallback keep|accept`, the answer to the card that comes when the
-  answers do not fit the choice; `--vars`, for calibration only, other values of its variables): per run the first 20
-  answers' mean surprise (right − e), their right % and the global level then, and the fallback card; the first 80
-  answers are kept as a trace for `tools/fallbackeval.js` (either subject: the verdicts per profile and declared answer,
-  each profile's truthful answer from `learnprof.js`, and the prior's fit, the surprise and the global level at 20, 40
-  and 60 answers against the answer's band).
+  new, the lecture RA imr, the strong RA and the expert know; `--vars`, for calibration only, other values of its variables):
+  per run the first 20 answers' mean surprise (right − e), their right % and the global level then.
 - **Open all** (`--openall N`): every genus opens at question N, as My progress's button; the back card that may follow
   is answered `--back keep|one` (default `keep`). Per run: when all opened, when the back card showed, and after it each
   answer's expected success e against the learner's true chance and its answer, for the genera opened at once and

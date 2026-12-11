@@ -61,7 +61,7 @@ The rules are written for every subject (corals, fish…) unless they say otherw
 - **L7** Answer choices get harder gradually.
 - **L8** Achievements reward learning, never time spent or days played; answer speed is not time spent (a speed mode is allowed, treated apart).
 - **L9** Learned = the silent mastery exam.
-- **L10** The first-launch question sets variables, never a path.
+- **L10** The first-launch question is the IMR membership question: no level question, no fallback, no path.
 - **L11** The simplest algorithm that works; checks follow the question (a simulation only for mechanics); a 40-minute cap; level 3 never on this machine.
 - **L12** Check algorithm changes on the real answer log.
 - **L13** Compute once, not on phones.
