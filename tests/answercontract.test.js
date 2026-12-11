@@ -117,7 +117,6 @@ function recorder(SUBJ, SYNC, extra = {}) {
     TYPEDQ_RJ: 10,
     HOLDS: 0,
     holdStep() {},
-    startStep() {},
     comebackStep() {},
     answeredAt() {},
     save() {},

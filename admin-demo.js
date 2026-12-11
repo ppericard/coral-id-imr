@@ -1863,7 +1863,16 @@
               {op: 'save', n: 9800, p50: 600, p90: 900, max: 4100}
             ]
           },
-          backup: {saved: NOW - 3 * DAY, last: {at: NOW - 3 * DAY, ok: true, text: 'saved reef-id-sheet-2026-11-15.xlsx'}}
+          backup: {saved: NOW - 3 * DAY, last: {at: NOW - 3 * DAY, ok: true, text: 'saved reef-id-sheet-2026-11-15.xlsx'}},
+          // Code.gs idfDays_: the requests per Manila day that lack a switched subject (old) and those that name them all (new).
+          idform: {
+            since: NOW - 20 * DAY,
+            days: [0, 1, 2].map(i => ({
+              day: new Date(NOW + 288e5 - i * DAY).toISOString().slice(0, 10),
+              old: i === 1 ? 1 : 0,
+              new: 400 - i * 20
+            }))
+          }
         });
       // The admin asks for the log lean (admin.js leanIn): served so, as Code.gs answers_ does (core.js rowsPack); its rows
       // otherwise.

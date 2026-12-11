@@ -33,7 +33,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   of the former opt-in circles is not read. In the subject's quiz settings `Q`, for a set `k`: `Q[k]` true is on and
   `Q[k + 'T']` the time it was chosen; for a part of the slate opened by choice, `Q[k + 'N']` its "Not now" count and
   `Q[k + 'A']` the answer clock at the last one (`model.js` `tally`, `clockMarks`); `Q[k + 'O']` turned off on the What I learn card (`app.js` `learnSet`:
-  the units the set brings by itself stop too). `app.js` `UNITS[id].sets` are the sets of units off the slate (a card, a
+  the units the set brings by itself stop too, but the fish IMR course's genera: a declared exception, fish-game.md "The
+  What I learn card"). `app.js` `UNITS[id].sets` are the sets of units off the slate (a card, a
   ⚙ row), `UNITS[id].opens` the slate units that open once on (a card, a My progress button);
 - `ach`, `achs` and `board`: every subject has its own achievements (`core.js` `ACH`, `FISH_ACH`, `SEASLUG_ACH`, in the
   shared record under ids of its own) and its own leaderboard; `achFeats` (the corals) keeps the shared record's feats
@@ -96,7 +97,7 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   `calibOf`: `ease`, `ref`, `early`, `u`, `pool`, [LEARNING.md › Fish: the starter core and judged
   photos](../LEARNING.md#fish-the-starter-core-and-judged-photos)), `analyses` (its Analyses report), `score` (the
   fish's global score, [fish-game.md › The global score](fish-game.md#the-fish-global-score)), `content` and `structure`
-  (what the content editor may change, [content.md](content.md)), `start` (its first-launch question, [cards.md › One
+  (what the content editor may change, [content.md](content.md)), `start` (it asks the first-launch question, [cards.md › One
   per subject](cards.md#one-per-subject));
 - `progress`, its My progress views, the first shown by default (`progress.js` `quizBoard`; the corals' `slate`,
   `photos`, `groups`; `photos` for the others);
@@ -127,7 +128,7 @@ one comes back. The corals are the one flat subject (`SUBJECTS` `flat`: their un
 
 `UNITS[id]` holds what the engine and the pages read for each subject. The tree subjects' entries start from
 `TREE_UNITS`, the members that read the tree in force the same way for each (`load`, `slate`, `core`, `circles`,
-`gate`, `gen`, `st`, `mystery`, `species`, `photo`, `norm`, `typeOther`, `list`, `sheet`, `sheetParts`, `bar`); each entry adds only
+`gate`, `gen`, `st`, `species`, `photo`, `norm`, `typeOther`, `list`, `sheet`, `sheetParts`, `bar`); each entry adds only
 its words, its files and its own settings and differences. The Look-alikes deck and Compare read `deck` (the pairs of
 the deck), `inGame` (a unit Compare may show) and `cmp` (`src`, `clues`, `tag`, `line`, `more`: what each says of a unit
 beside its tips) from every subject ([front-end.md](front-end.md) › Learn › Look-alikes). Home reads `named` (true where
@@ -178,9 +179,8 @@ from `data.json` `imrg`) instead of reading the corals' data themselves.
   `hello` (the cards that introduce the subject, [below](#the-subjects-card)), `about` (its lines in About and credits,
   shown only to a player it is open to, `subjMine`; `about.cites`, `{lead, in}`, makes References list the sources its
   data file cites, from the parts `in`, by `home.js` `aboutCites`: the sea slugs; the corals' and the fish's lines are
-  written by hand), `door` and `land` (Home's words and tiles), `pick` and `tour` (the
-  welcome tour's words), `basics` (its basics module), `mystery` (who sees the ? tiles), `startFb` (false: no
-  level-change card), `photo(f)` (a photo by its name, for the admin's "Bad photo" flag), `gen`, `vars` and `st` (its
+  written by hand), `door` and `land` (Home's words and tiles: `door.play`, the quiz door's title, and for a subject with
+  no key of its own the Identify tile's words), `basics` (its basics module), `photo(f)` (a photo by its name, for the admin's "Bad photo" flag), `gen`, `vars` and `st` (its
   units, variant table and structure stamp for the sheet's replay).
 
 ## Records
@@ -215,7 +215,7 @@ Serranidae, is "which one?") and `wink`. The ranks below the family add their ow
 Identify shows the current subject's tool only, `UNITS[id].identify`: the corals' `idkey` (the Coral ID Key), the fish's
 `fishkey` (the Fish ID Key, coming soon: `home.js` `viewFishKey`; Pierre's call of 2026-11-04); each is one entry of
 `MODES` `identify`. **A subject with no key built declares none** (the sea slugs: no `identify`; `app.js` `keyOf` reads
-it, `''` for none): Home is the Learn door alone (`.hdoors.one`), it has no Identify tab (`showSubj` hides
+it, `''` for none): Home is the Play door with two tiles, Learn and My progress (`.hsup.two`), it has no Identify tab (`showSubj` hides
 `[data-tab=identify]`), and an Identify address opens its Home, so a player never meets a page that says "coming soon"
 or "not yet" ([decision](../decisions/2026-11-20-no-key-no-door.md)). `subjPage` sends the Identify page key to the subject's own tool (a subject
 switched on Identify shows its own), and `route` hands a link into another subject's tool with its clues
@@ -285,7 +285,7 @@ device): the sync's summary and merge, sign-in, sign-out. While a visit runs (`S
 ## Who sees a subject
 
 - **Beta**, the label (`SUBJECTS` `beta` {kick, line}): the sea slugs carry it, the corals and the fish do not. It puts a
-  small *beta* tag on the subject's switch buttons and on its pick in the welcome tour, and keeps its `hello.all` card
+  small *beta* tag on the subject's switch buttons and on its button in the welcome card, and keeps its `hello.all` card
   ([below](#the-subjects-card)); `beta.kick` and `beta.line` hold its words, which no page shows now; ⚙ has no subject
   row. The label is apart from who may open the subject (`open`, next).
 - **Opening** (`SUBJECTS` `open`, `core.js` `subjGroup`): `open: 'group'` opens the subject to the admin and to the
