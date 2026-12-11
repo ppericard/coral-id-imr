@@ -75,11 +75,14 @@
   // The logged e leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than
   // the app thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged
   // before the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) or no
-  // recall (R 0) is e itself, untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so
-  // both sum the same. sc: the record as an object or its JSON. Rounded to 4 decimals.
-  function holdE(e, m, ch, sc) {
+  // recall (R 0) is e itself, untouched. So is an answer the player state scored with a format part of its own (the
+  // record's b, stateFmt; REE-472): its e holds the format already, and the offset, fitted on the Elo's e that held none,
+  // would count it twice. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the
+  // same. sc: the record as an object or its JSON. sb: false reads the offset whatever b says (model.js holdRead, while
+  // the sheet's hold_ sums so: rule D4). Rounded to 4 decimals.
+  function holdE(e, m, ch, sc, sb = true) {
     const rec = sc ? scoreRec(sc) : null,
-      d = rec && rec.o ? rec.o * (rec.s || 1) : 0,
+      d = rec && rec.o && !(sb && rec.b) ? rec.o * (rec.s || 1) : 0,
       R = rec && typeof rec.r === 'number' ? rec.r : 1;
     if (!d || typeof e !== 'number' || !(e > 0) || !(R > 0)) return e;
     const g = guessOf(String(m || ''), ch),

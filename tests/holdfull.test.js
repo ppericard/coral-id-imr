@@ -38,6 +38,67 @@ test('holdE: the logged e with its format offset, as the fit reads it; e itself 
   }
 });
 
+// REE-472: an answer the player state scored with a format part of its own (its record's b) is its e, the offset left
+// out, unless the caller reads the offset whatever b says (sb false: model.js holdRead before HOLD_STATE_SHEET).
+// [e, mode, choices, record, sb, want]
+const B_CASES = [
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: 1}, undefined, 0.8],
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: 1}, true, 0.8],
+  [0.8, 'quiz|k2', H.C4, JSON.stringify({d: 0.1, o: 1.23, b: 1}), undefined, 0.8], // the sheet's column
+  [0.63, 'quiz|t', '', {d: 0.1, o: -0.43, b: true}, undefined, 0.63],
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: 1}, false, 0.9185], // read with the offset, as CASES' first
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: 0}, undefined, 0.9185], // b 0, '1' or 2: no flag, the offset read
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: '1'}, undefined, 0.9185],
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23, b: 2}, undefined, 0.9185],
+  [0.8, 'quiz|k2', H.C4, {d: 0.1, o: 1.23}, false, 0.9185] // no b: sb changes nothing
+];
+test('holdE: an answer the state scored with its own format part reads its e alone; sb false reads the offset (REE-472)', () => {
+  for (const [e, m, ch, sc, sb, want] of B_CASES)
+    assert.strictEqual(sb === undefined ? C.holdE(e, m, ch, sc) : C.holdE(e, m, ch, sc, sb), want, JSON.stringify([e, m, ch, sc, sb]));
+  assert.deepStrictEqual(C.scoreRec({d: 0.1, o: 1.23, b: true}), {d: 0.1, o: 1.23, b: 1});
+  assert.deepStrictEqual(C.scoreRec({d: 0.1, b: 0}), {d: 0.1});
+});
+
+// A served model with a format level (as the corals') and one without (as the fish's), both made up.
+const MODEL = fmt => ({
+  v: 'm1',
+  c: 0.5,
+  p: {root: [1, 0], unit: [0.5, 0]},
+  b: [
+    ...(fmt ? [{id: 'fmt', sign: 1, sd: 0.5, q: 0, nodes: {k2: [0.7, 0.05], k4: [0, 0.05]}}] : []),
+    {id: 'unit', sign: -1, sd: 0.7, q: 0, nodes: {}}
+  ],
+  sc: {t0: 0.5, k: 1}
+});
+test('stateFmt: a model with a format level and a question with a format key; anything else is no format part', () => {
+  assert.strictEqual(C.stateFmt(C.stateQuestion(MODEL(true), 'A', 'k2', [], '')), true);
+  assert.strictEqual(C.stateFmt(C.stateQuestion(MODEL(false), 'A', 'k2', [], '')), false);
+  assert.strictEqual(C.stateFmt(C.stateQuestion(MODEL(true), 'A', '', [], '')), false);
+  assert.strictEqual(C.stateFmt(null), false);
+  assert.strictEqual(C.stateFmt({M: {b: 'fmt'}, keys: {fmt: 'k2'}}), false);
+});
+
+// The scorer's record and the prediction as scored (quiz.js answer's pd, the hold's reading): under a model with its own
+// format part, the state's chance itself; under one without, the chance with the sheet's offset, as before.
+test("the scorer logs b under a model with a format part, so pd and the hold read the state's chance once (REE-472)", () => {
+  const ask = fmt => {
+    const P = {},
+      st = C.stateQuestion(MODEL(fmt), 'A', 'k2', [], ''),
+      q = C.scoreIn({t: 'A', c: 'A', ok: true, k: 2, chs: ['A', 'B', 'C', 'D'], ph: [], d0: 0, df: 1.23, st}),
+      res = C.scoreAnswer(P, q),
+      sc = C.scoreLog(q, res);
+    return {e: res.e, sc, pd: C.holdE(res.e, 'quiz|k2', 'A B C D', sc)};
+  };
+  const own = ask(true),
+    none = ask(false);
+  assert.strictEqual(own.sc.b, 1);
+  assert.strictEqual(own.sc.o, 1.23, 'the offset still logged: the bar replays with it');
+  assert.strictEqual(own.pd, own.e);
+  assert.strictEqual(none.sc.b, undefined);
+  assert.ok(none.pd > none.e + 0.05, `${none.pd} against ${none.e}`);
+  assert.strictEqual(none.pd, C.holdE(none.e, 'quiz|k2', 'A B C D', {d: 0, o: 1.23}));
+});
+
 test('the log means something: the full reading holds longer than the logged e, and the sums differ', () => {
   assert.ok(FULL > PLAIN + 1, `${FULL} against ${PLAIN}`);
   assert.ok(onCount(LOG, fullOf) > onCount(LOG, a => a.e), 'the hold is on for more answers');
@@ -84,12 +145,17 @@ const CORE_SRC = read('core.js'),
   };
 
 test('mutants of holdE are caught by the worked values', () => {
-  const D = 'd = rec && rec.o ? rec.o * (rec.s || 1) : 0,',
+  const D = 'd = rec && rec.o && !(sb && rec.b) ? rec.o * (rec.s || 1) : 0,',
     Q = 'q = Math.min(0.99, Math.max(0.01, g < 1 ? (e - g) / ((1 - g) * R) : 0.5)),';
   [
     ['the offset left out', D, 'd = 0,'],
-    ['the offset taken the wrong way', D, 'd = rec && rec.o ? -rec.o * (rec.s || 1) : 0,'],
-    ['the shared slope left out', D, 'd = rec && rec.o ? rec.o : 0,'],
+    ['the offset taken the wrong way', D, 'd = rec && rec.o && !(sb && rec.b) ? -rec.o * (rec.s || 1) : 0,'],
+    ['the shared slope left out', D, 'd = rec && rec.o && !(sb && rec.b) ? rec.o : 0,'],
+    ["the state's format part (b) ignored", D, 'd = rec && rec.o ? rec.o * (rec.s || 1) : 0,'],
+    ['b honoured while the caller reads the offset', D, 'd = rec && rec.o && !rec.b ? rec.o * (rec.s || 1) : 0,'],
+    ['b read on by default', 'sc, sb = true) {', 'sc, sb = false) {'],
+    ['the record drops b', 'if (o.b === 1 || o.b === true) out.b = 1;\n', ''],
+    ['the record keeps any b', 'if (o.b === 1 || o.b === true) out.b = 1;', 'if (o.b) out.b = 1;'],
     ['the recall left out', "R = rec && typeof rec.r === 'number' ? rec.r : 1;", 'R = 1;'],
     ['the recall taken off the share and not put back', 'x = g + ((1 - g) * R) /', 'x = g + (1 - g) /'],
     ['the recall left inside the share', '(e - g) / ((1 - g) * R)', '(e - g) / (1 - g)'],
@@ -110,9 +176,9 @@ test('mutants of holdE are caught by the worked values', () => {
       if (/does not occur exactly once/.test(e.message)) throw e;
       return; // a mutant that does not even run is caught
     }
-    const bad = CASES.some(([e, m, ch, sc, want]) => {
+    const bad = [...CASES.map(c => [...c.slice(0, 4), undefined, c[4]]), ...B_CASES].some(([e, m, ch, sc, sb, want]) => {
       try {
-        const x = M.holdE(e, m, ch, sc);
+        const x = sb === undefined ? M.holdE(e, m, ch, sc) : M.holdE(e, m, ch, sc, sb);
         return !(x === want || (Number.isNaN(x) && Number.isNaN(want)));
       } catch (err) {
         return true;
