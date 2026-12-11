@@ -2581,7 +2581,9 @@ function offerWarm(n, play = null) {
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
 // a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three other labels of their
 // class), fx: [unit, class] of the units met with tiles, t: the typed cells, ready: introReadyFn's read for this question}.
-function offerCells(play) {
+// ask: the units a question may ask, when the player chose some of them (the custom quiz): the same universe with only
+// their cells, the choices and a duel's other side still any unit in play; none: every unit in play.
+function offerCells(play, ask = null) {
   const ready = introReadyFn(),
     D = offerData(),
     units = play.filter(n => ready(n)),
@@ -2649,6 +2651,21 @@ function offerCells(play) {
     const seen = new Set(d.map(x => x.join('>')));
     a.forEach(x => seen.has(x.join('>')) || (seen.add(x.join('>')), d.push(x)));
     a.length = 0;
+  }
+  if (ask) {
+    // only the cells that ask a chosen unit; a Find the X's other tiles are still any unit met with tiles (fx)
+    const A = new Set(ask),
+      asked = units.filter(n => A.has(n));
+    return {
+      units: asked,
+      n: asked.length * 4,
+      a: a.filter(x => A.has(x[0])),
+      d: d.filter(x => A.has(x[0])),
+      f: f.map(x => x[0]).filter(n => A.has(n)),
+      fx,
+      t: asked,
+      ready
+    };
   }
   return {
     units,
@@ -2809,14 +2826,16 @@ const offerScores = () => {
 };
 // The universe of the units in play play with its pair scores (offerCells, offerScores; sc), kept while the state, the
 // data, the subject and the pooled pairs stay as they are (app.js stateNow, dataNow): the questions planned ahead on one
-// state read them once. Where a part of this file runs alone (no stateNow), made again at each call.
+// state read them once. Where a part of this file runs alone (no stateNow), made again at each call. ask: the chosen
+// units a question may ask (offerCells), the same list for the universe kept.
 let OFFER_U = null;
-const offerUniverse = play => {
+const offerUniverse = (play, ask = null) => {
   const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null;
-  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.pc === PCONF) return OFFER_U.C;
-  const C = offerCells(play);
+  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.ask === ask && OFFER_U.pc === PCONF)
+    return OFFER_U.C;
+  const C = offerCells(play, ask);
   C.sc = offerScores();
-  OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
+  OFFER_U = key === null ? null : {key, play, ask, pc: PCONF, C};
   return C;
 };
 // The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record
@@ -2869,15 +2888,17 @@ const offerMarks = (C, play, known, M) => {
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
 // (none outside a comeback). {rec: the record's text (core.js offPack), marks: the inputs' marks (offerMarks), offers, N:
 // each stratum's cells, m: the offers each gives, C: the universe}; null with no unit met. M: the state model (stateM's),
-// c: the first-launch answer in force (read only with a model; given by the tests).
+// c: the first-launch answer in force (read only with a model; given by the tests). ask: the units the player chose to
+// play (the custom quiz), the only ones a question asks and the value counts (valueDraw); none: every unit in play.
 // The units in play sorted (OFFER_V 2): the universe, the choices and the sample read them in one order whatever the
 // pool's (app.js spPlay and sciPlay put the species met first), as pl's stamp does; kept per list, so the universe kept
 // for a pool (offerUniverse) is still found.
 const OFFER_PLAY = new WeakMap();
 const offerPlay = play => OFFER_PLAY.get(play) || OFFER_PLAY.set(play, [...play].sort()).get(play);
-function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
+function wholeOffers({at, play: play0, ask: ask0 = null, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
   const play = offerPlay(play0),
-    C = offerUniverse(play),
+    ask = ask0 ? offerPlay(ask0) : null,
+    C = offerUniverse(play, ask),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;
   const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),
@@ -2916,7 +2937,7 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
     });
   }
   // with what the value draw reads again (valueDraw): kept, the offers the record holds; the question's inputs
-  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, R, M, c} : null;
+  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, ask, R, M, c} : null;
 }
 // The selection record sl with the offers W (wholeOffers'), their inputs' marks and the value draw's pick on them (vd:
 // valueTag, D the draw when already made), each left out as offerTag says; null when the offers do not fit (or none).
@@ -3064,9 +3085,10 @@ function valueDraw(W, T = bracketAim().Ts) {
     U = L.map(() => 0),
     lam = L.map(() => 1);
   if (M) {
-    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them
+    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them;
+    // the targets: the units in play, or the units the player chose to play (W.ask)
     const qs = L.map(o => ({st: offerState(o, M, c), t: o.t, from: (GX(o.t) || {}).from, k: o.k, chs: o.chs, R: W.R ? W.R(o.t) : 1})),
-      ts = offerPlay(W.play).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
+      ts = (W.ask || offerPlay(W.play)).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
       F = stateValue(P, qs, ts).offers;
     qs.forEach((q, i) => {
       // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an

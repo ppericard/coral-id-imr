@@ -1268,10 +1268,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
       fitStage();
     }
     // Every mix-up of the photo quiz (and of the custom quiz), a contrast question's too (CONTRAST: one queue, one gap).
-    // Not the ultimate exam's: nothing comes between its questions. Where the value draw serves (valueServes), none:
-    // nothing schedules a pair after a miss, the mix-up's pair is a duel offer the draw weighs (planValue), and the
-    // feedback does not say it comes back. The custom quiz keeps its Again: the draw does not serve it.
-    if (photoQuiz(cur) && !uq && !(typeof valueServes === 'function' && valueServes(cur)))
+    // Not the ultimate exam's: nothing comes between its questions. Where the value draw serves (model.js valueOn), none,
+    // in the custom quiz as in the photo quiz: nothing schedules a pair after a miss, the mix-up's pair is a duel offer
+    // the draw weighs (planValue), and the feedback does not say it comes back.
+    if (photoQuiz(cur) && !uq && !(typeof valueOn === 'function' && valueOn()))
       again = rematchAdd(
         [target, c],
         answersSoFar() - 1,
@@ -3263,10 +3263,10 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // on this question's proposals, for the record (s0, r0).
   const brk = !sel && typeof bracketAim === 'function' && typeof brkServe === 'function' && SERVE && !cbIn(cur) ? bracketAim() : null;
   let base0 = null;
-  // The value draw served (model.js SERVE 2, valueServes; docs/LEARNING.md "The value draw served"): no Again, and the
-  // queue of mix-ups is never read (answer queues none): a pair mixed up is a duel offer the draw weighs (planValue).
-  // Never in the custom quiz, which keeps its own unit draw, choices and Again.
-  const vs = typeof valueServes === 'function' && valueServes(cur);
+  // The value draw served (model.js SERVE 2, valueOn; docs/LEARNING.md "The value draw served"): no Again, and the queue of
+  // mix-ups is never read (answer queues none): a pair mixed up is a duel offer the draw weighs (planValue). The custom
+  // quiz is the same engine on the units the player chose.
+  const vs = typeof valueOn === 'function' && valueOn();
   // A contrast question (CONTRAST): the oldest pair a mix-up queued, CONTRAST.GAP questions after it and after the last one.
   // Within reach (model.js reachPick; docs/LEARNING.md "Within reach"): a pair due but out of reach now waits in its place
   // (out: this question's count) and the next pair due is tried; it is tried again at the next question.
@@ -3381,13 +3381,17 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     from = start ? cards : warm ? warmL : due.length ? due : met.length ? met : list,
     last4 = lastQs.slice();
   // The value draw served (vs, above): the question is the offer it draws over the whole tree, a comeback's too (with its
-  // recall), beside a card of its own; not the first cards nor a unit due after its card (the path's: no offer is a card),
-  // nor the custom quiz (the player's limit). No offer (none met, none drawn): the bracket's rule below.
-  const vq = vs && !sel && !start && !due.length ? planValue(cur, at, play, warm, cards, ease, knownNow) : null;
+  // recall), beside a card of its own; not the first cards nor a unit due after its card (the path's: no offer is a card).
+  // The custom quiz goes through the same draw: only the units it may ask differ, those the player chose (sel), with
+  // the choices and a duel's other side among the units unlocked, never a locked one (one progression path). No offer
+  // (none met, none drawn): the bracket's rule below.
+  const vq = vs && !start && !due.length ? planValue(cur, at, sel ? unlocked(play) : play, warm, cards, ease, knownNow, sel) : null;
+  if (vq && sel) vq.q.custom = 1;
   const t = vq ? vq.t : sel ? nextTarget(warm ? warmL : sel, customDraw) : nextTarget(from);
   if (sel && !introduced(t)) cards = [t];
-  // The unit the value draw asks is at its mastery exam: the exam's question on it, as on the unit the draw chose below.
-  const vex = vq && !warm && examReady(t) && examSet(t);
+  // The unit the value draw asks is at its mastery exam: the exam's question on it, as on the unit the draw chose below
+  // (never in the custom quiz, which has no exam).
+  const vex = vq && !sel && !warm && examReady(t) && examSet(t);
   if (vq && !vex) return vq.q;
   // A look-alike duel slipped into the photo quiz (docs/LEARNING.md "Look-alike duels slipped into the photo quiz"): the
   // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
@@ -3544,11 +3548,13 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
 // with 0 to 3 traps, a duel (the look-alike pairs' and the pairs mixed up: no Again, model.js offerCells), a Find the X
 // (the other tiles drawn as planFind draws them) or typed. cards: a card of its own shown beside it; ease: holdEase's;
 // known: knownNow. Its record (selPlan's keys, route by format, pp the chance the draw read) holds the offers and the
-// draw's pick (o, vd: model.js offerSel), so the answer logs what it was drawn from. {t, q}, the unit asked written as
-// nextTarget writes it; null when there is no offer or anything fails (the bracket's rule then plans it).
-function planValue(cur, at, play, warm, cards, ease, known) {
+// draw's pick (o, vd: model.js offerSel), so the answer logs what it was drawn from. ask: the units the player chose to
+// play (the custom quiz): the only ones asked and counted, the rest of the draw the same; none: every unit in play.
+// {t, q}, the unit asked written as nextTarget writes it; null when there is no offer or anything fails (the bracket's
+// rule then plans it).
+function planValue(cur, at, play, warm, cards, ease, known, ask = null) {
   try {
-    const W = wholeOffers({at, play, R: warm ? recallAt : null}),
+    const W = wholeOffers({at, play, ask, R: warm ? recallAt : null}),
       D = W && valueDraw(W);
     if (!D) return null;
     const o = W.offers[D.i],
@@ -3608,12 +3614,6 @@ function planValue(cur, at, play, warm, cards, ease, known) {
     console.error('value draw', e);
     return null;
   }
-}
-// Whether the value draw serves the questions of quiz cur (model.js valueOn): the photo quiz's. Never the custom quiz's:
-// it is a mode of its own (the player's chosen units, their own draw and choices: planPhoto sel), so it keeps the rule it
-// has, its Again included (docs/decisions/2026-12-11-value-draw-served.md).
-function valueServes(cur) {
-  return typeof valueOn === 'function' && valueOn() && cur !== CUSTOM_H;
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned

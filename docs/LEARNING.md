@@ -1088,10 +1088,16 @@ switches it on (REE-492: after the drift study REE-485 and its refit, and the re
 method).
 
 - **Where.** The photo quiz (`quiz.js` `planPhoto`, `planValue`): every question but a unit's first cards and a unit due
-  after its card (the path's: a card is no offer), and outside the custom quiz (the player's limit). A comeback's question
-  goes through the same draw, each offer's chance with its unit's recall. A question beside a card of its own is the
-  draw's. A unit at its mastery exam when the draw asks it gets the exam's question, as when the bracket's draw asks it.
-  With no offer (none met) the bracket's rule plans the question.
+  after its card (the path's: a card is no offer). A comeback's question goes through the same draw, each offer's chance
+  with its unit's recall. A question beside a card of its own is the draw's. A unit at its mastery exam when the draw
+  asks it gets the exam's question, as when the bracket's draw asks it. With no offer (none met) the bracket's rule plans
+  the question.
+- **The custom quiz is the same engine on fewer units** (Pierre, 2026-12-12 06:18 Manila: «le quiz personnalisé il doit
+  aussi tourner sur le nouveau moteur avec les mêmes règles que le quiz normal … la seule différence, c'est les unités
+  qu'on choisit de jouer»). Its questions go through the same draw: the offers hold only the cells that ask a unit the
+  player chose (`model.js` `offerCells` `ask`), and the value counts those units; the formats, the aim, the fallback,
+  the brake and the record are the same. The choices and a duel's other side come from the units the player has
+  unlocked, never a locked one (rule L4). No Again there either, and no mastery exam, as today.
 - **The question asked is the offer drawn**: its unit, its observation's photos (the corallites as the hint where
   `photoSet` gives one), its format and its choices, from the offers over the whole tree made for this question
   (`model.js` `wholeOffers`, at the answers count it shows at). Four names with 0 to 3 traps, a duel, a Find the X (the
@@ -1101,9 +1107,7 @@ method).
 - **No Again: one 2-choice format, the duel** (Pierre, 2026-12-10 16:40 and 2026-12-11 14:51). A pair the player mixed up
   is a duel offer from the mix-up on, beside the look-alike pairs (`model.js` `offerCells`, `OFFER_V` 3): no post-miss
   trigger, no fixed delay, no queue. A miss queues nothing (`quiz.js` `answer`: `rematchAdd` is not called, so the
-  feedback no longer says the pair comes back) and the queue is never read. This holds where the draw serves
-  (`quiz.js` `valueServes`): the custom quiz is a mode of its own, with its own unit draw and choices, and keeps its
-  Again as it is. What
+  feedback no longer says the pair comes back) and the queue is never read; the custom quiz has no Again either. What
   the Again did and where it goes: its trigger after a miss and its spacing (`CONTRAST.GAP`, `Q`), its reach coin, its
   waiting age `wa`, its pending kind: gone; its prompt "Again: A or B?": the duel's "Look-alikes: A or B?"; its mode
   `quiz|k2` (the state's `again` format part): the duel's `quiz|d|k2` (`qduel`); a mimicry pair's Again on the pair's
@@ -1377,8 +1381,8 @@ the band around the aim. An Again not served waits in its place, as a pair out o
 place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
 
 **Where the value draw serves** (`SERVE` 2, built switched off: "The value draw served") there is no Again and no
-queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read. The custom quiz, which the
-draw does not serve, keeps this section as it is.
+queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read, in the custom quiz as in
+the photo quiz.
 
 ### Look-alike duels slipped into the photo quiz
 

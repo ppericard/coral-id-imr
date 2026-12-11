@@ -29,11 +29,18 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   rule; the replay reads the answers, whatever chose them. `SEL_V` is the selection policy's version, raised when the
   served policy changes; it moves only with the switch, so the bracket's records and seeded numbers stay as they are.
 - **What stays outside the draw**: a unit's first cards and a unit due after its card (the path's: no offer is a card),
-  the custom quiz, the Duel tab, the ultimate exam; a unit at its mastery exam when the draw asks it gets the exam's
-  question, as under the bracket; with no offer, the bracket's rule. The custom quiz is a mode of its own (the
-  player's chosen units, their own draw and choices: `quiz.js` `planPhoto` `sel`), which the value draw never serves
-  (`valueServes`). Pierre's words of 14:51 are about the draw's two 2-choice formats, so they are not widened to it: it
-  keeps its Again as it is today, and a miss there still queues its pair (Codex on #1920; the integrator, 2026-12-11).
+  the Duel tab, the ultimate exam; a unit at its mastery exam when the draw asks it gets the exam's question, as under
+  the bracket; with no offer, the bracket's rule.
+- **The custom quiz runs on the same engine, on the units the player chose.** Pierre, 2026-12-12 06:18 Manila: «le
+  quiz personnalisé il doit aussi tourner sur le nouveau moteur avec les mêmes règles que le quiz normal. C'est juste
+  qu'on réduit les genres, on réduit les unités avec lesquelles on travaille. Le moteur il est le même. Là, tu es en
+  train de créer des exceptions ou de garder plutôt des exceptions qui n'ont pas lieu d'être. Donc, le quiz
+  personnalisé, il doit tourner sur le même moteur, et la seule différence, c'est les unités qu'on choisit de jouer.»
+  This corrects two earlier states of this PR: the custom quiz left outside the draw with no Again, then (the
+  integrator's instruction of 2026-12-11, on Codex's finding) left outside it with its Again kept. Under the switch its
+  questions go through the same value draw, the offers holding only the cells that ask a chosen unit (`model.js`
+  `offerCells` `ask`): no Again, the same formats, aim, fallback and brake, one code path. Its choices and a duel's
+  other side come from the units unlocked, never a locked one (rule L4), as its choices do today.
 - **What the Again did, carried or dropped**: its prompt becomes the duel's ("Look-alikes: A or B?"), its mode the duel's
   (`quiz|d|k2`); the line "This pair comes back as a duel in a moment" is not shown (nothing brings it back); a mimicry
   pair's Again on the pair's species becomes a duel on the units' own photos (the offers leave the mimicry class out, as

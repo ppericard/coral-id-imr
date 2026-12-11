@@ -162,13 +162,21 @@ const digest = L =>
     .digest('hex');
 
 // The off path's pin: this test's seeded run (play below, SERVE 1, the state model served, a pair queued as a miss would
-// queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741, again at a3aa22ac,
-// and on it with #1913 merged (this branch's parent): the same digest. A change that means to move the photo quiz's
+// queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741, again at a3aa22ac
+// and at acc288d3 (with #1913 on it): the same digest. A change that means to move the photo quiz's
 // questions or their records with the switch off pins it again and says why.
 const MAIN_PIN = 'b2fc55a1932b8d16c3cfa3702c41080fffbe4321dbc17f950b780c728f15aa62';
+// The custom quiz's off path, pinned the same way on origin/main: the units A, B and C chosen, the same pair queued.
+const CHOSEN = ['A', 'B', 'C'],
+  MAIN_PIN_CUSTOM = '4f0e9698da80ed6e9b45418927dfade1a56f608c804b82cd1d3b4ccb5d3d18d8';
+const customRun = (serve, n = 40, due = ['C', 'D']) => {
+  const G = game({serve, custom: CHOSEN});
+  return {G, run: play(G, n, due, G.app.CUSTOM_H)};
+};
 module.exports = {game, play, digest};
 if (process.env.VALUESERVE_PIN) {
   console.log(digest(play(game({serve: 1}), 40, ['C', 'D'])));
+  console.log(digest(customRun(1).run));
   return;
 }
 if (process.env.VALUESERVE_SIM_ONLY) return;
@@ -240,32 +248,60 @@ test('switched on: a pair mixed up before is served as a duel with no miss to tr
   );
 });
 
-// The custom quiz (the player's chosen units) is a mode of its own: its unit draw and its choices are its own, the value
-// draw never serves it (quiz.js valueServes), and Pierre's words on the Again were about the draw's two 2-choice formats.
-// So the switch leaves it as it is, its Again included.
-test('switched on: the custom quiz is not the draw’s: its questions and its Again are the same with the switch on or off', () => {
-  const run = serve => {
-    const G = game({serve, custom: UNITS6}),
-      cur = G.app.CUSTOM_H;
-    assert.strictEqual(G.app.valueServes(cur), false, 'never the custom quiz, SERVE ' + serve);
-    assert.strictEqual(G.app.valueServes('quiz'), serve === 2, 'the photo quiz, SERVE ' + serve);
-    return play(G, 30, ['C', 'D'], cur);
-  };
-  const on = run(2),
-    off = run(1);
+// The custom quiz runs on the same engine as the photo quiz; the only difference is the units the player chose to play
+// (Pierre, 2026-12-12 06:18 Manila: «le quiz personnalisé il doit aussi tourner sur le nouveau moteur avec les mêmes
+// règles que le quiz normal. C'est juste qu'on réduit les genres, on réduit les unités avec lesquelles on travaille»).
+// Switched off it is main's; switched on it draws by value among the offers on its units only, with no Again.
+test('the custom quiz: switched off, main’s questions and records; switched on, the value draw on the chosen units alone', () => {
+  const off = customRun(1);
   assert.ok(
-    off.some(x => x.raw.again),
-    'switch off: the Again queued is served'
+    off.run.some(x => x.raw.again),
+    'switch off: the Again queued is served, as today'
   );
+  assert.ok(off.run.every(x => !x.sl || (!x.sl.o && !x.sl.vd)));
+  assert.strictEqual(digest(off.run), MAIN_PIN_CUSTOM);
+  // switched on: each question is the offer vd names, on a chosen unit; the choices and a duel's other side may be any
+  // unit unlocked; no Again, served or offered, though a pair was queued
+  const {G, run} = customRun(2, 90),
+    formats = new Set(),
+    asked = new Set(),
+    others = new Set();
+  for (const [i, x] of run.entries()) {
+    const sl = x.sl,
+      o = sl && C.offRead(sl.o),
+      vd = sl && C.vdRead(sl.vd),
+      q = x.raw;
+    assert.ok(o && vd, `question ${i}: its record holds o and vd (${JSON.stringify(sl)})`);
+    assert.strictEqual(sl.v, 6);
+    assert.ok(JSON.stringify(C.selCheck(sl)) === JSON.stringify(sl), `question ${i}: the sheet keeps the record whole`);
+    const of = o.of[vd.i];
+    assert.ok(CHOSEN.includes(q[1]), `question ${i}: a chosen unit is asked (${q[1]})`);
+    assert.strictEqual(of.u, G.app.obsTag(q[1]), `question ${i}: the unit drawn`);
+    assert.strictEqual(sl.pp, o.p[vd.i], `question ${i}: the chance planned is the offer's`);
+    assert.ok(!q.again && !o.of.some(y => y.s === 'a'), `question ${i}: no Again, served or offered`);
+    assert.strictEqual(q.custom, 1, `question ${i}: marked as the custom quiz's`);
+    // every offer of the set asks a chosen unit
+    const tags = CHOSEN.map(n => G.app.obsTag(n));
+    assert.ok(
+      o.of.every(y => tags.includes(y.u)),
+      `question ${i}: every offer asks a chosen unit`
+    );
+    formats.add(of.s);
+    asked.add(q[1]);
+    q[2].forEach(n => CHOSEN.includes(n) || others.add(n));
+  }
+  assert.deepStrictEqual([...asked].sort(), CHOSEN, 'each chosen unit is asked');
+  assert.deepStrictEqual([...formats].sort(), ['d', 'n', 't'], `formats served: ${[...formats]}`);
+  assert.ok(others.size > 0, 'wrong choices come from the other units unlocked too');
+  assert.strictEqual(G.app.rematch.length, 1, 'the queue is never read');
+  // the same questions with nothing queued: no Again's trigger
   assert.deepStrictEqual(
-    on.map(x => x.q + x.f),
-    off.map(x => x.q + x.f),
-    'the same questions, the Again among them'
+    customRun(2, 90, null).run.map(x => x.q + x.f),
+    run.map(x => x.q + x.f)
   );
-  assert.ok(
-    on.every(x => !x.sl || (!x.sl.o && !x.sl.vd)),
-    'no question of it is drawn from the offers'
-  );
+  // the photo quiz of the same player may ask any unit: the unit set is the only difference
+  const all = new Set(play(game({serve: 2}), 90).map(x => x.raw[1]));
+  assert.ok([...all].some(n => !CHOSEN.includes(n)));
 });
 
 // Pierre, 2026-12-11 14:52 Manila: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer dessus jusqu'à ce
