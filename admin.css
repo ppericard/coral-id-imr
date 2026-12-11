@@ -4177,6 +4177,13 @@ button.adm-chip.adm-cauto[aria-expanded='true'] {
   fill: color-mix(in srgb, var(--accent) 18%, transparent);
   stroke: none;
 }
+/* The grey zone over the first answers, "Finding the level" (REE-477). */
+.adm-jl rect.lvfind {
+  fill: color-mix(in srgb, var(--muted) 16%, transparent);
+}
+.adm-jl text.lvfind {
+  font-style: italic;
+}
 .adm-jl text.s {
   fill: var(--good);
   font-size: var(--fs-s);

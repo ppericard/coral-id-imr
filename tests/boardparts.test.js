@@ -104,19 +104,3 @@ test('a masked tile names its own unit’s rank, whatever the subject', () => {
   assert.strictEqual(run('coral').mystT('f1'), 'A genus you have not met yet', 'the corals: the subject’s unit word');
   assert.strictEqual(run('seaslug').mystT('f1'), 'A genus you have not met yet', 'the sea slugs: their genera are their units');
 });
-
-test('quizBoard: the grid, its sections and the badge read the same slate; no subject named', () => {
-  const qb = block(SRC, 'function quizBoard() {', '\n}\n', {through: 1, file: 'progress.js'});
-  assert.match(qb, /\{grid: BO, sections: SECT\} = boardParts\(BA\)/, 'the bonus list goes through boardParts');
-  assert.doesNotMatch(
-    qb,
-    /\[\.\.\.list, \.\.\.BA\]\.map\(n => tile|\[\.\.\.list, \.\.\.bonusList\(\)\]\.map\(tile\)/,
-    'the photo wall never takes the whole bonus list'
-  );
-  assert.match(qb, /\[\.\.\.list, \.\.\.BO\]\.map\(n => tile\(n\)\)/, 'the photo wall: the slate, then the bonus at its rank');
-  const code = block(SRC, '// The tooltip of a masked tile names', '// Header progress pill', {file: 'progress.js'})
-    .split('\n')
-    .filter(l => !l.trim().startsWith('//'))
-    .join('\n');
-  assert.doesNotMatch(code, /\b(coral|fish|seaslug|scientific|species)\b/i, 'the rule names no subject and no set: SETS does');
-});

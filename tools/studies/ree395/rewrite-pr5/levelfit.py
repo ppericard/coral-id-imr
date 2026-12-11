@@ -71,7 +71,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
 PARAMS = os.path.join(HERE, 'params.json')
 
-# ---- Declared before the real run (the README and the note repeat them; tests/ree395rw5.test.js checks they agree).
+# ---- Declared before the real run (the README and the note repeat them; levelfit.test.js checks they agree).
 RULE = {
     'min_answers': 100,  # a player is a test unit from this many answers in the subject (rule L11's default gate)
     'min_players': 5,  # fewer test units: the measure cannot tell (rule L11's default gate)
@@ -109,6 +109,8 @@ def factor(name):
         return 1.0, lambda r: [r['p'] + '|' + r['u']]
     if name == 'fmt':
         return 1.0, lambda r: [r['fmt']]
+    if name.startswith('slope:'):  # a player's own slope on a count of their practice (REE-474): one node per player, weighted (weight)
+        return 1.0, lambda r: [r['p']]
     if name.startswith('fmt-'):  # the formats, one of them read as the one it would be the same as (FMT_AS): no node of its own
         f = name[4:]
         return 1.0, lambda r: [FMT_AS[f] if r['fmt'] == f else r['fmt']]
@@ -133,6 +135,21 @@ def factor(name):
         t = name[4:]
         return -1.0, lambda r: [str(r['tags'][t])] if (r.get('tags') or {}).get(t) not in NO_VALUE else []
     raise ValueError(name)
+
+
+def weight(name):
+    """What a row weighs on its node of a factor: None for 1, every level's. A player's own slope (slope:<count>, REE-474:
+    ../../ree474/README.md) weighs the log of 1 + that count of the row (np: the player's earlier answers in the subject;
+    nu: on the unit), so its node is a rate, in logits per unit of that log."""
+    if name.startswith('slope:'):
+        k = name[6:]
+        return lambda r: math.log1p(r.get(k, 0))
+    return None
+
+
+def player_side(name):
+    """A factor of the player's own side: the held-out filter starts it at 0 and moves it with the player's answers."""
+    return name in ('player', 'pu') or name.startswith('slope:')
 
 
 def nuisance(name):
@@ -167,6 +184,7 @@ def build(rows, facs):
     blocks = []
     for name in facs:
         sign, keys = factor(name)
+        wt = weight(name)
         lv = {}
         for i, r in enumerate(rows):
             for key in keys(r):
@@ -174,7 +192,7 @@ def build(rows, facs):
                     lv[key] = len(lv)
                 I.append(i)
                 J.append(col + lv[key])
-                V.append(sign)
+                V.append(sign if wt is None else sign * wt(r))
         if lv:
             blocks.append({'name': name, 'start': col, 'q': len(lv), 'levels': list(lv), 'par': name})
             col += len(lv)
@@ -245,7 +263,7 @@ def pooled_eta(r, M, facs):
     (a node the others never answered: 0, its prior mean)."""
     eta = sum(b * v for b, v in zip(M['fixed'], fixed_vals(r)))
     for name in facs:
-        if name in ('player', 'pu'):
+        if player_side(name):
             continue
         sign, keys = factor(name)
         eff = M['effects'].get(name, {})
@@ -254,19 +272,30 @@ def pooled_eta(r, M, facs):
     return eta
 
 
-def predict(rows, M, facs):
+def predict(rows, M, facs, side=None):
     """The next-answer chance of each row of one held-out player, in their order. Their level a (variance SD_player^2)
     and unit deviations d_u (SD_pu^2) start at 0; after each answer each moves by its variance times the surprise,
     damped by 1 + V h (V the sum of the two variances, h the Fisher information). The chance integrates the
-    uncertainty left (the logistic-normal approximation eta / sqrt(1 + pi V / 8))."""
+    uncertainty left (the logistic-normal approximation eta / sqrt(1 + pi V / 8)).
+    A player's own slopes (the factors slope:<count> among facs; REE-474) are parts like the level: each starts at 0
+    with its spread, loads its row's weight (weight) on eta, and takes its share of the same surprise.
+    side (none: the filter above, to the last digit): {q: (root, unit), the process noise a part's variance grows by
+    before each answer that reads it (the state's answer clock, core.js stateStep); trace: a function called after each
+    answer with (its index, its row, {a, va, d, vd, slopes: {factor: [mean, variance]}, h}), the filter's own state,
+    read and never changed}."""
     va = M['sd'].get('player', 0.0) ** 2
     vu0 = M['sd'].get('pu', 0.0) ** 2
+    q = (side or {}).get('q') or (0.0, 0.0)
+    trace = (side or {}).get('trace')
+    slopes = [(n, weight(n), [0.0, M['sd'].get(n, 0.0) ** 2]) for n in facs if n.startswith('slope:')]
     a, d, vd, out = 0.0, {}, {}, []
-    for r in rows:
+    for i, r in enumerate(rows):
         g, u = guess(r), r['u']
-        m = pooled_eta(r, M, facs) + a + d.get(u, 0.0)
-        vu = vd.get(u, vu0)
-        V = va + vu
+        ws = [w(r) for _, w, _ in slopes]
+        va += q[0]
+        m = pooled_eta(r, M, facs) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
+        vu = vd.get(u, vu0) + q[1]
+        V = va + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
         out.append(g + (1 - g) * sig(m / math.sqrt(1 + math.pi * V / 8)))
         s = sig(m)
         p = min(max(g + (1 - g) * s, 1e-12), 1 - 1e-12)
@@ -278,6 +307,12 @@ def predict(rows, M, facs):
         d[u] = d.get(u, 0.0) + vu * grad / den
         va -= va * va * h / den
         vd[u] = vu - vu * vu * h / den
+        for w, x in zip(ws, slopes):
+            v = x[2][1]
+            x[2][0] += w * v * grad / den
+            x[2][1] = v - w * w * v * v * h / den
+        if trace:
+            trace(i, r, {'a': a, 'va': va, 'd': d, 'vd': vd, 'slopes': {x[0]: x[2] for x in slopes}, 'h': h})
     return out
 
 

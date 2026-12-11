@@ -1076,7 +1076,8 @@ function recordAnswer({
     ...cvField()
   };
   // The question's selection record (selPlan, model.js shadowDraw), with the prediction as scored (pd): the scorer's e
-  // with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01. Logged only (the sheet keeps it in
+  // with the format's offset, as the hold reads a logged row (core.js holdE: none where the state has its own format
+  // part, sc's b), to 0.01. Logged only (the sheet keeps it in
   // the Context as s): no score, replay or rule reads it.
   if (sl) {
     const slr = typeof res.e === 'number' ? selRec({...sl, pd: r2(holdE(res.e, mq, ans.ch, ans.sc))}) : sl;
@@ -3588,8 +3589,8 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned
-// prediction pp (model.js plannedP: every term of the scorer's expectation, the format's offset read from the mode the
-// answer will be logged with, a comeback's recall) and x's keys (wa: an Again's waiting age). The ordinary draw's comes from
+// chance pp (selPP: the prediction the answer will be scored with, the format read from the mode the answer will be logged
+// with, a comeback's recall) and x's keys (wa: an Again's waiting age). The ordinary draw's comes from
 // the shadow (model.js shadowDraw), with the selectors' choices. It writes nothing and draws no random number, so the
 // question is the same with it or without it; null when anything fails (the answer is then logged without one).
 function selPlan(q, r, x = {}) {
@@ -3603,8 +3604,9 @@ function selPlan(q, r, x = {}) {
     return null;
   }
 }
-// The planned prediction of question q (model.js plannedP), the format's offset read from the mode its answer will be
-// logged with and a comeback's recall: the record's pp, and the chance the bracket reads of each offer (brkServe).
+// The planned chance of question q (model.js planP: the player state's while the subject's state is on, else plannedP's
+// full prediction), the format read from the mode its answer will be logged with and a comeback's recall: the record's
+// pp, and the chance the bracket reads of each offer (brkServe).
 function selPP(q) {
   const [cur, t, chs, , set, kq] = q,
     typed = !!set.typed,
@@ -3618,7 +3620,7 @@ function selPP(q) {
       (k < (photoQuiz(cur) ? 4 : chs.length) ? '|k' + k : '') +
       (typed ? '|t' : '') +
       (set.exam ? '|x' : '');
-  return plannedP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1);
+  return planP(t, typed ? [] : chs, k, typed, set.shown || [], mq, q.warm && typeof q.cb === 'number' ? q.cb : 1);
 }
 // The bracket's choice among the offers qs of one question (docs/LEARNING.md "The bracket"; model.js bracketPick): the same
 // unit, format and choices on other observations, the first the one draw's own. A: the aim (model.js bracketAim), r: the
@@ -3630,21 +3632,21 @@ function selPP(q) {
 // gen), logged as g (core.js genPack) with each offer's chance to be served given them (model.js servedChances), when it
 // lists these offers.
 function brkServe(A, qs, r, base, must, gen = null) {
-  // Each offer's chance: the first through every term of the scorer (selPP); another on the same choices and plausible
-  // choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
+  // Each offer's planned chance (selPP); under plannedP (no state model: a reply with its terms), another offer on the same
+  // choices and plausible choices reads only its photos' terms again (model.js offerP: the same number at fewer reads).
   const a = selPP(qs[0]),
     c0 = qs[0][2],
     pls = qs.map((q, i) =>
       !i
         ? a
-        : q[5] === qs[0][5] && q[2].length === c0.length && q[2].every((n, j) => n === c0[j])
+        : typeof a.th === 'number' && q[5] === qs[0][5] && q[2].length === c0.length && q[2].every((n, j) => n === c0[j])
           ? offerP(q[1], a, q[4].shown || [])
           : selPP(q)
     ),
     ps = pls.map(x => x.pp),
     pk = bracketPick(ps, A.T, A.Ts),
     fits = must || bracketServes(pk);
-  // pl: the served offer's planned prediction, which the record and the shadow read instead of reading it again.
+  // pl: the served offer's planned chance, which the record and the shadow read instead of reading it again.
   return {
     q: qs[pk.i],
     pl: pls[pk.i],

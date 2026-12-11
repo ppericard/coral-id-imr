@@ -1,8 +1,8 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-395 rewrite, PR 5: the offline fit's tools (tools/studies/ree395/rewrite-pr5/): the loader (prep.js), the committed
 // parameters' check (levelfit.py --check, standard library only) and, with numpy and scipy (tools/requirements.txt,
 // installed by checks.yml; skipped without them), the estimator and its acceptance test on simulated answers
-// (tests/ree395rw5_check.py). Made-up answers, devices and names only (rules D1, D2). Q316_PYTHON: another python3.
+// (test_check.py). Made-up answers, devices and names only (rules D1, D2). Q316_PYTHON: another python3.
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -10,8 +10,8 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5'),
+const ROOT = path.join(__dirname, '..', '..', '..', '..'),
+  DIR = __dirname,
   PY = process.env.Q316_PYTHON || 'python3';
 const Pr = require(path.join(DIR, 'prep.js')),
   C = require(path.join(ROOT, 'core.js'));
@@ -129,6 +129,57 @@ test('prep.js: devices become D1, D2..., rows without one are left out, and the 
   assert.deepStrictEqual(X.rows[0].tags, {view: 'mixed', quality: '2', source: 'inat', photos: 'several'});
   assert.deepStrictEqual(X.rows[1].lin, {}, 'a genus the lineage does not hold has no node above it');
   assert.deepStrictEqual(X.nodes, {'l:3': {name: 'Aaa', rank: 'Genus'}, 'l:2': {name: 'F', rank: 'Family'}});
+});
+
+test('prep.js keys a row to its player by column A: a player’s devices are one, a row before the Device column counts, the counts add up (REE-481)', () => {
+  const S = {
+    C: {...C, gameOf: () => ['Aaa'], unitIn: (s, id) => id, subjectOf: s => ({id: s})},
+    A: {photoMeta: () => ({}), photoMetaFish: () => ({})},
+    rd: f => (f === 'tools/taxonomy.json' ? {lineage: {coral: {root: 1, nodes: {1: {name: 'R', rank: 'Phylum'}}, gen: {}}}} : f === 'data.json' ? {gen: {}} : {})
+  };
+  const B = {cg: new Map(), l: new Map(), rv: new Map(), y: new Map(), a: new Map()};
+  const put = (r, mode, dev, name) => {
+    B.cg.set(r, ['Aaa', 'Aaa', '1', mode, 'a1']);
+    B.l.set(r, ['Aaa Bbb Ccc Ddd']);
+    B.rv.set(r, ['coral', 'genus', '', '', '']);
+    B.y.set(r, dev ? [dev] : []);
+    B.a.set(r, name ? [name] : []);
+  };
+  B.cg.set(1, ['Genus shown']); // the header: not an answer read
+  put(2, 'quiz', '', 'Made-up Player One'); // logged before the Device column
+  put(3, 'quiz', 'raw-device-one', 'Made-up Player One');
+  put(4, 'quiz', 'raw-device-two', 'Made-up Player One'); // the same player on another device
+  put(5, 'quiz', 'raw-device-two', 'Made-up Player Two');
+  put(6, 'quiz', 'raw-device-two', ''); // no name: dropped and counted
+  put(7, 'wink', 'raw-device-one', 'Made-up Player Two'); // no quiz question: dropped and counted
+  const X = Pr.rowsOf(B, S),
+    out = JSON.stringify(X);
+  assert.ok(!/Made-up|raw-device/.test(out), 'no name and no device id leaves the loader');
+  assert.deepStrictEqual(
+    X.rows.map(r => [r.p, r.np]),
+    [
+      ['P1', 0],
+      ['P1', 1],
+      ['P1', 2],
+      ['P2', 0]
+    ],
+    "a player's earlier answers run across their devices"
+  );
+  assert.deepStrictEqual(X.read, {
+    rows: 6,
+    kept: 4,
+    dropped: {noname: 1, subject: 0, format: 1},
+    players: 2,
+    keyed_by: 'name',
+    counts: {noname: 1, format: 1, subject: 0, nolineage: 4, notaxon: 4}
+  });
+  assert.strictEqual(Pr.checkRead({rows: X.rows, read: X.read}), X.read);
+  assert.ok(Pr.checkRead({rows: X.rows}) instanceof Error, 'an export without its record fails');
+  assert.ok(Pr.checkRead({rows: X.rows, read: {...X.read, rows: 7}}) instanceof Error, 'counts that do not add up fail');
+  assert.ok(Pr.checkRead({rows: X.rows.slice(1), read: X.read}) instanceof Error, 'a kept count that is not the rows fails');
+  // without column A, the device stands in, as before: the row with no device is dropped
+  const D = Pr.rowsOf({...B, a: new Map()}, S);
+  assert.deepStrictEqual([D.read.keyed_by, D.read.dropped.nodev, D.rows.map(r => r.p)], ['device', 1, ['D1', 'D2', 'D2', 'D2']]);
 });
 
 test('prep.js reads every subject’s species from its photos, only a confirmed one, as the core does (REE-395)', () => {
@@ -282,7 +333,7 @@ test('the time block (timefit.py): additive, its rule declared once, and --check
   const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
   // additive: read and written again, the file is the same byte for byte; without the time block, today's readers read
   // the file they read before, and --check accepts it
-  const rt = py([path.join(__dirname, 'ree395rw5_time.py')]);
+  const rt = py([path.join(__dirname, 'test_time.py')]);
   assert.strictEqual(rt.status, 0, rt.stderr);
   const o = JSON.parse(rt.stdout);
   assert.deepStrictEqual(o, {round_trip: true, without_time: true, check_without_time: [], subjects_timed: Object.keys(P.subjects).sort()});
@@ -389,7 +440,7 @@ test('levelfit.py run takes the machine slot before any fit, and --check does no
 });
 
 test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both; --check reads the recorded steps', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_select.py')]);
+  const r = py([path.join(__dirname, 'test_select.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   for (const k of ['correlated', 'independent', 'gate'])
@@ -437,7 +488,7 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
 });
 
 test('levelfit.py max-T against Holm on simulated nested levels: less conservative with a real effect, its family-wise error held under the null', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_maxt.py')]);
+  const r = py([path.join(__dirname, 'test_maxt.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   // a hand-made family: two identical levels and their opposite. Each level's own p is 1 / 8 (3 players); the largest
@@ -462,7 +513,7 @@ test(
   'levelfit.py on simulated answers: known spreads come back, a spread of 0 stays off, a real level switches on, noise does not',
   {skip: !sci && 'no numpy/scipy'},
   () => {
-    const r = py([path.join(__dirname, 'ree395rw5_check.py'), '12']);
+    const r = py([path.join(__dirname, 'test_check.py'), '12']);
     assert.strictEqual(r.status, 0, r.stderr);
     const o = JSON.parse(r.stdout);
     const covers = (t, x) => t.ci95[0] <= x && x <= t.ci95[1];
@@ -501,7 +552,7 @@ test(
 );
 
 test('observers.py: an iNaturalist observer by login, another photo by its credited source, anonymous ids, no special case', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_observers.py')]);
+  const r = py([path.join(__dirname, 'test_observers.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   // one batched request (rule C7), the logins asked only for the iNaturalist observations
@@ -581,7 +632,7 @@ test(
   'the inert levels on simulated answers: a planted observer spread and Find the X offset switch on, none planted stays off',
   {skip: !sci && 'no numpy/scipy'},
   () => {
-    const r = py([path.join(__dirname, 'ree395rw5_inert.py'), '7']);
+    const r = py([path.join(__dirname, 'test_inert.py'), '7']);
     assert.strictEqual(r.status, 0, r.stderr);
     const o = JSON.parse(r.stdout);
     assert.deepStrictEqual([o.planted.observer.on, o.planted.find.on], [true, true], JSON.stringify(o.planted));

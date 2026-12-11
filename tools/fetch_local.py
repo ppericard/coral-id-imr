@@ -16,8 +16,9 @@
 # Pierre's own observations are no part of those caps (rule P1, docs/decisions/2026-11-24-own-observations-everywhere.md):
 # one read of his observations of every genus (own_pool), every one taken with every usable photo before the caps, the
 # Key-only need and PER_OBS apply, on the fish's and the sea slugs' criteria for his own (own_take: identified at the
-# genus or below, Research Grade or Needs ID; his photo even without a licence); they count as waiting, so a genus they
-# fill takes no other observer's. --own: his only.
+# genus or below, Research Grade or Needs ID; his photo even without a licence). They are a bonus outside every cap
+# (rule P1, docs/decisions/2026-12-09-own-photos-bonus.md): none of his, waiting or in play, counts in a genus's room, its Dauin count
+# (POOR) or the variety of the shortlist, so the other observers fill the room as if his were not there. --own: his only.
 # Caps, so the pile to sort stays small: at most DAUIN_CAP Dauin observations waiting per genus, Philippines ones only
 # while the genus has fewer than POOR Dauin photos, at most PH_CAP waiting. Each observation brings all its photos
 # (PER_OBS guards against an odd one with dozens; a game question shows the views of one colony); sorting by view,
@@ -43,6 +44,10 @@ from genera import key_only, cap_sheet
 from presence import confirmed_species  # the presence rule, defined once
 from taxonomy import inat_taxon  # the iNaturalist taxon of each genus, from tools/taxonomy.json
 from rights import licence, rights_rank  # a photo's licence and its rights tie-break, as core.js licOf / rightsRank
+import toward  # what counts toward a room, a cap or a level: autosort.js towardTarget, run by tools/toward.js
+# The run's answers of that rule, by record: main primes every record of the files once (one Node call); a function
+# primes what it reads, so a record new to the run costs one call per batch, and a test's records one call.
+COUNTS = toward.Flags()
 UA = {'User-Agent': inat.UA}
 LIC = 'cc-by,cc-by-nc,cc0'  # never share-alike: cc-by-sa and cc-by-nc-sa left out
 LICS = set(LIC.split(','))
@@ -137,7 +142,7 @@ def own_take(pool, tid, usedp, confirmed=lambda: (), skip=lambda pid: False):
     whoever named it, in the Philippines; abroad (the one difference, rules P1 and C8) Research Grade of a species
     confirmed in the Philippines (confirmed() gives their taxon ids). EVERY photo with an accepted licence or none (his
     own: never share-alike nor ND) not taken yet (usedp, updated here: photo ids; skip(id): an excluded photo), never cut
-    to PER_OBS. The caller records them; they count as waiting, so they take room from others."""
+    to PER_OBS. The caller records them; they are a bonus outside every cap (REE-412): they take no room from others."""
     out = []
     for o in pool:
         if (o.get('user') or {}).get('login') != OWN or not in_genus(o.get('taxon'), tid):
@@ -152,6 +157,16 @@ def own_take(pool, tid, usedp, confirmed=lambda: (), skip=lambda pid: False):
             usedp.update(str(ph['id']) for ph in P)
             out.append((o, P, loc))
     return out
+
+
+def dauin_count(x, cand, gone=lambda f: False):
+    """Dauin photos of a genus for POOR: those of its views x (data.json) taken near Dauin, and its candidates near Dauin
+    still in the files (gone(f): rejected, sent away or excluded). Pierre's own count in neither, in play or waiting: they
+    are a bonus outside every cap (rule P1, REE-412), so a genus he photographed still looks for others in the
+    Philippines as if his were not there (COUNTS: autosort.js towardTarget). tools/cand_gaps.py counts the same."""
+    COUNTS.prime([*(p for L in x['views'].values() for p in L), *cand])
+    site = sum(p.get('loc') == 'dauin' and COUNTS(p) for L in x['views'].values() for p in L)
+    return site + sum(p.get('loc') == 'dauin' and COUNTS(p) and not gone(p['f']) for p in cand)
 
 
 def cand_record(g, o, ph, loc):
@@ -431,7 +446,9 @@ def colonies(g, G, cand, cur, excl=lambda f: False):
     add, whichever genus list holds them), with "Not this genus" (curation out) applied both ways; without hidden,
     excluded, sheet-only (curation use 'ref'), extra, several-corals or coral skeleton (skel, rule P6) photos. Views as admin.js
     viewOf: a genus switched to 2 levels by curation (lv) has its medium photos join wide, a genus with 2 levels in
-    data.json keeps them apart. A colony photo counts whatever its growth form (REE-366)."""
+    data.json keeps them apart. A colony photo counts whatever its growth form (REE-366). Only colonies toward the cap
+    count (COUNTS: autosort.js towardTarget through tools/toward.py; never Pierre's own), as the admin's cell does (admin.js covCell cap; rule P1,
+    docs/decisions/2026-12-09-own-photos-bonus.md): what key_need and the Key-only full test compare with the cap."""
     gens = cur.get('genera') or {}
     k = gens.get(g) or {}
     hide, move, add, out = set(k.get('hide') or []), k.get('move') or {}, k.get('add') or {}, k.get('out') or {}
@@ -459,14 +476,17 @@ def colonies(g, G, cand, cur, excl=lambda f: False):
             for p in L:
                 if p['f'] in sent and p['f'] in madd: put(p, madd[p['f']], {})
     by = {}
+    COUNTS.prime(p for _, p in got)
     for v, p in got:
-        if p.get('multi') or p.get('extra') or p.get('skel') or p['f'] in hide or p['f'] in ref or excl(p['f']): continue
+        if p.get('multi') or p.get('extra') or p.get('skel') or not COUNTS(p) or p['f'] in hide or p['f'] in ref or excl(p['f']): continue
         by.setdefault(v, set()).add(p.get('o') or p['f'])
     return {v: len(s) for v, s in by.items()}
 
 
 def key_need(g, G, cand, cur, excl=lambda f: False, cap=None):
-    """Colonies a Key-only genus still lacks: cap (core.js CAP.sheet) per Colony and Close-up view, minus those it has."""
+    """Colonies a Key-only genus still lacks: cap (core.js CAP.sheet) per Colony and Close-up view, minus those it has.
+    Those it has are the other observers' colonies, as the admin's cap counts a cell (colonies): Pierre's own, in play or
+    waiting, count in no cap (REE-412)."""
     cap = cap_sheet() if cap is None else cap
     have = colonies(g, G, cand, cur, excl)
     return sum(max(0, cap - have.get(v, 0)) for v in kept_views(g, G, cur))
@@ -522,6 +542,8 @@ def main():
     used = {p.get('o') for g in GEN.values() for L in [*g['views'].values(), *(g.get('more') or {}).values()] for p in L}
     usedp = {re.sub(r'\D', '', p['f'].split('-')[-1]) for g in GEN.values() for L in [*g['views'].values(), *(g.get('more') or {}).values()] for p in L}
     cand = d.get("cand") or {}
+    # Every record of the files, asked of the one rule at once (one Node call: COUNTS, tools/toward.py).
+    COUNTS.prime([*(p for g in GEN.values() for L in g['views'].values() for p in L), *(p for L in cand.values() for p in L)])
     usedp |= {p['f'].split('-')[-1] for L in cand.values() for p in L}
     # A photo the admin restored comes back under its own name at the end (tidy), never as a new candidate.
     usedp |= {re.sub(r'\D', '', f.split('-')[-1]) for f in load_gone()}
@@ -530,10 +552,10 @@ def main():
     ADDED = {f for k in (CUR.get('genera') or {}).values() for f in (k.get('add') or {})}
     GONE = {f for k in (CUR.get('genera') or {}).values() for f in (k.get('out') or {})} | {k[5:] for k in (CUR.get('seen') or {}) if k.startswith('cand:')}
     # Candidates still waiting for the admin: the caps count only these, so each run refills what he has sorted.
-    waiting = lambda p: p['f'] not in ADDED and p['f'] not in GONE and not excluded(p['f']) and not set_aside(p['f']) and not p.get('skel')
+    # Pierre's own are a bonus outside every cap (rule P1, REE-412): never waiting in a room, nor in the Dauin count.
+    waiting = lambda p: p['f'] not in ADDED and p['f'] not in GONE and not excluded(p['f']) and not set_aside(p['f']) and not p.get('skel') and COUNTS(p)
     def dauin_n(g):
-        x = GEN[g]
-        return sum(p.get('loc') == 'dauin' or p.get('own') for L in x['views'].values() for p in L) + sum(p.get('loc') == 'dauin' and p['f'] not in GONE and not excluded(p['f']) for p in cand.get(g, []))
+        return dauin_count(GEN[g], cand.get(g, []), lambda f: f in GONE or excluded(f))
     # Observations waiting for genus g: from one source (loc) or all.
     # A Key-only genus's candidates guessed to be in a view it does not keep (Corallites) are not shown (admin.js
     # candQueue, capViews): they do not count as waiting either, or they would hold the room.
@@ -549,6 +571,7 @@ def main():
         if g not in HAVE: HAVE[g] = colonies(g, GEN, cand, CUR, excluded)
         return v in keep and HAVE[g].get(v, 0) < CAPS
     def waiting_obs(g, loc=None):
+        COUNTS.prime(cand.get(g, []))  # the records this run added to the genus: one call for them, none otherwise
         return {p.get('o') for p in cand.get(g, []) if (loc is None or p.get('loc') == loc) and waiting(p) and shown(g, p)}
     need = lambda g: key_need(g, GEN, cand, CUR, excluded) if g in KEY_ONLY else None
     def room_for(g, where):
@@ -562,8 +585,8 @@ def main():
         print(json.dumps({g: {'keyonly': g in KEY_ONLY, 'need': need(g), **{k: max(0, r) for k, r in (room_for(g, w) for w in (DAUIN, PHILIPPINES))}, **({'drop': drop[g]} if drop[g] else {})} for g in GEN if not ONLY or g in ONLY}))
         return
     # Pierre's own observations of every genus, one read (own_pool), taken whatever the genus's room, caps and Key-only need
-    # (rule P1: every one that meets the usual criteria, with every usable photo; they count as waiting for the room of
-    # the others). --own: his alone, no other search.
+    # (rule P1: every one that meets the usual criteria, with every usable photo; a bonus outside every cap, REE-412: the
+    # others fill the room as if his were not there). --own: his alone, no other search.
     TIDS = {g: inat_taxon(g, 'coral') for g in GEN if not ONLY or g in ONLY}
     POOL = own_pool(get, [t for t in TIDS.values() if t])
     for g in GEN:
@@ -603,13 +626,17 @@ def main():
             # Shortlist that varies: pick one by one the observation whose species and observer are least represented
             # so far (votes order breaks ties), and take all its photos. Between observations of as many votes, one with an
             # open licence (CC0, CC BY) or the admin's own before CC BY-NC (tie_key: rights_rank of its best photo, a
-            # tie-break only), then the votes order.
+            # tie-break only), then the votes order. Pierre's own come by own_take alone, never through this room, and his
+            # species do not count in the variety (REE-412: as if his were not there).
             pool = []
             for rank, o in enumerate(obs):
+                if (o.get('user') or {}).get('login') == OWN: continue
                 P = [ph for ph in o['photos'] if photo_ok(ph) and str(ph['id']) not in usedp and not excluded(photo_id=ph['id'])][:PER_OBS]
                 if P: pool.append((o, P, tie_key(o, P, rank)))
             n = Counter()
-            for p in out: n['t', p.get('t')] += 1
+            COUNTS.prime(out)
+            for p in out:
+                if COUNTS(p): n['t', p.get('t')] += 1
             while pool and r > 0:
                 o, P, _k = min(pool, key=lambda x: (n['t', x[0]['taxon']['name']], n['u', x[0]['user']['login']], x[2]))
                 pool = [x for x in pool if x[0]['id'] != o['id']]

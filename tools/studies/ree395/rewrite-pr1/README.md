@@ -21,4 +21,4 @@ in order of first appearance; the labels are local to one extract. Public inputs
   after a miss, per device, by subject and `SEL_V`; 4, the stock per unit and descriptor band, the share each device has
   seen, and the burst after a unit's first answer.
 
-Tests: `tests/ree395rw1.test.js` (the computed guess, the wrong-name shares, the shrinkage, the pooled odds).
+Tests: `node --test tools/studies/ree395/rewrite-pr1/readings.test.js` (the computed guess, the wrong-name shares, the shrinkage, the pooled odds). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.

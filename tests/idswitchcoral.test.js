@@ -11,7 +11,7 @@ require('./slot.js').testGuard();
 // whole and in the halves of a pair (A|B) and of a list (a space), in the JSON texts inside, for a genus name left in its bare
 // form (the names a unit may be told from: tn, ta, sp, ty, name, the fields that hold a name, are the only ones skipped). What it
 // finds is a place the move missed. Part 1 is the device; part 2 the content files and the curation; part 3 the engine; the
-// sheet's side is tests/idswitchcoralsheet.test.js. The fish's and the sea slugs' stores stay byte for byte. Made-up players
+// sheet's side is tests/idswitchsheet.test.js. The fish's and the sea slugs' stores stay byte for byte. Made-up players
 // only, nothing leaves this process (rules D1, D2).
 const test = require('node:test'),
   assert = require('node:assert'),
