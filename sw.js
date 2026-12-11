@@ -63,7 +63,7 @@ const SHELL = [
   'home-art.js?v=6',
   'home.js?v=38',
   'home.css?v=26',
-  'tour.js?v=22',
+  'welcome.js?v=1',
   // Lab prototypes are loaded by lab.js; keep this list and its ?v in step with LAB.files and LAB_V.
   ...[
     'idkey',

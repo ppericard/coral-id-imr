@@ -664,8 +664,10 @@
   "s680": {"inat":{"id":1313221,"main":null,"names":[]},"fb":{"code":69587,"as":"Hazeus profusus","main":null,"names":[]}},
   "s681": {"inat":{"id":530046,"main":null,"names":[]},"fb":{"code":25493,"as":"Hazeus maculipinna","main":null,"names":[]}},
   "s682": {"inat":{"id":194619,"main":"Lined Soapfish","names":["Lined Soapfish","Sixstriped Soapfish","Six-lined Soapfish","Sixline Soapfish","Six-lined Perch","Radio Fish","Goldstriped Soapfish","Golden-striped Bass","White-lined Rock Cod"]},"fb":{"code":4925,"as":"Grammistes sexlineatus","main":"Goldenstriped soapfish","names":[["Sixline soapfish",4],["Sixstripe soapfish",4],["Goldenstriped soapfish",3],["Golden-striped soapfish",2],["Lined soapfish",2],["Skunkfish",2],["Black and white striped soapfish",1],["Chain-gang sea bass",1],["Golden-striped bass",1],["Goldstriped soapfish",1],["Grouper",1],["Radio fish",1],["Six-lined perch",1],["Soapfish",1],["White-lined rock cod",1],["Yellowstriped soapfish",1]]}},
-  "s683": {"inat":{"id":530837,"main":"Spotted Soapfish","names":["Spotted Soapfish"]},"fb":{"code":12727,"as":"Pogonoperca punctata","main":"Bearded soapfish","names":[["Spotted soapfish",6],["Bearded soapfish",1],["Soapfish",1]]}}
+  "s683": {"inat":{"id":530837,"main":"Spotted Soapfish","names":["Spotted Soapfish"]},"fb":{"code":12727,"as":"Pogonoperca punctata","main":"Bearded soapfish","names":[["Spotted soapfish",6],["Bearded soapfish",1],["Soapfish",1]]}},
+  "s684": {"inat":{"id":121499,"main":"Panther Flounder","names":["Panther Flounder","Leopard flounder"]},"fb":{"code":1321,"as":"Bothus pantherinus","main":"Leopard flounder","names":[["Leopard flounder",9],["Panther flounder",6],["Flounder",1],["Leopard Flounder",1]]}},
+  "s685": {"inat":{"id":358615,"main":"Three Twinspot Flounder","names":["Three Twinspot Flounder","Ocellated flounder","Four-spot Flounder","Fourspot Flounder","Three Twin-spot Flounder","Cartwright's Flounder"]},"fb":{"code":10519,"as":"Pseudorhombus dupliciocellatus","main":"Ocellated flounder","names":[["Ocellated flounder",4],["Cartwright's flounder",1],["Dab",1],["Flounder",1],["Four-spot flounder",1],["Fourspot flounder",1],["Twin-spot flounder",1]]}}
  },
  "fishbase": "rfishbase snapshot v25.04 (huggingface.co/datasets/cboettig/fishbase), tables species and comnames",
- "regional": "iNaturalist /v1/taxa preferred_common_name under preferred_place_id 6744 (Australia)"
+ "regional": "iNaturalist /v2/taxa preferred_common_name under preferred_place_id 6744 (Australia)"
 }
