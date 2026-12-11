@@ -748,7 +748,7 @@ full prediction from v251** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hol
 `Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
 with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
 `core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
-alone before it. From vNEXT a row whose `Scoring` says `b` (the player state scored it with a format part of its own)
+alone before it. From v291 a row whose `Scoring` says `b` (the player state scored it with a format part of its own)
 reads its `Expected` alone (REE-472), and the app the same from `core.js` `HOLD_STATE_SHEET` on; the script before
 drops `b` when it logs the row, so such a row keeps the offset there. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
 card opens and how far the photos aim lower, never the progress, so no replay changes (`tests/holdfull.test.js`: the
