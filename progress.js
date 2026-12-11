@@ -70,7 +70,7 @@ function learnCard(rows = learnRows(), open) {
   // A row in part (app.js rowState: an IMR player's IMR genera alone) has neither button pressed and says what plays.
   const row = r => {
     const s = rowState(r),
-      line = s === 'off' ? 'Off. Your progress on them is kept.' : s === 'part' ? r.part() : r.line();
+      line = s === 'off' ? rowOffLine(r) : s === 'part' ? r.part() : r.line();
     return `<div class="wilrow${s === 'off' ? ' off' : ''}"><div class="wiltxt"><b>${esc(r.name)}</b><small>${esc(line)}</small></div><div class="seg" role="group" aria-label="${esc(r.name)}">${[
       ['1', 'On', 'on'],
       ['0', 'Off', 'off']
@@ -92,7 +92,7 @@ function learnBind() {
         NEXTQ = null;
         learnSet(r.k, on);
         quizBoard();
-        appToast(on ? `${r.name} on. ${r.line()}` : `${r.name} off. Your progress on them is kept.`, 6000);
+        appToast(on ? `${r.name} on. ${r.line()}` : `${r.name} ${rowOffLine(r).replace(/^Off/, 'off')}`, 6000);
       })
   );
   const d = document.getElementById('wil');
@@ -205,7 +205,7 @@ function quizBoard() {
     .join(',');
   // Step 0 counts the genera not asked yet, met on a card or not ("Not seen" would also count the ones met on a card).
   const STEPS = MASTERY.map(([t], k) => [k, k ? t : 'Not asked yet']);
-  // A unit never met, for a player who sees mystery tiles (mysteryOf, above): in every view, the same "?" in place of its
+  // A unit never met (mysteryOf, above): in every view, the same "?" in place of its
   // name, no cover, no link to its page, no tooltip naming it (the slate keeps the tile's number, as on the IMR slate).
   const myst = mysteryOf(),
     mystA = (cls, inner, n) => `<a class="${cls} s0 myst" title="${mystT(n)}" aria-label="${mystT(n)}">${inner}</a>`;
@@ -302,7 +302,7 @@ function quizBoard() {
   <p class="lede"><b>Typed questions</b>: from ${Math.round(100 * TYPED.from)}% on a genus, some of its questions ask you to type its name instead of picking it, more and more as it nears learned (about ${Math.round(100 * TYPED.at[TYPED.at.length - 1][1])}% of them at the exam). Old names are accepted, and a small typo still counts as right, but you retype the name once to learn its spelling; <b>I don't know</b> shows the answer and counts as a miss for that genus only; typing another genus counts against both, as a wrong pick does. A typed right answer counts in full, as much as a pick against its look-alikes: there is nothing to guess from.</p>
   <p class="lede"><b>Fire coral</b> (<i>Millepora</i>, <b>F</b> on the Slate view) is not a hard coral and not on the ${ORG.short} coral list, but it is on the ${ORG.benthic} and very common at Dauin: it counts like the other genera. <b>Bonus genera</b>: corals that are not on the ${ORG.list} but are common at Dauin. Once you have met every genus of the slate, a card offers to add them (or ⚙ Settings, Bonus genera, any time); they then come one at a time, like the others. Their ID tips come from the Coral Finder book. On this page they come after the slate.</p>
   <p class="lede"><b>Your progress</b> (the ring and the header) is over every genus of the games, the slate's and the bonus genera, whether you have added them or not. <b>${ORG.slate}</b>, under your name, is the same over the ${ORG.slate}'s genera alone.</p>
-  <p class="lede"><b>Levels</b>, the diver's ladder: <b>Snorkeler</b> under 50%, <b>Open Water</b> from 50%, <b>Advanced</b> from 80%, <b>Divemaster</b> from ${Math.round(100 * DOM.EX)}% once asked beside its look-alikes (its mastery exam is on), <b>Instructor</b> once the exam is passed: you could teach it. The colours follow them, from pale to dark; white with a dashed border = not seen (for a player new to corals, a <b>?</b> in place of a genus not met yet: it shows once it opens); the darkest, with a tick = Instructor. The mini ring on a tile shows exactly how far it has got. A red border and a red ! = to review (2 or more mistakes in its last 5 answers). <b>Photos</b>, <b>Slate</b> and <b>Groups</b> show the same progress in three layouts. Tap a genus to open its sheet: it shows what the genus still needs.</p>`
+  <p class="lede"><b>Levels</b>, the diver's ladder: <b>Snorkeler</b> under 50%, <b>Open Water</b> from 50%, <b>Advanced</b> from 80%, <b>Divemaster</b> from ${Math.round(100 * DOM.EX)}% once asked beside its look-alikes (its mastery exam is on), <b>Instructor</b> once the exam is passed: you could teach it. The colours follow them, from pale to dark; white with a dashed border = not seen (a <b>?</b> in place of a unit not met yet: its name shows once it opens); the darkest, with a tick = Instructor. The mini ring on a tile shows exactly how far it has got. A red border and a red ! = to review (2 or more mistakes in its last 5 answers). <b>Photos</b>, <b>Slate</b> and <b>Groups</b> show the same progress in three layouts. Tap a genus to open its sheet: it shows what the genus still needs.</p>`
   }
   <p class="lede"><b>In detail</b>: each ${SUBJ.one} has its own photo difficulty, recomputed after every answer: it starts with the best photos, right answers bring harder ones, a mistake eases them off, and new photos keep coming in at every level. The % is how many of the ${SUBJ.one}'s photos you would name right, one photo alone with no choices, judged only from your own answers on that ${SUBJ.one}: a right answer on a hard photo, or typed, raises it most; one among 2 easy choices, a little; a mistake lowers it, less when the photo was harder than your level. Your older answers fade as you improve, so a ${SUBJ.one} learned late catches up. A ${SUBJ.one} you have not answered stays at 0, however well you do on the others. ${Math.round(100 * DOM.EX)}% (Divemaster), once it has been asked beside each of its look-alikes, opens its mastery exam; Instructor means the exam is passed too.</p>
   <p class="lede"><b>Your tricky pairs</b>: the pairs of ${SUBJ.many} you mix up most, from your own answers alone, once you have mixed a pair up ${TRICKY.MIN} times ("3 of 5": mixed up 3 times in 5 questions that offered both). A pair you now tell apart sinks below the others. ${SUBJ.pages.includes('cmp') ? 'Tap one to see the two side by side. ' : ''}Ask yourself what tells the two apart for you.</p>
@@ -430,18 +430,10 @@ const unlockText = (list = slateGenera(), html = false) => {
 };
 // "Mystery" tiles (Pierre, 2026-11-04; tests/mystery.test.js cuts from this line; docs/FISH_PATH.md): a unit never met
 // (never answered, not in model.js introMap) shows on My progress as a "?" with no name, photo, link or tooltip naming it.
-// Who sees them is the subject's (app.js UNITS mystery, from the first-launch answer, model.js startOf c; null before
-// any). Display only: the draw, the opening and the progress are untouched. A unit met once stays shown, even closed
-// again by "One at a time" (model.js closed).
-const mysteryOn = () => {
-  const f = UNITS[SUBJ.id].mystery,
-    o = typeof startOf === 'function' ? startOf() : null;
-  return typeof f === 'function' && !!f(o ? o.c : null);
-};
-const mysteryOf =
-  (on = mysteryOn()) =>
-  n =>
-    on && !asked(n) && !(n in introMap());
+// One rule for every subject and every player, whatever they said at the first launch (REE-475). Display only: the draw,
+// the opening and the progress are untouched. A unit met once stays shown, even closed again by "One at a time"
+// (model.js closed).
+const mysteryOf = () => n => !asked(n) && !(n in introMap());
 // The tooltip of a masked tile names its own unit's rank: the rank its record carries (fish scientific genus, species),
 // else the subject's unit word.
 const mystT = n => `A ${(GX(n) || {}).rank || SUBJ.one} you have not met yet`;
