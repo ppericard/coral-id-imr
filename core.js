@@ -9033,11 +9033,13 @@
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
   // characters of a hash (SEL_STAMP).
+  // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
+  // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
   // unknown one left out; null when v or r is missing, any key fails or it passes SEL_MAX characters (the Context then keeps
   // no s, the answer is logged as ever). Logged only: no score, replay or rule reads it, so it needs no rules version (rule D5).
-  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and its
-  // key: 716, under the cap.
+  // SEL_MAX: the record before o (348 at its longest, 409 with the offers' marks) plus o at its longest (OFF_MAX) and vd at
+  // its longest (VD_MAX), each with its key: 805 (tests/offers.test.js measures it).
   const SEL_KEYS = [
       'v',
       't',
@@ -9061,14 +9063,15 @@
       'md',
       'fl',
       'im',
-      'o'
+      'o',
+      'vd'
     ],
     SEL_STAMP = /^[0-9a-z]{6}$/,
     selStamp = t => hash53(String(t)).slice(-6).padStart(6, '0'),
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 720;
+    SEL_MAX = 805;
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -9132,6 +9135,36 @@
     // no stratum gives more offers than it has cells
     if (OFF_S.some(k => of.filter(x => x.s === k).length > Ns[k])) return null;
     return {v: Number(h[1]), src: h[2], N: Ns, of, p, sd, c, mb: f[6]};
+  }
+  // The value draw's text vd (model.js valueDraw, offerTag; docs/spec/answer.md "Context"; the decision:
+  // docs/decisions/2026-12-11-value-draw-shadow.md): fields apart by a space, the draw's version (model.js VALUE_V), the
+  // index in o of the offer it would have served, each of o's offers' chance to be served given them, in o's order (to 4
+  // decimals, no leading 0, by commas: a length that stays bounded, a chance under 0.00005 reading 0), and why it fell back
+  // (one, nv; - for the tilted draw). For example "1 3 .1204,.0003,0,.6113,.268,0,0,.0004 -". The offers' sampling chances
+  // are o's (N, the formats, c). VD_MAX: its longest, two digits each for the version and the index, OFF_N chances of 5
+  // characters and their commas, the longest fallback.
+  const VD_FBS = ['one', 'nv'],
+    VD_MAX = 2 + 1 + 2 + 1 + (6 * OFF_N - 1) + 1 + 3;
+  const vdNum = x => {
+    const t = String(Math.round(Number(x) * 1e4) / 1e4);
+    return t.startsWith('0.') ? t.slice(1) : t;
+  };
+  // vd: {v, i, pr, fb}; '' when it would not read.
+  function vdPack(d) {
+    const s = [d.v, d.i, d.pr.map(vdNum).join(','), d.fb || '-'].join(' ');
+    return vdRead(s) ? s : '';
+  }
+  // vd read back: {v, i, pr, fb ('' for the tilted draw)}, or null when it does not check: OFF_N chances at most, the index
+  // among them, their sum 1 to their rounding.
+  function vdRead(s) {
+    if (typeof s !== 'string' || s.length > VD_MAX) return null;
+    const f = s.split(' ');
+    if (f.length !== 4 || !/^[1-9][0-9]?$/.test(f[0]) || !/^(0|[1-9][0-9]?)$/.test(f[1]) || !['-', ...VD_FBS].includes(f[3])) return null;
+    const pr = f[2].split(',').map(x => (/^(0|1|\.[0-9]{1,4})$/.test(x) ? Number(x) : NaN)),
+      i = Number(f[1]);
+    if (pr.length < 1 || pr.length > OFF_N || pr.some(isNaN) || i >= pr.length) return null;
+    if (Math.abs(pr.reduce((a, x) => a + x, 0) - 1) > pr.length * 0.00005 + 1e-9) return null;
+    return {v: Number(f[0]), i, pr, fb: f[3] === '-' ? '' : f[3]};
   }
   // The generator's text g (model.js genRec; docs/spec/answer.md "Context"): fields apart by a space, the version (left
   // out when it is 1, the first: a version is 1 or 2 digits, the tags 5 or more characters), the offers' 5-character
@@ -9198,7 +9231,8 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
-        o: v => !!offRead(v)
+        o: v => !!offRead(v),
+        vd: v => !!vdRead(v)
       };
     if (x.v === undefined || x.r === undefined) return null;
     const o = {};
@@ -9209,6 +9243,8 @@
     }
     // as many offers in g as in of
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
+    // vd only with o, one chance for each of its offers
+    if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -10738,6 +10774,9 @@
     OFF_MAX,
     offPack,
     offRead,
+    VD_MAX,
+    vdPack,
+    vdRead,
     ctxOf,
     ansFmtOf,
     ctxRec,
