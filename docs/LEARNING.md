@@ -812,7 +812,7 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   take-back in the draw ("The reserve in the game"); 4, the bracket served ("The bracket"): from it, `sa` and `sb` read
   a question the bracket chose, and the selectors themselves are unchanged; 5, the bracket picks on the prediction the
   answer is scored with (REE-436; "The bracket", "Its chance"): `pp` and `of` are the state's chance while the subject's
-  state is on.
+  state is on; 6, the value draw served (`SERVE` 2, built switched off: "The value draw served").
 - **The generator's record** `g` (REE-395 step 2, [the decision](decisions/2026-12-07-selection-record-generator.md)):
   a question the bracket builds as several offers also logs, in one text (`core.js` `genPack`, `genRead`), the
   generator's version (`model.js` `GEN_V`, left out while it is 1) and, one entry an offer, its observation tag, its
@@ -1007,7 +1007,8 @@ computed on these offers.
 The engine rewrite's PR 9 (REE-479; [the decision](decisions/2026-12-11-value-draw-shadow.md), with Pierre's words): study
 A's draw with its value corrected and a fallback, the third selector the comparison of the two syntheses recommends
 (docs/reviews/2026-12-07-engine-reference-model-comparison.md section 4.4 and its question 8 (a); the synthesis's section
-6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`).
+6.7), on the offers over the whole tree above. It serves nothing and writes nothing (`model.js` `valueDraw`), until
+`SERVE` 2 serves it ("The value draw served", below).
 
 - **The draw.** Among the offers a question's record holds (`o`), each is served with the chance
   U_a · e^(y · P_a) / prop(a), normalised: P_a its chance, the state's as its answer would be scored (`offerChance`);
@@ -1057,6 +1058,51 @@ A's draw with its value corrected and a fallback, the third selector the compari
   of the game's and writes nothing, for the three subjects. No effect is claimed. The reading on the real log (rule L12),
   on `vd` beside `o`, `of` and `pp`: per player, the expected chance the value draw would have served against the aim,
   beside the bracket's and today's rule's; its gate is rule L11's default.
+
+### The value draw served
+
+The engine rewrite's PR 10 (REE-492; [the decision](decisions/2026-12-11-value-draw-served.md), with Pierre's words):
+the value draw above serves the photo quiz's questions in place of the bracket. **Built switched off**: `model.js`
+`SERVE` 2 serves it (`valueOn`); `SERVE` stays 1, the bracket, so nothing changes for any player until a later step
+switches it on (REE-492: after the drift study REE-485 and its refit, and the reading of `vd` on real players, REE-483's
+method).
+
+- **Where.** The photo quiz (`quiz.js` `planPhoto`, `planValue`): every question but a unit's first cards and a unit due
+  after its card (the path's: a card is no offer), and outside the custom quiz (the player's limit). A comeback's question
+  goes through the same draw, each offer's chance with its unit's recall. A question beside a card of its own is the
+  draw's. A unit at its mastery exam when the draw asks it gets the exam's question, as when the bracket's draw asks it.
+  With no offer (none met) the bracket's rule plans the question.
+- **The question asked is the offer drawn**: its unit, its observation's photos (the corallites as the hint where
+  `photoSet` gives one), its format and its choices, from the offers over the whole tree made for this question
+  (`model.js` `wholeOffers`, at the answers count it shows at). Four names with 0 to 3 traps, a duel, a Find the X (the
+  other three tiles drawn as `planFind` draws them) or typed: whatever the value and the aim make worth asking. No unit is
+  drawn first, no route proposes a question, no schedule gate (traps by ability, the typed share, the Find the X's
+  chance) is read.
+- **No Again: one 2-choice format, the duel** (Pierre, 2026-12-10 16:40 and 2026-12-11 14:51). A pair the player mixed up
+  is a duel offer from the mix-up on, beside the look-alike pairs (`model.js` `offerCells`, `OFFER_V` 3): no post-miss
+  trigger, no fixed delay, no queue. A miss queues nothing (`quiz.js` `answer`: `rematchAdd` is not called, so the
+  feedback no longer says the pair comes back) and the queue is never read; the custom quiz has no Again either. What
+  the Again did and where it goes: its trigger after a miss and its spacing (`CONTRAST.GAP`, `Q`), its reach coin, its
+  waiting age `wa`, its pending kind: gone; its prompt "Again: A or B?": the duel's "Look-alikes: A or B?"; its mode
+  `quiz|k2` (the state's `again` format part): the duel's `quiz|d|k2` (`qduel`); a mimicry pair's Again on the pair's
+  species: a duel on the units' own photos (the offers leave the mimicry class out); the line "This pair comes back as a
+  duel in a moment" and its counter (`reefid-again-told`): not shown. The Duel tab is unchanged.
+- **The record** (`SEL_V` 6, read only where it serves). Made as the question is planned: `r` by its format (`draw`,
+  `duel`, `findx`; `comeback`), `pp` the chance the draw read, and the offers it was drawn from with its pick (`o`, `vd`:
+  `model.js` `offerRec`), which `offerTag` then keeps at the answer. The sheet's keys are unchanged.
+- **Its numbers.** None new: the value, the aim and the fallbacks are the value draw's; the offers' `OFFER_M` is PR 8's.
+- **Pressing a weak pair** (Pierre, 2026-12-11 14:52: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer
+  dessus jusqu'à ce que ça fasse mal»). What brakes it in the model: the aim (a pair the player keeps missing has its
+  chance under the aim, and the tilt serves offers under the aim less), the value (each answer narrows the parts the
+  pair reads, so the next one tells less), the repeat discount λ and the photo memory where the served model has one.
+  None of them reads the pair's recent run. The switched-on run below measures it; no hand-set cap is built.
+- **The question and the checks** (rule L11). Regression: with `SERVE` 1, the questions planned and their records are
+  `main`'s on a seeded run (`tests/valueserve.test.js`, pinned on `main`). Mechanics: with `SERVE` 2, every question is
+  the offer `vd` names (its unit, observation, format, the duel's other unit), its chance the offer's, the record kept
+  whole by the sheet; a pair mixed up before is served as a duel with no miss in the session; a pair queued as a miss
+  would queue it changes nothing. The switched-on run (`tools/value_serve_run.js`: the real app on its own files, the
+  served state models held, a new player of each subject answering right with the planned chance) is in the PR. No
+  effect is claimed.
 
 ### Which genus comes next: the progressive path
 
@@ -1288,6 +1334,9 @@ proposed, and the bracket decides: the question is built as several offers and i
 the band around the aim. An Again not served waits in its place, as a pair out of reach does. The duel's pair is drawn by
 `model.js` `pairWorthFn`, its two units' draw weights times the pair's confusion score for this player (`confOf`), in
 place of the steps × 3 and × 2. The custom quiz and a comeback keep the rule above as it is.
+
+**Where the value draw serves** (`SERVE` 2, built switched off: "The value draw served") there is no Again and no
+queue: a pair mixed up is a duel offer the draw weighs, and nothing of this section is read.
 
 ### Look-alike duels slipped into the photo quiz
 

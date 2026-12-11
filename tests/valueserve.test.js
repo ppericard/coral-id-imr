@@ -1,0 +1,238 @@
+require('./slot.js').testGuard();
+// The value draw served (docs/LEARNING.md "The value draw served"; REE-492, the engine rewrite's PR 10; model.js SERVE 2,
+// quiz.js planValue), built switched off. The question (rule L11): regression and mechanics, what follows from the rules
+// alone. With the switch off (SERVE 1, the default) the questions planned and their selection records are byte for byte
+// main's on a seeded run; with it on, every question of the photo quiz's draw is the offer the value draw picks among the
+// offers over the whole tree, a pair the player mixed up is a duel offer like any other (no Again: Pierre, 2026-12-11 14:51
+// Manila, «Le Again disparaît et le seul format qui reste c'est le duel»), served with no miss to trigger it, and the queue
+// of mix-ups is never read. quiz.js's own planPhoto and planValue and model.js's own offers, value draw and photo draw run
+// here in Node (tests/load.js), the game around them stubbed. Made-up units, photos, players and a made-up state model:
+// nothing reaches the real sheet (rule D1), no real name (rule D2).
+const test = require('node:test'),
+  assert = require('node:assert'),
+  crypto = require('crypto');
+const C = require('../core.js');
+const {load, modelAlone, fakeDocument, element} = require('./load.js');
+
+// A made-up state model (core/ability.js stateParts' M), as tests/offers.test.js's: the root, the unit, the photo memory,
+// a pooled level per format.
+const MODEL = {
+  v: 'valueserve',
+  c: 1.6,
+  p: {root: [1, 0.001], unit: [0.8, 0.002], photo: [1.2, 0.05]},
+  b: [
+    {
+      id: 'fmt',
+      sign: 1,
+      sd: 0.3,
+      nodes: {k4: [0.2, 0.01], k3: [0.3, 0.01], k2: [0.5, 0.02], again: [0.4, 0.02], qduel: [0.3, 0.02], typed: [-1, 0.05]}
+    }
+  ]
+};
+// The game: six units met of 8 observations each (one photo each, the Colony view), photos from easy to hard; A and B a
+// declared look-alike pair; C mixed up with D before this session (C's record: conf), and E with F. serve: model.js
+// SERVE; stm: the state model served (none: today's full prediction, the value draw's fallback nv).
+const UNITS6 = ['A', 'B', 'C', 'D', 'E', 'F'];
+function game({serve = 1, seed = 1, stm = MODEL} = {}) {
+  let s = seed;
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
+    M = Object.create(Math);
+  M.random = rnd;
+  const L = {},
+    PSTAT = {};
+  UNITS6.forEach((n, j) => {
+    L[n] = Array.from({length: 8}, (_, i) => ({f: `${n}${i}`, o: `obs-${n}-${i}`}));
+    L[n].forEach((p, i) => (PSTAT[p.f] = [-1.5 + 0.4 * i + 0.1 * j, 400]));
+  });
+  let app = null;
+  const stubs = {
+    Math: M,
+    SERVE: serve,
+    stateM: () => stm,
+    LEVEL: '~level',
+    last: null,
+    GX: n => ({levels: 3, views: {wide: L[n]}, dl: [], look: n === 'A' ? ['B'] : n === 'B' ? ['A'] : []}),
+    imrFormsOf: () => ['a'],
+    gamePics: (n, v) => (v === 'wide' ? L[n] || [] : []),
+    VIEWS: [['wide']],
+    gamePhotoOk: () => true,
+    isCore: () => false,
+    level: () => ['new'],
+    rankOf: () => '',
+    shaky: () => true,
+    recent: () => [],
+    ability: () => 1,
+    genScore: () => 0.3,
+    LV_AT: [0.5, 0.8, 0.95],
+    pick: a => a[Math.floor(rnd() * a.length)],
+    mimTrap: (t, ch) => ch,
+    mimUnit: () => null,
+    mimDrills: () => null,
+    // The planner's world: the photo quiz with every unit met, no card, no comeback, no exam, no typed question by the
+    // schedule (the value draw offers typed whatever the schedule says).
+    answersSoFar: () => app.n,
+    photoQuiz: cur => cur === 'quiz',
+    document: {...fakeDocument(), querySelector: () => null},
+    $v: {...element(), querySelector: () => ({})},
+    CUSTOM_H: 'practice/custom/play',
+    customSel: () => null,
+    pool: () => UNITS6,
+    unlocked: () => UNITS6,
+    holdEase: () => 0,
+    rustNow: () => {},
+    introStart: () => [],
+    noOpen: () => true,
+    introReady: () => true,
+    introReadyFn: () => () => true,
+    introduced: () => true,
+    introducedFn: () => () => true,
+    introMap: () => ({}),
+    closed: () => false,
+    cbIn: () => false,
+    openRecent: () => [],
+    openDue: () => [],
+    asked: () => true,
+    planFind: () => null,
+    examReady: () => false,
+    recallAt: () => 1,
+    trapsFor: () => 0,
+    distractors: (t, play) => play.filter(n => n !== t).slice(0, 3),
+    typedP: () => 0,
+    confusable: () => false,
+    plausibleK: () => 4,
+    confTerm: () => 0,
+    cover: () => null,
+    uname: n => n,
+    shuffle: a => a,
+    choiceNames: () => false,
+    dataLooks: () => [],
+    mimPairs: () => [],
+    reachPick: pair => pair[0],
+    UNITS: {coral: {pairs: () => [['A', 'B']], slate: () => UNITS6}},
+    img: () => '',
+    qsrc: () => '',
+    tileSrc: () => '',
+    ownPhoto: () => false,
+    AWAY: false,
+    Image: function () {}
+  };
+  const pg = load(['model.js', 'quiz.js'], {stubs: {...modelAlone(C.subjectOf('coral')), ...stubs}});
+  app = pg.app;
+  Object.assign(app, {
+    n: 0,
+    P: {
+      '~level': {ok: 60, ko: 15, th: 0.6},
+      ...Object.fromEntries(UNITS6.map((n, i) => [n, {ok: 6 + i, ko: 3, th: 0.2 * i, h: '1101101', ps: {}}]))
+    },
+    PSTAT,
+    PTM: {},
+    PGD: {},
+    PCONF: {},
+    PMEM: [0, -0.45, -1.1, -1.7],
+    PFMT: {}
+  });
+  app.P.C.conf = {D: 2};
+  app.P.E.conf = {F: 1};
+  return {app, ctx: pg.page.ctx};
+}
+// n questions planned one after the other, each shown (its photos join the session's window); due: a pair queued as a
+// miss would queue it (quiz.js rematchAdd), due from the first question. Each: the question as shown and its record.
+function play(G, n = 40, due = null) {
+  const out = [];
+  if (due) G.app.rematch = [{pair: due, at: -5}];
+  for (let at = 0; at < n; at++) {
+    G.app.n = at;
+    const q = G.app.planPhoto('quiz', at);
+    G.app.seenAdd(q);
+    out.push({
+      q: JSON.stringify([q[0], q[1], q[2], q[3], (q[4].shown || []).map(p => p.f), q[5] || 0]),
+      f: ['again', 'auto', 'findx', 'typed', 'warm'].filter(k => q[k]).join(','),
+      sl: q.sl ? JSON.parse(JSON.stringify(q.sl)) : null,
+      raw: q
+    });
+  }
+  return out;
+}
+const digest = L =>
+  crypto
+    .createHash('sha256')
+    .update(L.map(x => x.q + '|' + x.f + '|' + JSON.stringify(x.sl)).join('\n'))
+    .digest('hex');
+
+// The off path's pin: this test's seeded run (play below, SERVE 1, the state model served, a pair queued as a miss would
+// queue it) on origin/main at 11cc3741 with #1913 merged (the parent of this branch), computed there with this same file
+// (VALUESERVE_PIN=1 prints it). A change that means to move the photo quiz's questions or their records with the switch
+// off pins it again and says why.
+const MAIN_PIN = 'b2fc55a1932b8d16c3cfa3702c41080fffbe4321dbc17f950b780c728f15aa62';
+module.exports = {game, play, digest};
+if (process.env.VALUESERVE_PIN) {
+  console.log(digest(play(game({serve: 1}), 40, ['C', 'D'])));
+  return;
+}
+if (process.env.VALUESERVE_SIM_ONLY) return;
+
+test('switched off (SERVE 1, the default): the questions and their records are main’s on a seeded run', () => {
+  const G = game({serve: 1});
+  assert.strictEqual(G.app.SERVE, 1);
+  assert.strictEqual(G.app.valueOn(), false);
+  assert.strictEqual(G.app.SEL_V, 5);
+  assert.strictEqual(G.app.OFFER_V, 2);
+  const run = play(G, 40, ['C', 'D']);
+  // the run is the bracket's: an Again served from the queue, no record with o (the offers are made at the answer)
+  assert.ok(
+    run.some(x => x.f === 'again'),
+    'the Again queued is served'
+  );
+  assert.ok(run.every(x => x.sl && x.sl.v === 5 && !x.sl.o && !x.sl.vd));
+  assert.strictEqual(digest(run), MAIN_PIN);
+});
+
+test('switched on (SERVE 2): every question is the offer the value draw picks, its record the offers it was drawn from', () => {
+  const G = game({serve: 2});
+  assert.strictEqual(G.app.SEL_V, 6);
+  assert.strictEqual(G.app.OFFER_V, 3);
+  const run = play(G, 40),
+    formats = new Set();
+  for (const [i, x] of run.entries()) {
+    const sl = x.sl,
+      o = sl && C.offRead(sl.o),
+      vd = sl && C.vdRead(sl.vd);
+    assert.ok(o && vd, `question ${i}: its record holds o and vd (${JSON.stringify(sl)})`);
+    assert.strictEqual(sl.v, 6);
+    assert.ok(JSON.stringify(C.selCheck(sl)) === JSON.stringify(sl), `question ${i}: the sheet keeps the record whole`);
+    // the offer served is the one vd names: its unit, its format, its observation; the chance planned is the offer's
+    const of = o.of[vd.i],
+      q = x.raw;
+    assert.strictEqual(of.u, G.app.obsTag(q[1]), `question ${i}: the unit drawn`);
+    assert.strictEqual(of.ob, G.app.obsTag(q[4].shown[0].o), `question ${i}: the observation drawn`);
+    assert.strictEqual(q.auto ? 'd' : q.typed ? 't' : 'n', of.s, `question ${i}: the format drawn (${of.f})`);
+    if (q.auto) assert.strictEqual(of.b, G.app.obsTag(q.pr[1]), `question ${i}: the duel's other unit`);
+    formats.add(of.s);
+    assert.strictEqual(sl.pp, o.p[vd.i], `question ${i}: the chance planned is the offer's`);
+    assert.ok(vd.pr[vd.i] > 0, `question ${i}: the offer served had a chance to be`);
+    assert.ok(!q.again && !o.of.some(y => y.s === 'a'), `question ${i}: no Again, served or offered`);
+    assert.strictEqual(sl.r, q.auto ? 'duel' : 'draw');
+  }
+  // names, duels and typed questions all served over the run: the draw's, not a route's
+  assert.deepStrictEqual([...formats].sort(), ['d', 'n', 't'], `formats served: ${[...formats]}`);
+});
+
+test('switched on: a pair mixed up before is served as a duel with no miss to trigger it, and a pair queued is never read', () => {
+  // Over seeds, no answer given at all (so no miss): the pairs mixed up before the session (C-D, E-F) come as duels, from
+  // the offers the value draw weighs, beside the look-alike pair A-B.
+  const pairs = new Set();
+  for (let seed = 1; seed <= 6; seed++) {
+    const G = game({serve: 2, seed});
+    for (const x of play(G, 30)) if (x.raw.auto) pairs.add(x.raw.auto);
+    assert.strictEqual(G.app.rematch.length, 0, 'nothing queued');
+  }
+  assert.ok(pairs.has('C|D') || pairs.has('E|F'), `a pair mixed up served as a duel: ${[...pairs]}`);
+  // A pair queued as a miss would queue it, due at once: never an Again, the same questions as with nothing queued.
+  const a = play(game({serve: 2}), 30, ['C', 'D']),
+    b = play(game({serve: 2}), 30);
+  assert.ok(a.every(x => !x.raw.again));
+  assert.deepStrictEqual(
+    a.map(x => x.q + x.f),
+    b.map(x => x.q + x.f)
+  );
+});

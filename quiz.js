@@ -1270,8 +1270,10 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
       fitStage();
     }
     // Every mix-up of the photo quiz (and of the custom quiz), a contrast question's too (CONTRAST: one queue, one gap).
-    // Not the ultimate exam's: nothing comes between its questions.
-    if (photoQuiz(cur) && !uq)
+    // Not the ultimate exam's: nothing comes between its questions. Where the value draw serves (model.js valueOn), none:
+    // nothing schedules a pair after a miss, the mix-up's pair is a duel offer the draw weighs (planValue), and the
+    // feedback does not say it comes back.
+    if (photoQuiz(cur) && !uq && !(typeof valueOn === 'function' && valueOn()))
       again = rematchAdd(
         [target, c],
         answersSoFar() - 1,
@@ -3324,11 +3326,14 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // on this question's proposals, for the record (s0, r0).
   const brk = !sel && typeof bracketAim === 'function' && typeof brkServe === 'function' && SERVE && !cbIn(cur) ? bracketAim() : null;
   let base0 = null;
+  // The value draw served (model.js SERVE 2, valueOn; docs/LEARNING.md "The value draw served"): no Again, and the queue of
+  // mix-ups is never read (answer queues none): a pair mixed up is a duel offer the draw weighs (planValue).
+  const vs = typeof valueOn === 'function' && valueOn();
   // A contrast question (CONTRAST): the oldest pair a mix-up queued, CONTRAST.GAP questions after it and after the last one.
   // Within reach (model.js reachPick; docs/LEARNING.md "Within reach"): a pair due but out of reach now waits in its place
   // (out: this question's count) and the next pair due is tried; it is tried again at the next question.
   const gap = at - twoAt >= CONTRAST.GAP;
-  for (const r of gap ? rematch.filter(x => at - x.at >= CONTRAST.GAP) : []) {
+  for (const r of gap && !vs ? rematch.filter(x => at - x.at >= CONTRAST.GAP) : []) {
     const {pair, mim} = r,
       // The custom quiz asks only its own genera; and never a genus not met yet (one offered to make up the choices and
       // picked would be opened by the side door, with no card). Nor a unit the other choice names (model.js choiceNames:
@@ -3437,15 +3442,22 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
     // read them before the served choice puts its own unit among them: model.js shadowDraw).
     from = start ? cards : warm ? warmL : due.length ? due : met.length ? met : list,
     last4 = lastQs.slice();
-  const t = sel ? nextTarget(warm ? warmL : sel, customDraw) : nextTarget(from);
+  // The value draw served (vs, above): the question is the offer it draws over the whole tree, a comeback's too (with its
+  // recall), beside a card of its own; not the first cards nor a unit due after its card (the path's: no offer is a card),
+  // nor the custom quiz (the player's limit). No offer (none met, none drawn): the bracket's rule below.
+  const vq = vs && !sel && !start && !due.length ? planValue(cur, at, play, warm, cards, ease, knownNow) : null;
+  const t = vq ? vq.t : sel ? nextTarget(warm ? warmL : sel, customDraw) : nextTarget(from);
   if (sel && !introduced(t)) cards = [t];
+  // The unit the value draw asks is at its mastery exam: the exam's question on it, as on the unit the draw chose below.
+  const vex = vq && !warm && examReady(t) && examSet(t);
+  if (vq && !vex) return vq.q;
   // A look-alike duel slipped into the photo quiz (docs/LEARNING.md "Look-alike duels slipped into the photo quiz"): the
   // contrast queue's (CONTRAST, above) when no mix-up is queued, or only pairs waiting out of reach (held). Not when the
   // path opens a genus (a card) this question: opening comes first; not in a comeback. Logged "quiz|d|k2" (counted apart).
   // Within reach (model.js reachPick), as the Again: asked with the chance of the best reach of the pair's units, on a
   // unit drawn by its reach; else no duel now. A pair of the mimicry class (pair.mim) reads its reach from the photos its
   // question may show (model.js mimDrill), as its Again.
-  if (!cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
+  if (!vq && !cards.length && !warm && !held && gap && Math.random() < CONTRAST.P) {
     const key = p => p.slice().sort().join('|'),
       // Under the bracket the pair is drawn by its worth (model.js pairWorthFn), not by the baseline's steps.
       pair = duelPick(list, p => p.every(introReady) && key(p) !== twoPair, brk ? pairWorthFn() : null),
@@ -3475,7 +3487,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   }
   // Find the X (FIND, planFind): like a duel, never with a card, in a comeback or with a mix-up queued (held: a pair
   // waiting out of reach holds none), and spaced as the contrast questions are (gap); on the unit the draw just chose.
-  const findQ = !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);
+  const findQ = !vq && !cards.length && !warm && !held && gap && planFind(cur, t, list, ease, sel, !!brk);
   if (findQ) {
     twoAt = at;
     return selOn(findQ, 'findx', base0 ? brkBase(base0) : undefined);
@@ -3483,7 +3495,7 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // No mastery exam question in the custom quiz (rule L9): its choices come from the selection,
   // which may hold none of the genus's look-alikes, so passing there would not prove it; the exam comes in the photo quiz.
   const R = warm ? recallAt(t) : 1,
-    ex = !sel && !warm && examReady(t) && examSet(t),
+    ex = vex || (!sel && !warm && examReady(t) && examSet(t)),
     // A comeback question keeps the player's usual choices: look-alikes for a strong player, so a
     // right answer proves something and the rust melts in a few questions.
     traps = ex ? 3 : trapsFor(t, ease),
@@ -3586,6 +3598,86 @@ function planPhoto(cur = 'quiz', at = answersSoFar()) {
   // quiz's, a unit's first question (on one of the first cards, or due after its card: openDue), else the ordinary draw (a
   // card of its own opened beside it: no shadow then).
   return q.sl ? q : selOn(q, route, bx);
+}
+// The question the value draw serves (model.js SERVE 2, valueDraw; docs/LEARNING.md "The value draw served"; REE-492):
+// the offer it draws among the offers over the whole tree made for this question (model.js wholeOffers, at the answers
+// count at, the units in play play; in a comeback, warm, with each unit's recall), asked as it was offered: its unit, its
+// observation's photos (the corallites as the hint where photoSet gives one), its format and its choices. Four names
+// with 0 to 3 traps, a duel (the look-alike pairs' and the pairs mixed up: no Again, model.js offerCells), a Find the X
+// (the other tiles drawn as planFind draws them) or typed. cards: a card of its own shown beside it; ease: holdEase's;
+// known: knownNow. Its record (selPlan's keys, route by format, pp the chance the draw read) holds the offers and the
+// draw's pick (o, vd: model.js offerRec), so the answer logs what it was drawn from. {t, q}, the unit asked written as
+// nextTarget writes it; null when there is no offer or anything fails (the bracket's rule then plans it).
+function planValue(cur, at, play, warm, cards, ease, known) {
+  try {
+    const W = wholeOffers({at, play, R: warm ? recallAt : null}),
+      D = W && valueDraw(W);
+    if (!D) return null;
+    const o = W.offers[D.i],
+      t = o.t,
+      R = warm ? recallAt(t) : 1;
+    let q;
+    if (o.f === 'f') {
+      // the other three tiles as planFind draws them: each unit's photo by photoSet among its tiles
+      const tile = p => !!p.xc,
+        chs = shuffle(o.chs.slice()),
+        find = chs.map(n => ({n, p: n === t ? o.shown[0] : (photoSet(n, null, ease, 4, 'find', tile).shown || [])[0]}));
+      if (!find.every(x => x.p)) return null;
+      q = Object.assign([cur, t, chs, QPROMPT.find(t), {shown: [o.shown[0]], hint: null, reveal: [], find}], {findx: 1});
+    } else {
+      // the views as the offer read them (model.js shownViews: macro shown only on a unit of two levels, its close-up, as
+      // photoSet labels it); a question of two views on three levels has the corallites as its hint, as photoSet's
+      const two = o.sv.includes('macro'),
+        lab = v => (v === 'macro' ? 'close' : v),
+        mac = !two && o.sv.length > 1 && (o.ob.macro || []).length ? o.ob.macro : null,
+        set = {
+          shown: o.shown.map((p, i) => ({...p, view: lab(o.sv[i])})),
+          hint: mac ? {...pick(mac), view: 'macro'} : null
+        };
+      if (o.f === 'd') {
+        const pr = [t, o.b];
+        q = Object.assign([cur, t, shuffle(pr.slice()), QPROMPT.look(...pr), set], {auto: pr.slice().sort().join('|'), pr});
+      } else if (o.f === 't')
+        // its choices as a typed question of the draw carries them (none shown: the answer offers none)
+        q = Object.assign(
+          [
+            cur,
+            t,
+            [
+              t,
+              ...distractors(
+                t,
+                play.filter(n => !cards.includes(n)),
+                3,
+                known()
+              )
+            ],
+            QPROMPT.type(t),
+            {...set, typed: 1},
+            0
+          ],
+          {typed: 1}
+        );
+      else q = [cur, t, shuffle(o.chs.slice()), QPROMPT.which(t), set, o.k < o.chs.length ? o.k : 0];
+    }
+    if (cards.length) Object.assign(q, {intro: cards, start: false});
+    if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
+    last = t;
+    lastQs = [...lastQs, t].slice(-4);
+    const {T, Tp, eased} = shadowAim(),
+      sl = selRec({
+        v: SEL_V,
+        t: r2(T),
+        ta: eased ? r2(Tp) : undefined,
+        r: warm ? 'comeback' : o.f === 'd' ? 'duel' : o.f === 'f' ? 'findx' : 'draw',
+        pp: r2(o.p)
+      });
+    q.sl = offerRec(sl, W, D) || sl;
+    return {t, q};
+  } catch (e) {
+    console.error('value draw', e);
+    return null;
+  }
 }
 // The selection record of a planned question q (docs/LEARNING.md "Selection in shadow"; core.js SEL_KEYS, selCheck): r the
 // route that chose it (core.js SEL_ROUTES), the aim (model.js shadowAim: t, and ta while the opening hold eases), its planned

@@ -2191,9 +2191,14 @@ function nextTarget(list, draw = weighted) {
 // generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
 // version's line: docs/LEARNING.md "Selection in shadow"). 5: the served rule reads the prediction the answer is scored
-// with (planP, REE-436).
+// with (planP, REE-436); 6, the value draw serves (SERVE 2).
 const SHADOW = 1;
-const SEL_V = 5;
+// SERVE: the rule that serves the photo quiz's questions. 0 today's baseline rule, 1 the bracket (below: "The bracket"),
+// 2 the value draw on the offers over the whole tree (valueDraw; quiz.js planValue; docs/LEARNING.md "The value draw
+// served"; REE-492), built switched off. Declared before SEL_V, which reads it: the version moves only where the value
+// draw serves, so with SERVE 1 every record and every seeded number is the bracket's.
+const SERVE = 1;
+const SEL_V = SERVE === 2 ? 6 : 5;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
@@ -2467,9 +2472,11 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 //   the aim, and its record says so (bf). An Again or a duel is built through photoSet as any question (its reserved
 //   photos taken back included) and judged on its built offers: no preflight (cut under rule W27, its second finding).
 // SERVE 0 serves today's rule again (the frozen baseline: one draw a question, the Again and the duel served as proposed);
-// with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0).
-const SERVE = 1;
+// with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0). SERVE is declared with
+// SEL_V, above; with SERVE 2 the bracket serves only where the value draw has no offer (quiz.js planPhoto).
 const bracketOn = () => !!SERVE;
+// Whether the value draw serves the photo quiz's questions (SERVE 2): quiz.js planPhoto, answer.
+const valueOn = () => SERVE === 2;
 // The aim the bracket reads: T, T' and eased as shadowAim's, Ts the target of this question: the aim in force.
 const bracketAim = () => {
   const A = shadowAim();
@@ -2556,10 +2563,12 @@ const pairWorthFn = () => {
 //   full prediction (plannedP's pp), with none. A comeback's recall when the question is one.
 // OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes:
 // 1 (#1857); 2, the units in play sorted before anything is drawn (offerPlay), so the offers do not move with the pool's
-// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875).
+// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875);
+// 3, where the value draw serves (SERVE 2), one 2-choice format: the Again's pairs are duel offers (offerCells; Pierre,
+// 2026-12-11 14:51 Manila: «Le Again disparaît et le seul format qui reste c'est le duel»).
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
-const OFFER_V = 2;
+const OFFER_V = SERVE === 2 ? 3 : 2;
 const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
@@ -2712,11 +2721,20 @@ function offerCells(play) {
     for (const [l, c] of cls.get(k)) if (c - (l === own ? 1 : 0) > 0 && !tk.has(l)) others++;
     return others >= 3;
   });
+  const a = sides(mixed, true),
+    d = sides(offerDuels(play, D), false);
+  // Where the value draw serves (OFFER_V 3), no Again: each side of a pair mixed up is a duel offer (a: none), once, as the
+  // look-alike pairs' sides are, from the mix-up on and whenever it was; nothing schedules it after a miss.
+  if (valueOn()) {
+    const seen = new Set(d.map(x => x.join('>')));
+    a.forEach(x => seen.has(x.join('>')) || (seen.add(x.join('>')), d.push(x)));
+    a.length = 0;
+  }
   return {
     units,
     n: units.length * 4,
-    a: sides(mixed, true),
-    d: sides(offerDuels(play, D), false),
+    a,
+    d,
     f: f.map(x => x[0]),
     fx,
     t: units,
@@ -2764,7 +2782,8 @@ const offerObs = (n, dp) => {
 // One offer of stratum s, cell i of the universe C: {t the unit asked, f its format (core.js offRead), b the other unit
 // of an Again or a duel, chs the units its alternatives stand for (none typed), k the plausible choices, mq the mode its
 // answer would be logged with, shown its photos, k0 its observation's key, c the observations it was drawn among, mb its
-// photo memory bucket}; null when the unit has nothing to show. play: the units in play; known: introducedFn's.
+// photo memory bucket, and but for a Find the X, ob its observation's photos by view and sv the views shown}; null when the
+// unit has nothing to show. play: the units in play; known: introducedFn's.
 function offerBuild(s, i, C, play, known, rng) {
   const at = L => L[Math.floor(rng() * L.length)];
   let t,
@@ -2831,7 +2850,10 @@ function offerBuild(s, i, C, play, known, rng) {
     shown: x.sv.map(v => at(x.o[v])),
     k0: x.k,
     c: L.length,
-    mb: memBucket(colonyMem({[x.k]: x.o}, ps)[x.k])
+    mb: memBucket(colonyMem({[x.k]: x.o}, ps)[x.k]),
+    // the observation's photos by view and the views shown, for the question served from it (quiz.js planValue)
+    ob: x.o,
+    sv: x.sv
   };
 }
 // The chance of offer o: the player state's under model M ({p, sd: the spread of its logit}), the first-launch answer c
@@ -2976,19 +2998,25 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
   // with what the value draw reads again (valueDraw): kept, the offers the record holds; the question's inputs
   return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, R, M, c} : null;
 }
+// The selection record sl with the offers W (wholeOffers'), their inputs' marks and the value draw's pick on them (vd:
+// valueTag, D the draw when already made), each left out as offerTag says; null when the offers do not fit (or none).
+const offerRec = (sl0, W, D) => {
+  const sl = W ? selRec({...sl0, ...W.marks, o: W.rec}) : null,
+    fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX;
+  if (!sl || !fits(sl)) return null;
+  const vd = valueTag(W, D);
+  return vd && fits({...sl, vd}) ? {...sl, vd} : sl;
+};
 // Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
 // units in play, the same list the draw read), and what the value draw would have served of them (vd, valueTag), when it
 // has one: quiz.js answer, before the answer is scored, the question long made. at, play, R as wholeOffers. Each is left
 // out when the record with it and the prediction its answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which
-// drops a record whole: vd first, then o. A failure costs the player nothing: q as it was.
+// drops a record whole: vd first, then o. A failure costs the player nothing: q as it was. A record that holds its offers
+// already keeps them: a question the value draw served (SERVE 2, quiz.js planValue) logs the offers it was drawn from.
 function offerTag(q, at, play, R = null) {
-  if (!OFFERS || !q || !q.sl) return q;
+  if (!OFFERS || !q || !q.sl || q.sl.o) return q;
   try {
-    const W = wholeOffers({at, play, R}),
-      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null,
-      fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX,
-      vd = sl && fits(sl) ? valueTag(W) : '';
-    if (sl && fits(sl)) q.sl = vd && fits({...sl, vd}) ? {...sl, vd} : sl;
+    q.sl = offerRec(q.sl, wholeOffers({at, play, R})) || q.sl;
   } catch (e) {
     console.error('offers in shadow', e);
   }
@@ -3018,10 +3046,10 @@ function offerTag(q, at, play, R = null) {
 //   one side of the aim only, no y exists, and the draw is its own limit, the offers of value nearest the aim, each by
 //   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
 //   the aim, each by 1 / prop (fb nv).
-// Nothing here is served, logged or written: it reads the state and draws its one number from a generator of its own,
-// seeded by the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
-// vdPack; Pierre, 2026-12-11 10:18, the decision). VALUE_V: the value draw's version, raised whenever its value, its draw or
-// its fallbacks change.
+// Nothing here is logged or written: it reads the state and draws its one number from a generator of its own, seeded by
+// the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
+// vdPack; Pierre, 2026-12-11 10:18, the decision). Served only with SERVE 2 (quiz.js planValue; built switched off,
+// REE-492). VALUE_V: the value draw's version, raised whenever its value, its draw or its fallbacks change.
 const VALUE_V = 1;
 // The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
 const valueMean = (ps, lw, y) => {
@@ -3117,10 +3145,10 @@ function valueDraw(W, T = bracketAim().Ts) {
   return {...X, i, U, prop, lam};
 }
 // The value draw on the offers W as the record keeps it (core.js vdPack: its version, its pick, each offer's chance to be
-// served, its fallback), '' when it fails: the offers are logged without it.
-const valueTag = W => {
+// served, its fallback), '' when it fails: the offers are logged without it. D: the draw already made on W (valueDraw's).
+const valueTag = (W, D) => {
   try {
-    const D = valueDraw(W);
+    if (D === undefined) D = valueDraw(W);
     return D ? vdPack({v: VALUE_V, i: D.i, pr: D.pr, fb: D.fb}) : '';
   } catch (e) {
     console.error('value draw in shadow', e);

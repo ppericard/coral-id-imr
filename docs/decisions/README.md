@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-11 | [The value draw serves the photo quiz, built switched off: no Again, the duel the one 2-choice format](2026-12-11-value-draw-served.md) | #1919 |
 | 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its pick logged as vd](2026-12-11-value-draw-shadow.md) | #1907 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
