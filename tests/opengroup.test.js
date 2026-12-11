@@ -106,7 +106,7 @@ test('a group left half-way, or a level an older record met fewer than four time
   const l2 = ctx.pool();
   assert.strictEqual(F.lvlNeed(SP, l2), 0);
   same(F.levelTop(l2), []);
-  same(l2.filter(n => n.startsWith('s:') && X.gen[n].parent === fam).sort(), own.slice(0, 5).sort(), 'met and the next one');
+  same(l2.filter(n => n.startsWith('fish:species:') && X.gen[n].parent === fam).sort(), own.slice(0, 5).sort(), 'met and the next one');
   same(F.openGroup(own[5], [own[5]], l2), [own[5]]);
 });
 
@@ -137,8 +137,18 @@ test('a small level opens what it has, none waits for good; no room in the share
 
 // quiz.js planPhoto with the game around it stubbed: the path allows a card; openGroup gives the cards.
 function plan({group, need}) {
-  const units = ['f:A', 'f:B', 'f:C', 'f:D', 'f:E', 's:1', 's:2', 's:3', 's:4'],
-    met = new Set(['f:A', 'f:B', 'f:C', 'f:D', 'f:E']),
+  const units = [
+      'fish:family:A',
+      'fish:family:B',
+      'fish:family:C',
+      'fish:family:D',
+      'fish:family:E',
+      'fish:species:1',
+      'fish:species:2',
+      'fish:species:3',
+      'fish:species:4'
+    ],
+    met = new Set(['fish:family:A', 'fish:family:B', 'fish:family:C', 'fish:family:D', 'fish:family:E']),
     ctx = {
       pool: () => units,
       customSel: () => null,
@@ -161,7 +171,7 @@ function plan({group, need}) {
       openPick: L => L[0],
       openGroup: () => group,
       lvlNeed: () => need,
-      rankKind: n => (n.startsWith('s:') ? 'species' : ''),
+      rankKind: n => (n.startsWith('fish:species:') ? 'species' : ''),
       openDue: () => [],
       nextTarget: L => L[0],
       duelPick: () => null,
@@ -197,7 +207,7 @@ function plan({group, need}) {
 }
 
 test('planPhoto: a level’s group shows as first cards, the question on one of them among the group; a single card as before', () => {
-  const G = ['s:1', 's:2', 's:3', 's:4'],
+  const G = ['fish:species:1', 'fish:species:2', 'fish:species:3', 'fish:species:4'],
     q = plan({group: G, need: 4});
   same([...q.intro], G);
   assert.ok(q.start && q.lvl, 'shown and asked as first cards, waiting as a card of the path does (lvl)');
@@ -207,9 +217,9 @@ test('planPhoto: a level’s group shows as first cards, the question on one of 
     'its wrong choices among the group'
   );
   // A unit of a level met four times (or of the base): its card alone, the question on a unit met, as before.
-  const one = plan({group: ['s:1'], need: 0});
-  same([...one.intro], ['s:1']);
-  assert.ok(!one.start && !one.lvl && one[1] !== 's:1');
+  const one = plan({group: ['fish:species:1'], need: 0});
+  same([...one.intro], ['fish:species:1']);
+  assert.ok(!one.start && !one.lvl && one[1] !== 'fish:species:1');
   // The show-time check and introShow read lvl and the level (quiz.js quizPhoto, introShow).
   assert.ok(QSRC.includes('((!q.start || q.lvl) && (introHold() || !openRight()))'));
   assert.ok(QSRC.includes("const below = kind === 's' && L.some(n => rankKind(n));"));

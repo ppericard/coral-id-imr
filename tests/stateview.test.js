@@ -376,23 +376,23 @@ test('made-up states of the sea slugs, and subject switches fish ↔ sea slugs: 
 // A small world of made-up units for the checks below: one family, two genera of it in the sci set.
 function tiny(check, more = {}) {
   const G = {
-      f: {views: {wide: [{}]}},
-      'g:a': {parent: 'f', views: {wide: [{}]}},
-      'g:b': {parent: 'f', views: {wide: [{}]}}
+      'fish:family:f': {views: {wide: [{}]}},
+      'fish:genus:a': {parent: 'fish:family:f', views: {wide: [{}]}},
+      'fish:genus:b': {parent: 'fish:family:f', views: {wide: [{}]}}
     },
     W = {
       SUBJ: C.subjectOf('fish'),
-      TREEU: {gen: G, sci: ['g:a', 'g:b'], spl: [], ssl: [], c1: ['f'], c2: [], c3: []},
+      TREEU: {gen: G, sci: ['fish:genus:a', 'fish:genus:b'], spl: [], ssl: [], c1: ['fish:family:f'], c2: [], c3: []},
       Q: {},
       localStorage: memStorage(),
       later: [],
       START: 4,
-      bar: {f: 0.9},
+      bar: {'fish:family:f': 0.9},
       GX: n => G[n],
       photoAny: n => !!G[n],
       genScore: n => W.bar[n] || 0,
       introduced: () => false,
-      slate: () => ['f']
+      slate: () => ['fish:family:f']
     };
   W.localStorage.setItem(SV, '1000');
   Object.assign(W, more);
@@ -411,8 +411,8 @@ test('VIEW_CHECK: an input written without a bump, or a kept list changed by a r
   W.Q.sci = true;
   assert.throws(() => N.bonusList(), /state view (bonusList|sciUp): the value kept differs/);
   N.stateBump();
-  assert.deepStrictEqual([...N.shareFree()], ['g:a', 'g:b']);
-  assert.deepStrictEqual([...N.bonusList()], ['g:a', 'g:b']);
+  assert.deepStrictEqual([...N.shareFree()], ['fish:genus:a', 'fish:genus:b']);
+  assert.deepStrictEqual([...N.bonusList()], ['fish:genus:a', 'fish:genus:b']);
   N.bonusList().push('x'); // a reader that changed the shared value
   assert.throws(() => N.bonusList(), /state view bonusList/);
   // VIEW_CHECK off: the value kept, as it is, until the next bump (what the check is for)
@@ -421,7 +421,7 @@ test('VIEW_CHECK: an input written without a bump, or a kept list changed by a r
   o.W.Q.sci = true;
   assert.deepStrictEqual([...o.N.bonusList()], [], 'a write with no bump is not seen');
   o.N.store.set(C.subjKey('fish', 'quiz'), o.W.Q);
-  assert.deepStrictEqual([...o.N.bonusList()], ['g:a', 'g:b'], 'saved: seen');
+  assert.deepStrictEqual([...o.N.bonusList()], ['fish:genus:a', 'fish:genus:b'], 'saved: seen');
 });
 
 test('the version: bumped by the inputs’ keys, by their text written round store.set, never by another key; one computation per version', () => {
