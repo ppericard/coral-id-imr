@@ -3637,28 +3637,19 @@ function planValue(cur, at, play, warm, cards, ease, known) {
       if (o.f === 'd') {
         const pr = [t, o.b];
         q = Object.assign([cur, t, shuffle(pr.slice()), QPROMPT.look(...pr), set], {auto: pr.slice().sort().join('|'), pr});
-      } else if (o.f === 't')
+      } else if (o.f === 't') {
         // its choices as a typed question of the draw carries them (none shown: the answer offers none)
-        q = Object.assign(
-          [
-            cur,
+        const chs = [
+          t,
+          ...distractors(
             t,
-            [
-              t,
-              ...distractors(
-                t,
-                play.filter(n => !cards.includes(n)),
-                3,
-                known()
-              )
-            ],
-            QPROMPT.type(t),
-            {...set, typed: 1},
-            0
-          ],
-          {typed: 1}
-        );
-      else q = [cur, t, shuffle(o.chs.slice()), QPROMPT.which(t), set, o.k < o.chs.length ? o.k : 0];
+            play.filter(n => !cards.includes(n)),
+            3,
+            known()
+          )
+        ];
+        q = Object.assign([cur, t, chs, QPROMPT.type(t), {...set, typed: 1}, 0], {typed: 1});
+      } else q = [cur, t, shuffle(o.chs.slice()), QPROMPT.which(t), set, o.k < o.chs.length ? o.k : 0];
     }
     if (cards.length) Object.assign(q, {intro: cards, start: false});
     if (warm) Object.assign(q, {warm: 1, cb: Math.round(R * 1000) / 1000});
