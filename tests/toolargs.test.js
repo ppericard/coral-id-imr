@@ -19,7 +19,8 @@ function scratch() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'toolargs-'));
   for (const d of ['tools', 'data', 'judging', 'core', 'instances'])
     if (fs.existsSync(path.join(ROOT, d))) fs.cpSync(path.join(ROOT, d), path.join(dir, d), {recursive: true});
-  for (const f of fs.readdirSync(ROOT)) if (f.endsWith('.json')) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+  // (the root .js files too: a tool that spells a unit calls core.js through tools/unitids.py when its data is read)
+  for (const f of fs.readdirSync(ROOT)) if (/\.(json|js)$/.test(f)) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
   // judging/manifest.json is built, not committed (tools/judging_manifest.py): a minimal one lets judging_import.py load
   const man = path.join(dir, 'judging', 'manifest.json');
   if (!fs.existsSync(man))
