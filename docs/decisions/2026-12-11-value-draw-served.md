@@ -1,6 +1,6 @@
 # The value draw serves the photo quiz, built switched off: no Again, the duel the one 2-choice format
 
-Date: 2026-12-11. PR: #1919. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw served", "One contrast
+Date: 2026-12-11. PR: #1920. Rules or docs touched: L11, L12, D5; LEARNING.md "The value draw served", "One contrast
 queue", "Selection in shadow"; docs/spec/answer.md "Context"; REE-492, REE-395.
 
 ## Context
