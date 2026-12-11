@@ -7,6 +7,11 @@ not replace it: it says what that note's steps 0 to 6c left, and in which order 
 
 **Status:** a plan. Nothing is built or migrated here. Its questions are in §5; none is recorded as decided.
 
+**Since it was read** (2026-12-11, late evening): #1921 (the flag's fix) and #1909 merged, and two of its PRs were
+launched from it, C0 as REE-502 (#1932) and A1 as REE-503. The line numbers and the "on `main`" statements below
+are those of `11cc3741`; §6 says which lanes the merges freed. Codex's four findings on this plan are worked into
+§2 and §4, each marked.
+
 **Why now.** On 2026-12-11 `main` went red (commit `00a697cc`). The admin copied a flag raised in the app into
 `curation.json`. The app spells a unit `fish:family:Damselfishes`; the file holds `f:Damselfishes`. Three tests
 caught it, and #1921 (open tonight) fixes that one writer. REE-256's comment of that day: "Each mixed boundary like this one can
@@ -270,6 +275,10 @@ exists only in a file or a tab that has not been rewritten yet, and in the alias
   tab or store goes through the first and comes out in the scheme; every write goes through the second and comes
   out in the form the table gives. Flipping one entry of the table is how a file or a tab moves to the scheme in
   phases B and C: no reader or writer changes then.
+- **A door always knows the subject of each id it maps.** An old id does not say its subject (`f:Damselfishes`
+  could be a fish's or a sea slug's), so `idUp` needs it. Each entry of the table says where the subject of a value
+  is found: the file's own, the part of `curation.json`, a row's Subject cell, a record's subject field. A mapper is
+  always called as `(id, subject)`, never with the id alone (§4, "The reader carries each row's subject").
 - **The out door translates; it never refuses.** It is not the check at Publish that Pierre answered «Bof» to
   (REE-501). A draft whose ids are in the scheme is written in the file's form, silently, whoever put them there.
 
@@ -317,10 +326,10 @@ from merged PRs with `tools/effort.py --like`.
 
 | PR | What | Lanes | Sheet version | Players' records | Reversible | Proof | Size |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| A1 | **The guard and the two missing doors.** The list of doors (§2 test 5). The admin's reads of the stores the app writes, and its writes of a unit into the draft, each through one function. `importFlags` uses it (#1921's line moves there) | `admin.js`, `tests/` | No | None | Yes | Test 5; `tests/flag.test.js`; the admin smoke | about 30 min, as #1672 (28 min) and #1668 (8 min) |
-| A2 | **The id module cut out, with its formatter.** `core/ids.js` (a cut of whole statements, no change of behaviour), `idOf`, `ID_STORED` with `idsLoad` and `idsStore` built on the existing readers, the hand-made ids of §1.3 replaced (`analysis.js`, `autosort.js`, `proto/fishkey.js`, `reports.js:92`, `reports.gs:106`) | `core/tree.js`, `core/content.js`, `core/parts.txt`, `core/exports.js`, `reports.gs` | Yes (the code moves inside `Code.gs`) | None | Yes | Tests 1 to 4; `core.js` exports unchanged; `tests/idspell.smoke.js` | 1 to 4 h, as #1669 (70 min), #1671 (44 min) and #1760 (4.2 h) |
-| A3 | **The admin computes in the scheme.** Its registries keyed by scheme ids; files in through `idsLoad`; its requests name every subject (`idform`), so the sheet answers in the scheme; at each of its eleven reads it passes `idin.js` the scheme's mapper explicitly, which maps up what a tab still holds in the old form; the draft held in the scheme and written through `idsStore`, so `curation.json` comes out byte for byte as today; `unitSubj` reads the subject from the id. **`idin.js`'s default stays the old form**: the tools that call it with no mapper get exactly what they get today (see "A3 and the tools" below) | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js`; `idin.js` only if a mapper is added, its default untouched | No | None. `curation.json`: unchanged bytes, proved | Yes | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390; `tests/idin.test.js` unchanged (the default form), and each tool's output on a fixed log equal before and after | 6 to 13 h, as #1890 (6.5 h), #1722 (5.8 h) and #1737 (12.8 h) |
-| A4 | **The tools compute in the scheme, each tool whole.** Each of the seven tools that read the log through `idin.js` moves in one change: its rows (the scheme's mapper passed to `idRowsIn`) **and** everything it compares them with (the genera of `data.json`, a truth file, a model's units, read through `idsLoad`). When the last one has moved, `idin.js`'s default flips and the old-form default is removed. The Python builders mint through `idOf` (`tools/corecall.py`) and still write today's files through `idsStore` | `tools/*.js`, `idin.js`, `tools/*.py`, `tools/core_cli.js` | No | None | Yes | Each tool's output on a fixed log fixture equal before and after, unit ids mapped; each built file byte for byte as before; `tests/idin.test.js` moved to the new default in the same PR | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h): seven tools, each with its fixture |
+| A1 | **The guard and the two missing doors.** The list of doors (§2 test 5). The admin's reads of the stores the app writes, and its writes of a unit into the draft, each through one function. `importFlags` uses it (#1921's line moves there). **Each door takes the unit's subject with its id** (a flag's `s`, the subject of the draft's part): mapping down, as the admin needs today, does not use it, but A3 turns the same doors to map up, which does | `admin.js`, `tests/` | No | None | Yes | Test 5; `tests/flag.test.js`; the admin smoke | about 30 min, as #1672 (28 min) and #1668 (8 min) |
+| A2 | **The id module cut out, with its formatter.** `core/ids.js` (a cut of whole statements, no change of behaviour), `idOf`, `ID_STORED` with `idsLoad` and `idsStore` built on the existing readers, **one reader of an answer row for both layouts that carries the row's subject** (below), the hand-made ids of §1.3 replaced (`analysis.js`, `autosort.js`, `proto/fishkey.js`, `reports.js:92`, `reports.gs:106`) | `core/tree.js`, `core/content.js`, `core/parts.txt`, `core/exports.js`, `reports.gs` | Yes (the code moves inside `Code.gs`) | None | Yes | Tests 1 to 4; `core.js` exports unchanged; `tests/idspell.smoke.js` | 1 to 4 h, as #1669 (70 min), #1671 (44 min) and #1760 (4.2 h) |
+| A3 | **The admin computes in the scheme.** Its registries keyed by scheme ids; files in through `idsLoad`; its requests name every subject (`idform`), so the sheet answers in the scheme; each of its eleven reads goes through A2's readers, which carry each value's subject and so map up what a tab still holds in the old form (a mapper passed to today's `idin.js` cannot: see below); the draft held in the scheme and written through `idsStore`, so `curation.json` comes out byte for byte as today; `unitSubj` reads the subject from the id. **`idin.js`'s default stays the old form**: the tools that call it with no mapper get exactly what they get today (see "A3 and the tools" below) | `admin*.js`, `reports.js`, `autosort.js`, `analysis.js`; `idin.js` only if a mapper is added, its default untouched | No | None. `curation.json`: unchanged bytes, proved | Yes | A scripted admin session publishes the same bytes before and after; `tests/idspell.smoke.js` admin parts; the admin smoke at 1280 and 390; `tests/idin.test.js` unchanged (the default form), and each tool's output on a fixed log equal before and after | 6 to 13 h, as #1890 (6.5 h), #1722 (5.8 h) and #1737 (12.8 h) |
+| A4 | **The tools compute in the scheme, each tool whole.** Each of the seven tools that read the log through `idin.js` moves in one change: its rows (through A2's reader, which carries each row's subject; passing a scheme mapper to today's `idRowsIn` is not enough, see below) **and** everything it compares them with (the genera of `data.json`, a truth file, a model's units, read through `idsLoad`). When the last one has moved, `idin.js`'s default flips and the old-form default is removed. The Python builders mint through `idOf` (`tools/corecall.py`) and still write today's files through `idsStore` | `tools/*.js`, `idin.js`, `tools/*.py`, `tools/core_cli.js` | No | None | Yes | Each tool's output on a fixed log fixture equal before and after, unit ids mapped; each built file byte for byte as before; `tests/idin.test.js` moved to the new default in the same PR | 1 to 4 h, as #1669 (70 min) and #1760 (4.2 h): seven tools, each with its fixture |
 
 After A3, the admin and the app hold the same ids. The flag import needs no translation, a new shared store cannot
 bring the wrong form, and the fish-or-sea-slug guess of `unitSubj` is gone.
@@ -332,9 +341,37 @@ themselves. `tools/abilityeval.js` is the example: it builds `GAME` from the unc
 genus only when `GAME.has()` it (`:200`, `:312`). If A3 flipped the shared default, the rows would hold
 `coral:genus:Acropora`, `GAME` would still hold `Acropora`, no answer would match, and the tool would drop its
 confusion updates without an error: a study's results would change silently until A4. So A3 does not touch the
-default. Every function of `idin.js` already takes its mapper as an argument (`f = C.idIn`); the admin passes the
-scheme's, and a caller that passes none is unchanged. A3 is then safe alone, and so is each tool's move in A4. The
+default: a caller that passes no mapper is unchanged. A3 is then safe alone, and so is each tool's move in A4. The
 other six tools were not read for this pattern here: A4 reads each one before it moves it.
+
+**The reader carries each row's subject** (Codex on this plan, second round). Mapping **down** needs only the id: an
+id of the scheme names its subject. Mapping **up** needs the subject, and today's shared reader does not pass it.
+Checked with a script on `main`: a fish row holding `f:Damselfishes`, through `idin.js` `idRowIn` with `idUp` or
+`idKept` as its mapper, comes back unchanged, where `core.js` `idRowKept` gives `fish:family:Damselfishes`. A coral
+row moves only because a blank subject reads as coral. So "pass the scheme's mapper" is not a sufficient change,
+for the admin (A3) or for a tool (A4). Where each reader finds the subject:
+
+| Reader | Calls its mapper with | Where the subject is |
+| --- | --- | --- |
+| `idin.js` `idRowIn`, `idRowsIn`, `idAnswersIn` (answer rows) | the id alone | The row's Subject, index 17 in both layouts (`core/subjects.js:828` `LOG_SUBJ`, `:837` `rowSubject`; blank is coral). `core/tree.js:1894` `idRowKept` already reads it, for the tab's layout only |
+| `idin.js` `idAnswersIn` (`players`) | the id alone | The subject the request was made for |
+| `idin.js` `idSavedIn` | the id alone, though `idCopy` offers `(id, subject)` | The saved key's subject, as `idCopy` gives it |
+| `idin.js` `idStmIn` | the id alone, though `stateModelsAsk` offers `(id, subject)` | The model's subject, as `stateModelsAsk` gives it |
+| `idin.js` `idStatsIn` | the id alone | The subject the statistics were asked for (the caller holds it) |
+| `admin-cards.js:56` `cardsParse` | the id alone | The row's Detail, `s`, which the function already reads |
+| `idin.js` `idReportRowsIn` | the id alone | **The Reports tab has no Subject column.** From the row's Where (the page's address names its subject) or its photos, as `reports.js:119`-`127` does; else from the registry (below) |
+
+A2 builds this once: one reader of an answer row in `core/ids.js`, for both layouts, replacing `idRowIn` and
+`idRowKept` (two copies of one rule today), and every mapper of `idin.js` called as `(id, subject)`. For a value
+with no subject of its own, the registry answers: each entry of `data/units.json` lists its old ids, and the first
+note measured that no old id is shared by two subjects, so an old id names one unit (measured again here: 2,029
+entries, 2,029 old ids, none listed twice). A test keeps that true; an old id two subjects share is left as it is
+and listed, never guessed.
+
+Its tests: **old-form rows of all three subjects** (a fish family, a sea slug genus, a coral genus, a duel's Mode,
+Choices, a typed answer, a blank Subject) through every reader of the table, each coming out in the scheme; the
+same rows already in the scheme coming out unchanged; a saved copy, a model, a statistics reply and a card row of
+each subject. A3 and A4 then call these readers; neither merges before them.
 
 ### Phase B: the writers switch. No player's record changes; each PR is reversible by a revert that rebuilds the files
 
@@ -358,8 +395,8 @@ question 2.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | C0 | **The count the first note's step 7 needs.** The sheet counts, per day, the app requests whose `idform` does not name **every** switched subject (`idForm(p.idform)` compared with `idSwitchedList()`), in the Deploy log or a line of the Alerts tab. See "What C0 counts" below. **Can merge now** | `requests.gs`, `events.gs` | Yes | None | Yes | Counted once each: a request with no `idform`, one naming only the sea slugs, one naming the sea slugs and the fish. Not counted: one naming all three, in any order; a request of a kind that never carries `idform`; an admin read | 15 to 45 min, as #1670 (16 min) and #1671 (44 min) |
 | C1 | **New rows in the scheme.** The Reports and Cards writers and the live question keep the scheme (`idIn` becomes `idKept` at `reports.gs:65`, `events.gs:70`, `live.gs:42`). Their readers already read both forms | `reports.gs`, `events.gs`, `live.gs` | Yes | New report and card rows only; nothing a player sees | Yes before C2 | `tests/idboth.test.js`; the admin's Inbox and Cards views on mixed rows | about 1 h, as #1671 (44 min) and #1669 (70 min) |
-| C2 | **Backup, then the one rewrite** (the first note's step 8, approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot: the unit cells of Answers (Genus shown, Answered, Choices, a duel's Mode, Offered), the blank Subject, Rank and Taxon cells of the oldest coral rows, the Reports cells, every saved copy and summary; the Replayed rows dropped and the statistics rebuilt. The Cards rows too if §5 question 4 says so | `once.gs`, `answers.gs` | Yes | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the inverse map (`idDown`, one to one) and by the backup; not by a revert | On an extract before it runs: each player's replay equal before and after (the first note's §4 B5, with `tools/studies/ree256/`). After: a fresh extract holds no old form; the Deploy log's counts | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
-| C3 | **Clean-up** (rule W3). The reading of the old form in stored data removed: `idRowKept`, the `renameUnits` of `board.gs:240` and `pools.gs:174`, the down-map of `idAsk`, the admin's and the tools' two-form reads. Kept for good: the translation of what the sheet receives, the alias tables, the registry | `core/ids.js`, `requests.gs`, `answers.gs`, `board.gs`, `pools.gs`, `sync.js`, `idin.js` | Yes | None. An app from before the switches stops being answered in its form: it must update (rule W3) | Yes, by a revert, while the alias tables stay | The first note's §4 A10 (a device state saved before the switch loses nothing); `tests/subject-neutral.test.js` | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
+| C2 | **Backup, then the one rewrite** (the first note's step 8, approved 2026-11-26). The Answers tab to pCloud and the backup checked first. Then one one-shot: the unit cells of Answers (Genus shown, Answered, Choices, a duel's Mode, Offered), the blank Subject, Rank and Taxon cells of the oldest coral rows, the Reports cells, every saved copy and summary; the Replayed rows dropped and the statistics rebuilt. The Cards rows too if §5 question 4 says so. Each cell is mapped with its row's subject: the Subject cell for Answers, the Detail's `s` for Cards, the Where, the photos or the registry for Reports (no Subject column); a report row whose subject cannot be told is left as it is and counted in the Deploy log | `once.gs`, `answers.gs` | Yes | **Every player's rows in the log and their saved copy are rewritten.** No answer, time, score or progress value changes; only how units are spelt | By the inverse map (`idDown`, one to one) and by the backup; not by a revert | On an extract before it runs: each player's replay equal before and after (the first note's §4 B5, with `tools/studies/ree256/`). After: a fresh extract holds no old form; the Deploy log's counts | 4 to 13 h, as #1760 (4.2 h, a one-shot of this kind) and #1737 (12.8 h) |
+| C3 | **Clean-up, store by store** (rule W3). The reading of the old form is removed **only for a store whose rows C2 rewrote** and whose entry of `ID_STORED` says the scheme: the Answers rows (`idRowKept`), the saved copies (the `renameUnits` of `board.gs:240` and `pools.gs:174`), the Reports rows that were rewritten, and with them the down-map of `idAsk` and the admin's and the tools' two-form reads of those stores. **A store left in the old form keeps its translation**: the Cards tab under §5 question 4 (b) or its fallback, and any report row C2 could not attribute. Kept for good: the translation of what the sheet receives, the alias tables, the registry | `core/ids.js`, `requests.gs`, `answers.gs`, `board.gs`, `pools.gs`, `sync.js`, `idin.js` | Yes | None. An app from before the switches stops being answered in its form: it must update (rule W3) | Yes, by a revert, while the alias tables stay | The first note's §4 A10 (a device state saved before the switch loses nothing); `tests/subject-neutral.test.js` | 5 to 10 h, as #1679 (5.0 h) and #1686 (10.1 h) |
 | C4 | **One replay path; `By genus` retired** (the first note's step 11; REE-28) | `requests.gs`, `board.gs`, `sync.js` | Yes | None | Yes | The board's percentages and each subject's hold unchanged | Sized with REE-28's step, not here |
 
 **What C0 counts** (Codex on this plan). An app builds its `idform` from the subjects its own build has switched
@@ -384,6 +421,15 @@ subjects. Two more points keep the count honest:
   its other reads would each count as an old app until A3 makes them name every subject. Its plain `?stats=1`
   without a token (`admin.js:10957`) looks like an app's request: C0 must say how it tells it apart, or the count is
   read only once A3 is live.
+
+**Why C3 goes store by store** (Codex on this plan, second round). The admin's Cards view matches each card seen
+with the answers that followed it by the unit's id: a card's key is built from the card row's unit
+(`admin-cards.js:117`), an answer's from the answer row's (`:139`). Once the answer rows are in the scheme (A3 in
+the admin's memory, C2 on the sheet), a card row still spelt `f:Damselfishes` matches no answer unless it is mapped
+up on read, and every answer would then be counted as given with no card before it. So a store's translation is
+removed only once its own rows are rewritten. If the Cards rows are not rewritten (§5 question 4, option (b), also
+its fallback), the Cards tab's entry in `ID_STORED` stays "old rows inside" and its reader keeps mapping up, for
+good: a declared exception to rule W3's "no permanent double reading", named in the table with its reason.
 
 **The order that matters.** A1 to A4 in that order, A1 first because it is the smallest and closes today's gap. C0
 any time. B after C0 shows no old app. C1, then C2 after the window and the backup, then C3. B and C1 do not depend
@@ -452,7 +498,9 @@ the admin's Cards view.
 
 - (a) **Its old rows are respelt in the same one-shot, under the same backup.** *Recommended:* no reader keeps two
   spellings afterwards.
-- (b) Its old rows stay as logged, and the admin's Cards view keeps reading both spellings.
+- (b) Its old rows stay as logged, and the admin's Cards view keeps reading both spellings, for good. The clean-up
+  (C3) then leaves this tab's translation in place: without it the view would count every old answer as given with
+  no card before it. It is one declared exception to rule W3 (no permanent double reading).
 
 *Fallback:* (b).
 
@@ -483,6 +531,9 @@ Read from the files of the open PRs on 2026-12-11 at about 19:00 Manila (rule W2
 So tonight: **C0**, and **A1** as soon as `admin.js` is free. Neither touches the refit branch
 (`claude/ree478-refit`), the Home work or the guest card.
 
+Later that evening #1909 merged: `admin.js`, `idin.js` and `sync.js` are free of it, so A1 could start (REE-503),
+and C0 is open as #1932 (REE-502). The table above is the state at about 19:00.
+
 ## 7. What was checked and how, what was not (rule W11)
 
 **Checked.**
@@ -500,9 +551,13 @@ So tonight: **C0**, and **A1** as soon as `admin.js` is free. Neither touches th
   data files at the root and under `data/`, and every key or value of `curation.json` that is a unit, through
   `core.js` `idParts`. The counts of §1.3 are their output.
 - The sizes: `python3 tools/effort.py --like` on the fifteen PRs cited.
-- Codex's two findings on this plan, each against the code before the plan changed: an app's `idform` is its own
+- Codex's four findings on this plan, each against the code before the plan changed: an app's `idform` is its own
   build's switched subjects (`core/tree.js:1516`-`1520`), so a build between two switches sends a partial one;
-  `tools/abilityeval.js:75`, `:118`, `:200`, `:312` compares rows from `idRowsIn` with names from `data.json`.
+  `tools/abilityeval.js:75`, `:118`, `:200`, `:312` compares rows from `idRowsIn` with names from `data.json`;
+  `admin-cards.js:117` and `:139` match a card and an answer by the unit's id; and, with a script (scratchpad, not
+  committed), an old fish or sea slug row through `idin.js` `idRowIn` with `idUp` or `idKept` comes back unchanged,
+  as does a fish saved copy through `idSavedIn`, where `idRowKept` and `idCopy` translate them.
+- That no old id of `data/units.json` is listed by two entries (a script, scratchpad): 2,029 entries, none.
 - The lanes: the file lists of the open PRs, through the GitHub REST API.
 
 **Not checked.**
@@ -514,6 +569,10 @@ So tonight: **C0**, and **A1** as soon as `admin.js` is free. Neither touches th
 - The line numbers of `admin.js` writes into the draft beyond the four `DRAFT.genera[n]` sites and the flags: A1's
   guard is what lists them all; this note names the pattern, not every site.
 - `tools/studies/`: counted, not read file by file.
+- How many Reports rows name a unit whose subject neither the Where, the photos nor the registry can tell (C2
+  leaves those as they are): not counted; it needs the tab.
+- In which form the sheet answers the admin's `readAnswers`, `readReports` and `readEvents` once the request names
+  every subject: read from `docs/spec/sync.md` ("the admin's readers stay in the old form"), not from each handler.
 - The behaviour of an app shell from before a switch on a file written in the scheme (phase B's reason to wait): it
   is read from the first note's §2.3 and from `core/tree.js` `treeGen`, not run.
 - The registry's demonstrations the issue's description asks for (a historical export, two aliases of one taxon, an
