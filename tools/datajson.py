@@ -190,8 +190,12 @@ def dump(d, path=PATH):
             # The lecture's photo records d changes go to their layer file, data.json gets the same (a tool that read
             # data.json itself and left them as they are does not undo an edit of the layer file made since).
             d = instance.course_written(d, prev)
-    with open(path, 'w', encoding='utf-8', newline='\n') as fh:
-        fh.write(dumps(d))
+    if is_data(path) and isinstance(d, dict) and 'gen' in d:
+        # the tools' one way out of a content file: it refuses a unit in the old spelling
+        unitids.dump(os.path.basename(path), d, dumps, root=os.path.dirname(os.path.abspath(path)))
+    else:
+        with open(path, 'w', encoding='utf-8', newline='\n') as fh:
+            fh.write(dumps(d))
     if is_data(path) and isinstance(d, dict) and 'gen' in d:
         import tree_section  # the corals' tree section (the admin's Tree tab) follows data.json: lecture groups, genera, pairs
 

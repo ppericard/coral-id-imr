@@ -27,7 +27,7 @@ the genera (`g`) of a `cmp` record, of a leaf of `key` and of an extra group. Ea
 genus's name from the record, never from the id). A photo's taxon (`t`, `ct`) is a name and is never a unit. The instance's
 layer files and `picks.json` spell genera the same way. `tools/apply_coral_ids.py` writes them (`--check`, `--against REF`);
 `python3 tools/datajson.py --check` and `dump()` refuse a genus spelt otherwise (`unit_problems`). The tools' source files that name a
-genus (`tools/coral_apart.json`, `species_notes.json`, `plain_sources.json`, `book_rewrite.json`, `instances/imr/imr_sources.json`,
+genus (`tools/coral_apart.json`, `species_notes.json`, `plain_sources.json`, `book_rewrite.json`, `imr_sources.json`,
 `lecture_cmp.tsv`, `covers.txt`, `id_tips.txt`) spell it the same way; a table written in a script's code names genera and mints
 the ids through `tools/genera.py` `genus_id`.
 
