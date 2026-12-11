@@ -55,10 +55,57 @@ test('the doors use the shared mapper: an id the scheme cannot spell is left alo
   assert.strictEqual(D.doorOut('sea:family:X'), 'sea:family:X', 'no such subject');
 });
 
+test('the doors take the unit’s subject with its id: today ignored (mapping down), needed when the admin moves to the scheme', () => {
+  const asked = [],
+    idIn = C.idIn;
+  C.idIn = (id, subject) => (asked.push([id, subject]), idIn(id));
+  try {
+    assert.strictEqual(D.doorIn('fish:family:Damselfishes', 'fish'), 'f:Damselfishes');
+    assert.strictEqual(D.doorOut({'coral:genus:Acropora': 1}, 'coral')['Acropora'], 1);
+    assert.strictEqual(D.doorOut('fish:family:Damselfishes'), 'f:Damselfishes', 'a call with no subject still maps down');
+  } finally {
+    C.idIn = idIn;
+  }
+  assert.deepStrictEqual(asked, [
+    ['fish:family:Damselfishes', 'fish'],
+    ['coral:genus:Acropora', 'coral'],
+    ['fish:family:Damselfishes', undefined]
+  ]);
+});
+
 // ---- the admin page: today's failure, and the out door at its one write ----
 
 const admin = stubs => load(['idin.js', 'autosort.js', 'admin.js'], stubs ? {stubs} : undefined);
 const clean = v => JSON.parse(JSON.stringify(v)); // out of the vm's realm
+
+test('the admin names each unit’s subject at its doors: a flag’s own, the draft part’s', () => {
+  const asked = [],
+    {app} = admin({idIn: (id, subject) => (asked.push([id, subject]), C.idIn(id))});
+  app.DATA = {gen: {Acropora: {}}};
+  app.DRAFT = {genera: {}};
+  app.store.set('reefid-photo-flags', [
+    {f: 'i1', s: 'fish', unit: 'fish:family:Damselfishes', at: 't'},
+    {f: 'i2', s: 'seaslug', unit: 'seaslug:family:Nembrothidae', at: 't'},
+    {f: 'c1', genus: 'Acropora', at: 't'}
+  ]);
+  app.importFlags();
+  const sub = id => asked.filter(([x]) => x === id).map(([, s]) => s);
+  assert.ok(sub('fish:family:Damselfishes').every(s => s === 'fish') && sub('fish:family:Damselfishes').length > 0, 'a fish flag');
+  assert.ok(
+    sub('seaslug:family:Nembrothidae').every(s => s === 'seaslug') && sub('seaslug:family:Nembrothidae').length > 0,
+    'a sea slug flag'
+  );
+  asked.length = 0;
+  app.DRAFT = {
+    genera: {'coral:genus:Acropora': {}},
+    fish: {genera: {'fish:family:Damselfishes': {}}},
+    seaslug: {genera: {'seaslug:family:Nembrothidae': {}}}
+  };
+  app.output();
+  assert.deepStrictEqual(sub('coral:genus:Acropora'), ['coral']);
+  assert.deepStrictEqual(sub('fish:family:Damselfishes'), ['fish']);
+  assert.deepStrictEqual(sub('seaslug:family:Nembrothidae'), ['seaslug']);
+});
 
 test('importFlags: a flag on a fish family, recorded by the app in the scheme, is kept in the old ids', () => {
   const {app} = admin();
@@ -261,7 +308,8 @@ const CROSSINGS = [
   // curation.json: every write comes out of output()
   {file: 'admin.js', fn: 'save', kind: 'file', n: 1, door: 'out', via: ['output()']},
   {file: 'admin.js', fn: 'download', kind: 'file', n: 1, door: 'out', via: ['output()']},
-  {file: 'admin.js', fn: 'output', kind: 'held', door: 'out', via: ['doorOut(']},
+  {file: 'admin.js', fn: 'output', kind: 'held', door: 'out', via: ['draftOut(']},
+  {file: 'admin.js', fn: 'draftOut', kind: 'held', door: 'out', via: ['doorOut(']},
   // the draft: the flags are the one record the app hands the admin to write
   {file: 'admin.js', fn: 'flagsSet', kind: 'held', door: 'out', via: ['doorOut(']}
 ];

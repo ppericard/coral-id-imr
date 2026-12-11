@@ -76,11 +76,14 @@
   // idsRead), so one function serves a flag, a report and a whole draft; what holds no unit of the other form comes back as it
   // is, the very object. Two names for one form today (core.js idIn): the form the admin holds (in) and the form a file holds
   // (out) are two answers that later steps change apart, each in this one place.
+  // Both take the subject of what they carry with it, (value, subject): a flag's s, the subject of the draft's part. Mapping
+  // down to the old ids, which is all the admin needs today, ignores it; mapping up (core.js idUp) needs it, so the call
+  // sites name it now and never change when the admin moves to the scheme.
   // The in door: what the app or the sheet handed over, brought to the form the admin holds.
-  const doorIn = (v, f = C.idIn) => C.idsRead(v, f);
+  const doorIn = (v, subject) => C.idsRead(v, id => C.idIn(id, subject));
   // The out door: what goes into the draft or a file, brought to the form the file holds. It translates and never refuses: a
   // draft that holds the other form (put there by whoever) is written in the file's form, silently.
-  const doorOut = (v, f = C.idIn) => C.idsRead(v, f);
+  const doorOut = (v, subject) => C.idsRead(v, id => C.idIn(id, subject));
   const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idStmIn, idReportRowsIn, idSavedIn, doorIn, doorOut};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);

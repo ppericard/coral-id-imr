@@ -46,7 +46,7 @@ function anLoad(S = ASUBJ) {
       if (!own) return put({st: 'none', rep: null, counts: j.counts && typeof j.counts === 'object' ? j.counts : null, stored: null});
       let rep = null;
       try {
-        rep = doorIn(j.report ? JSON.parse(j.report) : null); // the units of either form, in the one form the page computes in
+        rep = doorIn(j.report ? JSON.parse(j.report) : null, S.id); // the units of either form, in the one form the page computes in
       } catch (e) {
         rep = null;
       }
