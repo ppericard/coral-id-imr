@@ -56,7 +56,7 @@ the reference), not the id switch: they are the same with the switch off and on.
 
 **The check finds a bug when there is one.** On this extract, a fault planted on the "after" side (the fish's genera
 read as families in the kept rows; the sea slugs' species by scientific name read as by common name) made B1 fail for 6
-of 9 fish players and 1 of 2 sea slug players, naming the units, and B3 and B4 fail too. `tests/ree256check.test.js`
+of 9 fish players and 1 of 2 sea slug players, naming the units, and B3 and B4 fail too. `tools/studies/ree256/check.test.js`
 holds the same on a synthetic extract.
 
 ## Limits (rule W11)

@@ -1,11 +1,11 @@
-require('./slot.js').testGuard();
+require('../../../tests/slot.js').testGuard();
 // REE-458's study (tools/studies/ree458/read.js): the answer read from a device's first logged Ability, the declared
 // priors on the state's scale, the answers after which two replays agree, the sign test; on synthetic inputs and the
 // served models. No sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
-const C = require('../core.js');
-const {choiceOf, declaredPr, settle, signP} = require('../tools/studies/ree458/read.js');
+const C = require('../../../core.js');
+const {choiceOf, declaredPr, settle, signP} = require('./read.js');
 
 test('the first logged Ability reads the answer under both sets of priors, the state fresh start, or nothing', () => {
   // 0.8 x p: today's priors 0, 0.5, 1.25 and the earlier 0, 0.4, 1.0

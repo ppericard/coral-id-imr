@@ -53,5 +53,5 @@ keep the tab's order, the same on both sides); the statistics' left-out players 
 secret salt) and the live snapshot (the Stats tabs), so the corals replay with statistics made from the extract; the
 achievements, which the app derives from the record B1 compares. §4 B5 (step 8's one-shot) is not built here.
 
-Tests: `tests/ree256check.test.js` (synthetic extract: the pseudonymiser, a clean switch, a planted id bug found, an
-unknown copy key reported).
+Tests: `node --test tools/studies/ree256/check.test.js` (synthetic extract: the pseudonymiser, a clean switch, a planted id bug found, an
+unknown copy key reported). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.

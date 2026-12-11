@@ -1,4 +1,4 @@
-"""The time block in the parameters file (tools/studies/ree395/rewrite-pr5/timefit.py), for tests/ree395rw5.test.js:
+"""The time block in the parameters file (tools/studies/ree395/rewrite-pr5/timefit.py), for levelfit.test.js:
 read_params then write_params gives the committed file byte for byte (the time block carried), and without the time
 block the file is what today's readers read, the time block left out. Standard library only; no real answer is read."""
 import importlib.util
@@ -8,7 +8,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIR = os.path.join(HERE, '..', 'tools', 'studies', 'ree395', 'rewrite-pr5')
+DIR = HERE
 spec = importlib.util.spec_from_file_location('levelfit', os.path.join(DIR, 'levelfit.py'))
 L = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(L)

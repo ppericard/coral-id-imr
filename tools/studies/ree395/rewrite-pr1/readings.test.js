@@ -1,9 +1,9 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-395 rewrite PR 1's readings (tools/studies/ree395/rewrite-pr1/readings.js): the computed guess, the wrong-name
 // shares, the shrinkage and the per-player odds, on synthetic inputs. No sheet is read (rule D1).
 const test = require('node:test');
 const assert = require('node:assert');
-const {keptDist, guessFrom, wrongShares, ebShrink, mhOdds} = require('../tools/studies/ree395/rewrite-pr1/readings.js');
+const {keptDist, guessFrom, wrongShares, ebShrink, mhOdds} = require('./readings.js');
 
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} vs ${b}`);
 
