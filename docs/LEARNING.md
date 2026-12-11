@@ -1095,7 +1095,13 @@ method).
   dessus jusqu'à ce que ça fasse mal»). What brakes it in the model: the aim (a pair the player keeps missing has its
   chance under the aim, and the tilt serves offers under the aim less), the value (each answer narrows the parts the
   pair reads, so the next one tells less), the repeat discount λ and the photo memory where the served model has one.
-  None of them reads the pair's recent run. The switched-on run below measures it; no hand-set cap is built.
+  None of them reads the pair's recent run, and the switched-on run (#1920, a new player, 300 answers) shows it: no
+  pressing after a miss (the 2-choice share in the 20 questions after one is its overall share), but 2-choice questions
+  at 43% of the corals' and 62% of the sea slugs' (the bracket's Again and duel: 22%, 16%), a sea-slug pair back within
+  10 questions in 42% of its duels. The cause is the fallback `one` (272 of 300 sea-slug questions): with every offer of
+  value under the aim, the nearest is the duel. No hand-set cap is built; the brake as the model would give it (a
+  short-term part for a pair recently asked, through λ; the fallback reading the value) waits for Pierre before the
+  switch-on.
 - **The question and the checks** (rule L11). Regression: with `SERVE` 1, the questions planned and their records are
   `main`'s on a seeded run (`tests/valueserve.test.js`, pinned on `main`). Mechanics: with `SERVE` 2, every question is
   the offer `vd` names (its unit, observation, format, the duel's other unit), its chance the offer's, the record kept
