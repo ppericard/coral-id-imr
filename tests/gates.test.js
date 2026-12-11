@@ -50,11 +50,27 @@ const GATES = {
     const read = fn('model.js', 'const holdFull = ', '// a: the answer (quiz.js answer', 'holdRead', {
       sheetV: () => (v === undefined ? 0 : v),
       HOLD_SHEET: N,
+      HOLD_STATE_SHEET: C.HOLD_STATE_SHEET,
       holdE: C.holdE
     });
     const x = read({e: 0.8, m: 'quiz|k2', ch: 'A B C D', sc: {d: 0.1, o: 1.23}});
     assert.ok(x === 0.8 || x === 0.9185, String(x));
     return x !== 0.8;
+  },
+  // An answer the player state scored with a format part of its own (its scoring record's b) reads its e alone in the
+  // hold (model.js holdRead, core.js holdE; REE-472, rule D5: no rules version): from the script whose hold_ sums it so;
+  // before, with the format offset, as HOLD_SHEET's reading.
+  HOLD_STATE_SHEET: (v, N) => {
+    const read = fn('model.js', 'const holdFull = ', '// a: the answer (quiz.js answer', 'holdRead', {
+      sheetV: () => (v === undefined ? 0 : v),
+      HOLD_SHEET: C.HOLD_SHEET,
+      HOLD_STATE_SHEET: N,
+      holdE: C.holdE
+    });
+    const x = read({e: 0.8, m: 'quiz|k2', ch: 'A B C D', sc: {d: 0.1, o: 1.23, b: 1}});
+    assert.ok(x === 0.8 || x === 0.9185, String(x));
+    // with no version the hold reads the logged e alone (HOLD_SHEET off): not this gate's reading
+    return v !== undefined && x === 0.8;
   },
   // The species' group exams (model.js examsOn, grpOn; REE-27 step 2): from the script that replays the species' boxes; before,
   // and with no version, a species has no exam (tests/speciesexam.test.js holds the rest).

@@ -118,6 +118,23 @@
     for (let v = Math.ceil(min / step) * step; v <= top; v += step) ticks.push([v, String(v)]);
     return {min, top, ticks};
   }
+  // "Finding the level" (REE-477): every curve starts at the subject's typical level with the prior's wide band, so a
+  // beginner first falls, then climbs back; that fall is the engine finding the level. The zone ends at the first answer
+  // where the band's width is within this share of its lowest width over the curve (the integrator's call, REE-477;
+  // easy to change, it lives here only).
+  const JLEVEL_FOUND = 0.1;
+  // The zone for a band B (jLevelBand): the index of the first answer whose width (hi - lo) is within JLEVEL_FOUND of the
+  // narrowest width of the whole curve, the zone covering answers 0 to that index; -1 for no zone (no band, or the first
+  // answer already within it).
+  function jLevelFound(B, frac = JLEVEL_FOUND) {
+    const num = w => typeof w === 'number' && isFinite(w),
+      W = B.lo.map((l, i) => (l == null || B.hi[i] == null ? null : B.hi[i] - l)),
+      ok = W.filter(num);
+    if (!ok.length) return -1;
+    const lim = Math.min(...ok) * (1 + frac),
+      i = W.findIndex(w => num(w) && w <= lim);
+    return i > 0 ? i : -1;
+  }
   const jLevelClip = (v, A) => (v == null ? null : Math.min(A.top, Math.max(A.min, v)));
   const API = {
     jPred,
@@ -131,6 +148,8 @@
     jLevelCurve,
     jLevelBand,
     jLevelAxis,
+    jLevelFound,
+    JLEVEL_FOUND,
     jLevelClip
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
