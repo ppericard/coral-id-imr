@@ -31,7 +31,7 @@ function admin(rows, saved, cur) {
   vm.runInContext(
     block(ADM, '// replay units: begin', '// replay units: end', {file: 'admin.js'}) +
       block(ADM, 'const statsFor = ', '\n', {through: 1, file: 'admin.js'}) +
-      block(ADM, 'function progOf(u, full, S = replayS()) {', '\n}\n', {through: 1, file: 'admin.js'}) +
+      block(ADM, 'function progOf(u, full, S = replayS(), cached = false) {', '\n}\n', {through: 1, file: 'admin.js'}) +
       `const M0 = unitRpl(S0, F0, PH0, GM0, SAVED);
        var unitsOf = () => M0, replayS = () => S0, ofAns = (k, f) => f(), subjRows = L => L,
          savedFor = () => ({P: SAVED0});
