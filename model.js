@@ -3127,8 +3127,7 @@ function valueDraw(W, T = bracketAim().Ts) {
     U = L.map(() => 0),
     lam = L.map(() => 1);
   if (M) {
-    const Ts = offerPlay(W.play).map(n => valueParts(P, stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), n)),
-      sm = (P[LEVEL] || {}).sm || {};
+    const Ts = offerPlay(W.play).map(n => valueParts(P, stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), n));
     L.forEach((o, i) => {
       const st = offerState(o, M, c),
         from = (GX(o.t) || {}).from,
@@ -3136,14 +3135,10 @@ function valueDraw(W, T = bracketAim().Ts) {
         {m, V} = stateEta(stateParts(st, P, o.t, from, false)),
         // the guess part as the state reads it: the chance with no recall
         g = statePredict(P, st, o.t, from, o.k, o.chs, 0).e,
-        // the specimen taken as new: each memory key one no record holds
-        used = new Set(),
-        fresh = st.ph.map(k => {
-          while (Object.prototype.hasOwnProperty.call(sm, k) || used.has(k)) k += '~';
-          used.add(k);
-          return k;
-        }),
-        pn = statePredict(P, {...st, ph: fresh}, o.t, from, o.k, o.chs, R).e;
+        // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an
+        // observation's id or a photo file, neither holding a line break) turned into one no answer ever wrote; the state
+        // reads it as unseen when its served model has a photo memory, and reads no key when it has none (lambda 1)
+        pn = statePredict(P, {...st, ph: st.ph.map(k => k + '\n')}, o.t, from, o.k, o.chs, R).e;
       lam[i] = o.p > 0 ? Math.min(1, pn / o.p) : 1;
       U[i] = lam[i] * valueGain(valueParts(P, st, o.t), Ts, valueInfo(m, g, R), V);
     });

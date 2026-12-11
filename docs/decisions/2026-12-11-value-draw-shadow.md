@@ -28,7 +28,8 @@ its source:
   noise, the answer's information as `core.js` `stateStep` weighs it); the aim is the bracket's (`bracketAim`).
 - **The terms with no model yet take their structural value**: the photos' ceiling ι = 1 (the synthesis's section
   6.3), equal weights over the units in play (its section 4, "equally otherwise"), one band. The repeat discount λ =
-  min(1, P new / P) is study A's (section 6.7), the specimen taken as new being each memory key one no record holds.
+  min(1, P new / P) is study A's (section 6.7), the specimen taken as new being the state's prediction with its observations read as never seen (1 while the served
+  model has no photo memory part; the draw never reads the memory itself).
 - **The fallbacks are study B's nearest acceptable offer** (the comparison's section 4.4, objection 6): offers of value
   on one side of the aim only, the draw's own limit (the nearest of them, by value over sampling chance; `one`); no
   offer of value (no state served), the nearest offer by its sampling chance alone (`nv`).

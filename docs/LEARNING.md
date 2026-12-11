@@ -1012,7 +1012,9 @@ A's draw with its value corrected and a fallback, the third selector the compari
   the tests). This is the comparison's correction (section 4.4, objection 1): a sum of each part's own fall changes when
   a skill is written as two parts; this does not, and it counts a pair's part only as far as it changes the naming.
 - **Each term's source.** λ_a = min(1, P_a with the specimen taken as new / P_a), the discount of a repeat (the
-  synthesis's section 6.7, from S4): each memory key one no record holds; ι_a = 1, the photos' ceiling, which nothing
+  synthesis's section 6.7, from S4): the state's prediction with the specimen's observations read as never seen, so 1
+  while the served model has no photo memory part (today's: "The player state"), and the value draw never reads the
+  memory itself; ι_a = 1, the photos' ceiling, which nothing
   builds yet (section 6.3: 1 structurally); w_n equal over the units in play, no
   edition weights being declared (section 4: "equally otherwise"; a common factor, which the draw does not read); one
   band, no condition descriptor being built. Its parts are read through copies of the records (`valueRecs`), so a part
