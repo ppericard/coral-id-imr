@@ -764,7 +764,7 @@ test('the reference view: the families the sources show from above take the top 
       {id: 'x', level: 1, fam: 'Soleidae'},
       {id: 'y', level: 1, fam: 'Bothidae', wfam: ['Bothidae', 'Paralichthyidae']},
       {id: 'w', level: 1, fam: 'Labridae', wfam: ['Pleuronectidae']},
-      {id: 'z', level: 1, fam: 'Pegasidae'},
+      {id: 'z', level: 1, fam: 'Scorpaenidae'},
       {id: 'v', level: 2, fam: 'Dasyatidae'}
     ]
   };

@@ -1,4 +1,4 @@
-# Fish caps: flatfish and stingrays are judged against the top view, their reference view from the sources
+# Fish caps: flatfish, stingrays and seamoths are judged against the top view, their reference view
 
 Date: 2026-12-11. PR: #1927. Rules or docs touched: judging/FISH.md "Ease", "Caps", "The typical look", "The reference
 view", "Entries out of circle 1"; judging/GRID.md "The two that follow the subject"; docs/ANSWERS.md 2026-11-24 14:06
@@ -28,10 +28,14 @@ pending": no code read it.
 - So the families are the ones the study's sources show from above, declared by taxon (`tools/fish_judge.py`
   `TOP_VIEW`), never from our photos: flatfish (Soleidae; Bothidae, Paralichthyidae, Pleuronectidae: the FishTrace WP2
   protocol and the Florida FWC photo tips) and stingrays (Dasyatidae: the FAO identification guide's disc characters).
-  The Seamoths, which the study found mostly from above in our photos with no source, are not in it.
+- The Seamoths (Pegasidae), which the study found mostly from above in our photos with no source read, are in it on
+  Pierre's own answer, 2026-12-12 06:18 Manila: «Pour les Seamoths, j'avais déjà donné ma réponse. C'est que les
+  Seamoths, elles sont toujours surtout de dessus dans nos photos. Donc c'est pareil, c'est soit de dessus ou de 3/4 de
+  dessus. Mais la pose de référence, c'est forcément ça. … Les Seamoths, ils sont au sol, ils sont sur le fond de la
+  mer. Donc en fait, on ne peut pas les prendre autrement que comme ça.»
 - In those families the top view caps nothing and the side view `p` takes the one step the top view takes elsewhere:
   the integrator's reading of «ces histoires de notes maximales, c'est par rapport à une vue de référence», easy to
-  correct. It lowers no photo today (no Soles, Rays or Flounders photo in `p` is typed 5).
+  correct. It lowers one photo today: a Seamoth in side view typed 5, now 4 (`fish-s414-cand-609112212`, in play).
 - The typical look reads a family's judged photos, candidates and reference photos included, while it has fewer than
   20 photos in play (`POOL_MIN`, declared before the shares were read): the integrator's brief, so a new family is
   seen. It adds the Flounders (81% of 119 judged photos partial or camouflaged) and changes no other family.
@@ -43,11 +47,12 @@ pending": no code read it.
 - `tools/fish_judge.py`: `TOP_VIEW`, `top_view`, `top_now`; `cap(..., top=)` with each rubric's `top4`; `pool`,
   `judged_now` and `looks_now` for the typical look. `tools/judging_fish.py` `entry` and `tools/fish_game.py`
   `ref_play` pass `top`.
-- The re-cap (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) moved no photo outside the Flounders:
-  a cap only lowers a typed ease, so lifting the `d` cap raises nothing by itself. The Soles and Rays photos from
-  above typed under the cap need their own re-judge: 254 Soles and 124 Rays photos (44 and 11 of them with Pierre's own
-  ease or tags, which stay his: rule A1), over 100, so it waits for his go (rule P7).
+- The re-cap (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) moved one photo outside the Flounders,
+  the Seamoth above (5 to 4, in play): a cap only lowers a typed ease, so lifting the `d` cap raises nothing by itself.
+  The Soles, Rays and Seamoths photos from above typed under the cap need their own re-judge: 254 Soles, 124 Rays and
+  77 Seamoths photos (44, 11 and 8 of them with Pierre's own ease or tags, which stay his: rule A1), over 100, so it
+  waits for his go (rule P7; REE-512).
 - Not built: the reference level (`core.js` `refLevel`, rule P1's "reference look") still reads the profile, so no
-  flatfish or ray photo is reference level; the study's §3.1 names it too.
+  flatfish, ray or seamoth photo is reference level; the study's §3.1 names it too (REE-513).
 - The Flounders and the Soles are no declared look-alike pair: adding one is a group in
-  `tools/instances/imr/fish.json` "look", which replays every player's progress (rule in docs/rules/sheet.md).
+  `tools/instances/imr/fish.json` "look", which replays every player's progress (rule in docs/rules/sheet.md; REE-514).

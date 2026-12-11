@@ -1,5 +1,5 @@
 {"v":1,
-"built":"2026-12-10",
+"built":"2026-12-11",
 "about":"the fish photos Pierre put in play, hosted on R2 (tools/fish_game.py; core.js fishPhotos)",
 "photos":{
 "t01":[
@@ -20824,12 +20824,12 @@
 {"f":"fish-s427-cand-569028571","o":"315016732","src":"jpg","a":"(c) Curtis Hart, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Synchiropus morrisoni","ct":"Synchiropus morrisoni","sp":"s427","loc":"world","e":1,"jt":"o1d1sm1cp","auto":"cand","ar":1.33}
 ],
 "t57":[
-{"f":"fish-s414-cand-609112212","o":"335310622","src":"jpg","a":"(c) Johan Bas, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":5,"jt":"p1g0sl1cw","auto":"cand","ar":1.33},
 {"f":"fish-s414-cand-229924256","o":"134849772","src":"jpg","a":"(c) pincetczy, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"ph","e":4,"jt":"o0g0sl1wr","rep":"inaturalist","ar":1.6},
 {"f":"fish-s414-cand-229924267","o":"134849772","src":"jpg","a":"(c) pincetczy, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"ph","e":4,"jt":"d1g0sl1w","ar":1.6},
 {"f":"fish-s414-cand-258855733","o":"150154745","src":"jpeg","a":"(c) Sylvain Le Bris, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":4,"jt":"d1g0sls","ar":1.33},
 {"f":"fish-s414-cand-312344815","o":"179413620","src":"jpg","a":"(c) Pauline Walsh Jacobson, some rights reserved (CC BY)","lic":"cc-by","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":4,"jt":"p1g0sl1w","ar":1.33},
 {"f":"fish-s414-cand-50688005","o":"32324379","src":"jpeg","a":"(c) Dan Schofield, some rights reserved (CC BY)","lic":"cc-by","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"dauin","e":4,"jt":"p1g0sl1w","bb":[0.09,0.35,0.91,0.8],"ar":1.28,"xc":[0.008,-0.0564,0.992,1.2064]},
+{"f":"fish-s414-cand-609112212","o":"335310622","src":"jpg","a":"(c) Johan Bas, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":4,"jt":"p1g0sl1cw","auto":"cand","ar":1.33},
 {"f":"fish-s414-cand-113093466","o":"69667907","src":"jpg","a":"(c) Josy Lai, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":3,"jt":"d1g1sl1c","auto":"cand","ar":1.33},
 {"f":"fish-s414-cand-113093472","o":"69667907","src":"jpg","a":"(c) Josy Lai, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":3,"jt":"o0g0sl1c","auto":"cand","ar":1.33},
 {"f":"fish-s414-cand-113093479","o":"69667907","src":"jpg","a":"(c) Josy Lai, some rights reserved (CC BY-NC)","lic":"cc-by-nc","t":"Eurypegasus draconis","ct":"Eurypegasus draconis","sp":"s414","loc":"world","e":3,"jt":"o1g1ml1c","auto":"cand","ar":1.33},

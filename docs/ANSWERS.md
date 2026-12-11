@@ -3244,3 +3244,12 @@ his remarks that answer no question are left out (the report keeps them).
   with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
   mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
   to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
+
+## 2026-12-12
+
+- **06:18, the Seamoths' reference view (REE-493, REE-275).** On the Seamoths, left out of the reference view for want
+  of an outside source: «Pour les Seamoths, j'avais déjà donné ma réponse. C'est que les Seamoths, elles sont toujours
+  surtout de dessus dans nos photos. Donc c'est pareil, c'est soit de dessus ou de 3/4 de dessus. Mais la pose de
+  référence, c'est forcément ça. … Les Seamoths, ils sont au sol, ils sont sur le fond de la mer. Donc en fait, on ne
+  peut pas les prendre autrement que comme ça.» Applied: #1927, Pegasidae in `tools/fish_judge.py` `TOP_VIEW` with his
+  words as the source (judging/FISH.md "The reference view"); record: docs/decisions/2026-12-11-fish-reference-view.md.

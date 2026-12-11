@@ -179,7 +179,8 @@ _LOOKS = {}
 # from our own photos (Pierre, 2026-11-24 14:06, on a pose that depends on body shape, flatfish and rays seen from above:
 # «oui!»; 2026-12-11 22:00: «On s'était basé … sur des images de référence, des sources externes»). A teaching entry
 # whose family (fish.json teach fam, or one of its wfam) is here takes the top view d as its reference (top_now); every
-# other family keeps the side view p. A family the study named on our data alone (the Seamoths) is not here.
+# other family keeps the side view p. The Seamoths, which the study found from above in our photos with no source read,
+# are here on Pierre's own answer (2026-12-12 06:18).
 TOP_VIEW = {
     # Flatfish: "In flatfishes, the eyed side should be shown" (FishTrace WP2 protocol, Kullander & Norén 2003; the eyed
     # side is the upper side in the water); flounder: "one top-down view of the entire fish" (Florida FWC, "Photo Tips for
@@ -192,6 +193,10 @@ TOP_VIEW = {
     # spots or reticulations": FAO species identification guide, Western Central Pacific, Dasyatidae, Last & Compagno,
     # p. 1479); the gill openings are "not visible in lateral view".
     "Dasyatidae": "FAO species identification guide, Western Central Pacific, Dasyatidae (Last & Compagno, p. 1479)",
+    # Seamoths: Pierre, 2026-12-12 06:18 Manila: «les Seamoths, elles sont toujours surtout de dessus dans nos photos. …
+    # la pose de référence, c'est forcément ça. … ils sont sur le fond de la mer. Donc en fait, on ne peut pas les prendre
+    # autrement que comme ça.»
+    "Pegasidae": "Pierre, 2026-12-12 06:18 Manila: seamoths lie on the bottom, so seen from above or three-quarters above",
 }
 
 

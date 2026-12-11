@@ -105,7 +105,7 @@ photo's: `fish.json` `start` and the opening rule). Avoid at the very start: juv
 their ease, "Juveniles" below); species whose sexes or colour phases differ (Parrotfish); the fish in its night livery, partial fish, head-on or tail views, heavy crops, murky water, camouflage,
 several species in the frame. Since 2026-11-23 a partial fish and a head-on, tail or top view cost one step, and in a
 typical-look family partial and camouflage cost nothing (Q456, Q458: "Caps" below). Since 2026-12-11 "profile" reads
-"the family's reference view": the top view for flatfish and rays, where the side view costs the step instead ("The
+"the family's reference view": the top view for flatfish, rays and seamoths, where the side view costs the step instead ("The
 reference view" below).
 
 - **5 very easy**: the family's reference view (profile for most families), whole, good light (a flash on a dark background included), sharp, large or medium, one fish (or a school of it); colourful or with
@@ -113,7 +113,7 @@ reference view" below).
   no better photo is held in reserve, whatever the species (Pierre, 2026-11-19).
 - **4 easy**: as 5 with one mild shortfall: a slight oblique, dim light, a slight colour loss,
   a busy background, the fish medium-small, another kind of fish in the frame far from the subject, a head-on or tail
-  view or a view off the family's reference view (the top view; the side view of a flatfish or a ray), part of the fish
+  view or a view off the family's reference view (the top view; the side view of a flatfish, a ray or a seamoth), part of the fish
   cut or hidden (these two since Q458, below).
 - **3 medium**: two mild shortfalls, or one strong one: a marked oblique, the fish in its night livery, a strong colour
   loss, the fish small, camouflage the eye still sees through.
@@ -160,26 +160,25 @@ des images de référence, des sources externes»). The work he means is the ref
 ([docs/reviews/2026-11-24-reference-poses.md](../docs/reviews/2026-11-24-reference-poses.md), REE-275) and his
 2026-11-24 14:06 «oui!» to a pose that depends on body shape (flatfish and rays seen from above). A family's reference
 view is the side view `p`, except for the families the external sources the study read show from above, declared by
-taxon in `tools/fish_judge.py` `TOP_VIEW`, never from our own photos:
+taxon in `tools/fish_judge.py` `TOP_VIEW`, never from our own photos, and the families Pierre named himself:
 
-| Families | Entries | Source (the study, §1.1) |
+| Families | Entries | Source (the study, §1.1, or Pierre) |
 | --- | --- | --- |
 | Flatfish: Soleidae; Bothidae, Paralichthyidae, Pleuronectidae | Soles, Flounders | FishTrace WP2 protocol (Kullander & Norén 2003): "In flatfishes, the eyed side should be shown" (the upper side in the water); Florida FWC photo tips: flounder, "one top-down view of the entire fish" |
 | Stingrays: Dasyatidae | Rays | FAO identification guide, Western Central Pacific, Dasyatidae (Last & Compagno, p. 1479): the characters are on the "Upper surface of disc"; the gill openings are "not visible in lateral view" |
+| Seamoths: Pegasidae | Seamoths | Pierre, 2026-12-12 06:18 Manila: «Pour les Seamoths, j'avais déjà donné ma réponse. C'est que les Seamoths, elles sont toujours surtout de dessus dans nos photos. Donc c'est pareil, c'est soit de dessus ou de 3/4 de dessus. Mais la pose de référence, c'est forcément ça. … Les Seamoths, ils sont au sol, ils sont sur le fond de la mer. Donc en fait, on ne peut pas les prendre autrement que comme ça.» |
 
 In those families the top view `d` caps nothing, and the side view `p` is the view off the reference: at most 4, as
 `d` is elsewhere (`cap`, `top`; `top_now`). The three-quarters view from above is an oblique `o`, which caps nothing
-in any family (Pierre, 2026-11-26 14:45: «j'élargirait probablement aux vues de 3/4 depuis le dessus»). The Seamoths
-(52% of their photos in play from above in the study) are not in the set: no source read shows them from above, so
-they wait for Pierre. The reference level (`core.js` `refLevel`, the covers' first photos) still reads the profile
+in any family (Pierre, 2026-11-26 14:45: «j'élargirait probablement aux vues de 3/4 depuis le dessus»). The reference level (`core.js` `refLevel`, the covers' first photos) still reads the profile
 look `p1g0s`; reading the family's view there is the study's §3.1 too and is not built yet.
 
 **What the re-cap moved.** A code keeps the ease the judge typed, and the caps only lower it, so the re-cap of
 2026-11-23 (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) raised only the photos typed above their old
 cap: 9 photos in play, from 3 to 4. A photo typed 3 under the old scale (a partial fish or a head-on view was then one
 strong shortfall) keeps its 3 until it is judged again: the tool never guesses the ease a judge would type. The
-re-cap of 2026-12-11 (the reference view, the typical look's pool) moved no photo in play and no judged candidate: the
-Soles' and Rays' photos from above were typed under the old cap and wait for a re-judge; the Flounders were judged again
+re-cap of 2026-12-11 (the reference view, the typical look's pool) moved one photo, in play: a Seamoth in side view
+typed 5, now 4. The Soles', Rays' and Seamoths' photos from above were typed under the old cap and wait for a re-judge; the Flounders were judged again
 against their reference view ([the decision](../docs/decisions/2026-12-11-fish-reference-view.md)).
 
 **The phase flag caps nothing** (rubric 3, Pierre, 2026-11-04): a sex or colour phase is a species-level difficulty. An
@@ -560,8 +559,8 @@ under "Other species, out of play", where Keep in play sets `o` in one tap.
 Many of these families
 are rarely shown as a very easy photo, the rubric applied as written (no family exception): morays, snake eels, garden
 eels and jawfishes live mostly in a hole (partial), frogfishes, scorpionfishes, stonefishes and seamoths are
-camouflaged, seamoths mostly seen from above, sharks in blue water. Flatfish and rays are judged against their own
-reference view, the top view ("The reference view" above).
+camouflaged, sharks in blue water. Flatfish, rays and seamoths are judged against their own reference view, the top
+view ("The reference view" above).
 
 ## The light re-judge (rubric 6, 2026-11-08)
 
