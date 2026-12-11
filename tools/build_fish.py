@@ -572,6 +572,29 @@ def key_groups(key, units, tree):
     return out, waiting
 
 
+def family_singular(name, exceptions=None):
+    """A family label's singular, for a sentence ("Find the Puffer", "Yes, it's a Puffer"): the label's last word taken
+    to its singular (fishes -> fish, ies -> y, ches/shes/xes -> ch/sh/x, a final s dropped), never a name of our own.
+    None when the label names two groups ("Tunas & Mackerels": there is no one name, the sentence is worded around it).
+    exceptions: the source's `singular`, {label: its singular} for a label the rule does not read (Anthias and Sweetlips
+    are their own singular)."""
+    if exceptions and name in exceptions:
+        return exceptions[name]
+    if " & " in name or " and " in name or "/" in name:
+        return None
+    head, _, w = name.rpartition(" ")
+    low = w.lower()
+    if low.endswith("fishes"):
+        w = w[:-2]
+    elif low.endswith("ies"):
+        w = w[:-3] + "y"
+    elif low.endswith(("ches", "shes", "xes")):
+        w = w[:-2]
+    elif low.endswith("s") and not low.endswith("ss"):
+        w = w[:-1]
+    return (head + " " if head else "") + w
+
+
 def family_id(name):
     """A book family's id: f: and its English name with only its letters (f:Damselfishes, f:MoorishIdol), so it passes
     every unit check of the sheet (letters, digits and ':' in Choices) as a genus's g:Chromis does."""
@@ -595,7 +618,7 @@ def wink_photos(o):
             t["wink"] = w
 
 
-def add_families(o, key, declared=()):
+def add_families(o, key, declared=(), singular=None):
     """The game's units above the species (Pierre, 2026-11-06 13:04: "the game's units are not the IMR entries: they are
     the families, the genera and the species"; 13:38: the IMR course is a tag on the families and genera it teaches, not
     a structure of its own; docs/reviews/2026-11-06-fish-units-plan.md).
@@ -605,7 +628,8 @@ def add_families(o, key, declared=()):
     winks too) goes to the first label met walking up the WoRMS tree from it, so Amphiprion falls in the Damselfishes and
     Diploprion in the Soapfishes (the book wins over the IMR course for organisation); a species with no label (or a
     region with no key) goes to a family named after its teaching node, its WoRMS family as sci.
-    A family: {id (family_id), name, sci, group, circle (its species' best), imr (the IMR course's tag: the IMR entry's
+    A family: {id (family_id), name, sing (the label's singular for a sentence, family_singular; null when the label names
+    two groups: Tunas & Mackerels), sci, group, circle (its species' best), imr (the IMR course's tag: the IMR entry's
     name, on the family that holds most species of that entry, the first in order on a tie), imrWith (the IMR entry
     that teaches its species when another family carries it: the Soapfishes, taught with IMR's Groupers), sl, cues
     (IMR's, verbatim), look ([[family id, IMR's words]]), lsrc ({family id: where the pair comes from}, as data.json
@@ -686,7 +710,7 @@ def add_families(o, key, declared=()):
             s["family"], s["genus"] = f["id"], x["id"]
     out = []
     for f in fams.values():
-        r = {"id": f["id"], "name": f["name"], "sci": f["sci"]}
+        r = {"id": f["id"], "name": f["name"], "sing": family_singular(f["name"], singular), "sci": f["sci"]}
         if f["group"] is not None:
             r["group"] = f["group"]
         r["circle"] = f["circle"]
@@ -1529,7 +1553,7 @@ def regroup(src_path, check, lay_path=None, inst_path=None):
         teach.append(t)
     o["teach"], o["key"] = teach, key_out(key)
     o.pop("groups", None)
-    add_families(o, key, src.get("look", []))
+    add_families(o, key, src.get("look", []), src.get("singular"))
     if check:
         if render(o) != OUT.read_text(encoding="utf-8"):
             kid = key["id"] if key else "(none)"
@@ -1551,7 +1575,7 @@ def commonness(check):
     src = fish_source()
     relay(o, src)
     missing = fish_commonness.apply(o)
-    add_families(o, key_in_force(src), src.get("look", []))
+    add_families(o, key_in_force(src), src.get("look", []), src.get("singular"))
     if check:
         if render(o) != OUT.read_text(encoding="utf-8"):
             sys.exit(f"{OUT.relative_to(ROOT)} is not as the commonness index gives it: run python3 tools/build_fish.py --commonness")
@@ -1653,7 +1677,7 @@ def main():
             print("  " + x)
         relay(o, src)
         show_missing(fish_commonness.apply(o))
-        add_families(o, key_in_force(src), src.get("look", []))
+        add_families(o, key_in_force(src), src.get("look", []), src.get("singular"))
         if not a.dry:
             write(o)
             print(f"wrote {OUT.relative_to(ROOT)}")
@@ -1664,7 +1688,7 @@ def main():
     finally:
         NET.save()
     show_missing(fish_commonness.apply(out))
-    add_families(out, key_in_force(src), src.get("look", []))
+    add_families(out, key_in_force(src), src.get("look", []), src.get("singular"))
     show(out, report)
     show_rootless(out)
     if not a.dry:

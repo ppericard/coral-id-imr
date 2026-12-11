@@ -62,6 +62,8 @@ function planner({met = UNITS, tiled = UNITS, seed = 7, P = 0.05, rank = {}, kin
     // the mimicry class's decoys (quiz.js mimDecoys, tests/findxmim.test.js): none in these units
     mimDecoys: () => [],
     uname: n => n,
+    unameOne: n => n,
+    unameMany: () => false,
     // app.js shuffle's contract: a new order of the same items, from the random stream
     shuffle: a => {
       const b = a.slice();
@@ -83,6 +85,7 @@ function planner({met = UNITS, tiled = UNITS, seed = 7, P = 0.05, rank = {}, kin
     [
       // distractors and the labels it keeps apart (choiceKey, choiceApart, just above it).
       cut(model, "// A choice's label as its button shows it", '\n}\n', {through: 1, file: 'model.js'}),
+      cut(quiz, 'const findAsk = ', '\n', {through: 1, file: 'quiz.js'}),
       cut(quiz, "const findRank = n => !rankOf(n) || rankOf(n) === 'species';", '\n}\n', {through: 1, file: 'quiz.js'}),
       'this.planFind = planFind;'
     ].join('\n'),

@@ -79,7 +79,7 @@ Free-text answers: `model.js` `TYPED`, `typedP`, `examTyped`; `quiz.js` `typeFor
   genus's scientific name." / "“Damselfishes” is a family: this question needs a genus's scientific name.", the same
   whatever the photo's unit, never for a scientific name (`tests/typedrej.test.js`, `tests/fish.smoke.js`).
 - **Fish names** ([FISH_PATH.md](../FISH_PATH.md) "Typed family names"): every name also in the other number (`core.js`
-  `typeForms`); the names of the name index (`treeNameIndex`, passed by `app.js` `UNITS` fish `names`; "The name index"
+  `typeForms`), and a family's singular (`fish.json` `sing`) as its own name (`treeTypeNames`); the names of the name index (`treeNameIndex`, passed by `app.js` `UNITS` fish `names`; "The name index"
   in [fish.md](fish.md)) read as the family they lift to; a name turned off reads as `{known}` (no unit, a line saying
   so; at a genus question, the common-name nudge); a name several units share, typed exactly, reads as `{shared}`
   (`quiz.js` `typeUnit`: right on any of them, else no unit given, so it is scored as a miss on the photo's unit only,

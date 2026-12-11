@@ -1298,6 +1298,11 @@ look-alikes first (`model.js` `distractors` with every trap); each photo drawn a
 tiles, answered only once the four are in (`quiz.js` `qGate`). Scored as a quiz answer with 4 choices: the photo of
 another unit tapped is a miss on the unit asked and a mix-up of the pair, never that unit given (REE-26 point 11 a;
 "The genus wrongly given in the Elo"); logged `|f` with the photo tapped (`pa`). A subject or player with no tile draws exactly as without it.
+The prompt names one fish, so a family says its singular: "Find the Puffer", never "Find the Puffers" (the key's labels are
+plurals; `fish.json` families `sing`, REE-490, Pierre, 2026-12-11 14:36: «Find the *Puffer* ?»); a label that names two groups
+has none and the prompt is worded around it ("Find one of the Tunas & Mackerels"). `quiz.js` `findAsk` says it for the
+planner and the kept question, `app.js` `unameOne` / `unameArt` (`core.js` `unitSay`) for every unit of every subject; the
+verdict reads "it's a Puffer" the same way.
 It is a format of its own, `find` (`core.js` `fmtOf`, `analysis.js` `FORMATS`): its photo is aimed with the `find`
 offset and the answer scored with it, and the sheet fits that offset on Find the X answers alone, never in `k4`. Today
 it counts 0 wherever it is played, as every format offset does for a subject the sheet does not rate (`model.js`
