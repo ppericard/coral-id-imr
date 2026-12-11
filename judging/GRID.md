@@ -30,9 +30,17 @@ file and the tool are what is applied.
 
 | | Fish | Sea slugs | Corals |
 | --- | --- | --- | --- |
-| Reference pose (`p`) | the profile: the flank faces the camera; from above (`d`) for flatfish and stingrays, by the external sources (FISH.md "The reference view") | from above, from the side or both together (dorsal, lateral, dorso-lateral) | the whole colony showing its growth form for a colony view; readable corallites for a close-up; one whole polyp from above for a mushroom coral |
+| Reference pose (`p`) | the profile: the flank faces the camera; from above (`d`) for flatfish and stingrays, by the external sources (FISH.md "The reference view") | from above, from the side or both together (dorsal, lateral, dorso-lateral) | by view: the whole colony (or mushroom coral), its form readable; in a close-up, the structure its genus is told by, facing the camera, readable |
 | Off the pose | oblique `o`, no cap; head-on `h`, tail `t` and top `d` views at most 4 (for flatfish and stingrays, the side view `p` instead of `d`) | dorsal and dorso-lateral `o` are good views and cap nothing; head-on and rear at most 4; ventral `v` at most 3 | oblique `o`, no cap |
-| Key characters | the family's shape and pattern plain to see | rhinophores and gills showing (flag `f` when withdrawn or hidden) | the growth form and the corallite structure plain to see |
+| Key characters | the family's shape and pattern plain to see | rhinophores and gills showing (flag `f` when withdrawn or hidden) | by view: the growth form in a colony view; the corallite or septal structure in a close-up |
+
+The coral lines follow the view, with no family exception (rule S1); BRIEF.md "Ease: 1 to 5" spells them out. A close-up
+asks for corallites with their walls and septa, valleys and ridges with their septa, or, for a mushroom coral or another
+single large polyp, the septa with their teeth or lobes. A mushroom coral close-up with only a few teeth in frame and no
+landmark (the mouth, the margin or several septa) is one mild shortfall: the tooth size its cues rest on cannot be read
+there. Pierre, 2026-12-11 22:00 Manila, to that rewrite with the mushroom-coral line (REE-386, option 1 of
+[the 2026-12-04 proposal](../docs/reviews/2026-12-04-fungiidae-zoom-levels.md)): «Oui, si tu veux, je suis pas
+complètement convaincu, mais ok, pourquoi pas.» Accepted, with his reservation.
 
 ## The five levels
 
