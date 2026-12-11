@@ -93,7 +93,7 @@ nothing back: rule D4).
 
 | Key | What |
 | --- | --- |
-| `v` | the selection policy version (`model.js` `SEL_V`), raised whenever the served policy or a shadow selector changes; 6 where the value draw serves (`model.js` `SERVE` 2, built switched off: [docs/LEARNING.md "The value draw served"](../LEARNING.md#the-value-draw-served)), whose records carry `o` and `vd` as the question was planned, the offers it was served from and its pick, `o` with no Again (version 3, its pairs offered as duels) |
+| `v` | the selection policy version (`model.js` `SEL_V`), raised whenever the served policy or a shadow selector changes; 6 where the value draw serves (`model.js` `SERVE` 2, built switched off: [docs/LEARNING.md "The value draw served"](../LEARNING.md#the-value-draw-served)), whose records carry `o` and `vd` as the question was planned, the offers it was served from and its pick, `o` with no Again (version 3, its pairs offered as duels); the custom quiz's too, its `o` holding only offers that ask a unit the player chose (its universe's sizes counted on those units) |
 | `t` | the aim T at the player's level (`model.js` `aimP`), to 0.01 |
 | `ta` | the temporary aim T', moved by the opening hold while it eases (`model.js` `shadowAim`), to 0.01 |
 | `tb` | not sent: the bracket's target when a running balance moved it off the aim in force; the balance was cut before it was served (rule W27), and `selCheck` still keeps the key |

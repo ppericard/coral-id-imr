@@ -2652,29 +2652,18 @@ function offerCells(play, ask = null) {
     a.forEach(x => seen.has(x.join('>')) || (seen.add(x.join('>')), d.push(x)));
     a.length = 0;
   }
-  if (ask) {
-    // only the cells that ask a chosen unit; a Find the X's other tiles are still any unit met with tiles (fx)
-    const A = new Set(ask),
-      asked = units.filter(n => A.has(n));
-    return {
-      units: asked,
-      n: asked.length * 4,
-      a: a.filter(x => A.has(x[0])),
-      d: d.filter(x => A.has(x[0])),
-      f: f.map(x => x[0]).filter(n => A.has(n)),
-      fx,
-      t: asked,
-      ready
-    };
-  }
+  // the cells that ask a unit the question may ask (all met, or the chosen ones); a Find the X's other tiles are still any
+  // unit met with tiles (fx)
+  const A = ask ? new Set(ask) : met,
+    asked = ask ? units.filter(n => A.has(n)) : units;
   return {
-    units,
-    n: units.length * 4,
-    a,
-    d,
-    f: f.map(x => x[0]),
+    units: asked,
+    n: asked.length * 4,
+    a: a.filter(x => A.has(x[0])),
+    d: d.filter(x => A.has(x[0])),
+    f: f.map(x => x[0]).filter(n => A.has(n)),
     fx,
-    t: units,
+    t: asked,
     ready
   };
 }
@@ -2827,15 +2816,16 @@ const offerScores = () => {
 // The universe of the units in play play with its pair scores (offerCells, offerScores; sc), kept while the state, the
 // data, the subject and the pooled pairs stay as they are (app.js stateNow, dataNow): the questions planned ahead on one
 // state read them once. Where a part of this file runs alone (no stateNow), made again at each call. ask: the chosen
-// units a question may ask (offerCells), the same list for the universe kept.
+// units a question may ask (offerCells). The units in play and those asked are read by their names, not their lists:
+// the custom quiz's lists are made again at each question.
 let OFFER_U = null;
 const offerUniverse = (play, ask = null) => {
-  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null;
-  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.ask === ask && OFFER_U.pc === PCONF)
-    return OFFER_U.C;
+  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null,
+    pk = play.join('|') + '#' + (ask ? ask.join('|') : '');
+  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.pk === pk && OFFER_U.pc === PCONF) return OFFER_U.C;
   const C = offerCells(play, ask);
   C.sc = offerScores();
-  OFFER_U = key === null ? null : {key, play, ask, pc: PCONF, C};
+  OFFER_U = key === null ? null : {key, pk, pc: PCONF, C};
   return C;
 };
 // The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record

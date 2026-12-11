@@ -36,11 +36,12 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   qu'on réduit les genres, on réduit les unités avec lesquelles on travaille. Le moteur il est le même. Là, tu es en
   train de créer des exceptions ou de garder plutôt des exceptions qui n'ont pas lieu d'être. Donc, le quiz
   personnalisé, il doit tourner sur le même moteur, et la seule différence, c'est les unités qu'on choisit de jouer.»
-  This corrects two earlier states of this PR: the custom quiz left outside the draw with no Again, then (the
-  integrator's instruction of 2026-12-11, on Codex's finding) left outside it with its Again kept. Under the switch its
-  questions go through the same value draw, the offers holding only the cells that ask a chosen unit (`model.js`
-  `offerCells` `ask`): no Again, the same formats, aim, fallback and brake, one code path. Its choices and a duel's
-  other side come from the units unlocked, never a locked one (rule L4), as its choices do today.
+  Under the switch its questions go through the same value draw (`quiz.js` `planValue`), the offers holding only the
+  cells that ask a chosen unit (`model.js` `offerCells` `ask`), and the value counting those units (`valueDraw`): no
+  Again, the same formats, aim, fallback and brake, one code path. Its choices and a duel's other side are drawn as the
+  photo quiz draws them, among the units unlocked, never a locked one (rule L4). Today its choices come from the
+  chosen units first, topped up from the units unlocked (`customChoices`); whether the choices too keep to the chosen
+  units first is put to Pierre in the PR, with the choices as built as the fallback (nothing is served while off).
 - **What the Again did, carried or dropped**: its prompt becomes the duel's ("Look-alikes: A or B?"), its mode the duel's
   (`quiz|d|k2`); the line "This pair comes back as a duel in a moment" is not shown (nothing brings it back); a mimicry
   pair's Again on the pair's species becomes a duel on the units' own photos (the offers leave the mimicry class out, as
@@ -84,8 +85,9 @@ not a fixed easiest format.
 ## Consequences
 
 - Players see nothing: `SERVE` is 1. `tests/valueserve.test.js` pins, on `main`, the questions and records of a seeded
-  run with the switch off; with it on, it holds that each question is the offer `vd` names, that a pair mixed up is
-  served as a duel with no miss, and that a pair missed again and again is let go.
+  run with the switch off, the photo quiz's and the custom quiz's; with it on, it holds that each question is the offer
+  `vd` names, that a pair mixed up is served as a duel with no miss, that a pair missed again and again is let go, and
+  that the custom quiz asks only the units chosen, with no Again.
 - The pick logged in shadow (`vd`) is the new fallback's from this PR on: its first field, the draw's version, reads 2.
   Nothing served moves, so no rules version and no `SEL_V` (rule D5).
 - Switching it on is a separate step (REE-492): after the drift study and its refit (REE-485) and the reading of `vd` on
