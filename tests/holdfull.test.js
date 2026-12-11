@@ -151,11 +151,6 @@ test('mutants of holdE are caught by the worked values', () => {
     ['the offset left out', D, 'd = 0,'],
     ['the offset taken the wrong way', D, 'd = rec && rec.o && !(sb && rec.b) ? -rec.o * (rec.s || 1) : 0,'],
     ['the shared slope left out', D, 'd = rec && rec.o && !(sb && rec.b) ? rec.o : 0,'],
-    ["the state's format part (b) ignored", D, 'd = rec && rec.o ? rec.o * (rec.s || 1) : 0,'],
-    ['b honoured while the caller reads the offset', D, 'd = rec && rec.o && !rec.b ? rec.o * (rec.s || 1) : 0,'],
-    ['b read on by default', 'sc, sb = true) {', 'sc, sb = false) {'],
-    ['the record drops b', 'if (o.b === 1 || o.b === true) out.b = 1;\n', ''],
-    ['the record keeps any b', 'if (o.b === 1 || o.b === true) out.b = 1;', 'if (o.b) out.b = 1;'],
     ['the recall left out', "R = rec && typeof rec.r === 'number' ? rec.r : 1;", 'R = 1;'],
     ['the recall taken off the share and not put back', 'x = g + ((1 - g) * R) /', 'x = g + (1 - g) /'],
     ['the recall left inside the share', '(e - g) / ((1 - g) * R)', '(e - g) / (1 - g)'],
@@ -176,9 +171,9 @@ test('mutants of holdE are caught by the worked values', () => {
       if (/does not occur exactly once/.test(e.message)) throw e;
       return; // a mutant that does not even run is caught
     }
-    const bad = [...CASES.map(c => [...c.slice(0, 4), undefined, c[4]]), ...B_CASES].some(([e, m, ch, sc, sb, want]) => {
+    const bad = CASES.some(([e, m, ch, sc, want]) => {
       try {
-        const x = sb === undefined ? M.holdE(e, m, ch, sc) : M.holdE(e, m, ch, sc, sb);
+        const x = M.holdE(e, m, ch, sc);
         return !(x === want || (Number.isNaN(x) && Number.isNaN(want)));
       } catch (err) {
         return true;

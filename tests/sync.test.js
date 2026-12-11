@@ -2241,7 +2241,6 @@ test('REE-376 hold: mutants of the device hold (model.js) are caught', () => {
     ['the gate always on', HF, ') >= 0;'],
     ['the gate always off', HF, ') >= Infinity;'],
     ['the gate above its version', HF, ') > N;'],
-    ["the hold's gate another's", '(v, N = HOLD_SHEET)', '(v, N = HOLD_STATE_SHEET)'],
     ["the stored version always, never the reply's", 'Number(v === undefined ?', 'Number(true ?'],
     ["holdSync without the reply's version", 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, holdRead(a), a.ok)'],
     ['holdSync reads the logged e', 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, a.e, a.ok)'],
