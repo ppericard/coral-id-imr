@@ -1,7 +1,8 @@
 require('./slot.js').testGuard();
 // Surprise-only species at 5 photos in the game data (ROADMAP "Photos per species"): the whale shark and the thresher
 // sharks, met only on the surprise cards, keep their 5 best photos in fish-game.json (tools/fish_game.py wink_trim),
-// the admin's covers, featured photos and own adds and the surprise card's photos always among them; the candidate
+// the admin's covers, featured photos and own adds and the surprise card's photos always among them, and Pierre's own
+// photos outside the 5 (REE-412: a bonus outside every cap); the candidate
 // tools stop at 5 for them (tools/fetch_fish.py WINK_CAP: species_room for the refill and FishBase, --topup skips
 // them). The admin's side is tests/winkadmin.test.js. Offline: fixtures, and the repository's own files for the real
 // data.
@@ -11,7 +12,7 @@ const test = require('node:test'),
   os = require('os'),
   path = require('path'),
   {execFileSync} = require('child_process');
-const {TREET} = require('../autosort.js');
+const {TREET, towardTarget, towardObs} = require('../autosort.js');
 const C = require('../core.js');
 const ROOT = path.join(__dirname, '..');
 const py = (code, ...args) =>
@@ -206,7 +207,9 @@ print(json.dumps([[ff.species_room(s, x, L(n), g, cap=c)[k] for k in ('cap', 'ro
   fs.rmSync(dir, {recursive: true, force: true});
 });
 
-test('the repository: each surprise-only species keeps at most 5 photos in play, its card photos and his cover among them', () => {
+test("the repository: each surprise-only species keeps at most 5 photos in play toward its limit, Pierre's own outside it, its card photos and his cover among them", () => {
+  // His own photos are a bonus outside every cap, the surprise-only limit included (REE-412,
+  // docs/decisions/2026-12-09-own-photos-bonus.md; wink_trim asks autosort.js towardTarget): the other observers' fill the 5.
   const fish = read('fish.json'),
     cur = read('curation.json'),
     game = C.treeGameRead(read('fish-game.json')).photos,
@@ -221,12 +224,16 @@ test('the repository: each surprise-only species keeps at most 5 photos in play,
       fam = fish.families.find(f => f.wink && (f.species || []).some(s => t.species.includes(s))),
       cover = fam && G[fam.id] && G[fam.id].cover;
     const kept = new Set([...card, ...(cover ? [C.treePid(cover)] : [])]);
+    const counted = L.filter(towardTarget);
     assert.ok(L.length >= 1, `${t.id}: photos in play`);
-    assert.ok(L.length <= Math.max(TREET.wink, kept.size), `${t.id}: ${L.length} photos in play`);
+    assert.ok(
+      counted.length <= Math.max(TREET.wink, kept.size),
+      `${t.id}: ${counted.length} photos in play toward the limit (${L.length} with his own)`
+    );
     // The surprise card (quiz.js winkPhoto) draws from its chosen photos still in play, else the cover: every one is.
     card.forEach(id => assert.ok(have.has(id), `${t.id}: the card's photo ${id} is in play`));
     if (cover) assert.ok(have.has(C.treePid(cover)), `${t.id}: Pierre's cover is in play`);
-    assert.ok(new Set(L.map(p => p.o)).size >= Math.min(TREET.wink, L.length), `${t.id}: one photo per observation`);
+    assert.ok(towardObs(counted) >= Math.min(TREET.wink, counted.length), `${t.id}: one photo per observation`);
     // fish-photos.json's first photos are fish-game.json's.
     (first[t.id] || []).forEach(p => assert.ok(have.has(C.treePid(p.f)), `${t.id}: first photo ${p.f} in play`));
   }

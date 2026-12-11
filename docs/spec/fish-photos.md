@@ -502,7 +502,9 @@ Every fish photo in play is hosted on R2, whatever its route in; Pierre's curati
   of their photos in play, his covers (at any rank), featured photos and own adds (not the auto-sort's) and the surprise
   card's photos (`fish.json` `wink.photos`, which `quiz.js` `winkPhoto` draws from) always, then the best in `core.js`
   `easyRank`'s order, a new observation first; the rest leaves `fish-game.json`. The candidate tools stop at 5 for them
-  too (`tools/fetch_fish.py` `WINK_CAP`).
+  too (`tools/fetch_fish.py` `WINK_CAP`). Pierre's own photos sit outside the 5, as outside every cap (REE-412,
+  [the decision](../decisions/2026-12-09-own-photos-bonus.md); `wink_trim` asks `autosort.js` `towardTarget`): all of
+  his are kept, and the other observers' fill the 5.
 
 ### Download and the runs
 
