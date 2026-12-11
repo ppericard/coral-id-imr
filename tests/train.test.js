@@ -66,6 +66,16 @@ if path.startswith('actions/runs?'):
     out({'workflow_runs': [] if st.get('filtered_empty') else st.get('train_runs', [])})
 m = re.match(r'actions/runs/(\d+)/jobs', path)
 if m:
+    # late: {run id: [job name, reads]}: the first <reads> reads of that run's jobs show the job with no conclusion yet (REE-473:
+    # the run was already completed, the job's conclusion came a second later); the state remembers how many were spent.
+    plain = out
+    def out(o):
+        name, reads = st.get('late', {}).get(m.group(1), [None, 0])
+        if st.setdefault('late_spent', {}).get(m.group(1), 0) < reads:
+            st['late_spent'][m.group(1)] = st['late_spent'].get(m.group(1), 0) + 1
+            json.dump(st, open(st_path, 'w'))
+            o = {'jobs': [{**j, 'conclusion': None} if j['name'] == name else j for j in o['jobs']]}
+        plain(o)
     if m.group(1) in st.get('jobs', {}):
         out({'jobs': st['jobs'][m.group(1)]})
     sha = st['train_sha']
@@ -266,6 +276,7 @@ const fixture = (...extra) => {
         FAKE_SCOPE_SCRIPT: path.join(ROOT, 'tools', 'smoke_scope.py'),
         TRAIN_REPO: 'o/r',
         TRAIN_POLL: '0',
+        TRAIN_JOB_WAIT: '0', // a job with no conclusion is not waited for here: the REE-473 test sets it
         GIT_AUTHOR_NAME: 'T',
         GIT_AUTHOR_EMAIL: 't@example.com',
         GIT_COMMITTER_NAME: 'T',
@@ -440,7 +451,7 @@ test('main moving during the build stops the train before pushing', () => {
   const f = fixture();
   try {
     f.setState({main_moved_during_build: f.heads[2]});
-    const r = f.train('--sha', f.heads[1], '1');
+    const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /main moved to \w+ while building the train: nothing pushed/);
     assert.deepStrictEqual(f.trains(), []);
@@ -459,7 +470,7 @@ test('main or the pinned head moving during CI stops the train before any merge'
     const f = fixture();
     try {
       f.setState({move_during_ci: {[ref]: f.heads[2]}});
-      const r = f.train('--sha', f.heads[1], '1');
+      const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
       assert.strictEqual(r.status, 1, r.stdout + r.stderr);
       assert.match(r.stdout, message);
       assert.strictEqual(f.trains().length, 1);
@@ -932,6 +943,37 @@ test('a code train whose browser jobs were skipped, or with a job missing, merge
   }
 });
 
+// 2026-12-10: #1885 and #1888 were green on GitHub, but the train read "unit tests (2/2)" one second before its conclusion
+// arrived, called it "did not run" and stopped (REE-473). The run said completed first; the job's conclusion came after.
+test('a job with no conclusion yet in a completed run is read again, not run again, before it counts as "did not run" (REE-473)', () => {
+  const JOBS = 'GET actions/runs/11/jobs?per_page=100';
+  const f = fixture();
+  try {
+    f.setState({late: {11: ['unit tests (2/2)', 2]}});
+    const r = f.trainEnv({TRAIN_JOB_WAIT: '30', TRAIN_JOB_POLL: '0'}, '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /Checks: no conclusion yet for unit tests \(2\/2\); reading the jobs again/);
+    assert.doesNotMatch(r.stdout, /did not run/);
+    assert.match(r.stdout, /Train green\.[\s\S]*Merged #1/);
+    assert.strictEqual(f.calls().filter(c => c === JOBS).length, 3, 'the first read and two re-reads of the same run');
+    assert.ok(!f.calls().some(c => /^(POST|PUT actions)/.test(c)), 'no re-run was asked');
+  } finally {
+    f.done();
+  }
+  // A conclusion that never comes: after the bounded wait the job is "did not run" and nothing merges.
+  const g = fixture();
+  try {
+    g.setState({late: {11: ['unit tests (2/2)', 100000]}});
+    const r = g.trainEnv({TRAIN_JOB_WAIT: '0.3', TRAIN_JOB_POLL: '0.05'}, '1');
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, /Checks › unit tests \(2\/2\): did not run/);
+    assert.ok(g.calls().filter(c => c === JOBS).length >= 2, 'it was read again at least once');
+    assert.ok(!g.calls().some(c => c.startsWith('PUT')), 'nothing merged');
+  } finally {
+    g.done();
+  }
+});
+
 test('a failing smoke on a docs-only train, or no Smokes run at all, merges nothing', () => {
   const f = fixture(7);
   try {
@@ -1239,6 +1281,7 @@ const prCI = (f, n, {merge, tree, run = {}, job = {}, drop = [], note, cost = tr
   };
 };
 const ON = {TRAIN_REUSE: 'on'};
+const SHADOW = {TRAIN_REUSE: 'shadow'};
 const audit = r => (r.stdout.match(/^Reuse audit .*$/m) || [''])[0];
 
 test('(a) a one-PR train on the tree its PR run tested reuses Checks and answer cost, runs the browser matrix, merges', () => {
@@ -1317,11 +1360,11 @@ test('(a) a one-PR train on the tree its PR run tested reuses Checks and answer 
   }
 });
 
-test('(a) shadow, the default: it says what it would reuse, runs every job, and says whether the train agreed', () => {
+test('(a) TRAIN_REUSE=shadow: it says what it would reuse, runs every job, and says whether the train agreed', () => {
   const f = fixture();
   try {
     f.setState(prCI(f, 1));
-    const r = f.train('--sha', f.heads[1], '1');
+    const r = f.trainEnv(SHADOW, '--sha', f.heads[1], '1');
     assert.strictEqual(r.status, 0, r.stdout + r.stderr);
     assert.match(
       audit(r),
@@ -1344,7 +1387,7 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
       ],
       jobs: {...ci.jobs, 11: [{name: 'unit tests (2/2)', conclusion: 'failure'}]}
     });
-    const r = g.train('--sha', g.heads[1], '1');
+    const r = g.trainEnv(SHADOW, '--sha', g.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(r.stdout, /^Reuse shadow DISAGREES: the train failed a job it would have reused: Checks › unit tests \(2\/2\): failure$/m);
     assert.ok(!g.calls().some(c => c.startsWith('PUT')), 'nothing merged');
@@ -1363,7 +1406,7 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
       ],
       jobs: {...ci.jobs, 11: []}
     });
-    const r = k.train('--sha', k.heads[1], '1');
+    const r = k.trainEnv(SHADOW, '--sha', k.heads[1], '1');
     assert.strictEqual(r.status, 1, r.stdout + r.stderr);
     assert.match(
       r.stdout,
@@ -1373,6 +1416,19 @@ test('(a) shadow, the default: it says what it would reuse, runs every job, and 
     assert.ok(!k.calls().some(c => c.startsWith('PUT')), 'nothing merged');
   } finally {
     k.done();
+  }
+});
+
+test('(a) the default is on: with no TRAIN_REUSE set the train reuses what the PR run proved', () => {
+  const f = fixture();
+  try {
+    f.setState(prCI(f, 1));
+    const r = f.train('--sha', f.heads[1], '1');
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(audit(r), /^Reuse audit \(on\) #1 /);
+    assert.match(f.trains()[0], /^refs\/heads\/train\/\d{8}-\d{6}-reuse-checks-reuse-cost$/);
+  } finally {
+    f.done();
   }
 });
 

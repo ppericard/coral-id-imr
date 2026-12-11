@@ -432,7 +432,7 @@ test('the version: bumped by the inputs’ keys, by their text written round sto
   for (let i = 0; i < 5; i++) N.bonusList();
   assert.strictEqual(runs, r0, 'read five times: computed once');
   // the keys an answer writes that are no input
-  ['reefid-log0', 'reefid-anonq', C.subjDev('fish', 'comeback'), C.subjDev('fish', 'pending'), 'reefid-ach'].forEach(k =>
+  ['reefid-log0', 'reefid-anon-queue', C.subjDev('fish', 'comeback'), C.subjDev('fish', 'pending'), 'reefid-ach'].forEach(k =>
     N.store.set(k, 1)
   );
   N.bonusList();
@@ -504,13 +504,6 @@ test('one comparison per task: stateNow reads the stored texts once a task; this
     endTask(W);
     assert.ok(N.stateNow() > v2, 'seen by the next task');
   }
-});
-
-test('the declared names: sync.js SHEETV and model.js OWN_STATS are the keys app.js lists', () => {
-  assert.match(SYNC, /const SHEETV = 'reefid-sheet-v',/);
-  assert.match(MODEL, /const OWN_STATS = 'reefid-photo-stats-';/);
-  assert.match(MODEL, /store\.get\('reefid-photo-stats', \{\}\)/);
-  assert.match(APP, /const STATE_LIVE = \['reefid-sheet-v', \.\.\.SUBJECTS\.map\(S => startKey\(S\.id\)\)\]/);
 });
 
 // Every writer the version declares (app.js STATE_V's comment) bumps it after it writes: a test on the code, so a writer

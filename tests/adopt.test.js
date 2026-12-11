@@ -428,7 +428,8 @@ test('an anonymous send whose reply comes after signing in to an account: its re
     "the account's progress stays (was 1: the anonymous replay)"
   );
   assert.strictEqual(a.rvApplied(), 0, "the account's rules version stays (its replay must still come)");
-  assert.strictEqual(a.store.get('reefid-anonq', null), null, 'no anonymous queue made again');
+  assert.strictEqual(a.store.get('reefid-anon-queue', null), null, 'no anonymous queue made again');
+  assert.strictEqual(a.store.get('reefid-anonq', null), null);
 });
 
 // What every device must end with: the player's answers in the sheet's Answers tab (since their last reset), each once.
@@ -1381,7 +1382,7 @@ test('fish answers: sent with the corals, filed under their subject, out of the 
   b.sendAnon();
   await settle();
   assert.deepStrictEqual(copy(b.sent[0].anonAnswers.map(x => x.id)), ['c1', 'f1', 'c2', 'f2'], 'every answer, the fish ones too');
-  assert.deepStrictEqual(copy(b.store.get('reefid-anonq', [])), []);
+  assert.deepStrictEqual(copy(b.store.get('reefid-anon-queue', [])), []);
   assert.ok(!b.ctx.P.t01, 'no fish entry in the coral progress');
   const A = s.sheets.Answers.rows.slice(1);
   assert.deepStrictEqual(

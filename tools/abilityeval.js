@@ -100,16 +100,8 @@ function useModel(file) {
 const sig = x => 1 / (1 + Math.exp(-x)),
   logit = p => Math.log(p / (1 - p)),
   guess = k => (isFinite(k) ? 1 / k : 0);
-const kOf = (mode, choices) => {
-  if (C.TYPED_RE.test(mode)) return Infinity;
-  const kq = /\|k(\d)/.exec(mode);
-  if (kq) return Number(kq[1]);
-  if (/duel|\|d/.test(mode)) return 2;
-  const n = String(choices || '')
-    .split(/\s+/)
-    .filter(Boolean).length;
-  return n >= 2 && n < 4 ? n : 4;
-};
+// The plausible choices as the app scored the answer: core.js kOf, the one reader of the mode.
+const kOf = C.kOf;
 
 // Rows, normalised and sorted by time, stable (ties keep the log's order): readAnswers' times are ms, the sheet tab's
 // are text ("YYYY-MM-DD HH:MM", to the minute) or dates; a device that was offline uploads its older answers after
@@ -363,7 +355,7 @@ const kGroup = o => (!isFinite(o.k) ? 'typed' : o.k === 2 ? 'k2' : 'k3-4'),
   lGroup = o => (o.L < 0 ? 'level<0' : o.L < 0.75 ? 'level 0-0.75' : 'level>=0.75'),
   // The 2-choice questions by kind: the Duel tab, a duel slipped into the quiz (|d), the quiz's other 2-choice
   // questions ("Again: A or B?" and easy choices of other growth forms, |k2).
-  fGroup = o => (o.k !== 2 ? null : /^quiz-duel/.test(o.mode) ? '2: Duel tab' : /\|d/.test(o.mode) ? '2: quiz duel' : '2: quiz'),
+  fGroup = o => (o.k !== 2 ? null : C.modeFlags(o.mode).duel ? '2: Duel tab' : C.modeFlags(o.mode).d ? '2: quiz duel' : '2: quiz'),
   // Response time: answers whose genus was last answered right fast (z < -0.3) or slowly (z > 0.3), whatever the rule.
   tGroup = o => (o.pz === null || o.pz === undefined ? null : o.pz < -0.3 ? 'after a fast right' : o.pz > 0.3 ? 'after a slow right' : 'after a mid right');
 function groupScores(all) {

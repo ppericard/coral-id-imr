@@ -305,10 +305,12 @@ CAND_BUILD.tree = (() => {
       lead: Q.aqOn
         ? ''
         : `<span class="adm-chip" title="Every candidate, the thinnest species first">${Q.Q0.filter(shown).length} to sort</span>`,
-      full: [
-        'at target',
-        `of species at their target (${Q.S.admin.target > 0 ? `${Q.S.admin.target} observations` : `${TREET.obs} observations, ${TREET.top} for the cheatsheet's, ${TREET.wink} for the surprise cards'`})`
-      ],
+      full: fullWords(
+        Q.S,
+        Q.S.admin.target > 0
+          ? `${Q.S.admin.target} ${obsLow(Q.S)}`
+          : `${TREET.obs} ${obsLow(Q.S)}, ${TREET.top} for the cheatsheet's, ${TREET.wink} for the surprise cards'`
+      ),
       aside: 'the pass is sure go (near-duplicate, subject not obvious, out of the water or a screen, an egg mass), not applied',
       judge: `Ask your agent for the ${esc(Q.S.what.toLowerCase())} candidate pass (judging/)`
     }),
@@ -355,7 +357,7 @@ CAND_BUILD.tree = (() => {
       fishEdit(G => treeReject(treeDrop(G, fishFamOf(c.sid), c.p.f), c.p.f));
       told(c);
     },
-    // The card's × is the one Remove of every photo tile (admin.js treeRemove): out for good, Undo in its toast, beside a
+    // The card's Remove is the one Remove of every photo tile (admin.js treeRemove): out for good, Undo in its toast, beside a
     // Check's answer.
     exclude(Q, c) {
       treeRemove(fishFamOf(c.sid), c.p.f, null, () => toldMsg(c));

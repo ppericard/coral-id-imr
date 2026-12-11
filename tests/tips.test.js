@@ -385,7 +385,7 @@ test('typed run: tipNote counts the typed "I don\'t know" in a row; a text typed
   assert.strictEqual(tipNote(st, st.v.t + MIN).u.k, 4);
 });
 
-test('typed run: tipIdkRun reads the run a log ends with, typed questions only (core.js TYPED_RE, ty, rj)', () => {
+test('typed run: tipIdkRun reads the run a log ends with, typed questions only (core.js modeFlags t, ty, rj)', () => {
   const idk = {m: 'quiz|t', ty: ''},
     txt = {m: 'quiz|t', ty: 'porites'},
     refused = {m: 'quiz|t', ty: '', rj: ['poritez']}, // tried a text the game refused, then gave up: a typed answer

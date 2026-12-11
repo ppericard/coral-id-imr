@@ -30,7 +30,7 @@ right answer (the same photo, another photo of the same specimen, another specim
 mix-up pair), by lag in answers, with the right % on return and the route that brought it; sessions (gaps of 10, 30 and
 60 minutes); the one-tap pulse events.
 
-Tests: `tests/ree395b.test.js` (the pair-return, descriptor and observation-key helpers, on synthetic inputs).
+Tests: `node --test tools/studies/ree395/survey-b/count.test.js` (the pair-return, descriptor and observation-key helpers, on synthetic inputs). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
 
 **Limits.** The device is the players' stand-in: one player can use several devices, and rows logged before the Device
 column (sheet row 4268, 2026-11-08 21:14) have none, so every per-player count and every sequence (returns, sessions) reads

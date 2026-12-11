@@ -1,0 +1,1755 @@
+{
+ "extract": {
+  "rows": 4913,
+  "first": 11000,
+  "last": 15912,
+  "newest": "2026-12-09 23:44",
+  "bySelV": {
+   "2": {
+    "rows": 506,
+    "devices": 3,
+    "from": "2026-12-05 15:23",
+    "to": "2026-12-06 08:37"
+   },
+   "3": {
+    "rows": 243,
+    "devices": 2,
+    "from": "2026-12-06 08:39",
+    "to": "2026-12-09 19:44"
+   },
+   "4": {
+    "rows": 4157,
+    "devices": 6,
+    "from": "2026-12-08 13:02",
+    "to": "2026-12-09 23:44"
+   }
+  }
+ },
+ "gate": {
+  "v4Rows": 4157,
+  "v4Devices": 6,
+  "v4DevicesWith100": 6,
+  "bracketRows": 3542,
+  "bracketDevicesWith100": 4,
+  "reached": true
+ },
+ "kinds": {
+  "easy": 389,
+  "one": 1841,
+  "hard": 806,
+  "bracket": 505,
+  "gap": 1
+ },
+ "kindsByRoute": {
+  "duel": {
+   "easy": 57,
+   "one": 91,
+   "bracket": 30
+  },
+  "draw": {
+   "easy": 258,
+   "one": 1230,
+   "hard": 806,
+   "bracket": 356,
+   "gap": 1
+  },
+  "again": {
+   "easy": 74,
+   "one": 520,
+   "bracket": 119
+  }
+ },
+ "kindCheck": {
+  "inBandRecomputedOut": 0
+ },
+ "bandKinds": {
+  "rows": 2346,
+  "bySource": {
+   "g": {
+    "one": 1841,
+    "bracket": 505
+   }
+  },
+  "all": {
+   "one": 1841,
+   "bracket": 505
+  },
+  "roundedAsIs": {
+   "one": 1814,
+   "bracket": 532
+  },
+  "bracketShare": {
+   "lo": 0.215,
+   "hi": 0.215
+  },
+  "byDevice": [
+   {
+    "dev": "D2",
+    "one": 24,
+    "bracket": 3
+   },
+   {
+    "dev": "D4",
+    "one": 26,
+    "bracket": 7
+   },
+   {
+    "dev": "D6",
+    "one": 907,
+    "bracket": 229
+   },
+   {
+    "dev": "D7",
+    "one": 639,
+    "bracket": 185
+   },
+   {
+    "dev": "D8",
+    "bracket": 81,
+    "one": 245
+   }
+  ]
+ },
+ "baseline": {
+  "withR0": 214,
+  "withS0": 214,
+  "r0WithoutS0": 0
+ },
+ "q1": [
+  {
+   "dev": "D2",
+   "subjects": "fish 192",
+   "rows": 192,
+   "inBand": 27,
+   "read": false,
+   "pdMinusTgt": {
+    "n": 27,
+    "mean": 0.056,
+    "lo": 0.029,
+    "hi": 0.082
+   },
+   "ppMinusTgt": 0.044,
+   "bracketed": 3,
+   "ppMinusTgtBracket": -0.007,
+   "ppMinusTgtOne": 0.051,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
+   "pdMinusT": 0.057,
+   "hit": null,
+   "targetMean": 0.752,
+   "eased": 2,
+   "rightBand": {
+    "n": 27,
+    "p": 0.852,
+    "lo": 0.708,
+    "hi": 0.932
+   },
+   "rightMinusTgtBand": 0.1,
+   "rightMinusPdBand": 0.044,
+   "rightAll": {
+    "n": 192,
+    "p": 0.906,
+    "lo": 0.866,
+    "hi": 0.935
+   },
+   "rightMinusTgtAll": 0.155,
+   "pdMinusTgtAll": 0.156,
+   "tailUnder": 0.01,
+   "tailOver": 0.859,
+   "pdP10": 0.831,
+   "pdP90": 0.96,
+   "hardShare": 0.01,
+   "baseOf0MinusTgt": 0.165,
+   "baseMinusTgt": 0.165,
+   "servedPpMinusTgt": 0.152,
+   "withR0": 0,
+   "withS0": 0,
+   "s0MinusTgt": null,
+   "s0ServedPpMinusTgt": null
+  },
+  {
+   "dev": "D4",
+   "subjects": "fish 61",
+   "rows": 61,
+   "inBand": 33,
+   "read": true,
+   "pdMinusTgt": {
+    "n": 33,
+    "mean": 0.036,
+    "lo": 0.01,
+    "hi": 0.063
+   },
+   "ppMinusTgt": 0.018,
+   "bracketed": 7,
+   "ppMinusTgtBracket": 0.001,
+   "ppMinusTgtOne": 0.022,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
+   "pdMinusT": 0.042,
+   "hit": false,
+   "targetMean": 0.755,
+   "eased": 2,
+   "rightBand": {
+    "n": 33,
+    "p": 0.848,
+    "lo": 0.72,
+    "hi": 0.924
+   },
+   "rightMinusTgtBand": 0.093,
+   "rightMinusPdBand": 0.057,
+   "rightAll": {
+    "n": 61,
+    "p": 0.836,
+    "lo": 0.744,
+    "hi": 0.899
+   },
+   "rightMinusTgtAll": 0.081,
+   "pdMinusTgtAll": 0.077,
+   "tailUnder": 0.049,
+   "tailOver": 0.459,
+   "pdP10": 0.69,
+   "pdP90": 0.94,
+   "hardShare": 0.049,
+   "baseOf0MinusTgt": 0.066,
+   "baseMinusTgt": 0.066,
+   "servedPpMinusTgt": 0.057,
+   "withR0": 0,
+   "withS0": 0,
+   "s0MinusTgt": null,
+   "s0ServedPpMinusTgt": null
+  },
+  {
+   "dev": "D6",
+   "subjects": "fish 1602",
+   "rows": 1602,
+   "inBand": 1136,
+   "read": true,
+   "pdMinusTgt": {
+    "n": 1136,
+    "mean": -0.021,
+    "lo": -0.026,
+    "hi": -0.017
+   },
+   "ppMinusTgt": -0.016,
+   "bracketed": 229,
+   "ppMinusTgtBracket": 0.003,
+   "ppMinusTgtOne": -0.021,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
+   "pdMinusT": -0.012,
+   "hit": true,
+   "targetMean": 0.815,
+   "eased": 193,
+   "rightBand": {
+    "n": 1136,
+    "p": 0.803,
+    "lo": 0.783,
+    "hi": 0.822
+   },
+   "rightMinusTgtBand": -0.012,
+   "rightMinusPdBand": 0.01,
+   "rightAll": {
+    "n": 1602,
+    "p": 0.787,
+    "lo": 0.769,
+    "hi": 0.803
+   },
+   "rightMinusTgtAll": -0.026,
+   "pdMinusTgtAll": -0.041,
+   "tailUnder": 0.293,
+   "tailOver": 0.077,
+   "pdP10": 0.64,
+   "pdP90": 0.89,
+   "hardShare": 0.232,
+   "baseOf0MinusTgt": -0.068,
+   "baseMinusTgt": -0.071,
+   "servedPpMinusTgt": -0.052,
+   "withR0": 75,
+   "withS0": 75,
+   "s0MinusTgt": -0.177,
+   "s0ServedPpMinusTgt": -0.085
+  },
+  {
+   "dev": "D7",
+   "subjects": "fish 1205",
+   "rows": 1205,
+   "inBand": 824,
+   "read": true,
+   "pdMinusTgt": {
+    "n": 824,
+    "mean": -0.046,
+    "lo": -0.051,
+    "hi": -0.041
+   },
+   "ppMinusTgt": -0.03,
+   "bracketed": 185,
+   "ppMinusTgtBracket": 0.002,
+   "ppMinusTgtOne": -0.039,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
+   "pdMinusT": -0.033,
+   "hit": false,
+   "targetMean": 0.838,
+   "eased": 167,
+   "rightBand": {
+    "n": 824,
+    "p": 0.784,
+    "lo": 0.759,
+    "hi": 0.807
+   },
+   "rightMinusTgtBand": -0.054,
+   "rightMinusPdBand": -0.008,
+   "rightAll": {
+    "n": 1205,
+    "p": 0.777,
+    "lo": 0.756,
+    "hi": 0.796
+   },
+   "rightMinusTgtAll": -0.059,
+   "pdMinusTgtAll": -0.072,
+   "tailUnder": 0.373,
+   "tailOver": 0.025,
+   "pdP10": 0.64,
+   "pdP90": 0.87,
+   "hardShare": 0.298,
+   "baseOf0MinusTgt": -0.105,
+   "baseMinusTgt": -0.112,
+   "servedPpMinusTgt": -0.084,
+   "withR0": 138,
+   "withS0": 138,
+   "s0MinusTgt": -0.178,
+   "s0ServedPpMinusTgt": -0.094
+  },
+  {
+   "dev": "D8",
+   "subjects": "fish 482",
+   "rows": 482,
+   "inBand": 326,
+   "read": true,
+   "pdMinusTgt": {
+    "n": 326,
+    "mean": 0.051,
+    "lo": 0.044,
+    "hi": 0.059
+   },
+   "ppMinusTgt": 0.017,
+   "bracketed": 81,
+   "ppMinusTgtBracket": 0.004,
+   "ppMinusTgtOne": 0.021,
+   "ambiguous": 0,
+   "ppMinusTgtAmbiguous": null,
+   "pdMinusT": 0.055,
+   "hit": false,
+   "targetMean": 0.762,
+   "eased": 16,
+   "rightBand": {
+    "n": 326,
+    "p": 0.804,
+    "lo": 0.765,
+    "hi": 0.837
+   },
+   "rightMinusTgtBand": 0.042,
+   "rightMinusPdBand": -0.009,
+   "rightAll": {
+    "n": 482,
+    "p": 0.824,
+    "lo": 0.793,
+    "hi": 0.85
+   },
+   "rightMinusTgtAll": 0.063,
+   "pdMinusTgtAll": 0.052,
+   "tailUnder": 0.083,
+   "tailOver": 0.342,
+   "pdP10": 0.68,
+   "pdP90": 0.91,
+   "hardShare": 0.145,
+   "baseOf0MinusTgt": 0.009,
+   "baseMinusTgt": 0.008,
+   "servedPpMinusTgt": 0.006,
+   "withR0": 1,
+   "withS0": 1,
+   "s0MinusTgt": -0.14,
+   "s0ServedPpMinusTgt": 0.01
+  }
+ ],
+ "q1BySubject": [],
+ "v3": [
+  {
+   "dev": "D3",
+   "rows": 159,
+   "pdMinusT": -0.103,
+   "rightMinusT": -0.077,
+   "v4rows": 0,
+   "v4pdMinusT": null,
+   "v4rightMinusT": null
+  },
+  {
+   "dev": "D4",
+   "rows": 36,
+   "pdMinusT": 0.019,
+   "rightMinusT": 0.144,
+   "v4rows": 61,
+   "v4pdMinusT": 0.077,
+   "v4rightMinusT": 0.081
+  }
+ ],
+ "afterMiss": [
+  {
+   "dev": "D2",
+   "subject": "fish",
+   "selV": 4,
+   "next": 54,
+   "share": 0.389
+  },
+  {
+   "dev": "D3",
+   "subject": "fish",
+   "selV": 3,
+   "next": 83,
+   "share": 0.434
+  },
+  {
+   "dev": "D4",
+   "subject": "fish",
+   "selV": 4,
+   "next": 32,
+   "share": 0.5
+  },
+  {
+   "dev": "D6",
+   "subject": "fish",
+   "selV": 4,
+   "next": 726,
+   "share": 0.46
+  },
+  {
+   "dev": "D7",
+   "subject": "fish",
+   "selV": 4,
+   "next": 564,
+   "share": 0.436
+  },
+  {
+   "dev": "D8",
+   "subject": "fish",
+   "selV": 4,
+   "next": 188,
+   "share": 0.431
+  }
+ ],
+ "q2": {
+  "stateRows": 4090,
+  "afterSwitchNotState": 0,
+  "stateBeforeSwitchTime": 0,
+  "state": {
+   "n": 4090,
+   "devices": 6,
+   "mean": {
+    "n": 4090,
+    "mean": 0.015,
+    "lo": 0.013,
+    "hi": 0.017
+   },
+   "meanAbs": 0.059,
+   "meanLogit": 0.09,
+   "p10": -0.08,
+   "p90": 0.11,
+   "shareAbsOver05": 0.467,
+   "material": true
+  },
+  "control": {
+   "n": 68,
+   "devices": 1,
+   "mean": {
+    "n": 68,
+    "mean": 0,
+    "lo": 0,
+    "hi": 0
+   },
+   "meanAbs": 0,
+   "meanLogit": 0.001,
+   "p10": 0,
+   "p90": 0,
+   "shareAbsOver05": 0,
+   "material": false
+  },
+  "bySubject": {
+   "coral": {
+    "n": 60,
+    "devices": 1,
+    "mean": {
+     "n": 60,
+     "mean": -0.021,
+     "lo": -0.029,
+     "hi": -0.013
+    },
+    "meanAbs": 0.034,
+    "meanLogit": -0.161,
+    "p10": -0.07,
+    "p90": 0.03,
+    "shareAbsOver05": 0.25,
+    "material": false
+   },
+   "fish": {
+    "n": 4030,
+    "devices": 6,
+    "mean": {
+     "n": 4030,
+     "mean": 0.016,
+     "lo": 0.014,
+     "hi": 0.018
+    },
+    "meanAbs": 0.06,
+    "meanLogit": 0.094,
+    "p10": -0.08,
+    "p90": 0.11,
+    "shareAbsOver05": 0.47,
+    "material": true
+   }
+  },
+  "byFormat": {
+   "duel": {
+    "n": 60,
+    "devices": 1,
+    "mean": {
+     "n": 60,
+     "mean": -0.021,
+     "lo": -0.029,
+     "hi": -0.013
+    },
+    "meanAbs": 0.034,
+    "meanLogit": -0.161,
+    "p10": -0.07,
+    "p90": 0.03,
+    "shareAbsOver05": 0.25,
+    "material": false
+   },
+   "k2": {
+    "n": 400,
+    "devices": 5,
+    "mean": {
+     "n": 400,
+     "mean": -0.025,
+     "lo": -0.029,
+     "hi": -0.02
+    },
+    "meanAbs": 0.048,
+    "meanLogit": -0.153,
+    "p10": -0.1,
+    "p90": 0.041,
+    "shareAbsOver05": 0.395,
+    "material": false
+   },
+   "k4": {
+    "n": 2171,
+    "devices": 6,
+    "mean": {
+     "n": 2171,
+     "mean": 0.038,
+     "lo": 0.035,
+     "hi": 0.041
+    },
+    "meanAbs": 0.067,
+    "meanLogit": 0.214,
+    "p10": -0.06,
+    "p90": 0.14,
+    "shareAbsOver05": 0.5,
+    "material": true
+   },
+   "again": {
+    "n": 728,
+    "devices": 6,
+    "mean": {
+     "n": 728,
+     "mean": -0.024,
+     "lo": -0.027,
+     "hi": -0.021
+    },
+    "meanAbs": 0.047,
+    "meanLogit": -0.137,
+    "p10": -0.09,
+    "p90": 0.05,
+    "shareAbsOver05": 0.408,
+    "material": false
+   },
+   "typed": {
+    "n": 420,
+    "devices": 6,
+    "mean": {
+     "n": 420,
+     "mean": 0.011,
+     "lo": 0.005,
+     "hi": 0.016
+    },
+    "meanAbs": 0.055,
+    "meanLogit": 0.115,
+    "p10": -0.08,
+    "p90": 0.09,
+    "shareAbsOver05": 0.49,
+    "material": true
+   },
+   "qduel": {
+    "n": 178,
+    "devices": 5,
+    "mean": {
+     "n": 178,
+     "mean": -0.023,
+     "lo": -0.028,
+     "hi": -0.018
+    },
+    "meanAbs": 0.04,
+    "meanLogit": -0.145,
+    "p10": -0.08,
+    "p90": 0.03,
+    "shareAbsOver05": 0.337,
+    "material": false
+   },
+   "find": {
+    "n": 70,
+    "devices": 5,
+    "mean": {
+     "n": 70,
+     "mean": 0.042,
+     "lo": 0.022,
+     "hi": 0.062
+    },
+    "meanAbs": 0.082,
+    "meanLogit": 0.181,
+    "p10": -0.072,
+    "p90": 0.17,
+    "shareAbsOver05": 0.629,
+    "material": true
+   },
+   "exam": {
+    "n": 53,
+    "devices": 4,
+    "mean": {
+     "n": 53,
+     "mean": 0.078,
+     "lo": 0.062,
+     "hi": 0.095
+    },
+    "meanAbs": 0.081,
+    "meanLogit": 0.685,
+    "p10": 0.002,
+    "p90": 0.156,
+    "shareAbsOver05": 0.66,
+    "material": true
+   }
+  },
+  "byRoute": {
+   "duel": {
+    "n": 238,
+    "devices": 6,
+    "mean": {
+     "n": 238,
+     "mean": -0.022,
+     "lo": -0.027,
+     "hi": -0.018
+    },
+    "meanAbs": 0.038,
+    "meanLogit": -0.149,
+    "p10": -0.08,
+    "p90": 0.03,
+    "shareAbsOver05": 0.315,
+    "material": false
+   },
+   "comeback": {
+    "n": 63,
+    "devices": 5,
+    "mean": {
+     "n": 63,
+     "mean": 0.009,
+     "lo": -0.003,
+     "hi": 0.021
+    },
+    "meanAbs": 0.045,
+    "meanLogit": 0.027,
+    "p10": -0.06,
+    "p90": 0.08,
+    "shareAbsOver05": 0.397,
+    "material": false
+   },
+   "again": {
+    "n": 728,
+    "devices": 6,
+    "mean": {
+     "n": 728,
+     "mean": -0.024,
+     "lo": -0.027,
+     "hi": -0.021
+    },
+    "meanAbs": 0.047,
+    "meanLogit": -0.137,
+    "p10": -0.09,
+    "p90": 0.05,
+    "shareAbsOver05": 0.408,
+    "material": false
+   },
+   "draw": {
+    "n": 2743,
+    "devices": 6,
+    "mean": {
+     "n": 2743,
+     "mean": 0.028,
+     "lo": 0.025,
+     "hi": 0.03
+    },
+    "meanAbs": 0.065,
+    "meanLogit": 0.164,
+    "p10": -0.07,
+    "p90": 0.13,
+    "shareAbsOver05": 0.495,
+    "material": true
+   },
+   "open": {
+    "n": 109,
+    "devices": 5,
+    "mean": {
+     "n": 109,
+     "mean": -0.02,
+     "lo": -0.027,
+     "hi": -0.013
+    },
+    "meanAbs": 0.035,
+    "meanLogit": -0.198,
+    "p10": -0.08,
+    "p90": 0.022,
+    "shareAbsOver05": 0.266,
+    "material": false
+   },
+   "findx": {
+    "n": 70,
+    "devices": 5,
+    "mean": {
+     "n": 70,
+     "mean": 0.042,
+     "lo": 0.022,
+     "hi": 0.062
+    },
+    "meanAbs": 0.082,
+    "meanLogit": 0.181,
+    "p10": -0.072,
+    "p90": 0.17,
+    "shareAbsOver05": 0.629,
+    "material": true
+   },
+   "exam": {
+    "n": 127,
+    "devices": 4,
+    "mean": {
+     "n": 127,
+     "mean": 0.063,
+     "lo": 0.053,
+     "hi": 0.072
+    },
+    "meanAbs": 0.071,
+    "meanLogit": 0.523,
+    "p10": -0.014,
+    "p90": 0.13,
+    "shareAbsOver05": 0.622,
+    "material": true
+   }
+  },
+  "bySubjectFormat": {
+   "coral duel": {
+    "n": 60,
+    "devices": 1,
+    "mean": {
+     "n": 60,
+     "mean": -0.021,
+     "lo": -0.029,
+     "hi": -0.013
+    },
+    "meanAbs": 0.034,
+    "meanLogit": -0.161,
+    "p10": -0.07,
+    "p90": 0.03,
+    "shareAbsOver05": 0.25,
+    "material": false
+   },
+   "fish k2": {
+    "n": 400,
+    "devices": 5,
+    "mean": {
+     "n": 400,
+     "mean": -0.025,
+     "lo": -0.029,
+     "hi": -0.02
+    },
+    "meanAbs": 0.048,
+    "meanLogit": -0.153,
+    "p10": -0.1,
+    "p90": 0.041,
+    "shareAbsOver05": 0.395,
+    "material": false
+   },
+   "fish k4": {
+    "n": 2171,
+    "devices": 6,
+    "mean": {
+     "n": 2171,
+     "mean": 0.038,
+     "lo": 0.035,
+     "hi": 0.041
+    },
+    "meanAbs": 0.067,
+    "meanLogit": 0.214,
+    "p10": -0.06,
+    "p90": 0.14,
+    "shareAbsOver05": 0.5,
+    "material": true
+   },
+   "fish again": {
+    "n": 728,
+    "devices": 6,
+    "mean": {
+     "n": 728,
+     "mean": -0.024,
+     "lo": -0.027,
+     "hi": -0.021
+    },
+    "meanAbs": 0.047,
+    "meanLogit": -0.137,
+    "p10": -0.09,
+    "p90": 0.05,
+    "shareAbsOver05": 0.408,
+    "material": false
+   },
+   "fish typed": {
+    "n": 420,
+    "devices": 6,
+    "mean": {
+     "n": 420,
+     "mean": 0.011,
+     "lo": 0.005,
+     "hi": 0.016
+    },
+    "meanAbs": 0.055,
+    "meanLogit": 0.115,
+    "p10": -0.08,
+    "p90": 0.09,
+    "shareAbsOver05": 0.49,
+    "material": true
+   },
+   "fish qduel": {
+    "n": 178,
+    "devices": 5,
+    "mean": {
+     "n": 178,
+     "mean": -0.023,
+     "lo": -0.028,
+     "hi": -0.018
+    },
+    "meanAbs": 0.04,
+    "meanLogit": -0.145,
+    "p10": -0.08,
+    "p90": 0.03,
+    "shareAbsOver05": 0.337,
+    "material": false
+   },
+   "fish find": {
+    "n": 70,
+    "devices": 5,
+    "mean": {
+     "n": 70,
+     "mean": 0.042,
+     "lo": 0.022,
+     "hi": 0.062
+    },
+    "meanAbs": 0.082,
+    "meanLogit": 0.181,
+    "p10": -0.072,
+    "p90": 0.17,
+    "shareAbsOver05": 0.629,
+    "material": true
+   },
+   "fish exam": {
+    "n": 53,
+    "devices": 4,
+    "mean": {
+     "n": 53,
+     "mean": 0.078,
+     "lo": 0.062,
+     "hi": 0.095
+    },
+    "meanAbs": 0.081,
+    "meanLogit": 0.685,
+    "p10": 0.002,
+    "p90": 0.156,
+    "shareAbsOver05": 0.66,
+    "material": true
+   }
+  },
+  "controlBySubject": {
+   "coral": {
+    "n": 68,
+    "devices": 1,
+    "mean": {
+     "n": 68,
+     "mean": 0,
+     "lo": 0,
+     "hi": 0
+    },
+    "meanAbs": 0,
+    "meanLogit": 0.001,
+    "p10": 0,
+    "p90": 0,
+    "shareAbsOver05": 0,
+    "material": false
+   }
+  },
+  "byDevice": [
+   {
+    "dev": "D2",
+    "subjects": "fish 298",
+    "n": 298,
+    "devices": 1,
+    "mean": {
+     "n": 298,
+     "mean": -0.003,
+     "lo": -0.007,
+     "hi": 0
+    },
+    "meanAbs": 0.025,
+    "meanLogit": -0.061,
+    "p10": -0.04,
+    "p90": 0.04,
+    "shareAbsOver05": 0.134,
+    "material": false,
+    "read": true,
+    "rightMinusPp": -0.007,
+    "rightMinusPd": -0.004,
+    "llPp": 0.279,
+    "llPd": 0.287
+   },
+   {
+    "dev": "D4",
+    "subjects": "fish 104",
+    "n": 104,
+    "devices": 1,
+    "mean": {
+     "n": 104,
+     "mean": 0.011,
+     "lo": 0.001,
+     "hi": 0.021
+    },
+    "meanAbs": 0.047,
+    "meanLogit": 0.11,
+    "p10": -0.07,
+    "p90": 0.08,
+    "shareAbsOver05": 0.394,
+    "material": false,
+    "read": true,
+    "rightMinusPp": 0.014,
+    "rightMinusPd": 0.003,
+    "llPp": 0.446,
+    "llPd": 0.439
+   },
+   {
+    "dev": "D5",
+    "subjects": "coral 60, fish 26",
+    "n": 86,
+    "devices": 1,
+    "mean": {
+     "n": 86,
+     "mean": -0.015,
+     "lo": -0.024,
+     "hi": -0.006
+    },
+    "meanAbs": 0.04,
+    "meanLogit": -0.116,
+    "p10": -0.07,
+    "p90": 0.05,
+    "shareAbsOver05": 0.314,
+    "material": false,
+    "read": true,
+    "rightMinusPp": 0.133,
+    "rightMinusPd": 0.147,
+    "llPp": 0.282,
+    "llPd": 0.299
+   },
+   {
+    "dev": "D6",
+    "subjects": "fish 1736",
+    "n": 1736,
+    "devices": 1,
+    "mean": {
+     "n": 1736,
+     "mean": 0.012,
+     "lo": 0.009,
+     "hi": 0.015
+    },
+    "meanAbs": 0.06,
+    "meanLogit": 0.076,
+    "p10": -0.08,
+    "p90": 0.1,
+    "shareAbsOver05": 0.506,
+    "material": true,
+    "read": true,
+    "rightMinusPp": 0.03,
+    "rightMinusPd": 0.018,
+    "llPp": 0.507,
+    "llPd": 0.493
+   },
+   {
+    "dev": "D7",
+    "subjects": "fish 1284",
+    "n": 1284,
+    "devices": 1,
+    "mean": {
+     "n": 1284,
+     "mean": 0.014,
+     "lo": 0.01,
+     "hi": 0.018
+    },
+    "meanAbs": 0.065,
+    "meanLogit": 0.069,
+    "p10": -0.09,
+    "p90": 0.12,
+    "shareAbsOver05": 0.492,
+    "material": true,
+    "read": true,
+    "rightMinusPp": 0.029,
+    "rightMinusPd": 0.016,
+    "llPp": 0.525,
+    "llPd": 0.51
+   },
+   {
+    "dev": "D8",
+    "subjects": "fish 582",
+    "n": 582,
+    "devices": 1,
+    "mean": {
+     "n": 582,
+     "mean": 0.043,
+     "lo": 0.037,
+     "hi": 0.049
+    },
+    "meanAbs": 0.069,
+    "meanLogit": 0.286,
+    "p10": -0.05,
+    "p90": 0.16,
+    "shareAbsOver05": 0.498,
+    "material": true,
+    "read": true,
+    "rightMinusPp": 0.064,
+    "rightMinusPd": 0.021,
+    "llPp": 0.467,
+    "llPd": 0.452
+   }
+  ],
+  "bracketState": {
+   "n": 3542,
+   "devices": 5,
+   "mean": {
+    "n": 3542,
+    "mean": 0.015,
+    "lo": 0.013,
+    "hi": 0.017
+   },
+   "meanAbs": 0.06,
+   "meanLogit": 0.094,
+   "p10": -0.08,
+   "p90": 0.11,
+   "shareAbsOver05": 0.474,
+   "material": true
+  },
+  "bracketControl": {
+   "n": 0,
+   "devices": 0,
+   "mean": {
+    "n": 0,
+    "mean": null,
+    "lo": null,
+    "hi": null
+   },
+   "meanAbs": null,
+   "meanLogit": null,
+   "p10": null,
+   "p90": null,
+   "shareAbsOver05": null,
+   "material": false
+  },
+  "bandByPpThenPd": {
+   "over>over": 309,
+   "over>in": 56,
+   "in>in": 1844,
+   "in>over": 215,
+   "in>under": 329,
+   "under>under": 497,
+   "under>in": 287,
+   "under>over": 5
+  }
+ },
+ "q3": {
+  "byFormat": {
+   "fish qduel": {
+    "n": 178,
+    "devices": 5,
+    "pdMinusTgt": 0.025,
+    "ppMinusTgt": 0.048,
+    "rightMinusTgt": 0.032,
+    "hard": 0,
+    "easy": 0.32,
+    "flag": "at"
+   },
+   "fish k4": {
+    "n": 1937,
+    "devices": 5,
+    "pdMinusTgt": -0.027,
+    "ppMinusTgt": -0.069,
+    "rightMinusTgt": -0.008,
+    "hard": 0.361,
+    "easy": 0.102,
+    "flag": "at"
+   },
+   "fish again": {
+    "n": 713,
+    "devices": 5,
+    "pdMinusTgt": -0.026,
+    "ppMinusTgt": -0.002,
+    "rightMinusTgt": -0.036,
+    "hard": 0,
+    "easy": 0.104,
+    "flag": "at"
+   },
+   "fish typed": {
+    "n": 329,
+    "devices": 5,
+    "pdMinusTgt": 0.024,
+    "ppMinusTgt": 0.02,
+    "rightMinusTgt": -0.004,
+    "hard": 0.055,
+    "easy": 0.167,
+    "flag": "at"
+   },
+   "fish k2": {
+    "n": 375,
+    "devices": 3,
+    "pdMinusTgt": -0.092,
+    "ppMinusTgt": -0.068,
+    "rightMinusTgt": -0.024,
+    "hard": 0.213,
+    "easy": 0.016,
+    "flag": "under"
+   },
+   "fish k3": {
+    "n": 10,
+    "devices": 1,
+    "pdMinusTgt": -0.153,
+    "ppMinusTgt": -0.269,
+    "rightMinusTgt": -0.332,
+    "hard": 0.9,
+    "easy": 0,
+    "flag": null
+   }
+  },
+  "byUnit": [
+   {
+    "unit": "fish:family:Emperors",
+    "n": 107,
+    "devices": 5,
+    "pdMinusTgt": -0.17,
+    "ppMinusTgt": -0.13,
+    "rightMinusTgt": -0.098,
+    "hard": 0.505,
+    "easy": 0.056,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Filefishes",
+    "n": 84,
+    "devices": 5,
+    "pdMinusTgt": -0.148,
+    "ppMinusTgt": -0.128,
+    "rightMinusTgt": -0.142,
+    "hard": 0.488,
+    "easy": 0.036,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Angelfishes",
+    "n": 88,
+    "devices": 5,
+    "pdMinusTgt": -0.137,
+    "ppMinusTgt": -0.055,
+    "rightMinusTgt": -0.084,
+    "hard": 0.239,
+    "easy": 0.068,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Snappers",
+    "n": 150,
+    "devices": 4,
+    "pdMinusTgt": -0.118,
+    "ppMinusTgt": -0.099,
+    "rightMinusTgt": -0.09,
+    "hard": 0.327,
+    "easy": 0.013,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Wrasses",
+    "n": 129,
+    "devices": 4,
+    "pdMinusTgt": -0.116,
+    "ppMinusTgt": -0.106,
+    "rightMinusTgt": -0.108,
+    "hard": 0.403,
+    "easy": 0.039,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Lizardfishes",
+    "n": 104,
+    "devices": 5,
+    "pdMinusTgt": -0.115,
+    "ppMinusTgt": -0.027,
+    "rightMinusTgt": -0.046,
+    "hard": 0.154,
+    "easy": 0.106,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Soapfishes",
+    "n": 84,
+    "devices": 4,
+    "pdMinusTgt": -0.095,
+    "ppMinusTgt": -0.148,
+    "rightMinusTgt": -0.082,
+    "hard": 0.607,
+    "easy": 0.036,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:CoralBreams",
+    "n": 120,
+    "devices": 5,
+    "pdMinusTgt": -0.092,
+    "ppMinusTgt": -0.086,
+    "rightMinusTgt": -0.102,
+    "hard": 0.408,
+    "easy": 0.1,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Surgeonfishes",
+    "n": 100,
+    "devices": 5,
+    "pdMinusTgt": -0.087,
+    "ppMinusTgt": -0.014,
+    "rightMinusTgt": -0.145,
+    "hard": 0.13,
+    "easy": 0.07,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Groupers",
+    "n": 105,
+    "devices": 4,
+    "pdMinusTgt": -0.084,
+    "ppMinusTgt": -0.071,
+    "rightMinusTgt": -0.106,
+    "hard": 0.257,
+    "easy": 0.057,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Squirrelfishes",
+    "n": 90,
+    "devices": 5,
+    "pdMinusTgt": -0.08,
+    "ppMinusTgt": -0.104,
+    "rightMinusTgt": -0.086,
+    "hard": 0.433,
+    "easy": 0.067,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Rabbitfishes",
+    "n": 110,
+    "devices": 5,
+    "pdMinusTgt": -0.072,
+    "ppMinusTgt": -0.09,
+    "rightMinusTgt": -0.089,
+    "hard": 0.327,
+    "easy": 0.018,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Cardinalfishes",
+    "n": 110,
+    "devices": 5,
+    "pdMinusTgt": -0.059,
+    "ppMinusTgt": -0.071,
+    "rightMinusTgt": -0.053,
+    "hard": 0.336,
+    "easy": 0.1,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:species:s429",
+    "n": 38,
+    "devices": 2,
+    "pdMinusTgt": -0.058,
+    "ppMinusTgt": -0.082,
+    "rightMinusTgt": -0.093,
+    "hard": 0.263,
+    "easy": 0,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Goatfishes",
+    "n": 105,
+    "devices": 5,
+    "pdMinusTgt": -0.044,
+    "ppMinusTgt": -0.059,
+    "rightMinusTgt": -0.117,
+    "hard": 0.238,
+    "easy": 0.029,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Puffers",
+    "n": 95,
+    "devices": 5,
+    "pdMinusTgt": -0.035,
+    "ppMinusTgt": -0.058,
+    "rightMinusTgt": 0.016,
+    "hard": 0.326,
+    "easy": 0.053,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:species:s323",
+    "n": 22,
+    "devices": 2,
+    "pdMinusTgt": -0.035,
+    "ppMinusTgt": -0.141,
+    "rightMinusTgt": -0.115,
+    "hard": 0.545,
+    "easy": 0,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Sandperches",
+    "n": 96,
+    "devices": 5,
+    "pdMinusTgt": -0.034,
+    "ppMinusTgt": -0.051,
+    "rightMinusTgt": 0.06,
+    "hard": 0.25,
+    "easy": 0.094,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Damselfishes",
+    "n": 91,
+    "devices": 5,
+    "pdMinusTgt": -0.032,
+    "ppMinusTgt": -0.021,
+    "rightMinusTgt": -0.019,
+    "hard": 0.099,
+    "easy": 0.088,
+    "flag": "under"
+   },
+   {
+    "unit": "fish:family:Triggerfishes",
+    "n": 124,
+    "devices": 5,
+    "pdMinusTgt": -0.016,
+    "ppMinusTgt": -0.013,
+    "rightMinusTgt": -0.001,
+    "hard": 0.097,
+    "easy": 0.081,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Soldierfishes",
+    "n": 98,
+    "devices": 4,
+    "pdMinusTgt": -0.011,
+    "ppMinusTgt": -0.008,
+    "rightMinusTgt": 0.067,
+    "hard": 0.112,
+    "easy": 0.071,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Boxfishes",
+    "n": 87,
+    "devices": 4,
+    "pdMinusTgt": -0.007,
+    "ppMinusTgt": -0.056,
+    "rightMinusTgt": -0.034,
+    "hard": 0.241,
+    "easy": 0.057,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Anthias",
+    "n": 82,
+    "devices": 5,
+    "pdMinusTgt": 0.005,
+    "ppMinusTgt": -0.057,
+    "rightMinusTgt": -0.112,
+    "hard": 0.171,
+    "easy": 0.061,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Sweetlips",
+    "n": 123,
+    "devices": 5,
+    "pdMinusTgt": 0.016,
+    "ppMinusTgt": -0.047,
+    "rightMinusTgt": -0.067,
+    "hard": 0.146,
+    "easy": 0.024,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Butterflyfishes",
+    "n": 89,
+    "devices": 4,
+    "pdMinusTgt": 0.019,
+    "ppMinusTgt": 0.045,
+    "rightMinusTgt": 0.058,
+    "hard": 0.045,
+    "easy": 0.326,
+    "flag": "at"
+   },
+   {
+    "unit": "fish:family:Barracudas",
+    "n": 81,
+    "devices": 4,
+    "pdMinusTgt": 0.036,
+    "ppMinusTgt": -0.04,
+    "rightMinusTgt": 0.045,
+    "hard": 0.136,
+    "easy": 0.074,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Parrotfishes",
+    "n": 94,
+    "devices": 5,
+    "pdMinusTgt": 0.038,
+    "ppMinusTgt": -0.008,
+    "rightMinusTgt": 0.077,
+    "hard": 0.149,
+    "easy": 0.138,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Fusiliers",
+    "n": 87,
+    "devices": 5,
+    "pdMinusTgt": 0.041,
+    "ppMinusTgt": -0.025,
+    "rightMinusTgt": 0.073,
+    "hard": 0.172,
+    "easy": 0.08,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Lionfishes",
+    "n": 62,
+    "devices": 4,
+    "pdMinusTgt": 0.043,
+    "ppMinusTgt": 0.003,
+    "rightMinusTgt": 0.143,
+    "hard": 0.048,
+    "easy": 0.081,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Sweepers",
+    "n": 86,
+    "devices": 5,
+    "pdMinusTgt": 0.055,
+    "ppMinusTgt": -0.027,
+    "rightMinusTgt": 0.102,
+    "hard": 0.128,
+    "easy": 0.047,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Spadefishes",
+    "n": 65,
+    "devices": 4,
+    "pdMinusTgt": 0.067,
+    "ppMinusTgt": -0.031,
+    "rightMinusTgt": 0.08,
+    "hard": 0.154,
+    "easy": 0.046,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:MoorishIdol",
+    "n": 71,
+    "devices": 4,
+    "pdMinusTgt": 0.083,
+    "ppMinusTgt": 0.052,
+    "rightMinusTgt": 0.115,
+    "hard": 0,
+    "easy": 0.254,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Shrimpfishes",
+    "n": 67,
+    "devices": 4,
+    "pdMinusTgt": 0.093,
+    "ppMinusTgt": 0.073,
+    "rightMinusTgt": 0.175,
+    "hard": 0.015,
+    "easy": 0.433,
+    "flag": "over"
+   },
+   {
+    "unit": "fish:family:Trumpetfishes",
+    "n": 72,
+    "devices": 5,
+    "pdMinusTgt": 0.108,
+    "ppMinusTgt": 0.043,
+    "rightMinusTgt": 0.143,
+    "hard": 0.069,
+    "easy": 0.347,
+    "flag": "over"
+   }
+  ],
+  "hardByRoute": {
+   "duel": {
+    "n": 178,
+    "p": 0,
+    "lo": 0,
+    "hi": 0.015
+   },
+   "draw": {
+    "n": 2651,
+    "p": 0.304,
+    "lo": 0.29,
+    "hi": 0.319
+   },
+   "again": {
+    "n": 713,
+    "p": 0,
+    "lo": 0,
+    "hi": 0.004
+   }
+  },
+  "hardByDevice": [
+   {
+    "dev": "D2",
+    "draw": 152,
+    "drawHard": 2,
+    "share": 0.013,
+    "hardPd": 0.74,
+    "hardRight": 0.5
+   },
+   {
+    "dev": "D4",
+    "draw": 41,
+    "drawHard": 3,
+    "share": 0.073,
+    "hardPd": 0.677,
+    "hardRight": 0.333
+   },
+   {
+    "dev": "D6",
+    "draw": 1184,
+    "drawHard": 372,
+    "share": 0.314,
+    "hardPd": 0.672,
+    "hardRight": 0.702
+   },
+   {
+    "dev": "D7",
+    "draw": 894,
+    "drawHard": 359,
+    "share": 0.402,
+    "hardPd": 0.69,
+    "hardRight": 0.747
+   },
+   {
+    "dev": "D8",
+    "draw": 380,
+    "drawHard": 70,
+    "share": 0.184,
+    "hardPd": 0.713,
+    "hardRight": 0.829
+   }
+  ],
+  "hardUnits": [
+   {
+    "unit": "fish:family:Emperors",
+    "hard": 54,
+    "of": 107,
+    "devices": 3,
+    "drawHard": 54,
+    "pd": 0.577,
+    "pp": 0.581,
+    "right": 0.722,
+    "tgt": 0.808
+   },
+   {
+    "unit": "fish:family:Wrasses",
+    "hard": 52,
+    "of": 129,
+    "devices": 2,
+    "drawHard": 52,
+    "pd": 0.633,
+    "pp": 0.585,
+    "right": 0.692,
+    "tgt": 0.812
+   },
+   {
+    "unit": "fish:family:Soapfishes",
+    "hard": 51,
+    "of": 84,
+    "devices": 3,
+    "drawHard": 51,
+    "pd": 0.682,
+    "pp": 0.583,
+    "right": 0.765,
+    "tgt": 0.812
+   },
+   {
+    "unit": "fish:family:CoralBreams",
+    "hard": 49,
+    "of": 120,
+    "devices": 2,
+    "drawHard": 49,
+    "pd": 0.651,
+    "pp": 0.62,
+    "right": 0.694,
+    "tgt": 0.817
+   },
+   {
+    "unit": "fish:family:Snappers",
+    "hard": 49,
+    "of": 150,
+    "devices": 3,
+    "drawHard": 49,
+    "pd": 0.601,
+    "pp": 0.548,
+    "right": 0.714,
+    "tgt": 0.815
+   },
+   {
+    "unit": "fish:family:Filefishes",
+    "hard": 41,
+    "of": 84,
+    "devices": 3,
+    "drawHard": 41,
+    "pd": 0.605,
+    "pp": 0.596,
+    "right": 0.585,
+    "tgt": 0.816
+   },
+   {
+    "unit": "fish:family:Squirrelfishes",
+    "hard": 39,
+    "of": 90,
+    "devices": 3,
+    "drawHard": 39,
+    "pd": 0.632,
+    "pp": 0.577,
+    "right": 0.564,
+    "tgt": 0.813
+   },
+   {
+    "unit": "fish:family:Cardinalfishes",
+    "hard": 37,
+    "of": 110,
+    "devices": 2,
+    "drawHard": 37,
+    "pd": 0.679,
+    "pp": 0.633,
+    "right": 0.757,
+    "tgt": 0.832
+   },
+   {
+    "unit": "fish:family:Rabbitfishes",
+    "hard": 36,
+    "of": 110,
+    "devices": 2,
+    "drawHard": 36,
+    "pd": 0.703,
+    "pp": 0.602,
+    "right": 0.667,
+    "tgt": 0.822
+   },
+   {
+    "unit": "fish:family:Puffers",
+    "hard": 31,
+    "of": 95,
+    "devices": 2,
+    "drawHard": 31,
+    "pd": 0.72,
+    "pp": 0.652,
+    "right": 0.871,
+    "tgt": 0.826
+   },
+   {
+    "unit": "fish:family:Groupers",
+    "hard": 27,
+    "of": 105,
+    "devices": 2,
+    "drawHard": 27,
+    "pd": 0.656,
+    "pp": 0.605,
+    "right": 0.667,
+    "tgt": 0.833
+   },
+   {
+    "unit": "fish:family:Goatfishes",
+    "hard": 25,
+    "of": 105,
+    "devices": 2,
+    "drawHard": 25,
+    "pd": 0.731,
+    "pp": 0.65,
+    "right": 0.76,
+    "tgt": 0.807
+   },
+   {
+    "unit": "fish:family:Sandperches",
+    "hard": 24,
+    "of": 96,
+    "devices": 3,
+    "drawHard": 24,
+    "pd": 0.704,
+    "pp": 0.648,
+    "right": 0.875,
+    "tgt": 0.832
+   },
+   {
+    "unit": "fish:family:Angelfishes",
+    "hard": 21,
+    "of": 88,
+    "devices": 2,
+    "drawHard": 21,
+    "pd": 0.592,
+    "pp": 0.61,
+    "right": 0.81,
+    "tgt": 0.826
+   },
+   {
+    "unit": "fish:family:Boxfishes",
+    "hard": 21,
+    "of": 87,
+    "devices": 2,
+    "drawHard": 21,
+    "pd": 0.761,
+    "pp": 0.638,
+    "right": 0.476,
+    "tgt": 0.82
+   }
+  ],
+  "stillServed": true
+ }
+}

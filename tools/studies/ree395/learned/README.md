@@ -36,8 +36,8 @@ quarter of photos; right minus expected after a break; what each rule awards in 
 later first-sight answers show; and each rule in the model's own world (a settled level that gives a known chance, a
 unit of average difficulty, the question mix of the log), a mechanics reading in the sense of rule L11.
 
-Tests: `tests/ree407learned.test.js` (the estimate by hand, the rules' nesting, the own-answers part, the world on a
-made-up model, the cells' statistics, `results.json`).
+Tests: `node --test tools/studies/ree395/learned/learned.test.js` (the estimate by hand, the rules' nesting, the own-answers part, the world on a
+made-up model, the cells' statistics, `results.json`). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study.
 
 **Limits.** PR 6's (the device is the players' stand-in; rows before sheet row 4268 are not read; the pooled side is
 fitted on the whole period and moves with the test player's answers in the replay). The two noises and the memory's

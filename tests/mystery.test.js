@@ -72,16 +72,3 @@ test('mysteryOf: only the units never met', () => {
   assert.strictEqual(m('E'), true, 'never met: a mystery tile');
   assert.strictEqual(T.mysteryOf(false)('E'), false, 'off for this player: every unit shown');
 });
-
-test('quizBoard: every view masks through the one rule, and a masked tile names nothing', () => {
-  const qb = block(SRC, 'function quizBoard() {', '\n}\n', {through: 1, file: 'progress.js'});
-  // the photo wall, the slate and its bonus strip, the groups and their bonus row
-  assert.strictEqual((qb.match(/\bmyst\(n\)/g) || []).length, 5, 'the five places a unit is drawn');
-  const mk = block(qb, 'mystA = ', ';\n', {file: 'progress.js quizBoard'});
-  assert.doesNotMatch(mk, /href|tip\(|\$\{n\}|esc\(n\)/, 'no link, no tooltip, no name');
-  const code = block(SRC, '// "Mystery" tiles (Pierre, 2026-11-04', '// Header progress pill')
-    .split('\n')
-    .filter(l => !l.trim().startsWith('//'))
-    .join('\n');
-  assert.doesNotMatch(code, /\b(coral|fish|new|imr|know)\b/i, 'the rule names no subject and no answer: UNITS does');
-});

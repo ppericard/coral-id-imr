@@ -7,9 +7,15 @@ No file the game or the sheet loads reads `params.json` yet (`levelfit.py --chec
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet ("IMR Coral ID – RA progress" <!-- rename-app: keep -->),
 read read-only through the Google Sheets connector, the replies saved in a folder outside the repository and deleted
-after the run: columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`) and Y (`y-*.json`), in any row chunks.
-Never read: column A (Name), B (Time), P (Typed) and X (Rejected tries). Each device id becomes D1, D2... in memory, in
-order of first appearance, and never reaches the export; rows without a device (before the Device column) are left out.
+after the run: columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`), Y (`y-*.json`) and A (`a-*.json`), in
+any row chunks, from the tab's first answer. Never read: B (Time), P (Typed), Q (Retyped right) and X (Rejected tries),
+the players' typed text. **The player is the unit** (REE-481; rule D2 lets agents read the names, only what is committed
+is anonymous): column A keys each row to its player, each name becoming P1, P2... in memory, in order of first
+appearance (`prep.js` `playerKey`), so a player's devices are one player and the rows logged before the Device column
+count. No name reaches the export, a file, a log or a commit. Without `a-*.json`, each device id stands in as D1, D2...
+and rows without a device are left out (the runs before REE-481). The export records the rows read, kept and dropped by
+reason (`read`), printed at each run; `prep.js --check <export.json>` fails when that record is missing or does not add
+up.
 **Public inputs**, from the checkout: `data.json` through `core.js` `gameOf` (the slate and the bonus genera),
 `curation.json`, `quality.json`, `data/metrics.json`, `fish-game.json`, and `tools/taxonomy.json` `lineage`.
 
@@ -88,10 +94,10 @@ log-losses), no label, no answer. The cost: `params.json` grows from 25,629 to 3
 
 What is structural and what is a choice: the note's section 2.
 
-Tests: `tests/ree395rw5.test.js` (the loader on made-up rows; `--check` on the committed file and on changed copies,
-the rule applied again to the recorded gains included; the forward selection, `tests/ree395rw5_select.py`; max-T
-against Holm on simulated nested levels, `tests/ree395rw5_maxt.py`; with numpy and scipy, `tests/ree395rw5_check.py`:
-known spreads recovered, a spread of 0 off, a real level on, a level drawn at random rejected).
+Tests: `node --test tools/studies/ree395/rewrite-pr5/levelfit.test.js` (the loader on made-up rows; `--check` on the committed file and on changed copies,
+the rule applied again to the recorded gains included; the forward selection, `test_select.py`; max-T
+against Holm on simulated nested levels, `test_maxt.py`; with numpy and scipy, `test_check.py`:
+known spreads recovered, a spread of 0 off, a real level on, a level drawn at random rejected). It lives here, not in `tests/`: the unit suite does not run it (REE-471), so run it with the study. The helpers `test_*.py` sit beside it.
 
 ## The time block (REE-406, lane T1)
 
@@ -195,8 +201,8 @@ time intensity on (+0.0383, 9 of 9, 0.004), the rest of the time side and every 
 "the measure cannot tell" (one test player with 10 enlarged answers); sea slugs, "the measure cannot tell". The state
 gave PR 6's chances to the last digit in both subjects. About 40 s on three processes.
 
-Tests: `tests/ree395rw5.test.js` (the file read and written again byte for byte, and without the block what today's
-readers read; `--check` on the committed block and on changed copies), `tests/ree395rw5time.test.js`, tagged slow
+Tests: `levelfit.test.js` (the file read and written again byte for byte, and without the block what today's
+readers read; `--check` on the committed block and on changed copies), `timefit.test.js`, tagged slow
 (`timefit.py --selftest`: the joint update with the answer alone is `stateStep`'s; on made-up players, a planted link
 and a planted unit intensity switch on, every fold finding the link with its sign, and with nothing planted nothing
 switches on; `check_block` accepts both records; a test player who types every answer is left out of the time side's
@@ -268,13 +274,28 @@ node of a level off, or a node that is not a format or an anonymous observer id.
 Every tag stays off beside the observer. The corals' tags have the same own p as the served record (the same rows): the
 source 0.050, now 0.19 after max-T over five levels (0.157 over four). About 270 s under the machine slot.
 
-Tests: `tests/ree395rw5.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
+Tests: `levelfit.test.js` (`prep.js` on made-up rows: a Find the X is a row with its tile's keys, one with
 another photo logged has none; `observers.py` on made-up records and a made-up client: one batched request, an
 observation's URL and its bare id one observer, the admin's own photo an observer like any other, ids only; `--check`
-on the committed blocks and on changed copies; with numpy and scipy, `tests/ree395rw5_inert.py`: on made-up players, a
+on the committed blocks and on changed copies; with numpy and scipy, `test_inert.py`: on made-up players, a
 planted observer spread and a planted Find the X offset switch on, the node finding the offset, and with nothing
 planted both stay off).
 
+**The held-out filter's other inputs (REE-474).** `predict(rows, M, facs, side)`: with no `side` it is the filter
+above, to the last digit. `side.q` is the two process noises (root, unit) a part's variance grows by before each answer
+that reads it; `side.trace` receives the filter's state after each answer. A factor `slope:<count>` is a player's own
+slope on the log of 1 + a count of their practice (`weight`), a part of the player's side (`player_side`) the filter
+moves like the level. [`../../ree474`](../../ree474/README.md) judges them; no level of `params.json` reads them.
+
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column
-(sheet row 4268) are not read, so the earlier-answers counts start there. The model has no part for the specimen or the
-photo: a species' part holds what its photos share, and the stock is the same for the held-out players.
+(sheet row 4268) are not read, so the earlier-answers counts start there. The served levels hold no part for the specimen or the
+photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
+the specimen (`obs`), the photos shown (`photo`) and the hand-made Key groups (`key:<rank>`) as levels; they are judged
+beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: the corals' specimen passes on rows 4268
+to 11748, nothing on rows 11748 to 15974; none is switched on).
+
+**A node's variance in `--check`** (`node_bad`, REE-437). A recorded node `[effect, variance, answers]` must be a
+variance the fit can give. The estimator takes the observed curvature, and under a guess a right answer can take some
+away (at most 1/4, the supremum over the guess and the chance), so a node of n answers may stand above its level's
+spread squared, up to tau² / (1 − n tau² / 4) while that is positive. The bound was tau² plus 1% before; a specimen node
+of one or two answers stood 1 to 3% above it. Never stricter than before, so `params.json` passes as it did.

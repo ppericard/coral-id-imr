@@ -1956,6 +1956,8 @@ function modelHold(saved = {}, {v, src = require('fs').readFileSync(require('pat
     sDev: n => 'reefid-' + n,
     holdE: require('../core.js').holdE,
     HOLD_SHEET: require('../core.js').HOLD_SHEET,
+    HOLD_STATE_SHEET: require('../core.js').HOLD_STATE_SHEET,
+    modeFlags: require('../core.js').modeFlags,
     ...(v === undefined ? {} : {sheetV: () => v})
   };
   require('vm').createContext(ctx);
@@ -2231,23 +2233,23 @@ test('REE-376 hold: mutants of the device hold (model.js) are caught', () => {
     },
     want = run(MODEL);
   assert.deepStrictEqual(want, [RH.PLAIN, RH.PLAIN, RH.FULL, RH.FULL]);
-  const HF = ') >= HOLD_SHEET;',
+  const HF = ') >= N;',
     HS = "const e = a && typeof a === 'object' ? holdRead(a) : a;",
-    HR = 'holdE(Number(a.e), a.m, a.ch, a.sc)';
+    HR = 'holdE(Number(a.e), a.m, a.ch, a.sc, holdFull(v, HOLD_STATE_SHEET))';
   [
-    ['the gate one version late', HF, ') >= HOLD_SHEET + 1;'],
+    ['the gate one version late', HF, ') >= N + 1;'],
     ['the gate always on', HF, ') >= 0;'],
     ['the gate always off', HF, ') >= Infinity;'],
-    ['the gate above its version', HF, ') > HOLD_SHEET;'],
+    ['the gate above its version', HF, ') > N;'],
     ["the stored version always, never the reply's", 'Number(v === undefined ?', 'Number(true ?'],
     ["holdSync without the reply's version", 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, holdRead(a), a.ok)'],
     ['holdSync reads the logged e', 'holdNext(t, holdRead(a, v), a.ok)', 'holdNext(t, a.e, a.ok)'],
     ['holdStep reads the logged e of an entry', HS, "const e = a && typeof a === 'object' ? a.e : a;"],
     ['holdStep reads an entry as no expectation', HS, 'const e = a;'],
     ['holdRead without the offset', HR, 'Number(a.e)'],
-    ['holdRead without the mode', HR, 'holdE(Number(a.e), undefined, a.ch, a.sc)'],
-    ['holdRead without the choices', HR, 'holdE(Number(a.e), a.m, undefined, a.sc)'],
-    ['holdRead without the scoring record', HR, 'holdE(Number(a.e), a.m, a.ch, undefined)']
+    ['holdRead without the mode', HR, 'holdE(Number(a.e), undefined, a.ch, a.sc, holdFull(v, HOLD_STATE_SHEET))'],
+    ['holdRead without the choices', HR, 'holdE(Number(a.e), a.m, undefined, a.sc, holdFull(v, HOLD_STATE_SHEET))'],
+    ['holdRead without the scoring record', HR, 'holdE(Number(a.e), a.m, a.ch, undefined, holdFull(v, HOLD_STATE_SHEET))']
   ].forEach(([what, from, to]) => {
     const src = RH.once(MODEL, from, to, what);
     let got;
@@ -2258,6 +2260,22 @@ test('REE-376 hold: mutants of the device hold (model.js) are caught', () => {
     }
     assert.notDeepStrictEqual(got, want, `mutant not caught: ${what}`);
   });
+});
+
+// REE-472: the log with the 2- and 3-plausible questions scored by the player state with a format part of its own (their
+// record's b): from HOLD_STATE_SHEET the device and the sheet read those as their logged e alone, and agree; before it,
+// the device reads them with the offset, as the script before sums (its scoreRec drops b).
+test('REE-472 hold (rule D4): an answer the state scored with its own format part counts its e once, on the device and the sheet', () => {
+  const LB = RH.LOG.map(a => (a.sc && /\|k[23]/.test(a.m) ? {...a, sc: {...a.sc, b: 1}} : a)),
+    N = require('../core.js').HOLD_STATE_SHEET,
+    want = RH.sumOf(LB, a => (a.sc && a.sc.b ? a.e : RH.fullOf(a)));
+  assert.ok(want < RH.FULL - 1, `${want} against ${RH.FULL}`);
+  assert.strictEqual(rhLive(modelHold({}, {v: N}), LB), want, 'the device, step by step');
+  assert.strictEqual(rhSheet(LB).get({name: 'Ana', pin: '1234'}).hold, want, 'the sheet');
+  const q = modelHold({}, {v: N - 5});
+  q.sync(0, LB, [], N);
+  assert.strictEqual(q.now(), want, "the queued answers, by the reply's own v");
+  assert.strictEqual(rhLive(modelHold({}, {v: N - 1}), LB), RH.FULL, 'below the gate: with the offset, as before');
 });
 
 test('v23 hold: answers moved to the name (sign-in) count at once', () => {

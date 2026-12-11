@@ -1,31 +1,15 @@
 // The harness of the rareease*.test.js files (rarely under ease 4 before Open Water; split in three files so node --test
-// runs them in parallel processes). model.js photoSet runs in Node, in a vm, with the game around it stubbed.
-const fs = require('fs'),
-  path = require('path'),
-  vm = require('vm');
-const cut = require('./block.js');
-const C = require('../core.js');
-const src = fs.readFileSync(path.join(__dirname, '..', 'model.js'), 'utf8');
-const code = [
-  cut(src, 'const PICKD = {', '// The next exam question of genus n', {file: 'model.js'}),
-  cut(src, 'const PDIFF = {', '\n}\n', {through: 1, file: 'model.js'}),
-  // The photo memory offsets of the subject in play (pmem: the sheet's PMEM for the corals, the prior for the fish).
-  cut(src, 'const PMEM0 = memOf();', '\n// Per-format offsets', {file: 'model.js'}),
-  // The format offsets of the subject in play (pfmt: the sheet's PFMT for the corals, none for the fish).
-  cut(src, 'const PFMT0 = ', '\n// Progress saved before the photo memory', {file: 'model.js'}),
-  cut(src, 'function wpick(', '\n}\n', {through: 1, file: 'model.js'}),
-  // The session's window of photos shown (model.js SEENQ) spans the game's recent answers.
-  cut(src, 'const RECENT = ', '\n', {file: 'model.js'}),
-  // The mastery exam's draw and its rule (examSet, examPassed above it; EXAM, TYPED: tests/phasepath.test.js).
-  cut(src, '// The next exam question of genus n', '\n}\n', {through: 1, file: 'model.js'}),
-  cut(src, 'const EXAM = {', '\n', {file: 'model.js'}),
-  cut(src, 'const TYPED = {', '\n};\n', {through: 1, file: 'model.js'})
-].join('\n');
+// runs them in parallel processes). model.js photoSet runs in Node, whole, through tests/load.js, without app.js (as the
+// tools run it), with the game around it stubbed.
+const C = require('../core.js'),
+  {load, modelAlone} = require('./load.js');
+// What the engine returns of the page.
+const OUT =
+  'photoSet seenAdd RARE ONE densOf rareCap rareHard varOf MIM_AT mimOf varLeft varRight varUnitOf examSet examPassed EXAM TYPED PICKD P shownAll';
 
 // The draw of model.js (PICKD to the end of photoSet, photoDiff, wpick) with the game around it stubbed: one unit, n,
 // its photos L (one per observation, the fish's single view), the player's ability th and progress score sc on it.
-// The stubs are the parameters of a function around the code, not the vm's globals: the same names and the same draws,
-// but a global lookup in a vm goes through its context object, which made the draws about 40% slower.
+// The player's records and the statistics are set once model.js has loaded, as the old cut of model.js had them.
 function engine(
   subject,
   L,
@@ -63,31 +47,7 @@ function engine(
     SUBJ,
     // The subject's calibration, built once: photoSet asks for it at every photo weight (a new object each time).
     calibOf: s => (s === SUBJ ? cal : C.calibOf(s)),
-    unitRankOf: C.unitRankOf,
-    refLevel: C.refLevel,
-    phaseOf: C.phaseOf,
-    varKindOf: C.varKindOf,
-    VAR_AT: C.VAR_AT,
-    varRamp: C.varRamp,
-    VAR_GROUPS: C.VAR_GROUPS,
-    varGroup: C.varGroup,
-    varUnit: C.varUnit,
-    varLeftOf: C.varLeftOf,
-    heldOf: C.heldOf,
-    memBucket: C.memBucket,
-    aimOf: C.aimOf,
-    DOM: C.DOM,
-    TARGET_P: C.TARGET_P,
-    AIM: C.AIM,
     LEVEL: '_level',
-    P: {...others, u: {ok, ko: 0, th, ps, ...(ex ? {ex} : {})}},
-    PSTAT,
-    PTM: {},
-    ptimeOff: C.ptimeOff,
-    PGD: {},
-    PMEM,
-    memOf: C.memOf,
-    PFMT,
     fmtOff,
     GX: n =>
       n === 'u' || !(n in others)
@@ -112,16 +72,19 @@ function engine(
     ability: () => th,
     genScore: () => score,
     LV_AT: [0.5, 0.8, 0.95],
-    pick: a => a[Math.floor(rnd() * a.length)],
-    CALSET0: calset
+    pick: a => a[Math.floor(rnd() * a.length)]
   };
-  const ctx = vm.createContext({...stubs}),
-    names = Object.keys(stubs),
-    make = vm.runInContext(
-      `(function (${names.join(', ')}) {\n${code}\nCALSET = CALSET0;\nreturn {photoSet, seenAdd, RARE, ONE, densOf, rareCap, rareHard, varOf, MIM_AT, mimOf, varLeft, varRight, varUnitOf, examSet, examPassed, EXAM, TYPED, PICKD, P, shownAll};\n})`,
-      ctx
-    );
-  return make(...names.map(k => stubs[k]));
+  const {app} = load(['model.js'], {stubs: {...modelAlone(SUBJ), ...stubs}});
+  Object.assign(app, {
+    P: {...others, u: {ok, ko: 0, th, ps, ...(ex ? {ex} : {})}},
+    PSTAT,
+    PTM: {},
+    PGD: {},
+    PMEM,
+    PFMT,
+    CALSET: calset
+  });
+  return Object.fromEntries(OUT.split(' ').map(k => [k, app[k]]));
 }
 // A pool like a starter family's, but harder still: 12 easy photos (ease 4-5) against 240 under ease 4.
 const pool = () => {

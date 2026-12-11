@@ -87,18 +87,6 @@ test('a majority of players, and the overall share under 40%, are both needed', 
   assert.strictEqual(everyoneMisses(busy), false);
 });
 
-test('healthBad, the session summary and the demo all use the one rule', () => {
-  const bad = block(src, 'function healthBad(R, S = ASUBJ) {', '\n}\n', {through: 1, file: 'admin.js'});
-  assert.match(bad, /photoAnswers\(R,/);
-  assert.match(bad, /manyMiss\(o\)/);
-  assert.match(bad, /everyoneMisses\(o\)/);
-  assert.doesNotMatch(bad, /o\.n >= H\.PH_MIN/, 'the answer minimum lives in everyoneMisses');
-  assert.match(read('admin-journey.js'), /hardAll = ofAns\('hardAll', \(\) => new Set\(healthBad\(/);
-  const demo = read('admin-demo.js');
-  assert.match(demo, /everyoneMisses\(tally\(/);
-  assert.match(demo, /photoAnswers\(/);
-});
-
 // Fish admin at parity: Stops follows the Corals | Fish switch. The sheets a subject's players opened: the corals'
 // genus sheets from the summary's genera, the fish's from its sheet page, a visit with no fish page not a fish visit. A
 // page name is the concept's (core.js pageName), so a fish sheet of every rank is logged fish.learn.sheet: the

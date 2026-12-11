@@ -226,7 +226,7 @@ subject declares (`SUBJECTS` `flat`, `admin.js` `treeShape`, as the Tree's build
   body is a later step (the study's step 8).
 - **`removed`, `excluded`**: the corals' `genera[g].hide` and top-level `exclude`. The tree subjects' (the fish, the sea
   slugs; REE-44 part 2): their part's `exclude` only (`fish.exclude`, `seaslug.exclude`), written by the one Remove of
-  every photo tile and of the Candidates card's × (`admin.js` `treeRemove`, the toast with its Undo button), each photo
+  every photo tile and of the Candidates card's Remove (`admin.js` `treeRemove`, the toast with its Undo button), each photo
   under the leaf of its species (Not this's species first, else its candidate's or game record's: `npTreeExcluded`; a
   genus-level photo under its genus's leaf), the photos with no leaf at the first root ("Removed, species not known
   here": a reference photo only the game held is left out of the rebuilt game file once its removal is published, and

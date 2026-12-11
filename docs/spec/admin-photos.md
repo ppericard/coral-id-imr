@@ -35,7 +35,8 @@ tools below are `coralLive` in `admin-nodephotos.js`.
   `tools/fetch_local.py` `tidy()`); the photos an earlier Remove took off the site (`genera[g].hide`, as published: nothing
   writes one now, and a Remove of such a photo drops its entry) are in the same list, their Put back deleting the entry
   (`ACT.unhide`); the Tag… filter **Removed photos**; one that names no genus any more is listed on the first root page of
-  each view. There is no × on a tile and no separate Excluded list.
+  each view. There is no × on a tile (no bare cross that decides or stores, rule A2; a × that only closes or hides is fine) and no
+  separate Excluded list.
 
 ## Candidates (the corals)
 
@@ -54,13 +55,18 @@ slugs' the `tree` builder's, in `admin-fish.js`:
 - Key-only genera get **no Corallites candidates** (`capViews`: Colony and Close-up only; a 2-level genus's macro view is
   its Close-up, so it stays): a candidate guessed macro (`vg`) is not proposed and the swiper has no + Corallites button
   for them; their macro photos already accepted stay (sheet, Coral ID Key).
-- **Order** inside each block: a weighted draw favouring genus × view cells with few game photos (weight
-  1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony; times the judging
-  pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
-  long runs of one genus; the shuffle seed in `reefid-admin-cseed`.
+- **Order** inside each block: a weighted draw favouring the cells (unit × view; for the corals, genus × view) with few
+  game photos (weight 1/(1+count)³ from `covOf`, so thin cells come first; ×3 when the photo completes a game colony;
+  times the judging pass's `jw`, [data.md › The coral candidates' judgments](data.md#the-coral-candidates-judgments-in-the-admin)), never
+  long runs of one unit; the shuffle seed in `reefid-admin-cseed`. Pierre's own candidates are outside the room
+  (`ownBonus`, rule P1, REE-412): the same formula, but the count is his own colonies in play in that cell (his pool's
+  fill), the other observers' candidates counting the other observers' colonies (`covOf` `cap`), and his are never
+  `full`; their `jw` and ×3 count as anyone's. The fish and sea slugs' `treeQueue` does the same at the species: his
+  rows never `full`, their thinness counted on his own observations in play, the others' on the other observers'.
 - **Buttons only** (no swipe gesture: it misfires when zooming): ✕ Reject (`seen['cand:f']`, a reviewed mark; the
   photo stays a candidate on its genus page, tagged "rejected"), + Colony / Close-up / Corallites (adds it), Skip, Not
-  this, × (titled Remove: the one Remove, `exclude`), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
+  this, **Remove** (the card's corner button, in the `--bad` fill of a final action: the one Remove, `exclude`; on a Check
+  it answers the Check like Reject), Crop (`crop`, applied by `fetch_approved.py` on download). The judging pass's view guess (`vg`) is a
   dashed outline, never a green tick (a tick reads as Pierre's choice). Auto-refilled candidates arrive without
   growth-form or quality guesses.
 - A candidate whose guessed view is full leaves the queue ("The cap per genus × view", below).
@@ -165,11 +171,18 @@ ranking as the full list, `needsOf()`); "All N" opens the full list there (`#inb
 `CAP.sheet` = 6 colonies, the most its sheet and the Coral ID Key show of a view, in its Colony and Close-up views
 (`capOf`, `capViews`).
 
+- **The cap counts the other observers' colonies** (`covOf` `cap`): Pierre's own photos in play are outside every cap
+  (rule P1, REE-412), and none limits his: `cellFull`, the full and over-the-cap counts, the auto-sort's room
+  (`viewRoom`, `autosort.js` `cellRoom`: his always fit and take no room) and the fish and sea slug targets leave his
+  out, through one shared count (`towardObs`: `treeRun`, `treeQueue`, `treeNeeds` and ✓ Validated, `treeCov`, the
+  Tree's Needs photos and headings); adding his photo never asks which colony it replaces, and his colonies are
+  never offered for retiring.
 - Full cells get a dark outline (orange over the cap), a "N full" count and, over the cap, a "⚠ N over the cap" count,
   also on the Games and Sheets & ID Key views, and ⚠ on the Coverage tab and on the Inbox group (`OVER`, `overCap()`); a
   Key-only genus's cells over its cap are counted on the Sheets & ID Key view and outlined there.
 - The swiper's full test (`cellFull`, `candQueue`) uses each genus's own cap: `candQueue` marks a candidate `full` when
-  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies and its colony is not one of them; full ones
+  its guessed view (`cellView`: `vg`, else its view) has `CELL_MAX` colonies of the other observers and its colony is
+  not one of them, never one of Pierre's own (`ownBonus`); full ones
   leave the queue (a line counts them, "Show them" brings them in for the tab, the subject's `cst()` `full`) and come back when the cell drops
   below.
 - **Adding to a full view** (`cellFull`) opens `renderRepl()`, semi-automatic for the most variety: one tile per colony
@@ -240,7 +253,7 @@ with candidates waiting, species with no photo in play, families validated but i
 ### Quality and Growth form
 
 **One band-review page for every subject** (`admin.js` `renderReview(S, id)`, the study's step 6): the loading gate, the
-bar, the bands with their tiles, the photo's zoom and ×, the drag to another band and the keys are drawn once; a subject's
+bar, the bands with their tiles, the photo's zoom and Remove, the drag to another band and the keys are drawn once; a subject's
 axes and their bands come from its builder, `REVIEW_BUILD` (`// review build: begin/end`), picked by the data shape the
 subject declares (`SUBJECTS` `flat`, through `treeShape`, as the Tree, the Candidates and `reg(S)`): `flat` (the corals:
 Quality, Growth form) and `tree` (the fish and the sea slugs: Ease, Phase & framing), each with the same members
@@ -467,9 +480,20 @@ the browser from what the admin already has, with no new sheet call (the photo r
   and that marking a photo in play and a candidate comparison only moves them to that row with the total unchanged (and
   Undo puts them back).
 
-**One renderer for every subject**: `pstatsHtml` draws the cards from one shape of numbers, each subject's made by its
-adapter (`pstatsCoral`: `poolStats` and the sheet's ratings, as above; `pstatsFish` for a subject the sheet does not
-rate). **On the fish side** `#fish/photos/stats/overview` (`pstatsFish`, help `fishpstats`; the sea slugs' too, their
+**One builder and one renderer for every subject** (rule S1): `pstatsOf` makes every subject's numbers in one shape,
+`pstatsHtml` draws the cards from it. It names no subject: its words are the subject's (`subjWords`), its origins
+`admin.origins`; the unit's row, the photo spread at each other rank of its tree (`ranksOf`, one row `Photos per <rank>`
+for each rank but the unit's: the corals declare one, so none), a card per circle when its units carry circles and a card
+per view when `SUBJECTS` `views` has several. What differs is declared in two tables it reads:
+
+- `PSTATS_DATA`, by the data shape the subject declares (`treeShape`, until the corals' data is a tree file): its
+  photos in play and its units' rows. `flat` (the corals): `poolStats`, the games' pool by genus and view, with their
+  Comparison only and Not in games reasons; `tree`: `treeCov` over `fuData` (below).
+- `PSTATS_ANS`, by `SUBJECTS` `offsets`: where the answers per photo are read. `rated` (the corals, the one subject whose
+  photo ratings and unit offsets the sheet fits until REE-28's offsets step): the sheet's ratings, last column **Far
+  harder** (`farHarder`, linked to Difficulty); `log` (every other subject): the answer log, last column **Missed**.
+
+**On a tree subject** `#fish/photos/stats/overview` (help `fishpstats`; the sea slugs' too, their
 genus-level photos counted at their genus): the photos in play as Coverage › Games counts them (`autosort.js` `treeCov`
 over `fuData`: per family, genus and species), in the fish data's words (`SUBJECTS` `one`, `many`, `admin.obs`,
 `admin.origins`, the circles of `structure`):

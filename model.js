@@ -1864,7 +1864,7 @@ function startMerge(json, id = startS().id) {
   const k = startKey(id),
     h = store.get(k, null),
     o = h && typeof h === 'object' && startOpt(h.c) ? h : null,
-    m = startUnion(o, r),
+    m = savedJoin(k, o, r), // core.js SAVED_MERGE start: the rule of every merge of two records
     before = o && startEff(o);
   if (!m) return;
   store.set(k, m);
@@ -1901,8 +1901,10 @@ const holdNext = (h, e, good, slack = INTRO.SLACK) =>
 // each row, from the script that does so (HOLD_SHEET, rule D4); before, the logged e alone, as that script sums.
 // v: the version of the script whose sum the answer joins (a reply's own v, holdSync), else the one last seen (sync.js
 // sheetV; 0 without it: the logged e).
-const holdFull = v => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= HOLD_SHEET;
-const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc) : a.e);
+// An answer the player state scored with a format part of its own (its record's b) reads its e alone from the script of
+// HOLD_STATE_SHEET (core.js holdE; REE-472), as that script sums; before, with the offset.
+const holdFull = (v, N = HOLD_SHEET) => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= N;
+const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc, holdFull(v, HOLD_STATE_SHEET)) : a.e);
 // a: the answer (quiz.js answer's log entry) read by holdRead, or the expectation itself (a number, as read already).
 function holdStep(a, good) {
   const e = a && typeof a === 'object' ? holdRead(a) : a;
@@ -1915,9 +1917,8 @@ function holdStep(a, good) {
 }
 // Synced: each load of the saved progress (sync.js mergeSaved) brings h, the same sum over every answer the sheet has
 // logged for the player since their last reset (Code.gs hold_, |w answers left out); the answers of this device the
-// sheet has not confirmed yet (log) are added on top. So the hold is the same on every device. Without h from the sheet,
+// sheet has not confirmed yet (log) are added on top, but an old gentle-restart answer (|w: core.js modeFlags). So the hold is the same on every device. Without h from the sheet,
 // or not signed in: this device's own.
-const HOLD_WARM = /\|w(\||$)/; // the mode of an old gentle-restart answer (old rows only)
 // ids: the answers the sheet counted lately (a send whose reply was lost stays in the log though the sheet has it; it is
 // not added twice). v: the version of the script that sent h (sync.js holdAdopt: the reply's v): its sum reads the full
 // prediction from HOLD_SHEET (holdRead), and so do the queued answers added to it.
@@ -1926,8 +1927,7 @@ function holdSync(h, log, ids, v) {
   const reset = store.get(sKey('reset'), '') || '',
     had = new Set(Array.isArray(ids) ? ids.map(String) : []);
   const x = (log || []).reduce(
-    (t, a) =>
-      a && !had.has(String(a.id)) && !HOLD_WARM.test(a.m || '') && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t,
+    (t, a) => (a && !had.has(String(a.id)) && !modeFlags(a.m).w && String(a.t || '') > reset ? holdNext(t, holdRead(a, v), a.ok) : t),
     Math.max(0, h)
   );
   if (x !== HOLDS) {
@@ -2190,9 +2190,10 @@ function nextTarget(list, draw = weighted) {
 // and the draw's views, write nothing (no seen mark, no lastQs, no queue, no key), and draw their random numbers from a
 // generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
-// version's line: docs/LEARNING.md "Selection in shadow").
+// version's line: docs/LEARNING.md "Selection in shadow"). 5: the served rule reads the prediction the answer is scored
+// with (planP, REE-436).
 const SHADOW = 1;
-const SEL_V = 4;
+const SEL_V = 5;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
@@ -2388,6 +2389,16 @@ const offerP = (t, a, shown) => {
     d = Math.round(d0 * 1000) / 1000 + Math.round((famOf(t, shown) || 0) * 1000) / 1000;
   return {...a, d, pp: fullP(a.th, d + a.cf, a.df, a.k, a.R), po: fullP(a.th, d, a.df, a.k, a.R)};
 };
+// The planned chance of a question (SEL_V 5; REE-436, the status review's drift D1): the prediction its answer will be
+// scored with, so the bracket aims with the scorer's own number. While the subject's state is on and its model served
+// (stateM), the player state's chance (offerChance: core.js statePredict on the scorer's own inputs), {pp}; otherwise
+// today's full prediction (plannedP's reply, with the terms the shadow and offerP read). Before it the bracket read plannedP
+// while the state scored: a gap whose sign followed the format (docs/reviews/2026-12-10-bracket-real-log.md section 4).
+// Arguments as plannedP's; M the model (stateM's).
+const planP = (t, chs, k, typed, shown, mq = 'quiz' + (k < 4 ? '|k' + k : '') + (typed ? '|t' : ''), R = 1, M = stateM()) =>
+  M
+    ? {pp: offerChance({t, chs: typed ? [] : chs, k: typed ? Infinity : k, shown, mq}, M, startEff(startOf()) || '', R).p}
+    : plannedP(t, chs, k, typed, shown, mq, R);
 // The selection record (core.js SEL_KEYS, selCheck; docs/reviews/2026-12-02-selection-record-design.md section 2.1), its keys
 // in their order: v the policy version, t the aim, ta the temporary aim, r the route, pp the planned prediction, pd the
 // prediction as scored, wa an Again's waiting age, sa and sb the selectors' choices [unit, chance], fb B's fallback, pl the
@@ -2408,8 +2419,11 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
     rc = DRAWN && DRAWN.list === list ? DRAWN.rc : list.reduce((m, n) => (weight(n, dp, m), m), new Map()),
     rng = seededRng(seedOf(`${SUBJ.id}|${at}|${t}|${SEL_V}`)),
     {T, Tp, eased} = shadowAim(),
-    // pl: the served question's planned prediction when the bracket already read it (quiz.js brkServe)
-    sv = pl || plannedP(t, chs, k, typed, shown),
+    // pl: the served question's planned chance when the bracket already read it (quiz.js brkServe), else planP's: the
+    // record's pp. The selectors are unchanged: they compare today's offer predictor (plannedP's po and its terms) across
+    // units, so a planned chance from the state (no po) is read again by plannedP for them.
+    pc = pl || planP(t, chs, k, typed, shown),
+    sv = typeof pc.po === 'number' ? pc : plannedP(t, chs, k, typed, shown),
     served = {
       n: t,
       p: sv.po,
@@ -2426,7 +2440,7 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
       t: r2(T),
       ta: eased ? r2(Tp) : undefined,
       r: 'draw',
-      pp: r2(sv.pp),
+      pp: r2(pc.pp),
       sa: [A.offer.n, r2(A.offer.p)],
       sb: [B.offer.n, r2(B.offer.p)],
       fb: B.fb,
@@ -2436,8 +2450,10 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 }
 // The bracket, the rule served (docs/LEARNING.md "The bracket"; the decision: docs/decisions/2026-12-07-bracket-served.md).
 // A question of the photo quiz's ordinary draw, an Again or a duel slipped in is built as several complete offers (the same
-// unit, format and choices, each on another observation: photoSet alt), each scored with the full prediction (plannedP's
-// pp); the one served is chosen so that its expected chance is the aim, question by question:
+// unit, format and choices, each on another observation: photoSet alt), each with its planned chance (planP: the prediction
+// its answer will be scored with, the state's while it is on; SEL_V 5); the one served is chosen so that its expected
+// chance is the aim, question by question. Offers whose chances are equal (a model with no part for the photo or the
+// specimen: today's fish and sea slugs) leave nothing to pick: the first, the photo draw's own, is served:
 // - the target Ts is the aim in force (shadowAim's T', the opening hold's ease in it), per question: nothing is carried
 //   from one question to the next (bracketAim). A running balance was cut under rule W27 (Codex's third finding on it):
 //   a planned question dropped or redrawn could leave its count behind;
@@ -2538,10 +2554,12 @@ const pairWorthFn = () => {
 // - The chance: the player state's when the subject's state model is served (stateM: stateQuestion's inputs, the parts
 //   read without moving them, the computed guess when the model carries it), with the variance of its logit; else today's
 //   full prediction (plannedP's pp), with none. A comeback's recall when the question is one.
-// OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes.
+// OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes:
+// 1 (#1857); 2, the units in play sorted before anything is drawn (offerPlay), so the offers do not move with the pool's
+// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875).
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
-const OFFER_V = 1;
+const OFFER_V = 2;
 const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
@@ -2857,12 +2875,65 @@ const offerUniverse = play => {
   OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
   return C;
 };
+// The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record
+// (Pierre, 2026-12-10 06:05: «s'il suffit de rajouter les versions au journal pour pouvoir recalculer, ben oui, dans ce
+// cas-là, on peut le faire si ça prend pas beaucoup de place»; the decision: docs/decisions/2026-12-10-offer-inputs-logged.md),
+// so an offline replay (REE-462, to come) can take the inputs of those versions and check it rebuilt the device's offers:
+// pl the units in play (poolStamp), ps the pooled statistics the device held (statsStamp), mt the effective sets of the
+// units met and ready (offerMetStamp: the stamp names those sets, not the intro map they come from), md the served state model (its stamp; none with no model), fl the first-launch answer in
+// force, im 1 when the player said "I'm at IMR" and the subject's labels read it (offerData). Already logged or rebuilt:
+// the content (cv), the build (b), the rules version (r), the records and the answers count that seeds the sample (the
+// replay of the log). core.js selStamp: 6 characters of a hash.
+// The pooled statistics as the offers read them (the photo ratings, the pairs, the units' offsets, the photos' time terms,
+// the photo memory and the format offsets in force), stamped once per reply (the maps are replaced, never changed in place).
+let STATS_FP = null;
+const statsStamp = () => {
+  const L = [PSTAT, PCONF, PGD, PTM, pmem(), pfmt()];
+  if (!STATS_FP || STATS_FP.L.some((x, i) => x !== L[i])) STATS_FP = {L, s: selStamp(JSON.stringify(L))};
+  return STATS_FP.s;
+};
+// The units met and ready as the universe C reads them: its units (met, ready, in play), the units met among those in play
+// play (the choices' known units: introducedFn), the Again's sides (the units closed again); kept with C.
+const offerMetStamp = (C, play, known) =>
+  C.mt ||
+  (C.mt = selStamp(
+    [
+      C.units.slice().sort().join(','),
+      play
+        .filter(n => known(n))
+        .sort()
+        .join(','),
+      C.a
+        .map(x => x.join('>'))
+        .sort()
+        .join(',')
+    ].join('|')
+  ));
+const MODEL_FP = new WeakMap();
+const offerMarks = (C, play, known, M) => {
+  const fl = startOn() ? startEff(startOf()) : '';
+  if (M && !MODEL_FP.has(M)) MODEL_FP.set(M, selStamp(JSON.stringify(M)));
+  return {
+    pl: poolStamp(play),
+    ps: statsStamp(),
+    mt: offerMetStamp(C, play, known),
+    md: M ? MODEL_FP.get(M) : '',
+    fl: startOpt(fl) ? fl : '',
+    im: offerData().imr ? 1 : ''
+  };
+};
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
-// (none outside a comeback). {rec: the record's text (core.js offPack), offers, N: each stratum's cells, m: the offers each
-// gives, C: the universe}; null with no unit met. M: the state model (stateM's), c: the first-launch answer in force (read
-// only with a model; given by the tests).
-function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
-  const C = offerUniverse(play),
+// (none outside a comeback). {rec: the record's text (core.js offPack), marks: the inputs' marks (offerMarks), offers, N:
+// each stratum's cells, m: the offers each gives, C: the universe}; null with no unit met. M: the state model (stateM's),
+// c: the first-launch answer in force (read only with a model; given by the tests).
+// The units in play sorted (OFFER_V 2): the universe, the choices and the sample read them in one order whatever the
+// pool's (app.js spPlay and sciPlay put the species met first), as pl's stamp does; kept per list, so the universe kept
+// for a pool (offerUniverse) is still found.
+const OFFER_PLAY = new WeakMap();
+const offerPlay = play => OFFER_PLAY.get(play) || OFFER_PLAY.set(play, [...play].sort()).get(play);
+function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
+  const play = offerPlay(play0),
+    C = offerUniverse(play),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;
   const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),
@@ -2899,9 +2970,10 @@ function wholeOffers({at, play, R = null, M = stateM(), c = M ? startEff(startOf
       mb: L.map(o => o.mb).join('')
     });
   }
-  return rec ? {rec, offers, N, m, C} : null;
+  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C} : null;
 }
-// Question q ({sl}) with the offers in its selection record (o), when it has one: quiz.js answer, before the answer is
+// Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
+// units in play, the same list the draw read), when it has one: quiz.js answer, before the answer is
 // scored, the question long made. at, play, R as wholeOffers. Left out when the record with them and the prediction its
 // answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which drops a record whole. A failure costs the player
 // nothing: q as it was.
@@ -2909,7 +2981,7 @@ function offerTag(q, at, play, R = null) {
   if (!OFFERS || !q || !q.sl) return q;
   try {
     const W = wholeOffers({at, play, R}),
-      sl = W ? selRec({...q.sl, o: W.rec}) : null;
+      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null;
     if (sl && JSON.stringify({...sl, pd: 0.55}).length <= SEL_MAX) q.sl = sl;
   } catch (e) {
     console.error('offers in shadow', e);
@@ -3154,7 +3226,6 @@ const sig = x => 1 / (1 + Math.exp(-x));
 // more often they enlarge it) is added on top, fading as its rating gathers information, not answers (docs/LEARNING.md
 // "The photo's time term"); 0 for a photo without one or before a script that serves them.
 const PDIFF = {W: 5, MID: 3};
-const gdOff = n => (PGD[n] || [0])[0] || 0;
 // The judged ease within its unit only (docs/decisions/2026-11-26-judged-ease-within-unit.md; docs/LEARNING.md "The
 // judged ease, within its unit"): a judged photo's prior is centred on the mean judged ease of the unit asked (easeMid),
 // not on the middle of the scale, so the ease places a photo among the photos of its own unit and never ranks one unit
@@ -3180,13 +3251,13 @@ const easeMid = n => {
 // du: what photoDiff reads the same for every photo of unit n (photoDiffOf: the unit's offset, its mean judged ease, the
 // subject's ease, the time term of a photo without one), passed in by a caller that reads it once for the unit's photos
 // (drawPhotosCalc).
-const photoDiffOf = n => ({gd: gdOff(n), mid: easeMid(n), ease: calibOf(SUBJ).ease, tm0: ptimeOff(undefined, PDIFF.W)});
+const photoDiffOf = n => ({gd: offsetAt(PGD, n), mid: easeMid(n), ease: calibOf(SUBJ).ease, tm0: ptimeOff(undefined, PDIFF.W)});
 function photoDiff(n, p, du = null) {
-  const prior = (du ? du.gd : gdOff(n)) + (p.e ? ((du ? du.mid : easeMid(n)) - p.e) * (du ? du.ease : calibOf(SUBJ).ease) : 0),
+  const prior = (du ? du.gd : offsetAt(PGD, n)) + (p.e ? ((du ? du.mid : easeMid(n)) - p.e) * (du ? du.ease : calibOf(SUBJ).ease) : 0),
     o = PSTAT[p.f],
     tm = du && PTM[p.f] === undefined ? du.tm0 : ptimeOff(PTM[p.f], PDIFF.W);
   if (!o) return prior + tm;
-  const d = o[4] && o[4] !== n ? o[0] - gdOff(o[4]) + gdOff(n) : o[0];
+  const d = ratingAt(o, n, PGD); // core.js ratingAt: the rule the admin's photo pages read too
   return (o[1] * d + PDIFF.W * prior) / (o[1] + PDIFF.W) + tm;
 }
 // Progress of a genus (s.pg, a moving average of its answers; core.js PROG, pgStep, pgOf; docs/LEARNING.md "Progress

@@ -882,7 +882,8 @@ test('a device that has seen no version yet sends its answers whole, a save and 
   await settle();
   const sent = B.sent.find(b => Array.isArray(b.anonAnswers));
   eq(sent.anonAnswers, AN.log, 'whole');
-  eq(B.store.get('reefid-anonq', []), [], 'acknowledged');
+  eq(B.store.get('reefid-anon-queue', []), [], 'acknowledged');
+  eq(B.store.get('reefid-anonq', null), null, 'the old key moved in (sync.js anonQIn)');
   const t = answersTab(s2);
   for (const a of AN.log) assert.strictEqual(t.byId(a.id)[t.H.indexOf('Content version')], a.cv);
 });
@@ -922,18 +923,20 @@ test('an answer whose id the sheet refuses stays queued, goes again with the nex
     B = app({sheet: s2, ls: {'reefid-anon-id': JSON.stringify('abcdefghij'), 'reefid-anonq': JSON.stringify([x, z])}});
   B.sendAnon();
   await settle();
-  eq(B.store.get('reefid-anonq', []), [z], 'the refused one kept');
+  // (queued under the old key, moved in at start-up; whole, as LOG0 does not hold them here)
+  const Q = 'reefid-anon-queue';
+  eq(B.store.get(Q, []), [z], 'the refused one kept');
   eq(
     answersTab(s2).R.map(r => r[7]),
     [x.id]
   );
   // Any refused id obeys the bound, one named as an object's member included (Codex review #1636): after 3 sends it leaves.
-  B.store.set('reefid-anonq', [{...y, id: '__proto__'}]);
-  for (let i = 0; i < 4 && (B.store.get('reefid-anonq', []) || []).length; i++) {
+  B.store.set(Q, [{...y, id: '__proto__'}]);
+  for (let i = 0; i < 4 && (B.store.get(Q, []) || []).length; i++) {
     B.sendAnon();
     await settle();
   }
-  eq(B.store.get('reefid-anonq', []), [], 'gone after 3 sends');
+  eq(B.store.get(Q, []), [], 'gone after 3 sends');
   eq(B.store.get('reefid-anon-refused', null), null);
   assert.strictEqual(B.sent.filter(b => Array.isArray(b.anonAnswers) && b.anonAnswers.some(a => a.id === '__proto__')).length, 3);
 });

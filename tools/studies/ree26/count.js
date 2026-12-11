@@ -27,7 +27,7 @@ const J = o => (o === undefined ? undefined : JSON.parse(JSON.stringify(o)));
 const NAMES = [
   'memOf', 'ptimeAt', 'confScore', 'CONF', 'confGap', 'pairConf', 'isObj', 'LOG_RID', 'kOf', 'scoreRec', 'LOG_SC', 'findMode',
   'startPriorAt', 'ptimeQ', 'MEM_LOGGED', 'CF_LOGGED', 'memFam', 'fmtOff', 'fmtOf', 'bxSpecies', 'bxQualifies', 'barOf',
-  'scoreAnswer', 'bxStep', 'LEVEL', 'keepsMark', 'contrastQ', 'varLeftOf',
+  'scoreAnswer', 'bxStep', 'LEVEL', 'keepsMark', 'contrastQ', 'varLeftOf', 'modeFlags',
   // the player state's inputs, read under a rules version that switches it on (core.js rvState)
   'startChoiceAt', 'fmtCell'
 ];

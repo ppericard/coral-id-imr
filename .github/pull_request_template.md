@@ -29,6 +29,8 @@ Pierre is told in one line after the merge. -->
 
 <!-- What you ran and how (fast tier, smoke part), what you looked at. Screenshots go to Pierre as files in the chat. -->
 
+Which failure would have survived the old tests? <!-- One line (rule W12); "already caught by …" is a full answer for a refactor. -->
+
 ## Sheet script
 
 <!-- "none", or: Code.gs changes, its entry in tools/sync/changes/<branch>.md, VERSION and the header line left alone

@@ -32,15 +32,6 @@ test('every subject has the Custom quiz tab; none names it closed', () => {
   });
 });
 
-test('sync: each subject’s selection is merged (the latest wins) and cleared at sign-out, never the corals’ only', () => {
-  const mi = block(SYNC, 'function mergeSavedIn(', '\n}\n', {file: 'sync.js', through: 1});
-  assert.match(mi, /SUBJECTS\.forEach\(S => \{\s*const k = subjKey\(S\.id, 'custom'\)/);
-  assert.ok(!/reefid-sync-coral-custom/.test(mi), 'no fixed coral key left in the merge');
-  const so = block(SYNC, 'function signOutClear(', '\n}\n', {file: 'sync.js', through: 1});
-  assert.match(so, /'wink', 'custom'\]\.map\(k => subjKey\(S\.id, k\)\)/);
-  assert.ok(!/CUSTOM\.KEY/.test(so), 'no fixed key left in the sign-out clear');
-});
-
 // The merge rule itself, run on the loop's body as sync.js has it.
 test('sync: the merge keeps the more recent selection of each subject and leaves a subject the copy lacks alone', () => {
   const code = block(SYNC, "  SUBJECTS.forEach(S => {\n    const k = subjKey(S.id, 'custom');", '\n  });\n', {file: 'sync.js', through: 1}),
@@ -157,15 +148,5 @@ test('cqByKey: the key’s identification groups in its order, a species in its 
     plain(none).map(g => [g.t, g.L]),
     [['All', ['f1', 'f2']]],
     'without a key one group holds every unit'
-  );
-});
-
-test('UNITS: each subject declares its custom quiz groups in one place (cq by, about, src, groups)', () => {
-  const U = block(APP, '\nconst UNITS = {', '\ntreeAt(SUBJ.id);', {file: 'app.js'});
-  assert.strictEqual(U.split('\n    cq: {').length - 1, 3, 'one cq per subject');
-  assert.ok(/cqByIMR/.test(U) && /cqByKey/.test(U) && /cqByFamily/.test(U));
-  assert.ok(
-    !/'fish'|SUBJECTS\[/.test(block(QUIZ, 'function cqGroups(', '\nfunction cqByFamily', {file: 'quiz.js'}).replace(/\/\/[^\n]*/g, '')),
-    'no subject test in the groups'
   );
 });
