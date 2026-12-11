@@ -179,7 +179,7 @@ an automatic, reversible trial, 2026-12-01 19:58 («je suis d'accord avec un ess
 ### L10
 
 **The first-launch question is the IMR membership question, never a level question and never a path.** "Are you in
-IMR's Research Assistant programme?" (yes or no) is a forced choice in the welcome tour, or on a card before the quiz,
+IMR's Research Assistant programme?" (yes or no) is a forced choice on the welcome card, or on a card before the quiz,
 asked once per subject with IMR content (`core.js` `MEMBER`, `SUBJECTS` `start` `member`); yes is read as IMR membership (`model.js`
 `imrSaid`). Nothing asks how well the player knows the subject: the engine finds the level from the answers, with no
 fallback check and no inferred answer, and every player starts at the same place (a yes keeps the `imr` answer's start

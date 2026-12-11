@@ -653,5 +653,7 @@
   "s680": {"fb": 69587, "len": 2.9, "lsrc": "fishbase", "lt": "SL"},
   "s681": {"fb": 25493, "len": 3.7, "lsrc": "fishbase", "lt": "SL", "dep": [null, 20], "dsrc": "fishbase"},
   "s682": {"rls": "grammistes-sexlineatus", "len": 30, "lsrc": "rls", "dep": [1, 130], "dsrc": "rls", "fb": 4925},
-  "s683": {"rls": "pogonoperca-punctata", "len": 35, "lsrc": "rls", "fb": 12727, "dep": [10, 216], "dsrc": "fishbase"}
+  "s683": {"rls": "pogonoperca-punctata", "len": 35, "lsrc": "rls", "fb": 12727, "dep": [10, 216], "dsrc": "fishbase"},
+  "s684": {"rls": "bothus-pantherinus", "len": 39, "lsrc": "rls", "dep": [3, 150], "dsrc": "rls", "fb": 1321},
+  "s685": {"fb": 10519, "len": 40, "lsrc": "fishbase", "lt": "SL", "dep": [50, 150], "dsrc": "fishbase"}
 }
