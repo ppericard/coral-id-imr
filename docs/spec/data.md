@@ -485,7 +485,7 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   its own in front.
 - **`core/ids.js`** builds an id from its three parts: `idOf(subject, rank, key)`, the inverse of `idParts`, throws on a
   part that breaks the grammar (it names the subject, the rank or the Key) and never returns null. A file path or an
-  address spells the same three parts with `/` (`judging/fish/species/s091.json`): `idPath(id)` gives that form,
+  address spells the same three parts with `/` (fish/species/s091): `idPath(id)` gives that form,
   `idOfPath(path)` reads it back, null for anything else. Not exported by `core.js` yet; the Python tools reach them
   through `tools/unitids.py` ([tools.md](tools.md)). `tests/ids.test.js`.
 - **`data/units.json`**, the registry: `{"v": 1, "units": [entry, …]}`, one entry per line in id order, one entry for each
