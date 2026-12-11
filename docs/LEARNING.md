@@ -326,7 +326,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   the next refit, class rates only (2026-12-10, REE-438): `tools/studies/ree395/switchon/served.js` `GUESS_SERVED`
   serves the class rates and the units' descriptors, no pair of its own, only where that form passes its test. At the
   refit of 2026-12-11, judged on the players with 100 judged answers, it passes for the corals (+0.0061, 10 players
-  better and 3 worse, p 0.002) and is in their refitted model, switched off (below); the fish's was read and does not
+  better and 3 worse, p 0.002) and is in their refitted model, switched on (below); the fish's was read and does not
   pass (p 0.14).
 - **The photo node and its descriptor prior, switched off** (REE-494; the
   [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
@@ -340,7 +340,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
   logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
   predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
-  the refit of 2026-12-11 carries it, switched off (next). A replay under a model that reads descriptors takes its
+  the refit of 2026-12-11 carries it, switched on (next). A replay under a model that reads descriptors takes its
   photo records from the subject's game file too (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs`
   `statePm_`), so the sheet reads what the game's own question reads; under any other model a replay reads the files
   it read before.
@@ -1242,8 +1242,8 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), on the welcome card before the first question, or on a
+card before the next quiz question for a player who skipped the welcome: "Are you in IMR's Research Assistant programme?"
 (rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
 answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
 `reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at

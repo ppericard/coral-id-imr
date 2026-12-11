@@ -60,6 +60,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 |---|---|---|
 | 2026-12-11 | [Coral ease grid: the pose, whole and key-character lines follow the view, with one mushroom-coral line](2026-12-11-coral-grid-by-view.md) | #1934 |
 | 2026-12-11 | [The player state refitted with one shared drift and the photo parts, switched on](2026-12-11-engine-refit.md) | #1911 |
+| 2026-12-11 | [Home puts the quiz first: one Play door for every player, the tour replaced by one welcome card](2026-12-11-home-quiz-first.md) | #1931 |
 | 2026-12-11 | [The first-launch level question is removed, with its replacements](2026-12-11-level-question-removed.md) | #1909 |
 | 2026-12-11 | [The value draw on the whole-tree offers, in shadow: the value corrected, study B's fallback, its pick logged as vd](2026-12-11-value-draw-shadow.md) | #1907 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |

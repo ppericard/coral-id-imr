@@ -135,8 +135,13 @@ test('what it asks: each family once in its slots, the rest by the score weights
   run(F.e, 'ultStart()');
   const W = run(F.e, 'ultUnits()'),
     fams = W.filter(u => u.fam).map(u => u.n),
-    tree = new Set(F.units);
-  assert.strictEqual(fams.length, F.U.tree.f.length, 'every family of the tree, met');
+    tree = new Set(F.units),
+    // A family is asked once it has a photo in play (app.js pool); one added before its first photos enter play (the
+    // Flounders, REE-493, until the Candidate photos workflow puts them in) waits, and only such a family.
+    inPlay = new Set(run(F.e, 'pool()')),
+    treeFams = F.U.tree.f.map(([u]) => u);
+  assert.deepStrictEqual([...fams].sort(), treeFams.filter(u => inPlay.has(u)).sort(), 'every family of the tree in play, met');
+  assert.ok(treeFams.filter(u => !inPlay.has(u)).length <= 1, 'at most one family waits for its first photos');
   assert.ok(W.every(u => tree.has(u.n) && u.w > 0));
   const t0 = F.e.ctx.P[L].ux.t0,
     slot = k => call(F.e, 'ultUnit', k, t0),

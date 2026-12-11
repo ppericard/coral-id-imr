@@ -236,6 +236,7 @@ it outgrows its free tiers. Code: `.github/workflows/health.yml`, `tools/health.
 | Sheet cells | 10 million | Admin To do › Alerts, `readInfra_`: every tab's allocated grid (rows × columns) |
 | Answers tab | the same 10 million | the same: its rows, columns and grid |
 | Sheet response times | 5 s (`Code.gs` `TIM.SLOW`, our own budget, not a quota) | the same: the Timings tab's last 7 days, per operation, weighted p50, p90 and max |
+| Old apps | none: a count, not a limit (never flagged) | the same, `readInfra_` `idform`: requests per Manila day whose `idform` lacks a switched subject, of all that carry units, today and over 14 days, and the day the count began ([sync.md](spec/sync.md#unit-ids-in-both-forms)) |
 
 - **R2 is measured by hand**: no read-only token exists in CI (the R2 keys the workflows hold upload photos, and their scope is
   still unchecked), and a key that can write is not given to an hourly job. To measure: the
