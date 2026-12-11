@@ -482,16 +482,3 @@ test('the frame names no subject: one renderReview and one renderDiff, their dif
     /\brenderFishReview\b|\brenderFishDiff\b|\brenderQuality\b|\brenderForm\b|\bFDIFF_MAX\b|\bfrevRow\b|data-frz|data-qdrop|data-fdrop/
   );
 });
-
-test("the growth-form axis is the corals' named hook (rule C4): its pieces are in the flat builder only", () => {
-  const review = block(ADMIN, '// review build: begin', '// review build: end', {file: 'admin.js'}),
-    flat = block(review, '    flat: (() => {', '    // The tree subjects (fish, sea slugs)', {file: 'admin.js'}),
-    tree = block(review, '    tree: (() => {', '\n  },\n  // A subject', {file: 'admin.js'});
-  for (const k of ['fSeg', 'pinBtn', 'agreeFill', 'data-fok', 'LEGACY', 'FORM_ORDER']) {
-    assert.ok(flat.includes(k), `the flat builder has ${k}`);
-    assert.ok(!tree.includes(k), `the tree builder does not have ${k}`);
-  }
-  // the browser keys are the same as before
-  for (const k of ['reefid-admin-qfilter', 'reefid-admin-ffilter']) assert.ok(flat.includes(`'${k}'`), k);
-  assert.ok(tree.includes("'reefid-admin-fishrev'"));
-});

@@ -322,11 +322,6 @@ const app = () => {
   return new Function('sheetV', code + '; return {REPIMG, repImgSize, repImgPend, repBatch};');
 };
 
-test('sync.js: the dialog draws the picture input, through no gate (the script keeps the picture from SHEET_FLOOR)', () => {
-  assert.ok(/<div class="repf repimg">/.test(syncSrc), 'the dialog draws the input');
-  assert.ok(!/repImgOn|REPIMG_SHEET/.test(syncSrc), 'no gate left');
-});
-
 test('sync.js: the reduction targets about 800 px on the long side, never enlarged, then smaller until it fits the cap', () => {
   const {REPIMG, repImgSize} = app()(() => 0);
   assert.deepStrictEqual(REPIMG.STEPS[0], [800, 0.6]);

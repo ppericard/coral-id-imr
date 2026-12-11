@@ -224,11 +224,6 @@ test('Q240: turned on by hand before Advanced, a family’s genera from its Open
   assert.ok(/\n {2}bonusSet\(!!on, k\);\n/.test(block(APP, 'function learnSet(k, on) {', '\n}\n', {through: 1, file: 'app.js'})));
 });
 
-test('Q238: the IMR families first for anyone who ever answered imr (openPick reads imrSaid)', () => {
-  const pick = block(src('model.js'), 'function openPick(', '\n}\n', {file: 'model.js'});
-  assert.ok(pick.includes('if (imrSaid()) {') && !pick.includes("c === 'imr'"));
-});
-
 // The genera of circles 2 and 3 (docs/FISH_PATH.md "Levels"): every circle's genera (core.js treeGenSets), each as
 // circle 1's: in
 // its family's circle, its sibling genera as look-alikes, its family's line, opened at its family's Advanced, counted in

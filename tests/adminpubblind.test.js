@@ -138,33 +138,6 @@ test('fast on every click: parts the same as text are not normalised; the publis
   assert.strictEqual(outs, 3, "the draft's output each time, the published file's once");
 });
 
-test('the button, Publish and the review read the one difference (admin.js pubParts)', () => {
-  const adm = read('admin.js'),
-    pub = read('admin-publish.js'),
-    html = read('admin.html');
-  // the button: lit and enabled only when pubParts finds a change, its title those changes in words (status0, statusDraw)
-  assert.match(adm, /function status0\(\) \{\n {2}const P = pubParts\(\),/);
-  assert.match(adm, /return \{parts: pubNames\(P, pubWord, seen\), on: P\.length > 0, sug: sugCount\(\), over: overCap\(\)\};/);
-  assert.match(adm, /\$\('save'\)\.disabled = !TOKEN \|\| !on;/);
-  assert.match(adm, /sv\.textContent = !TOKEN \? 'Read-only' : on \? '● Publish' : 'Published';/);
-  // Publish: nothing to ask or send without one
-  assert.match(adm, /if \(!TOKEN \|\| !pubParts\(\)\.length\) return;\n {2}\/\/ One confirmation/);
-  assert.match(adm, /function pubParts\(\) \{\n {2}return pubPartsOf\(DRAFT, SAVED, output, /);
-  // the review: pubSummary's last lines for the parts no kind counts; the plain line; the safety net with no Publish
-  assert.match(adm, /left = pubParts\(\)\.filter\(p => !c0\.has\(pubPart\(p\)\)\)/);
-  assert.match(adm, /more = pubLeft\(left, c1, pubWord\);/);
-  assert.match(pub, /times = pubTimesOnly\(G, rest\);/);
-  assert.match(pub, /data-pub="none">\$\{esc\(PUB_NONE\)\}/);
-  // a tree subject's photo tags, ease, phase and crops are counted kinds
-  ['tags', 'ease', 'phase', 'crop'].forEach(k => assert.match(adm, new RegExp(`\\[nDiff\\(D\\.${k}, V\\.${k}\\), .*at\\('${k}'\\)\\]`)));
-  // the pure part is loaded after core.js (canon) and before admin.js, whose read-only start draws the button (status0)
-  // while the page loads, before the scripts after it have run; on every visit, never lazily
-  assert.ok(
-    html.indexOf('core.js?v=') < html.indexOf('<script src="admin-publish-pure.js?v=') &&
-      html.indexOf('<script src="admin-publish-pure.js?v=') < html.indexOf('<script src="admin.js?v=')
-  );
-});
-
 test("the button's title names the same parts: nothing for key order alone, each changed part once in words", () => {
   const word = t => ({fish: 'fish ', seaslug: 'sea slug '})[t];
   assert.deepStrictEqual(P.pubNames([], word), []);

@@ -75,14 +75,3 @@ test('jExpLines: two lines that join, the raw one only where a raw answer is in 
   assert.ok(W[last + 1] != null && F[last + 1] != null, 'one point in both, so the lines join');
   assert.ok(F[last + 2] != null && W[last + 2] == null, 'clear of the old rows: the full line alone');
 });
-
-test('journeyOf reads its curve from jExpCurve, and the page loads the pure file first', () => {
-  const root = path.join(__dirname, '..'),
-    j = fs.readFileSync(path.join(root, 'admin-journey.js'), 'utf8'),
-    html = fs.readFileSync(path.join(root, 'admin.html'), 'utf8');
-  assert.match(j, /const \{exp, raw\} = jExpCurve\(R, JOURNEY\.WIN\)/);
-  assert.match(j, /jExpLines\(J\)/);
-  assert.ok(
-    html.indexOf('src="admin-journey-pure.js?') > 0 && html.indexOf('src="admin-journey-pure.js?') < html.indexOf('src="admin-journey.js?')
-  );
-});

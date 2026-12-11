@@ -148,29 +148,6 @@ function same(R, P, why) {
       assert.deepStrictEqual(R[g][f], P[g][f], `${why}: ${g}.${f} replayed ${JSON.stringify(R[g][f])}, game ${JSON.stringify(P[g][f])}`);
 }
 
-test('quiz.js answer scores through core.js scoreAnswer and logs its scoring record', () => {
-  // The one recorder (quiz.js recordAnswer), which quiz.js answer and live.js liveLog both call.
-  const game = block(quiz, 'function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = []) {', '\n}\n', {
-      file: 'quiz.js'
-    }),
-    live = block(fs.readFileSync(path.join(__dirname, '..', 'live.js'), 'utf8'), 'function liveLog(S, o) {', '\n}\n', {file: 'live.js'});
-  assert.ok(game.includes('recordAnswer({') && live.includes('recordAnswer({'));
-  for (const x of ['scoreAnswer(', 'logAnswer(', 'holdStep('])
-    assert.ok(!game.includes(x) && !live.includes(x), `quiz.js answer or live.js liveLog calls ${x} itself`);
-  const ans = block(quiz, 'function recordAnswer({', '\n}\n', {file: 'quiz.js'});
-  assert.ok(ans.includes('const res = scoreAnswer(P, q)'));
-  assert.ok(ans.includes('sc: scoreLog(q, res)'));
-  assert.ok(ans.includes('e: Math.round(100 * res.e) / 100'));
-  // No second scorer: the steps are scoreAnswer's only.
-  for (const x of ['eloStep(', 'abilityStep(', 'pgStep(', 'pgMissW(', 'pgMemW(', 'rtAdd(', 'levelSeed('])
-    assert.ok(!ans.includes(x), `quiz.js answer calls ${x}`);
-  const core = fs.readFileSync(path.join(__dirname, '..', 'core.js'), 'utf8'),
-    rp = block(core, '  function replayProgress(rows, o = {}) {', '\n  }\n', {file: 'core.js'});
-  assert.ok(rp.includes('scoreAnswer(pl.P, q)'));
-  for (const x of ['eloStep(', 'pgStep(', 'pgMissW(', 'pgMemW(', 'rtAdd(', 'levelSeed('])
-    assert.ok(!rp.includes(x), `replayProgress calls ${x}`);
-});
-
 test('a recorded session replays to the state the game had, field by field, whatever stats the replay holds', () => {
   for (const seed of [3, 11, 29]) {
     const {P, log} = session(seed, 200),

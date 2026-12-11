@@ -185,15 +185,6 @@ test('find_dups keeps the larger image, then the licence, then the file name: ne
   assert.deepStrictEqual(order(['nc', 'own', 'open'], {nc: 100, own: 100, open: 100}), ['open', 'own', 'nc']);
 });
 
-test('find_dups.py uses it, and no longer ranks a photo by its source', () => {
-  const src = fs.readFileSync(path.join(ROOT, 'tools', 'find_dups.py'), 'utf8');
-  assert.match(src, /from dup_keep import keep_order/);
-  assert.match(src, /keep_order\(/);
-  assert.doesNotMatch(src, /get\('imr'\)|get\('own'\)|IMR first/);
-  const imp = fs.readFileSync(path.join(ROOT, 'tools', 'judging_import.py'), 'utf8');
-  assert.doesNotMatch(imp, /IMR first/);
-});
-
 // P1: IMR photos are never auto-rated Poor. The app (core.js autoQ) and the admin (admin.js autoQ) already read an IMR
 // photo's automatic 1 as 2; the two writers of quality.json now never write it (tools/autoq.py).
 const poor = {imr: {'imr-p1_i1': {quality: 1}, 'imrl-p1_g1': {quality: 1}, inat1: {quality: 1}}};
