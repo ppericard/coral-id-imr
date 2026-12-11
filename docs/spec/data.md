@@ -473,6 +473,11 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   the scheme, a key no unit has and an empty one pass unchanged) and `idDown(id)` its inverse. One to one over the ids in
   use, round trip and no collision (`tests/idcontract.test.js`). `FISH_RENAMED`, the fish's `t01` entries, stays a step of
   its own in front.
+- **`core/ids.js`** builds an id from its three parts: `idOf(subject, rank, key)`, the inverse of `idParts`, throws on a
+  part that breaks the grammar (it names the subject, the rank or the Key) and never returns null. A file path or an
+  address spells the same three parts with `/` (`judging/fish/species/s091.json`): `idPath(id)` gives that form,
+  `idOfPath(path)` reads it back, null for anything else. Not exported by `core.js` yet; the Python tools reach them
+  through `tools/unitids.py` ([tools.md](tools.md)). `tests/ids.test.js`.
 - **`data/units.json`**, the registry: `{"v": 1, "units": [entry, …]}`, one entry per line in id order, one entry for each
   unit id ever minted: `{id, name, taxon: {name, rank, authority, authorityId}, since, status, to, old}`. `name` is the unit's
   name as shown, `taxon` the taxon it stands for (`authority` the source naming it, WoRMS `ref` else iNaturalist `inat`, with
