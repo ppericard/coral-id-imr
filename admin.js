@@ -4868,7 +4868,7 @@ const HELP = {
     return `<p>Every group of players, the newest first (Pierre, 2026-11-18: a player is in any number of groups). <b>New group</b> asks its name, as players see it above its leaderboard (40 characters at most, two groups never share one); <b>Rename</b> the same. Its settings, one click each: <b>Board</b> On = it has its own leaderboard in the app (the general leaderboard shows everyone; to keep someone off every leaderboard, Players › List, Hide); <b>Beta</b> = a subject that opens to a group of players (core.js SUBJECTS open: 'group') opens to its members. In the app, a player sees their own groups' boards first, then All players, every other group's behind "Other groups". Then its members: <b>×</b> takes one out, <b>+ Add a player</b> puts one in; <b>Add all</b> and <b>Remove all</b> ask first. <b>Delete</b> shows once nobody is in it.</p><p><b>Rights</b>: a group can carry rights, which its members hold: Manage players, Settings, Give rights, Content, Host live games, Cohorts. Its <b>Rights</b> row shows them, <b>×</b> takes one away, <b>+ Add a right</b> gives one (changing rights needs Give rights). A group that carries rights has a key beside its name and comes first; it takes players one by one, each asked first ("Give X: Host live games?"), with no Add all or Remove all. A group that has members and no rights takes none: make a new group, give it its rights, then add players one by one. <b>rights off: the code changed</b> beside a member: their code changed since they were added, so they hold none of its rights until they are added again. <b>Not done, or saved in part</b>: its Audit record failed; <b>Try again</b> sends the same change again (from the sheet version that writes a change and its record together, nothing was saved). <b>Give rights</b> is given on its own and asks first, naming how many members would hold it. A change that would leave ${ORG.short} with no admin or no manager (Manage players, Settings and Give rights together) is not done: give the rights to someone else first. <b>Admins (outside the groups)</b>: the admin list, read-only here.</p>`;
   },
   get users() {
-    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it, again to reverse; "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default (one tap on Last brings that back). How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. A group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. A merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights.</p>`;
+    return `<p>Everyone who signed in to save their progress, by name (needs the sync sheet script v11 and this page's GitHub token: names are only shown to admins). <b>One list for every subject</b>: the same page on the Corals and the Fish side (the switch is greyed here; the other pages stay on the side it shows). Click a column title to sort by it (up first), again to reverse: every column sorts, numbers as numbers, and "–" always goes last; the sort is kept on this device. <b>Columns</b> (above the table) picks the columns shown, one chip each and one per group; drag a column title's right edge to resize it (double click: back to its own width); both are kept on this device, <b>Reset</b> brings every column back. "you" marks the name synced in this browser; a greyed name (muted, italic) is hidden from the leaderboard. A long name or value ends in "…" so the table stays narrow: hover it for the whole text. <b>Last</b> = their last activity, to the minute: their last answer in any subject or, when it is later, the last time they opened the app (a <b>visit</b>, from the pages-opened summaries: a player who only reads the Key never answers, and still counts as active, as in <b>Active 7 d</b>; their row's bar gives their visits, time on screen and the pages with most time); <b>now</b> (green) = a last answer less than ${RECENT.NOW} minutes ago, then "12 min ago", "3 h ago" (today), "yesterday 18:40" ("yest. 18:40" on a phone), then the date (hover for the date and time); times are 24 h; sorted by its exact time, most recent first by default. How quickly answers reach the sheet: see Activity's help. <b>Devices</b> = the devices they opened the app on (from the pages-opened summaries, sheet v30); <b>Groups</b> = the groups they are in. Then <b>one group of columns per subject</b>: <b>Answers</b>, <b>Right</b> (every game), <b>Level</b> (their Elo as the app shows it, ± its 95% margin: the last point of their Journey's level curve, replayed here from their answers and saved copy, so it fills in a moment after the table; "–" without answers in the subject), <b>Last</b> answer and <b>Sessions</b> in that subject (answers less than ${HEALTH.GAP} minutes apart; small: their median length); <b>Photos</b> and <b>Spread</b> (sheet v81; the photo exposure study of 2026-11-06): <b>Photos</b> = Seen %, the game photos they have been shown out of the game photos of the units they have met (it grows with the answers: a busy player looks good); <b>Spread</b> = Spread %, the one to act on: in time order, of their questions on a unit that still had colonies (one observation, all its views) they had never been shown, the share that showed one; 100% = no colony came back while an unseen one was left; low Spread = the draw turns round a few colonies; both computed by the sheet (hover a cell for its counts); <b>Progress</b> (the corals: replayed from every answer in the log with the current rules, what the app will show the player; <b>↻ saved 44%</b> beside one = what the copy saved in the sheet still says: the player has not opened the app since a recalculation, or their last answers are not saved yet). Everything else about a player is on their <b>Journey</b> (Journey → under the row; it opens on the subject they played last, its own Corals | Fish at the top): their Elo, quiz and duel right shares, days, sessions, units met and learned, games, mix-ups. Click a row for the Journey and the account tools; their reports count shows there too (To do › Reports lists them), and each subject's Progress and Learned as on their Journey (the fish's: the fish % their app shows, read from their saved copy when the row opens). <b>Not signed in</b>: answers of devices that never signed in, by anonymous id, per subject; they count in Activity. The answers an account deleted with its answers kept left behind are no player: they only rate photo difficulty and confusions (sheet v55), never listed here, in Activity, Health, a Journey or the Analyses' per-player results. Tick test runs or junk and <b>Delete the answers of the selected ids</b> (permanent, asks first; sheet v17). <b>Leave out</b> (a player's bar, or a device's Statistics column; sheet v115): their answers no longer rate the photos, confusions and formats, and the Analyses leave them out; their own progress, level and leaderboard place stay, and they stay listed, marked <b>out</b>; <b>Count again</b> undoes it. For a player or device that passes the trust rule without really playing (a bot reading the right answers). Photo difficulty and confusions count only players whose answers are clearly above chance (10 answers or more), signed in or not (sheet v18), each answer weighing more as the player's level settles, repeats against what they remember of the photo (sheet v17).</p><p><b>Merge into</b>: one person signed in under two names (a typo, a second phone). Their progress is combined (answers add up), their answers and reports move to the name kept, and the other name is deleted. <b>Delete…</b> shows two choices, no default (sheet v55): <b>Delete everything</b> (a test account, or a player who asked: their answers and reports go too) or <b>Delete, keep answers anonymously</b> (their answers stay without the name, only for photo difficulty; their reports stay too, read "from a removed account" in the Inbox, never thanked). Either way the account, its progress, page summaries, groups and its name in the logs go; only its line under <b>Removed</b> stays. Both are permanent and ask first. <b>Archive…</b> (sheet v58): a record kept apart under another name ("Pierre-test"), out of normal operation: no player row, leaderboard, achievement share or group; its answers only rate the photos; listed read-only under <b>Archived</b> (its Journey, Delete); its devices are told it is archived, and the name is free to start fresh. Players can also delete their own account in the app (About › Delete my account, sheet v58): everything goes, as <b>Delete everything</b>. A phone still signed in with a removed name is told to sign out; someone new can still pick that name with another code.</p><p><b>Starting answer</b> (sheet v99): under a player's row, their answer to each subject's first-launch question ("How well do you know corals?") and its history: date, answer, how it was given (welcome tour, card, fallback card, inferred, or changed by you). <b>Change…</b> lists the answers; pick one, then <b>Change</b> (or Cancel). The new answer is added to the history, never replacing it, and goes to their phones at their next sync; it sets the level their new genera start from from now on (earlier answers keep the level they had). The level card can still come, as after an answer given in the app: it counts only the answers after your change (from 40 of them). A subject they have not answered shows nothing: the app asks them.</p><p><b>Groups</b> (a player is in any number of them): their groups as chips in their bar, <b>×</b> takes them out of one, <b>+ Add to a group</b> puts them in one (one click each, no confirmation); <b>Groups</b> lists them. Every group, its settings and its members are on <b>Players › Groups</b>. A group that carries rights has a key on its chip (asked first when you add them to it), and <b>Rights:</b> sums up the rights the player holds. A merge joins the merged name's groups to the kept one's; an archive or a delete takes the player out of every group. A merge drops the merged name's groups that carry rights and its place on the admin list, never moving them: <b>Merge into</b> lists first what changes to the groups and the rights.</p>`;
   },
   // A getter: SESS (the session summary's thresholds) is in admin-journey.js, loaded after this file.
   get stats() {
@@ -11442,10 +11442,64 @@ const foldOf = S => ownRasOf(S);
 // The Elo: '–' while the state's model is not in (progOf makes no replay then), '…' while the replay is read; under rules
 // that keep the Elo (none today), the replay's level with no margin. The calibration: left out when S's fold cannot be
 // read (no token, an older script), '…' while it is read.
+// The level a full replay pg of a player in subject S ends on, {lv, m} (the level and its 95% margin, on the readers'
+// scale): the state's own (jStateLv, which the Journey's level curve reads at each answer, its last point included), or,
+// under rules that keep the Elo (none today), the replay's level with no margin; null without one. The one reading the
+// Journey's Elo and the Players table's Level share.
+function eloRead(S, pg) {
+  const G = pg && pg.G && pg.G[LEVEL];
+  return jStateLv(pg) || (!stateOn(S.id) && G && typeof G.th === 'number' ? {lv: G.th, m: null} : null);
+}
+// A player's level in subject S on the Players list (REE-484): {num: the Elo as a number, for the sort (null without), html:
+// the cell}. Read from the full replay the Journey reads (progOf: the same options, the same memo), once per data load; a
+// replay not made yet is queued (levelQueue) and the cell reads "…" until it is. "–": no answer in S, no state, or no id.
+function levelPick(u, S) {
+  if (!sxOf(u, S).n || !u.id || stateMissing(S)) return {num: null, html: '–'};
+  const pg = progOf(u, true, S, true);
+  if (!pg) {
+    levelQueue(u, S);
+    return {num: null, html: '…'};
+  }
+  const x = eloRead(S, pg);
+  return x
+    ? {num: eloNum(x.lv, S), html: eloText(x.lv, x.m, {tip: "The player's level as the app's engine sees it.", S})}
+    : {num: null, html: '–'};
+}
+const levelCell = (u, S) => levelPick(u, S).html;
+// The replays the list still waits for, made a few at a time between two frames (a replay of a long log takes a moment, and
+// there are as many as players times subjects); the list is drawn again when the last is in. A replay that cannot be made
+// yet (the saved copy is still being read: savedPump draws the list again when it is in; the subject's units are not in
+// yet: levelQueue asks for them) is left for that draw to ask for again.
+const LVQ = {q: new Map(), on: false, done: 0};
+function levelQueue(u, S) {
+  const k = S.id + '|' + u.id;
+  if (!S.replay && !unitsOf(S) && !UPWAIT.has(S.id)) {
+    UPWAIT.add(S.id);
+    regLoad(S).then(() => cur === 'players/list' && render());
+  }
+  if (LVQ.q.has(k)) return;
+  LVQ.q.set(k, [u, S]);
+  if (!LVQ.on) {
+    LVQ.on = true;
+    setTimeout(levelStep, 0);
+  }
+}
+function levelStep() {
+  const t0 = Date.now();
+  for (const [k, [u, S]] of LVQ.q) {
+    LVQ.q.delete(k);
+    if (progOf(u, true, S)) LVQ.done++;
+    if (Date.now() - t0 > 30) break;
+  }
+  if (LVQ.q.size) return void setTimeout(levelStep, 0);
+  LVQ.on = false;
+  const n = LVQ.done;
+  LVQ.done = 0;
+  if (n && cur === 'players/list') render();
+}
 function levelKpis(S, id, pg) {
   const tip = "Elo: the player's level as the app's engine sees it, replayed from every answer.",
-    x = jStateLv(pg),
-    G = pg && pg.G && pg.G[LEVEL],
+    x = eloRead(S, pg),
     F = foldOf(S);
   return [
     [
@@ -11456,9 +11510,7 @@ function levelKpis(S, id, pg) {
           ? `<span title="The player state's model is not in: no replay to read the Elo from">–</span>`
           : !pg
             ? '…'
-            : !stateOn(S.id) && G && typeof G.th === 'number'
-              ? eloText(G.th, null, {tip, S})
-              : '–'
+            : '–'
     ],
     ...(F === null
       ? []
@@ -11472,7 +11524,7 @@ function levelKpis(S, id, pg) {
 }
 // One player's progress in a subject (S: the replayed one by default), replayed from their answers in it with today's
 // rules and their saved copy's mastery exams; saved: what the copy says (↻ saved when it differs).
-function progOf(u, full, S = replayS()) {
+function progOf(u, full, S = replayS(), cached = false) {
   const M = unitsOf(S);
   if (!ANS || !M || !u || !u.id) return null;
   // the state switched on and its model not in: no replay, nothing cached (an Elo one would stand in for the state's)
@@ -11492,6 +11544,7 @@ function progOf(u, full, S = replayS()) {
   const key = S.id + '|' + u.id,
     m = PROGM.get(key);
   if (m && m.ans === ANS && m.S === X && m.M === M && m.mem === SMEM && m.learned === u.learned) return m.v;
+  if (cached) return null; // the Players list asks what is computed already (levelPick), never a replay in the middle of a draw
   // Each player's rows of the subject (every row of theirs, an archived record's too).
   const BY = ofAns('by:' + S.id, () => {
     const o = Object.create(null);
@@ -11550,42 +11603,52 @@ function uprogHtml(u, S) {
 // and Merge / Delete. Answers of devices that never signed in (and of deleted accounts) have no name: they are counted
 // apart, below. Activity keeps the class-wide charts.
 // The list of players, one page for every subject, whatever the subject on screen: the player's own columns (UCOLS),
-// then a group of columns per subject (SCOLS). Elo, the quiz's right shares, Duels, Days, Learned and the units seen are
-// on the player's Journey (its numbers at the top, per subject); Reports on the row's bar.
+// then a group of columns per subject (SCOLS). The quiz's right shares, Duels, Days, Learned and the units seen are on the
+// player's Journey (its numbers at the top, per subject); Reports on the row's bar. Every column sorts: the sort value
+// is a number (text for the name), null for "–" (no answer in the subject, not read yet), which goes last in both
+// directions (admin-players-pure.js pcSort). The columns shown and their widths are Pierre's, kept on his device
+// (ucPrefs).
 const UCOLS = [
-  ['name', 'Name', u => u.name.toLowerCase(), 1],
+  ['name', 'Name', u => u.name.toLowerCase()],
   // Last activity (who used the app most recently, seen on a phone without scrolling sideways): the last answer in any
   // subject or, when later, the last visit (the pages-opened summaries, REE-237), to the minute, sorted by its exact time;
   // the default sort, most recent first.
   [
     'last',
     'Last',
-    u => u.at || 0,
-    0,
+    u => u.at || null,
     `Last activity: an answer in any subject, or a visit when later (now = less than ${RECENT.NOW} minutes ago)`
   ],
   // The devices they used: the distinct devices of their pages-opened summaries (the sheet's Pages tab, loadPages).
-  ['dev', 'Devices', u => devsOf(u) ?? -1, 0, 'Devices they opened the app on (from the pages-opened summaries)'],
-  ['groups', 'Groups', u => groupNames(u).length, 0, 'The groups they are in']
+  ['dev', 'Devices', u => devsOf(u) || null, 'Devices they opened the app on (from the pages-opened summaries)'],
+  ['groups', 'Groups', u => groupNames(u).length || null, 'The groups they are in']
 ];
-// A subject's group: [key, title, sort value (u, S), ascending first, tip (S), cell (u, S), shown for S]. sxOf(u, S): the
-// player's answers in S ({n, ok, at, s: sessions, len: their median length in minutes}), from the answer log.
+// A subject's group: [key, title, sort value (u, S), tip (S), cell (u, S), shown for S]. sxOf(u, S): the player's answers
+// in S ({n, ok, at, s: sessions, len: their median length in minutes}), from the answer log.
 const SCOLS = [
-  ['n', 'Answers', (u, S) => sxOf(u, S).n, 0, S => `Answers in ${S.name}`, (u, S) => sxOf(u, S).n || '–', () => true],
+  ['n', 'Answers', (u, S) => sxOf(u, S).n || null, S => `Answers in ${S.name}`, (u, S) => sxOf(u, S).n || '–', () => true],
   [
     'right',
     'Right',
-    (u, S) => (x => (x.n ? x.ok / x.n : -1))(sxOf(u, S)),
-    0,
+    (u, S) => (x => (x.n ? x.ok / x.n : null))(sxOf(u, S)),
     S => `Right answers in ${S.name}, every game`,
     (u, S) => (x => (x.n ? pct(x.ok, x.n) : '–'))(sxOf(u, S)),
+    () => true
+  ],
+  // The player's level now: the Elo the Journey's level curve ends on, with its 95% margin (REE-484; levelCell). One
+  // column for every subject, each read as that subject's readers' scale.
+  [
+    'lv',
+    'Level',
+    (u, S) => levelPick(u, S).num,
+    S => `Level in ${S.name}: the player's Elo as the app shows it, ± its 95% margin; the last point of their Journey's level curve`,
+    (u, S) => levelCell(u, S),
     () => true
   ],
   [
     'at',
     'Last',
-    (u, S) => sxOf(u, S).at,
-    0,
+    (u, S) => sxOf(u, S).at || null,
     S => `Last answer in ${S.name}`,
     (u, S) => (x => (x.n ? ago(x.at) : '–'))(sxOf(u, S)),
     () => true
@@ -11593,8 +11656,7 @@ const SCOLS = [
   [
     'sess',
     'Sessions',
-    (u, S) => sxOf(u, S).s,
-    0,
+    (u, S) => sxOf(u, S).s || null,
     () => `Sessions (answers less than ${HEALTH.GAP} minutes apart) · their median length`,
     (u, S) => (x => (x.s ? `${x.s} <small>· ${x.len < 1 ? '<1' : x.len} min</small>` : '–'))(sxOf(u, S)),
     () => true
@@ -11603,8 +11665,7 @@ const SCOLS = [
   [
     'prog',
     'Progress',
-    u => (u.pg ? u.pg.pct : -1),
-    0,
+    u => (u.pg ? u.pg.pct : null),
     () => 'Progress %, replayed from every answer in the log with the current rules (↻ saved: what the copy in the sheet still says)',
     u => (!u.pg ? '…' : withSaved(u.pg.pct + '%', u.pg.saved && u.pg.saved.pct + '%')),
     S => !!S.replay
@@ -11615,8 +11676,7 @@ const SCOLS = [
   [
     'photos',
     'Photos',
-    (u, S) => (x => (x && x[1] ? x[0] / x[1] : -1))(exOf(u, S)),
-    0,
+    (u, S) => (x => (x && x[1] ? x[0] / x[1] : null))(exOf(u, S)),
     () => 'Seen %: the game photos they have been shown, out of the game photos of the units they have met',
     (u, S) => EXPO_CELL.photos(u, S),
     () => true
@@ -11624,14 +11684,26 @@ const SCOLS = [
   [
     'spread',
     'Spread',
-    (u, S) => (x => (x && x[3] ? x[2] / x[3] : -1))(exOf(u, S)),
-    0,
+    (u, S) => (x => (x && x[3] ? x[2] / x[3] : null))(exOf(u, S)),
     () =>
       'Spread %, in time order: of their questions on a unit that still had colonies they had never been shown, the share that showed one (100% = no colony repeated while an unseen one was left)',
     (u, S) => EXPO_CELL.spread(u, S),
     () => true
   ]
 ];
+// The columns Pierre chose and the widths he dragged, kept on this device (admin-players-pure.js pcPrefs): {hide: [keys],
+// w: {key: px}}. A key is the player's column name, or the subject's id and the column's, as renderUsers builds them.
+let UCP = null,
+  UCOPEN = false; // the chooser open
+const ucPrefs = () => UCP || (UCP = pcPrefs(store.get('reefid-admin-ucols', {})));
+const ucSave = P => {
+  UCP = P;
+  store.set('reefid-admin-ucols', P);
+};
+// The sort shown, {k, d}: the bindings read it to flip a direction (the first click on a column sorts up, the next down).
+let UCSORT = {k: 'last', d: 'desc'};
+// A column's width as the cells carry it: the width, and --cut for a name (.adm-cut) that follows it.
+const ucWidthCss = px => `width:${px}px;min-width:${px}px;max-width:${px}px;--cut:${px}px`;
 // Each player's answers and sessions per subject, from the whole log (rowsOf): {player id: {subject id: {n, ok, at, s,
 // len}}}.
 const sxOf = (u, S) => {
@@ -12273,7 +12345,9 @@ const alikeLine = Us => {
 };
 function renderUsers() {
   status();
-  const head = `<div class="adm-shead"><button type="button" class="adm-fchip plain" data-uload title="Reload">↻</button></div>`;
+  const shead = more =>
+      `<div class="adm-shead"><button type="button" class="adm-fchip plain" data-uload title="Reload">↻</button>${more}</div>`,
+    head = shead('');
   // The pages opened (the Devices column) come after the table, drawn again once in (read again once stale).
   pagesFresh('players/list');
   if (!USERS || !ANS) {
@@ -12292,24 +12366,31 @@ function renderUsers() {
   }
   // The columns: the player's, then each subject's group (its key prefixed by the subject's id), each shown when it applies
   // (a Beta column only for a subject that opens to a group).
+  // The columns Pierre chose to see (ucPrefs; the name always) and the width he gave each: every column is built, then those
+  // shown are kept (pcShown). g: the group a column belongs to, '' for the player's own, else its subject's id (gt: its name).
   const GRP = SUBJECTS.map(S => [
       S,
-      SCOLS.filter(c => c[6](S)).map(([k, t, f, asc, tip, cl]) => ({
+      SCOLS.filter(c => c[5](S)).map(([k, t, f, tip, cl]) => ({
         k: S.id + ':' + k,
+        g: S.id,
+        gt: S.name,
         t,
         f: u => f(u, S),
-        asc,
         tip: tip(S),
         cl: u => cl(u, S)
       }))
     ]).filter(([, L]) => L.length),
-    COLS = [
-      ...UCOLS.map(([k, t, f, asc, tip]) => ({k, t, f, asc, tip, cl: u => cell(k, u)})),
-      ...GRP.flatMap(([, L]) => L.map((c, i) => ({...c, g0: !i})))
-    ],
-    col = COLS.find(c => c.k === SF.us) || COLS.find(c => c.k === 'last'),
+    ALL = [...UCOLS.map(([k, t, f, tip]) => ({k, g: '', gt: 'Player', t, f, tip, cl: u => cell(k, u)})), ...GRP.flatMap(([, L]) => L)],
+    PF = ucPrefs(),
+    COLS = pcShown(ALL, PF),
+    // A column hidden after it was chosen to sort by sorts as the default (Last) does, though no title shows it.
+    col = COLS.find(c => c.k === SF.us) || ALL.find(c => c.k === 'last'),
     sk = col.k,
-    sd = SF.us === sk && SF.ud ? SF.ud : col.asc ? 'asc' : 'desc';
+    sd = SF.us === sk && SF.ud ? SF.ud : 'desc';
+  UCSORT = {k: sk, d: sd};
+  const wCss = c => (PF.w[c.k] ? ucWidthCss(PF.w[c.k]) : ''),
+    // the column after one of another group opens its group (a rule at its left); the player's own columns have none
+    g0 = (c, i) => !!c.g && (!i || COLS[i - 1].g !== c.g);
   // Each player's last answer in the log loaded (ms), any subject, fresher than the player list's (kept 2 minutes,
   // loadUsers).
   const LAST = ofAns('last', () => {
@@ -12319,18 +12400,17 @@ function renderUsers() {
   });
   // Their page activity (the Pages tab): a visit later than the last answer is their last activity (REE-237), marked.
   const USE = useAll();
-  const U = USERS.users
-    .map(u => ({
+  const U = pcSort(
+    USERS.users.map(u => ({
       ...u,
       ...activeAt(Math.max((u.id && LAST[u.id]) || 0, u.last || 0), u.id && USE[u.id], u.updated),
       use: (u.id && USE[u.id]) || null,
       pg: progOf(u)
-    }))
-    .sort((a, b) => {
-      const x = col.f(a),
-        y = col.f(b);
-      return (x < y ? -1 : x > y ? 1 : 0) * (sd === 'asc' ? 1 : -1) || b.at - a.at;
-    });
+    })),
+    col.f,
+    sd,
+    (a, b) => b.at - a.at
+  );
   const date = t => (t ? dateText(t, 'dm') : '–');
   const opts = n =>
     U.filter(u => u.name !== n)
@@ -12395,8 +12475,25 @@ function renderUsers() {
     u.by === 'visit'
       ? `<span class="adm-ago" data-t="${u.at}" title="${esc(dateText(u.at, 'dmhm'))}">${agoText(u.at)}</span> <small class="adm-seen" title="Opened the app, no answer since">visit</small>`
       : ago(u.at);
+  // The column chooser (REE-484), opened from the table's header: one row per group (the player's own columns, then each
+  // subject's), the group's chip showing or hiding all its columns, then a chip per column (the name always shows).
+  const chip = (attr, v, on, t) => `<button type="button" class="adm-fchip" ${attr}="${esc(v)}" aria-pressed="${on}">${t}</button>`,
+    chooser = !UCOPEN
+      ? ''
+      : `<div class="adm-ucols">${[
+          ...[['', 'Player', ALL.filter(c => !c.g && c.k !== 'name')], ...GRP.map(([S, L]) => [S.id, S.name, L])].map(
+            ([g, gt, L]) =>
+              `<div class="adm-ucrow"><button type="button" class="adm-fchip plain" data-ugrp="${esc(g)}" data-on="${L.every(c => !PF.hide.includes(c.k)) ? 1 : 0}">${esc(gt)}</button>${L.map(c => chip('data-ucol', c.k, !PF.hide.includes(c.k), c.t)).join('')}</div>`
+          ),
+          PF.hide.length || Object.keys(PF.w).length
+            ? `<div class="adm-ucrow"><button type="button" class="adm-fchip plain" data-ureset>Reset</button></div>`
+            : ''
+        ].join('')}</div>`;
+  // The table's horizontal scroll, kept across the draw that follows a replay or a column choice.
+  const sx0 = ((x = $v.querySelector('.adm-ucard > .adm-tscroll')) => (x ? x.scrollLeft : 0))();
   $v.innerHTML =
-    head +
+    shead(`<button type="button" class="adm-fchip plain" data-ucols aria-pressed="${UCOPEN}">Columns</button>`) +
+    chooser +
     kpis([
       ['Players', U.length],
       ['Active 7 d', act],
@@ -12409,15 +12506,17 @@ function renderUsers() {
     (!U.length
       ? '<p class="note">Nobody has signed in yet.</p>'
       : `
-    <section class="adm-scard adm-ucard"><div class="adm-tscroll"><table class="adm-tbl adm-utbl"><thead><tr class="adm-ugrp"><th colspan="${UCOLS.length}"></th>${GRP.map(
-      ([S, L]) => `<th colspan="${L.length}" class="adm-ug0">${esc(S.name)}</th>`
-    ).join('')}<th></th></tr><tr>${COLS.map(
-      ({k, t, tip, asc, g0}) =>
-        `<th${tip ? ` title="${esc(tip)}"` : ''}${g0 ? ' class="adm-ug0"' : ''}><button type="button" class="adm-usort" data-usort="${esc(k)}" data-uasc="${asc ? 1 : 0}" aria-pressed="${k === sk}">${t}${k === sk ? (sd === 'asc' ? ' ▴' : ' ▾') : ''}</button></th>`
+    <section class="adm-scard adm-ucard"><div class="adm-tscroll"><table class="adm-tbl adm-utbl"><thead><tr class="adm-ugrp">${pcSpans(
+      COLS
+    )
+      .map(({g, n}) => `<th colspan="${n}"${g ? ` class="adm-ug0">${esc(GRP.find(([S]) => S.id === g)[0].name)}` : '>'}</th>`)
+      .join('')}<th></th></tr><tr>${COLS.map(
+      (c, i) =>
+        `<th${c.tip ? ` title="${esc(c.tip)}"` : ''}${g0(c, i) ? ' class="adm-ug0"' : ''}${wCss(c) ? ` style="${wCss(c)}"` : ''}><button type="button" class="adm-usort" data-usort="${esc(c.k)}" aria-pressed="${c.k === sk}">${c.t}${c.k === sk ? (sd === 'asc' ? ' ▴' : ' ▾') : ''}</button><span class="adm-ures" data-ures="${esc(c.k)}" role="separator" aria-orientation="vertical" aria-label="Resize ${esc(c.t)}"></span></th>`
     ).join('')}<th></th></tr></thead><tbody>
       ${U.map(
         u =>
-          `<tr class="adm-urow${uOpen === u.name ? ' open' : ''}${isMe(u.id) ? ' me' : ''}" data-uopen="${esc(u.name)}">${COLS.map(c => `<td${c.g0 ? ' class="adm-ug0"' : ''}>${c.cl(u)}</td>`).join('')}<td>${uOpen === u.name ? '▾' : '▸'}</td></tr>${uOpen === u.name ? detail(u) : ''}`
+          `<tr class="adm-urow${uOpen === u.name ? ' open' : ''}${isMe(u.id) ? ' me' : ''}" data-uopen="${esc(u.name)}">${COLS.map((c, i) => `<td${g0(c, i) ? ' class="adm-ug0"' : ''}${wCss(c) ? ` style="${wCss(c)}"` : ''}>${c.cl(u)}</td>`).join('')}<td>${uOpen === u.name ? '▾' : '▸'}</td></tr>${uOpen === u.name ? detail(u) : ''}`
       ).join('')}</tbody></table></div></section>`) +
     (anon.length
       ? `<details class="adm-uremoved" open><summary>Not signed in (${anon.length})</summary><div class="adm-tscroll"><table class="adm-tbl"><thead><tr><th><input type="checkbox" data-aall aria-label="Select all"></th><th>Id</th>${SUBJECTS.map(S => `<th title="Answers in ${esc(S.name)}">${esc(S.name)}</th>`).join('')}<th>First</th><th>Last</th><th>Statistics</th></tr></thead><tbody>${anon
@@ -12446,20 +12545,85 @@ function renderUsers() {
     (USERS.removed.length
       ? `<details class="adm-uremoved"><summary>Removed (${USERS.removed.length})</summary><table class="adm-tbl">${USERS.removed.map(r => `<tr><td>${cut(r.name)}</td><td>${r.into ? `merged into <b>${cut(r.into)}</b>` : 'deleted'}</td><td>${date(r.time)}</td></tr>`).join('')}</table></details>`
       : '');
+  const sc = sx0 && $v.querySelector('.adm-ucard > .adm-tscroll');
+  if (sc) sc.scrollLeft = sx0;
   bindUsers();
 }
 function bindUsers() {
+  // A title sorts: the first click on a column up, the next down (on the column shown sorted, the other way).
   $v.querySelectorAll('[data-usort]').forEach(
     b =>
       (b.onclick = () => {
-        const k = b.dataset.usort,
-          a0 = b.dataset.uasc === '1' ? 'asc' : 'desc';
-        SF.ud = SF.us === k ? ((SF.ud || a0) === 'asc' ? 'desc' : 'asc') : a0;
+        const k = b.dataset.usort;
+        SF.ud = UCSORT.k === k ? (UCSORT.d === 'asc' ? 'desc' : 'asc') : 'asc';
         SF.us = k;
         store.set('reefid-admin-stats', SF);
         render();
       })
   );
+  // The column chooser: a column's chip shows or hides it, a group's chip all of the group's; Reset brings back every column
+  // at its own width. Kept on this device (ucSave).
+  const cols = e => [...$v.querySelectorAll(e)].map(b => b.dataset.ucol);
+  const tg = $v.querySelector('[data-ucols]');
+  if (tg)
+    tg.onclick = () => {
+      UCOPEN = !UCOPEN;
+      render();
+    };
+  $v.querySelectorAll('[data-ucol]').forEach(
+    b =>
+      (b.onclick = () => {
+        ucSave(pcSet(ucPrefs(), [b.dataset.ucol], b.getAttribute('aria-pressed') !== 'true'));
+        render();
+      })
+  );
+  $v.querySelectorAll('[data-ugrp]').forEach(
+    b =>
+      (b.onclick = () => {
+        const g = b.dataset.ugrp,
+          ks = cols(`[data-ucol]`).filter(k => (g ? k.startsWith(g + ':') : !k.includes(':')));
+        ucSave(pcSet(ucPrefs(), ks, b.dataset.on !== '1'));
+        render();
+      })
+  );
+  const rs = $v.querySelector('[data-ureset]');
+  if (rs)
+    rs.onclick = () => {
+      ucSave(pcPrefs({}));
+      render();
+    };
+  // A column's right edge drags to resize it; the cells follow the pointer, the width is kept when it is let go, and a
+  // double click on the edge gives the column back its own width.
+  $v.querySelectorAll('[data-ures]').forEach(h => {
+    const th = h.parentElement,
+      cells = () => {
+        const i = [...th.parentElement.children].indexOf(th) + 1;
+        return [th, ...$v.querySelectorAll(`.adm-utbl tr.adm-urow > td:nth-child(${i})`)];
+      };
+    h.onclick = e => e.stopPropagation();
+    h.ondblclick = () => {
+      ucSave(pcWidth(ucPrefs(), h.dataset.ures, null));
+      render();
+    };
+    h.onpointerdown = e => {
+      e.preventDefault();
+      const x0 = e.clientX,
+        w0 = th.getBoundingClientRect().width,
+        els = cells();
+      let w = w0;
+      h.setPointerCapture(e.pointerId);
+      h.classList.add('drag');
+      h.onpointermove = ev => {
+        w = pcClamp(w0 + ev.clientX - x0);
+        els.forEach(c => (c.style.cssText = ucWidthCss(w)));
+      };
+      h.onpointerup = h.onpointercancel = () => {
+        h.onpointermove = h.onpointerup = h.onpointercancel = null;
+        h.classList.remove('drag');
+        if (w !== w0) ucSave(pcWidth(ucPrefs(), h.dataset.ures, w));
+      };
+    };
+  });
   const rl = $v.querySelector('[data-uload]');
   if (rl)
     rl.onclick = () => {
