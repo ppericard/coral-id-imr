@@ -11,7 +11,7 @@ connector: columns B to O, R to W and Y; never column A, P, Q or X), and the fol
 outside the repository and are deleted after the run. **Public inputs**, from the checkout: `core.js`, the photo
 records, `tools/studies/ree395/photo-memory/state.json` and the two tools it builds on.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/learned/learned.js <export-ob.json> <folds.json> [--json <report.json>]
