@@ -167,7 +167,7 @@ test('with the switch on: every replay takes the served model, its photos named 
     const o = C.stateFor('coral', rv, STM, PM);
     assert.ok(o && o.M === STM.coral && o.fix === true);
     const r = log(1)[0];
-    assert.deepStrictEqual(o.keys(r), {fmt: C.fmtOf(r[5], 4), unit: r[2], species: 'Aa ax'});
+    assert.deepStrictEqual(o.keys(r), {fmt: C.fmtOf(r[5], 4), unit: r[2], species: 'Aa ax', photo: 'ph0.jpg'});
     assert.deepStrictEqual(o.ph(r), ['ph0.jpg'], 'a photo with no observation is its own');
     assert.deepStrictEqual(o.ph({...r, 6: 'ph1.jpg ph3.jpg'}), ['i100', 'i101']);
     assert.strictEqual(C.stateFor('coral', rvElo('coral'), STM, PM), undefined, 'an older rules version replays with the Elo');
@@ -261,11 +261,13 @@ test('the game question under the state: the served model, its keys and the obse
     {f: 'c.jpg', t: ''}
   ];
   const st = C.stateQuestion(M, 'coral:genus:Acropora', 'k4', seen, 'know');
-  assert.deepStrictEqual(st.keys, {fmt: 'k4', unit: 'coral:genus:Acropora', species: 'Acropora cytherea'});
+  // the photos shown are one node of their own, whatever their order
+  assert.deepStrictEqual(st.keys, {fmt: 'k4', unit: 'coral:genus:Acropora', species: 'Acropora cytherea', photo: 'a.jpg b.jpg c.jpg'});
   // confirmed only at the genus (ct; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the unit alone
   assert.deepStrictEqual(C.stateQuestion(M, 'coral:genus:Acropora', 'k4', [{...seen[0], ct: 'Acropora'}], 'know').keys, {
     fmt: 'k4',
-    unit: 'coral:genus:Acropora'
+    unit: 'coral:genus:Acropora',
+    photo: 'a.jpg'
   });
   assert.deepStrictEqual(st.ph, ['i42', 'c.jpg'], 'one memory per observation');
   assert.strictEqual(st.fix, true);

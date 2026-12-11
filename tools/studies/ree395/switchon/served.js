@@ -227,7 +227,36 @@ function guessOf(G, s) {
   if (GUESS_SERVED[s] !== 'classes' || !S || !S.classes || S.classes.passes !== true || !S.gs || !S.classes.q0) return null;
   return {q0: S.classes.q0, u: S.gs.u};
 }
-function served(pr6, mem, priors, params, guess) {
+// ---- The photo level with its descriptor prior (REE-494; docs/reviews/2026-12-11-photo-prior-part.md), switched off.
+// The served form core.js reads (stateKeys' photo key, statePrior: a level's w and c), written from the two levels of
+// the offline fit's photo part as a refit records them (B: {levels: [desc with its weights_joint, photo with its
+// tau_joint and nodes]}; ../photo-prior judged them, its record keeps no node), only what the fit switched on:
+// - the descriptor prior (desc on): w, the weights at the fit with every level on, and c, each unit's centre (the
+//   weights times the mean descriptors of that unit's photos: X.c, which the refit computes from the content files), so
+//   a photo no node holds starts at what its descriptors give, centred on its unit;
+// - the photo's own part (photo on): its spread and its nodes, each the node's prior mean (X.prior(key): what the
+//   descriptors of its photos give, centred) plus its fitted effect; off: no node and no spread, every photo read at
+//   its prior alone.
+// k: the subject's scale (baseOf). served() adds the level to the subjects it is handed for (photo: {subject: the
+// level}); build() hands none, so no served model holds it until a refit of the levels with it in, the state's replay
+// and a rules version per subject switch it on.
+function photoOf(B, k = 1, X = {}) {
+  const lv = id => ((B && B.levels) || []).find(t => t.id === id) || {},
+    d = lv('desc'),
+    p = lv('photo');
+  if (!d.on && !p.on) return null;
+  const prior = d.on && typeof X.prior === 'function' ? X.prior : () => 0,
+    each = (o, f) => Object.fromEntries(Object.entries(o || {}).map(([key, v]) => [key, f(v, key)]));
+  return {
+    id: 'photo',
+    sign: -1,
+    sd: p.on ? round(p.tau_joint * k, 4) : 0,
+    q: 0,
+    nodes: p.on ? each(p.nodes, ([m, v], key) => [round((prior(key) + m) * k, 4), round(v * k * k, 4)]) : {},
+    ...(d.on ? {w: each(d.weights_joint, ([x]) => round(x * k, 4)), c: each(X.c, x => round(x * k, 4))} : {})
+  };
+}
+function served(pr6, mem, priors, params, guess, photo = {}) {
   const coral = baseOf(pr6, mem, 'coral'),
     fish = baseOf(pr6, mem, 'fish'),
     slug = {M: pooledOf(coral.M, fish.M), k: 1};
@@ -240,7 +269,14 @@ function served(pr6, mem, priors, params, guess) {
     const P = (priors.subjects || {})[s] || {},
       t = timeOf((((params || {}).subjects || {})[s] || {}).time, k),
       gs = guessOf(guess, s);
-    const X = {...M, pr: P.pr || {}, sc: {t0: P.t0 === undefined ? 0 : P.t0, k}, ...(t ? {t} : {}), ...(gs ? {gs} : {})};
+    const X = {
+      ...M,
+      ...(photo[s] ? {b: [...M.b, photo[s]]} : {}),
+      pr: P.pr || {},
+      sc: {t0: P.t0 === undefined ? 0 : P.t0, k},
+      ...(t ? {t} : {}),
+      ...(gs ? {gs} : {})
+    };
     out[s] = {v: fp(X), ...X};
   });
   return out;
@@ -267,7 +303,7 @@ const readJ = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const build = () => served(readJ(PR6), fs.existsSync(MEMF) ? readJ(MEMF) : null, readJ(PRIORS), readJ(PARAMS), fs.existsSync(GUESSF) ? readJ(GUESSF) : null);
 
 if (require.main !== module) {
-  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, JUDGED, GUESS_SERVED, guessOf, served, gsText, build, fp, GS, PARAMS};
+  module.exports = {RULE, choiceOf, devicesOf, typical, priorsOf, baseOf, pooledOf, timeOf, photoOf, JUDGED, GUESS_SERVED, guessOf, served, gsText, build, fp, GS, PARAMS};
   return;
 }
 
