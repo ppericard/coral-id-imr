@@ -3197,3 +3197,13 @@ his remarks that answer no question are left out (the report keeps them).
   dans le code»: shown to IMR RAs too, at the same moment as everyone; no exception of its own, no parallel trigger (it
   is folded into the Scientific names offer's moment). Amends the 09:27 proposal's "skipped for an IMR RA". Applied:
   docs/spec/cards.md "The names step"; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **10:46 to 10:48, the names card adds, and the six IMR genera stay (REE-475, #1909).** At 10:46: «On n'a jamais,
+  jamais, dit que c'etait l'un ou l'autre...». To «On pourrait plutôt demander « Lesquels veux-tu ajouter ? », en cochant
+  l'un, l'autre ou les deux, sans rien éteindre»: «plutot oui». To the six IMR-course genera opening from Open Water for an
+  IMR RA whatever the names rows say: «Oui, c'est une exception justifie par le parcours pedagogique»; to «c'etait
+  toujours ce qui etait prevu non?»: yes, until #1909 an IMR RA skipped the names step, so their scientific row stayed on.
+  Decides: the names card is a tick for Common names and one for Scientific names (either, both or none) and turns
+  nothing off, a row already on staying on; the six genera (Chromis, Dascyllus, Pomacentrus, Amphiprion, Heniochus, Naso)
+  are a declared subject-path exception (rule S1) that the Scientific names row's Off does not take away. Applied:
+  docs/spec/cards.md "The names step"; spec/fish-game.md; FISH_PATH.md "Which names a player learns"; DESIGN.md;
+  tests/scigenera.test.js lists the exception; record: docs/decisions/2026-12-11-level-question-removed.md.

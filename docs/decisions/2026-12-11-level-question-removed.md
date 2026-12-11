@@ -1,6 +1,6 @@
 # The first-launch level question is removed, with its replacements
 
-Date: 2026-12-11. PR: #1909. Rules or docs touched: L10, S1, W19; LEARNING.md "The first-launch question"; docs/spec/cards.md; docs/FISH_PATH.md; REE-475, REE-456.
+Date: 2026-12-11. PR: #1909. Rules or docs touched: L10, S1, W19; LEARNING.md "The first-launch question"; docs/spec/cards.md; docs/spec/fish-game.md; docs/FISH_PATH.md; REE-475, REE-456.
 
 ## Context
 
@@ -33,6 +33,21 @@ inferred at 50. The first-launch question is now "Are you in IMR's Research Assi
   Scientific names offer card is (the set's `due`, `quiz.js` `bonusOfferDue`), and `bonusOfferShow` shows the names card in
   the offer's place, one card. No exception for an IMR player, and no preset of the names rows for one is written by it; a
   record that already holds names rows keeps them and is not asked.
+- The names card asks which names to add, and turns nothing off. It first offered three exclusive answers (Common names,
+  Scientific names, Both), two of which turned a row off. Pierre, 10:46: «On n'a jamais, jamais, dit que c'etait l'un ou
+  l'autre...»; to «On pourrait plutôt demander « Lesquels veux-tu ajouter ? », en cochant l'un, l'autre ou les deux, sans
+  rien éteindre», 10:48: «plutot oui». So the card is a tick for Common names and one for Scientific names, either, both
+  or none, then Done: a row already on is shown ticked and stays on, a ticked row is turned on, and a row not ticked is
+  left as it plays (an offer answered "Not now"). Common names are on by default, so they are always shown already on when
+  the card is asked. The card keeps no mark of its own: closing it writes the rows (`app.js` `namesAnswer`).
+- The six IMR-course genera (Chromis, Dascyllus, Pomacentrus, Amphiprion, Heniochus, Naso) open from their family's Open
+  Water for an IMR RA whatever the names rows say. Until this PR an IMR RA skipped the names step, so their Scientific
+  names row always stayed on; showing them the step exposed that the row's Off took the course's genera away. Pierre,
+  10:48: «Oui, c'est une exception justifie par le parcours pedagogique», and «c'etait toujours ce qui etait prevu non?»:
+  yes. It is a declared subject-path exception (rule S1): the Scientific names set declares `keep: true` (`app.js`
+  `UNITS` fish `sets`), read by `autoOf`, and `tests/scigenera.test.js` lists the sets that keep their auto units under an
+  Off (this one only). Only the genera stay: the species by their scientific names that hang from them follow the row
+  (`sciUp`), and the What I learn row says so when it is Off (`rowOffLine`).
 
 Players who already answered keep what they have: nothing in a record is rewritten; the former level answers, their
 history, their prior and `ease` are read as before.
@@ -44,10 +59,13 @@ history, their prior and `ease` are read as before.
 - A player with no record, whatever their answers so far, is asked the IMR question on a card (an existing player past 50
   answers was never asked before, the answer being inferred).
 - A yes keeps the `imr` answer's start prior (p 0.5), as every IMR answer had; a no is the default player's (p 0).
-- An RA who answers "Common names" turns off the Scientific names row, which the IMR course's genera came with (the row's
-  Off stops what the set brings by itself): their own choice, the same as turning the row off in What I learn.
-- The names card is asked once with no mark of its own: every way out of it writes the rows it names (`app.js`
+- The names card turns nothing off, so it cannot take the course's genera from an RA, and no question on screen is left
+  about a unit the answer took out of play (the pool only grows: `tests/namesrows.test.js`). The What I learn row's Off
+  still stops every other genus of the set and the species, and for an IMR RA keeps the six course genera.
+- The names card is asked once with no mark of its own: every way out of it writes the rows it offers (`app.js`
   `namesAnswer`, as the offer's buttons do), so the rows are no longer fresh.
+- The basics offer is marked offered by its buttons, not by being shown: a card closed unanswered (the tour's Back closes
+  the one the quiz made under it) comes back when the quiz does.
 - `core.js` loses `startCheck`, `startBand`, `levelFit`, `startNext`, `startInfer` and the `CHOICE` thresholds; the sheet
   script's embedded core follows (changes file).
 - The opening's pace (`openPace`, `OPEN.MAX`) is unchanged; following the state's certainty waits for REE-474.

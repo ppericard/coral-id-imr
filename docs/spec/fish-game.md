@@ -91,8 +91,8 @@ Pierre, 2026-11-18 (Q396, Q400 D, Q401 A, Q402 A, Q404 A); decision record
 place, `app.js` `UNITS[id].learn`: `{name, line(), when(), self(), k}`, `k` the opt-in set the row switches (in
 `SUBJECTS` `optin`, so the choice syncs and merges). The fish: Common names (`sp`) and
 Scientific names (`sci`: the genera, and through `sciUp` their species); the sea slugs: Species (`ssp`); the corals: none,
-so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, when a row has one. The fish set these rows once, in the names step asked when their first family reaches Advanced
-([cards.md](cards.md#the-names-step): `UNITS[id].namesStep`, `namesSet`).
+so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, when a row has one. The fish add these rows, once, in the names step (a tick for each, nothing turned off) asked when their first family reaches Advanced
+([cards.md](cards.md#the-names-step): `UNITS[id].namesStep`, `namesAnswer`).
 
 - **A row's state** (`rowOn`): on while not turned off on the card (`Q[k + 'O']`) and either turned on (`Q[k]` true) or
   bringing its units by itself (`self()`: the species; an IMR player's scientific genera, "I'm at IMR" meaning both). A
@@ -103,7 +103,14 @@ so no card and no Home link. `learnRows()` keeps the rows whose `when()` holds, 
 - **Off** (`learnSet(k, false)`): `Q[k]` false and `Q[k + 'O']` true; `autoOf(S)` then returns nothing, so the units the
   set brings by itself stop too (Q404 A), at every reader (`bonusList`, `setLater`, `shareFree`, `sciUp`, the back
   card). A card's "Not now" or "Close them for now" writes `Q[k]` false alone and keeps them, as before. The units keep
-  their bars and the score its one scale (Q402 A). Both fish rows off leaves the families, allowed (Q404 A).
+  their bars and the score its one scale (Q402 A). Both fish rows off leaves the families, allowed (Q404 A) and, for an
+  IMR player, the course's genera. **One declared exception** (rule S1; Pierre, 2026-12-11 10:48, «c'est une exception
+  justifie par le parcours pedagogique»): the Scientific names set declares `keep: true`, so its auto units, the six
+  genera the IMR course teaches (Chromis, Dascyllus, Pomacentrus, Amphiprion, Heniochus, Naso), open from their family's
+  Open Water for an IMR player whatever the names rows say, the row's Off included (`autoOf`); the species by their
+  scientific names that hang from them stop with the row (`sciUp`), and the row's line then says the course's genera stay
+  (`UNITS` `learn` `off`, `rowOffLine`). `tests/scigenera.test.js` lists the sets that keep their auto units under an Off
+  (only this one: a new one is declared there); the species set's auto units still stop.
 - **On** (`learnSet(k, true)`): `Q[k]` true, `Q[k + 'O']` removed, never `Q.sciH`: a level turned on comes as its
   parent reaches the usual threshold, never sooner (Q401 A).
 - **Sync and merge**: `O` travels with the choice (`sync.js` `mergeSubject`'s suffixes) and goes with a reset; `core.js`

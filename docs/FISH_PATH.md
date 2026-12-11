@@ -80,7 +80,11 @@ is the design's shorthand, and internal identifiers may keep it.
   pace (Q219); of "Surgeonfish vs Unicornfish" only Naso is a genus unit, and a Naso photo asked at family level is right as
   Surgeonfishes (Q220); a photo of another genus of the family keeps the family as its answer (Q221). Every player with that
   answer, existing ones included (Pierre, 2026-11-08), and anyone who ever answered it, whatever the answer now (Q227: the
-  fallback card had moved strong IMR players to "I know reef fish well"). docs/LEARNING.md "Fish: scientific genera".
+  fallback card had moved strong IMR players to "I know reef fish well"). **Whatever the names rows say** (Pierre, 2026-12-11
+  10:48, «Oui, c'est une exception justifie par le parcours pedagogique»; «c'etait toujours ce qui etait prevu non?»): these six
+  genera open from their family's Open Water for an IMR player even when the Scientific names row is Off, a declared exception
+  (rule S1; [spec](spec/fish-game.md#the-what-i-learn-card-names-rows)); the other genera and the species by their scientific
+  names follow the row. docs/LEARNING.md "Fish: scientific genera".
 - **The right genus alone is a smaller fault** (Pierre, 2026-11-17, Q394 A; replaces the partial credit of 2026-11-04): when a
   species' scientific name is asked and the player types the right genus only, it counts as a quarter of a miss on the species'
   scientific name, never a gain ("Questions and choices at the species level").
@@ -89,8 +93,8 @@ is the design's shorthand, and internal identifiers may keep it.
 
 ## Which names a player learns (Pierre, 2026-11-04)
 
-- The player chooses, at the fish welcome and any time on the fish's **"What I learn"** card (My progress; a Home line opens it), not
-  in ⚙ (Pierre, 2026-11-18, Q396, Q400 D): **common names**, **scientific names**, or **both**. Each names row is on or off, a
+- The player chooses, on the names card once the first family reaches Advanced and any time on the fish's **"What I learn"** card (My
+  progress; a Home line opens it), not in ⚙ (Pierre, 2026-11-18, Q396, Q400 D): **common names**, **scientific names**, or **both**. Each names row is on or off, a
   families-only player allowed (Q404 A); a row turned on comes as its parent reaches the usual threshold (Q401 A); a row turned off
   stops being asked and its units keep their bars (Q402 A). **Built** (the card's names rows,
   [spec](spec/fish-game.md#the-what-i-learn-card-names-rows)): the card on My progress with its Common names and Scientific
@@ -98,7 +102,10 @@ is the design's shorthand, and internal identifiers may keep it.
   The **names step** ([decision](decisions/2026-11-21-fish-welcome-names-step.md),
   [spec](spec/cards.md#the-names-step)): asked when the player's first family reaches Advanced (since 2026-12-11, REE-475;
   it was at the welcome, right after the level question), of every player, an IMR one included (Pierre, 2026-12-11 09:43), in the place
-  of the Scientific names offer card; it sets those rows. Not yet: the card's other levels (Bonus genera, Beyond the IMR course, Open all).
+  of the Scientific names offer card. It asks which names to **add**, a tick for Common names and one for Scientific names (either,
+  both or none), and turns nothing off: a row already on is shown ticked and stays on (Pierre, 2026-12-11 10:48, «plutot oui» to
+  «Lesquels veux-tu ajouter ? … l'un, l'autre ou les deux, sans rien éteindre»; at 10:46: «On n'a jamais, jamais, dit que c'etait
+  l'un ou l'autre...»). Not yet: the card's other levels (Bonus genera, Beyond the IMR course, Open all).
 - **"I'm at IMR (Research Assistant programme)"** = both, with scientific names early (EventMeasure takes scientific names).
 - **One score scale for everyone**, whatever the choice, so the leaderboards stay comparable ("My progress (fish)").
 

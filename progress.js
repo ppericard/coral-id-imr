@@ -70,7 +70,7 @@ function learnCard(rows = learnRows(), open) {
   // A row in part (app.js rowState: an IMR player's IMR genera alone) has neither button pressed and says what plays.
   const row = r => {
     const s = rowState(r),
-      line = s === 'off' ? 'Off. Your progress on them is kept.' : s === 'part' ? r.part() : r.line();
+      line = s === 'off' ? rowOffLine(r) : s === 'part' ? r.part() : r.line();
     return `<div class="wilrow${s === 'off' ? ' off' : ''}"><div class="wiltxt"><b>${esc(r.name)}</b><small>${esc(line)}</small></div><div class="seg" role="group" aria-label="${esc(r.name)}">${[
       ['1', 'On', 'on'],
       ['0', 'Off', 'off']
@@ -92,7 +92,7 @@ function learnBind() {
         NEXTQ = null;
         learnSet(r.k, on);
         quizBoard();
-        appToast(on ? `${r.name} on. ${r.line()}` : `${r.name} off. Your progress on them is kept.`, 6000);
+        appToast(on ? `${r.name} on. ${r.line()}` : `${r.name} ${rowOffLine(r).replace(/^Off/, 'off')}`, 6000);
       })
   );
   const d = document.getElementById('wil');

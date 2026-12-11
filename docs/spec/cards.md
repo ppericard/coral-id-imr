@@ -114,21 +114,26 @@ per subject (`BASICS_OFFERED`); never once the module is done. After the IMR que
 
 ### The names step
 
-A subject may declare a names step (`app.js` `UNITS[id].namesStep`: `q`, `lede`, `opts` (`id`, `name`, `line`, `rows`: each
-What I learn row, by its set `k`, on or off)); the fish do ([decision](../decisions/2026-11-21-fish-welcome-names-step.md),
-docs/FISH_PATH.md "Which names a player learns"): "Which names do you want to learn?", **Common names**, **Scientific
-names**, **Both**, as the same big buttons. It has no trigger of its own: it is asked where the Scientific names offer card is,
-on a card at a break in the quiz, once the player's first family reaches Advanced (the set's `due`, `app.js` `UNITS` fish
-`sets`, read by `quiz.js` `bonusOfferDue`); `bonusOfferShow` shows the names card (`quiz.js` `namesAskShow`, own class
-`namesq`) in the offer's place when the subject declares a step for that set's row and `namesAsk` holds, so the player meets
-one card, reached the one way. The rule is the same for every player, an IMR one included (Pierre, 2026-12-11 09:43); until
-then the default holds (common names). `namesAsk`: every row it sets is on offer (`learnRows`: the species level, rule D4)
-and none was chosen yet (`Q[k]`, `Q[k + 'O']` unset: a player who already plays keeps what they have). `namesSet(id)` turns
-each named row on or off through `learnSet`, only where it is not so already; `namesAnswer(id)` (the card's answer; no id,
-Escape: the default) also writes every row the answer names that has no choice yet, on or off as the offer's buttons do
-(`bonusSet`), a row that reads as on by itself (an IMR player's Scientific names) included, so the offer is answered and
-the step is not asked again: **Common names**, or Escape, leave the Scientific names set off (What I learn turns it on any
-time); **Scientific names** and **Both** turn the Scientific names row on. It opens nothing early (Q401 A) and moves no progress.
+A subject may declare a names step (`app.js` `UNITS[id].namesStep`: `q`, `lede`, and `rows`, one entry for each What I learn
+row it offers, keyed by its set `k`: `line`, and `part` for a row only partly on); the fish do
+([decision](../decisions/2026-11-21-fish-welcome-names-step.md), docs/FISH_PATH.md "Which names a player learns"): "Which
+names do you want to add?", a tick for **Common names** and one for **Scientific names**, each ticked or not (either, both
+or none), then **Done**. It asks which paths to add and turns nothing off (Pierre, 2026-12-11 10:48, «plutot oui» to
+«Lesquels veux-tu ajouter ? … l'un, l'autre ou les deux, sans rien éteindre»): a row already fully on (Common names, on by
+default) is shown ticked and fixed, "Already on"; the Scientific names row of an IMR player, only partly on, is free and
+says the course's genera already come from Open Water. It has no trigger of its own: it is asked where the Scientific names
+offer card is, on a card at a break in the quiz, once the player's first family reaches Advanced (the set's `due`,
+`app.js` `UNITS` fish `sets`, read by `quiz.js` `bonusOfferDue`); `bonusOfferShow` shows the names card (`quiz.js`
+`namesAskShow`, own class `namesq`) in the offer's place when the subject declares a step for that set's row and `namesAsk`
+holds, so the player meets one card, reached the one way. The rule is the same for every player, an IMR one included
+(Pierre, 2026-12-11 09:43); until then the default holds (common names). `namesAsk`: every row it offers is on offer
+(`learnRows`: the species level, rule D4) and none was chosen yet (`Q[k]`, `Q[k + 'O']` unset: a player who already plays
+keeps what they have). `namesAnswer(ticked)`, written once when the card closes (Done, or Escape: what is ticked then),
+turns on each ticked row that is not fully on (`learnSet`) and writes every other row of the step that has no choice yet
+as the offer's buttons do (`bonusSet`: on for a row fully on, "Not now" for one not ticked), so the offer is answered and
+the step is not asked again, with no mark of its own. A row not ticked stays as it plays: an IMR player's course genera
+come all the same. Nothing is turned off, so no unit leaves the pool and a question on screen is never replaced. The
+first free tick takes the focus, so Enter does not answer the card. It opens nothing early (Q401 A) and moves no progress.
 
 ### The record
 

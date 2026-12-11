@@ -1699,7 +1699,8 @@ not logged `|h` ([the decision](decisions/2026-12-05-reserve-take-back.md)). Che
 The scientific genera of every circle's families are units too (`core.js` `treeGenSets`, `app.js` `treeGenera`): a
 photo, then genus names, the sibling genera as look-alikes. Offered to every player as an opt-in set; once on, each
 genus opens once its family is at Advanced (`app.js` `sciOpen`). A player who ever answered "I'm at IMR" gets the IMR
-genera without the offer, each once its family is at Open Water. **Families met first**: while a slate family may
+genera without the offer, each once its family is at Open Water, whatever the names rows say (a declared exception: the
+course teaches them; the row's Off keeps them, `app.js` `autoOf` and the set's `keep`). **Families met first**: while a slate family may
 still open, the genera wait (`model.js` `laterWaits`). Their share of the questions follows "The rank share".
 
 **Do the genera delay the families?** Measured read-only on 2026-11-20 (rated world, fish, `--app truth`, learner

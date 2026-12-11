@@ -33,7 +33,8 @@ true for one subject only, with what it switches on and its ROADMAP row). Each r
   of the former opt-in circles is not read. In the subject's quiz settings `Q`, for a set `k`: `Q[k]` true is on and
   `Q[k + 'T']` the time it was chosen; for a part of the slate opened by choice, `Q[k + 'N']` its "Not now" count and
   `Q[k + 'A']` the answer clock at the last one (`model.js` `tally`, `clockMarks`); `Q[k + 'O']` turned off on the What I learn card (`app.js` `learnSet`:
-  the units the set brings by itself stop too). `app.js` `UNITS[id].sets` are the sets of units off the slate (a card, a
+  the units the set brings by itself stop too, but the fish IMR course's genera: a declared exception, fish-game.md "The
+  What I learn card"). `app.js` `UNITS[id].sets` are the sets of units off the slate (a card, a
   ⚙ row), `UNITS[id].opens` the slate units that open once on (a card, a My progress button);
 - `ach`, `achs` and `board`: every subject has its own achievements (`core.js` `ACH`, `FISH_ACH`, `SEASLUG_ACH`, in the
   shared record under ids of its own) and its own leaderboard; `achFeats` (the corals) keeps the shared record's feats

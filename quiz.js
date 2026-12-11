@@ -2905,52 +2905,54 @@ function startAskShow(cur) {
   });
   d.ulDone = () => (d.close('sync'), quizPhoto(cur));
 }
-// The names step (app.js UNITS namesStep, namesAsk): common names, scientific names or both, on a card at the break the
+// The names step (app.js UNITS namesStep, namesAsk): which names to add, a tick for each, on a card at the break the
 // Scientific names offer card falls due (the player's first family at Advanced; bonusOfferShow): this card takes its place,
-// so the player meets one card, reached the one way the offer is. An answer sets the What I learn rows (namesSet) and writes
-// every row it names that has no choice yet (namesAnswer), as the offer's buttons do, so the offer is answered and the step
-// is not asked again: "Common names", and Escape (the default), leave the Scientific names set off (My progress, What I
-// learn, turns it on any time). A card closed by leaving the page is unanswered and comes back, as the offers do.
-// Its own card class, not startq: the question's card is the one the sync closes (model.js startMerge).
+// so the player meets one card, reached the one way the offer is. Done, and Escape, write what is ticked (namesAnswer): a
+// ticked row is turned on, the offer is answered either way, so the step is not asked again, and nothing is turned off. A
+// card closed by leaving the page is unanswered and comes back, as the offers do. Its own card class, not startq: the
+// question's card is the one the sync closes (model.js startMerge). The first tick takes the focus, so Enter never answers it.
 function namesAskShow() {
-  const N = namesDecl();
+  const N = namesDecl(),
+    // read from the card itself: a button's on runs once the card is closed and out of the page
+    ticked = () => [...d.querySelectorAll('[data-names]:checked')].map(x => x.dataset.names);
   const d = cardShow({
     kind: 'feature',
     cls: 'namesq',
     kick: 'A quick question',
     title: N.q,
     label: N.q,
-    body: `<p>${esc(N.lede)}</p>${namesOptsHtml(null)}`,
-    esc: () => (namesAnswer(), d.close('esc')),
-    onClose: topUp,
-    bind: d =>
-      d.querySelectorAll('[data-names]').forEach(
-        b =>
-          (b.onclick = () => {
-            namesAnswer(b.dataset.names);
-            d.close('pick');
-          })
-      )
+    body: `<p>${esc(N.lede)}</p>${namesOptsHtml()}`,
+    primary: {text: 'Done', attr: 'data-namesdone', on: () => namesAnswer(ticked())},
+    esc: () => (namesAnswer(ticked()), d.close('esc')),
+    focus: '[data-names]:not(:disabled)',
+    onClose: topUp
   });
 }
 // The basics module (Coral basics, Fish basics, Sea slug basics) offered to every new player of a subject that has one,
 // before the first cards: about 5 minutes, then the quiz; the skip button says the player knows it all (REE-475). A new
-// player has no answer and has met no unit yet. Offered once a visit per subject (BASICS_OFFERED): a player who skips and
-// leaves before the first cards is offered it again on a later visit, until the first cards are met. Only while the module
-// is not done, and only for a subject that has one (app.js basicsDue), in its words (UNITS basics).
+// player has no answer and has met no unit yet. Offered until answered, once a visit per subject (BASICS_OFFERED, marked by
+// either button, never by showing the card: one closed unanswered, as the tour's Back does under it, comes back): a player
+// who skips and leaves before the first cards is offered it again on a later visit, until the first cards are met. Only
+// while the module is not done, and only for a subject that has one (app.js basicsDue), in its words (UNITS basics). One
+// card at a time.
 const BASICS_OFFERED = new Set();
-const basicsOfferDue = () => !BASICS_OFFERED.has(SUBJ.id) && basicsDue() && answersSoFar() === 0 && !slateGenera().some(introduced);
+const basicsOfferDue = () =>
+  !BASICS_OFFERED.has(SUBJ.id) &&
+  !document.querySelector('.unlock.basicsq') &&
+  basicsDue() &&
+  answersSoFar() === 0 &&
+  !slateGenera().some(introduced);
 function basicsOfferShow(cur) {
-  const W = basicsWords();
-  BASICS_OFFERED.add(SUBJ.id);
+  const W = basicsWords(),
+    said = () => BASICS_OFFERED.add(SUBJ.id);
   cardShow({
     kind: 'tip',
     cls: 'startq basicsq',
     kick: W.kick,
     title: `Start with ${W.name}?`,
     body: `<p>${esc(W.offer)}</p>`,
-    primary: {text: `${W.name} (5 min)`, attr: 'data-basics', on: () => go('basics')},
-    secondary: {text: 'Nah, I know it all already 😎', attr: 'data-skip', on: () => quizPhoto(cur)},
+    primary: {text: `${W.name} (5 min)`, attr: 'data-basics', on: () => (said(), go('basics'))},
+    secondary: {text: 'Nah, I know it all already 😎', attr: 'data-skip', on: () => (said(), quizPhoto(cur))},
     esc: 2, // Escape: the quiz
     note: `Learn › ${W.name}, any time.`
   });
