@@ -8705,7 +8705,7 @@ function cropEditor(p, opt) {
 // subject: a subject's own part (SUBJECTS admin cur: fish, seaslug), and every other key the corals' (cur '').
 const draftOut = D =>
   Object.keys(D || {}).reduce((out, k) => {
-    const S = SUBJECTS.find(x => x.admin && x.admin.cur === k) || SUBJECTS.find(x => x.admin && x.admin.cur === ''),
+    const S = SUBJECTS.find(x => curKey(x) === k) || SUBJECTS.find(x => !curKey(x)),
       v = doorOut(D[k], S && S.id);
     return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
   }, D);
