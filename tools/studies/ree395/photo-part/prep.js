@@ -1,6 +1,7 @@
 // REE-437, step 3 of the engine rewrite: the fit's rows with the photo part's keys (README.md beside this file).
 // Read-only. The rows are the offline fit's own (../rewrite-pr5/prep.js rowsOf: the same private replies, the same
-// columns, devices as D1, D2..., never column A, B, P, Q or X); this file only adds to each row what three levels read:
+// columns, players as P1, P2... from column A when given, else devices as D1, D2...; never column B, P, Q or X); this
+// file only adds to each row what three levels read:
 //   o    the specimen: the observation its photos come from (core.js statePhotoMap, obsKey: the key of the state's
 //        photo memory; a photo without one is its own); '' when the photos shown come from several, or there is none
 //   kn   whether every photo shown has a record in today's content files (a count for the run's reading; no level)
@@ -78,7 +79,7 @@ const rd = f => {
   return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : null;
 };
 const S = {C: require(path.join(REPO, 'core.js')), A: require(path.join(REPO, 'analysis.js')), TT: require(path.join(REPO, 'taxtree.js')), rd};
-const B = {cg: P5.block(RAW, 'cg-'), l: P5.block(RAW, 'l-'), rv: P5.block(RAW, 'rv-'), y: P5.block(RAW, 'y-')};
+const B = {cg: P5.block(RAW, 'cg-'), l: P5.block(RAW, 'l-'), rv: P5.block(RAW, 'rv-'), y: P5.block(RAW, 'y-'), a: P5.block(RAW, 'a-')};
 const X = addParts(P5.rowsOf(B, S), S);
 fs.writeFileSync(OUT, JSON.stringify({v: 1, rows: X.rows, nodes: X.nodes, first: Math.min(...B.cg.keys()), last: Math.max(...B.cg.keys())}));
 // Per subject: the answers, those with a photo logged, with every photo found in today's records (and the devices with
@@ -101,4 +102,4 @@ Object.values(by).forEach(n => {
   n.devices_100_record = Object.values(n.dev).filter(x => x >= 100).length;
   delete n.dev;
 });
-console.log(`rows ${X.rows.length}; devices ${X.devices}; left out ${JSON.stringify(X.left)}; ${JSON.stringify(by)}`);
+console.log(`rows ${X.rows.length}; players ${X.players} (by ${X.keyedBy}); left out ${JSON.stringify(X.left)}; ${JSON.stringify(by)}`);
