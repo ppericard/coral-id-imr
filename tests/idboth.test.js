@@ -290,7 +290,7 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
     H = n => colOf(old, 'Answers', n);
   assert.strictEqual(A.rows.length, 10);
   // the scheme's spelling is what the log holds, whichever the app sent (the corals' too, from step 6c:
-  // tests/idswitchcoralsheet.test.js)
+  // tests/idswitchsheet.test.js)
   const row = id => A.rows.find(r => r[H('Id')] === id),
     get = (id, n) => row(id)[H(n)];
   assert.strictEqual(get('c1', 'Choices'), 'coral:genus:Acropora coral:genus:Montipora coral:genus:Porites coral:genus:Pocillopora');
@@ -306,8 +306,7 @@ test('answers: each spelling is logged as the same rows, in the form the sheet k
   assert.strictEqual(get('c2', 'Mode'), 'quiz-duel|coral:genus:Acropora|coral:genus:Montipora');
   assert.strictEqual(get('c3', 'Mode'), 'quiz|t', 'a mode’s word is no unit');
   assert.strictEqual(get('c4', 'Answered'), '');
-  // the fish and the sea slugs are kept in the scheme's spelling (their switches: tests/idswitchfishsheet.test.js,
-  // tests/idswitchsheet.test.js)
+  // the fish and the sea slugs are kept in the scheme's spelling (their switches: tests/idswitchsheet.test.js)
   assert.deepStrictEqual([get('f1', 'Genus shown'), get('f1', 'Answered')], ['fish:family:Damselfishes', 'fish:family:Butterflyfishes']);
   assert.strictEqual(get('f2', 'Mode'), 'quiz-duel|fish:genus:Chromis|fish:family:Wrasses');
   assert.deepStrictEqual(

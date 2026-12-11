@@ -134,7 +134,8 @@ was kept. One answer's whole path, as one contract with its field table: [answer
   smaller fault `z`: `cn` a common name typed for a species' scientific name, `g` its genus alone, `core.js` `PART`,
   Q394 A; a miss weighed half or a quarter, never a gain; the photos' time term `i` a right answer's time was netted of,
   `core.js` `rtWeight` ti, kept even at 0: a row without it is netted by the terms served
-  when it is replayed, LEARNING.md "The player's time net of the photo's"); read by its
+  when it is replayed, LEARNING.md "The player's time net of the photo's"; `b` 1 when the player state scored it with a
+  format part of its own, so the hold reads its Expected without `o`: `core.js` `stateFmt`, `holdE`, REE-472); read by its
   name (`SC_COL`, column W); `readAnswers` index 22, an object, and the same index in the replay's rows (`rowOf_`,
   `logRow`, `core.js` `LOG_SC`); blank when the app sent none (LEARNING.md "One scorer").
 - **Rejected tries**: the texts a typed answer refused before it, a JSON list (at most 10, each cut to 40 characters).
@@ -407,9 +408,8 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   unprefixed `rv` and `replay`, the plain `?stats=1`, which now names the subjects the app holds in the scheme too) and a
   blank Subject cell, which is theirs.
   The device's side is in [storage.md](storage.md).
-- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`,
-  `tests/idswitchfishsheet.test.js` and `tests/idswitchcoralsheet.test.js` (the sea slugs', the fish's and the corals' switch,
-  the script run with the switch off and on),
+- Tests: `tests/idboth.test.js` (the receive side, any subject), `tests/idswitchsheet.test.js`
+  (the sea slugs', the fish's and the corals' switch, one suite run for each subject: the script with the switch off and on),
   `tests/idswitch.test.js` (the engine, the routes), `tests/idswitchfish.test.js` and `tests/idswitchcoral.test.js` (the
   closing scan of the device's stores, the content and the copies).
 
@@ -748,7 +748,9 @@ full prediction from v251** (REE-376; Pierre, 2026-12-02 07:28, «2 oui»): `hol
 `Expected` with the format offset `o` of its `Scoring` record (the row's `Mode` and `Choices` give the guess rate; a row
 with no offset reads its `Expected` as before), and the app (`model.js` `holdRead`) reads the same from the script of
 `core.js` `HOLD_SHEET` on (rule D4: a reply's own `v` for `holdSync`, the last one seen for `holdStep`), the logged `e`
-alone before it. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
+alone before it. From v291 a row whose `Scoring` says `b` (the player state scored it with a format part of its own)
+reads its `Expected` alone (REE-472), and the app the same from `core.js` `HOLD_STATE_SHEET` on; the script before
+drops `b` when it logs the row, so such a row keeps the offset there. No new column, request field or reply field, and no rules version (rule D5): the hold decides when a
 card opens and how far the photos aim lower, never the progress, so no replay changes (`tests/holdfull.test.js`: the
 device and the sheet sum the same hold on the same log). The app adopts each subject's own
 (`sync.js` `holdOf`, `holdAdopt`, as that subject, [record](../decisions/2026-11-20-one-hold-path-app.md)) from `holds`

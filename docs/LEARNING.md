@@ -467,7 +467,18 @@ photo's aim takes it (`aimOff(k, df)`), so a 2-choice question that is right mor
 over-credits the ability. Each subject the sheet does not rate (`SUBJECTS` `offsets` false) scores and aims with every
 offset at 0 (`model.js` `pfmt`). The opening hold reads the logged e with the offset the answer was scored with (its
 scoring record's `o`: `core.js` `holdE`; "First meeting with a genus", "Held while the player falls behind"), so the hold
-and the ability steps expect the same question.
+and the ability steps expect the same question. **Under the player state the offset is added only where the state has no
+format part of its own** (REE-472): a served model with a pooled level on the format (the corals': `fmt` in `M.b`) gives a
+chance that already holds the format, while the offsets were fitted on the Elo's e, which held none, so adding them
+counted the format twice. The scorer marks such an answer in its scoring record (`b`, `core.js` `stateFmt`), and `holdE`
+then reads its e alone: the prediction as scored (`pd`) and the opening hold. A model without a format level (the fish's
+and the sea slugs' today) keeps the offset. The record still logs `o`, which the domain-score bar replays with. Read on
+the real log on 2026-12-11 (rule L12): since the state was switched on, 60 coral answers were scored under it (one
+device, all duels, logged `o` +0.08: +0.009 on e, +0.54 on that device's hold over the 60); the offsets the sheet serves
+now (v290: `k2` +1.22, `k3` +1.13, `k4` +0.29, `duel` +0.21, `qduel` +0.15, `again` +0.05, `typed` −0.74) would add +0.09 to
++0.18 to a 2- or 3-plausible question's expectation at e from 0.6 to 0.85, +0.03 to +0.05 to a 4-plausible one and −0.12
+to −0.18 to a typed one, each answer's worth added to the hold's sum, on top of the state's own format part (`k2` +0.74,
+`k3` +0.24, `k4` +0.01, `typed` −0.51 in model `mcq3aw4`). Too few coral answers to read the calibration of either.
 
 ### What a question shows
 
@@ -767,7 +778,7 @@ it: the game keeps asking what the draw above chose. Every question carries a se
   `statePredict`) while the subject's state is on and its model served, else every term of today's scorer (`plannedP`,
   built by `scoreInputs`, so no term is counted twice). The selectors A and B still compare today's offer predictor across
   units. `pd` is the scorer's `e` with its offset as `holdE` reads a logged row, taken when the answer is scored
-  (`quiz.js` `answer`).
+  (`quiz.js` `answer`): the state's chance itself where the state has a format part of its own ("Per-format offsets").
 - **The aim.** T is `aimP`; while the opening hold eases, T' is T moved up on log-odds by the hold's ease, to T + 0.10 at
   most (`ta`). Both selectors read T'.
 - **A, the soft reach weight** (`selectA`). An offer weighs `exp(−z²/2)`, z its distance from T' in logits over its photos'
@@ -896,8 +907,8 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   its columns and rules, `SEL_V` 4 rows scored by the state read beside, never pooled; per device, per subject). Gate:
   about 1,500 answers under `SEL_V` 5 from at least 5 players with at least 100 each, a subject read alone once it
   reaches it. (1) The gap: per device and per format, the mean `pd` − `pp` and its mean size; expected 0 to the
-  record's rounding (0.005) wherever no format offset is served, a coral row's `pd` read apart since `holdE` adds the
-  sheet's format offset to the state's chance. (2) Step 1's question 1: per device, the mean `pd` − target where an
+  record's rounding (0.005) wherever no format offset is served or the state has its own format part (the corals', from
+  REE-472: their `pd` is the state's chance). (2) Step 1's question 1: per device, the mean `pd` − target where an
   offer was in the band, a hit within ±0.03; the count of devices that hit, beside step 1's 1 of 4. (3) What players
   meet: per device, the share of questions served in the band, and the share of the Agains and duels proposed and not
   served (`r0` on the question served in their place), against `SEL_V` 4. (4) Calibration: right − `pd` per device
@@ -1093,7 +1104,9 @@ it shows.
   g the guess rate (`guessOf`: the mode and the choices), the share clamped to 1-99%, o the offset in the answer's scoring
   record (× its shared slope s when it says one), the way the fit reads e ("Per-format offsets"), R the recall of a
   comeback question (the record's r, 1 without one), kept outside the sigmoid as the scorer logs e, so the offset never
-  lifts e past g + (1 − g) R. An answer with no offset reads its e as before. Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
+  lifts e past g + (1 − g) R. An answer with no offset reads its e as before, and so does one the player state scored
+  with a format part of its own (its record's `b`; REE-472, "Per-format offsets"), from the script of `core.js`
+  `HOLD_STATE_SHEET` on (rule D4). Since #638 (2026-11-06) the logged e leaves the offset out, so a format the players find easier
   than the app thought (2 plausible choices among 4 shown: about +1.2 logits) was expected to be answered less well than
   it was, and the hold ran short: on the first evening of the 2026-12-01 cohort, P1's hold was on for 44 of 203
   answers on the logged e and 98 on the full prediction (REE-376, rule L12: the real log read through the connector and

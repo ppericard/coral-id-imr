@@ -1821,8 +1821,10 @@ const holdNext = (h, e, good, slack = INTRO.SLACK) =>
 // each row, from the script that does so (HOLD_SHEET, rule D4); before, the logged e alone, as that script sums.
 // v: the version of the script whose sum the answer joins (a reply's own v, holdSync), else the one last seen (sync.js
 // sheetV; 0 without it: the logged e).
-const holdFull = v => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= HOLD_SHEET;
-const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc) : a.e);
+// An answer the player state scored with a format part of its own (its record's b) reads its e alone from the script of
+// HOLD_STATE_SHEET (core.js holdE; REE-472), as that script sums; before, with the offset.
+const holdFull = (v, N = HOLD_SHEET) => Number(v === undefined ? (typeof sheetV === 'function' ? sheetV() : 0) : v) >= N;
+const holdRead = (a, v) => (holdFull(v) ? holdE(Number(a.e), a.m, a.ch, a.sc, holdFull(v, HOLD_STATE_SHEET)) : a.e);
 // a: the answer (quiz.js answer's log entry) read by holdRead, or the expectation itself (a number, as read already).
 function holdStep(a, good) {
   const e = a && typeof a === 'object' ? holdRead(a) : a;

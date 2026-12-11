@@ -369,10 +369,15 @@ function journeyChart(series, top, opt = {}) {
             .join(' L')} Z" class="lvband"/>`
       )
       .join('');
+  // opt.zone: the last answer of the grey zone "Finding the level" over the first answers (jLevelFound), -1 for none.
+  const zone =
+    opt.zone > 0
+      ? `<rect x="${pl}" y="${pt}" width="${(x(opt.zone) - pl).toFixed(1)}" height="${H - pt - pb}" class="lvfind"><title>Finding the level: answers 1 to ${opt.zone + 1}</title></rect><text x="${pl + 4}" y="${pt + 12}" class="lvfind">Finding the level</text>`
+      : '';
   const xt = [0, Math.floor((n - 1) / 2), n - 1]
     .map((i, k) => `<text x="${x(i)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][k]}">${i + 1}</text>`)
     .join('');
-  return `<svg class="adm-jl" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}">${grid}${days}${band}${series
+  return `<svg class="adm-jl" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.label || '')}">${zone}${grid}${days}${band}${series
     .map(s => `<path d="${path(s.v)}" class="${s.cls}"/>`)
     .join('')}${marks}${dots}${stars}${xt}</svg>`;
 }
@@ -390,6 +395,7 @@ function jLevelChart(C, o = {}) {
     ticks: A.ticks,
     days: o.days,
     band: [B.lo.map(v => jLevelClip(v, A)), B.hi.map(v => jLevelClip(v, A))],
+    zone: jLevelFound(B),
     label: o.label || 'Level over time',
     w: o.w,
     h: o.h

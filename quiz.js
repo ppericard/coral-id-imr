@@ -1075,7 +1075,8 @@ function recordAnswer({
     ...cvField()
   };
   // The question's selection record (selPlan, model.js shadowDraw), with the prediction as scored (pd): the scorer's e
-  // with the format's offset, as the hold reads a logged row (core.js holdE), to 0.01. Logged only (the sheet keeps it in
+  // with the format's offset, as the hold reads a logged row (core.js holdE: none where the state has its own format
+  // part, sc's b), to 0.01. Logged only (the sheet keeps it in
   // the Context as s): no score, replay or rule reads it.
   if (sl) {
     const slr = typeof res.e === 'number' ? selRec({...sl, pd: r2(holdE(res.e, mq, ans.ch, ans.sc))}) : sl;
