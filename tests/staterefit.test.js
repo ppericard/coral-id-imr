@@ -82,29 +82,51 @@ test('the record holds: the rule applied again to each recorded test gives its v
   }
 });
 
-test('switched on: each subject’s rules end with its refit entry, which names its refitted model; the sheet serves it, another fit’s model is refused', () => {
-  assert.strictEqual(C.STATE_REFIT, true);
+// The switch's shared contract (each subject's rules version in force, the model it names and the sheet serves, the state
+// on) is tests/statesrv.test.js's; here only what is the refit's own.
+test('the refit’s entries: the prepared ones, each the next version of its list, saying why; a model of before is refused under them', () => {
   SUBJ.forEach(s => {
     const e = C.STATE_REFIT_RVS[s],
-      L = C.rvsOf(s),
-      rv = C.rvOf(s);
-    assert.strictEqual(L[L.length - 1], e, s + ': the last entry of its list');
-    assert.strictEqual(rv, e.v, s);
+      L = C.rvsOf(s);
+    assert.strictEqual(L[L.length - 1], e, s + ': the prepared entry itself is the last of its list');
     assert.strictEqual(e.v, L[L.length - 2].v + 1, s + ': the next rules version after the one of before');
-    assert.deepStrictEqual([e.msg, e.state], [null, true], s + ': no card (rules D5, D6)');
-    assert.strictEqual(e.sv, REFIT[s].v, s + ': it names the refitted model the sheet holds');
     assert.ok(typeof e.why === 'string' && e.why.length > 80 && /REE-478/.test(e.why), s + ': it says why');
-    assert.strictEqual(C.stateOn(s), true, s);
-    assert.strictEqual(C.stateSv(s, rv), REFIT[s].v, s);
-    assert.strictEqual(C.stateServing([STM, REFIT])[s], REFIT[s], s + ': the sheet serves the model its rules name');
-    assert.strictEqual(C.stateModelOf(s, rv, STM), null, s + ': a device holding the model of before does not score with it');
-    assert.strictEqual(C.stateModelOf(s, rv, REFIT), REFIT[s], s);
-    assert.strictEqual(C.stateSv(s, rv - 1), STM[s].v, s + ': the version before keeps the model it was made with');
-    assert.strictEqual(C.stateModelOf(s, rv - 1, STM), STM[s], s + ': a replay under the rules of before reads the model of before');
+    assert.strictEqual(C.stateModelOf(s, e.v, STM), null, s + ': a device holding the model of before does not score with it');
+    assert.strictEqual(C.stateModelOf(s, e.v - 1, STM), STM[s], s + ': a replay under the rules of before reads the model of before');
   });
   // a table that lacks a subject, or holds no model its rules name: the first table's
   assert.strictEqual(C.stateServing([STM, {fish: {...REFIT.fish, v: 'mother'}}]).fish, STM.fish);
   assert.deepStrictEqual(C.stateServing([]), {});
+});
+
+test('a run’s workers: the files of a run before are removed, and a worker that did not end well fails the round unread', () => {
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'refit-run-')),
+    files = [0, 1].map(i => [path.join(tmp, `in-0-${i}.json`), path.join(tmp, `out-0-${i}.json`)]),
+    ok = {code: 0, signal: null};
+  try {
+    // a report path used again: the outputs of the run before are there, under the same names
+    files.forEach(([, out], i) => fs.writeFileSync(out, JSON.stringify([{task: 'stale ' + i}])));
+    RF.clearOuts(files);
+    assert.deepStrictEqual(
+      files.map(([, out]) => fs.existsSync(out)),
+      [false, false]
+    );
+    RF.clearOuts(files); // nothing to remove: no error
+    // both workers end well: their results, in the workers' order
+    files.forEach(([, out], i) => fs.writeFileSync(out, JSON.stringify([{task: 'new ' + i}])));
+    assert.deepStrictEqual(RF.gather(files, [ok, ok], false), [{task: 'new 0'}, {task: 'new 1'}]);
+    // one ends with an error, or is killed, or never reports: nothing is read, whatever the files hold
+    assert.throws(() => RF.gather(files, [ok, {code: 1, signal: null}], false), /did not end well/);
+    assert.throws(() => RF.gather(files, [ok, {code: null, signal: 'SIGTERM'}], false), /did not end well/);
+    assert.throws(() => RF.gather(files, [ok], false), /did not end well/);
+    // a worker that ended well and wrote nothing is an error too, never an empty result
+    fs.rmSync(files[1][1]);
+    assert.throws(() => RF.gather(files, [ok, ok], false));
+    // stopped at the clock: no result
+    assert.strictEqual(RF.gather(files, [ok, {code: null, signal: 'SIGTERM'}], true), null);
+  } finally {
+    fs.rmSync(tmp, {recursive: true, force: true});
+  }
 });
 
 test('switched off (a test only): without the refit entries the rules name the models of before, and the sheet serves them', () => {

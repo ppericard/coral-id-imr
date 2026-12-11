@@ -1144,8 +1144,24 @@ function check(file = RECORD, stateFile = STATE) {
   return bad;
 }
 
+// ---- A round of workers (the run command): each worker writes its results to a file of its own, named by the round
+// and its place, so a report path used again finds the files of the run before. clearOuts: those files are removed
+// before a worker is started. gather: the results of a round once every worker has ended (ends: [{code, signal}], one
+// per worker). null at the clock (cut). A worker that did not end well fails the round: nothing is read, not even
+// what the others wrote, so no result of an earlier or a broken run is ever recorded. files: [[input, output]].
+function clearOuts(files) {
+  files.forEach(([, out]) => fs.rmSync(out, {force: true}));
+}
+function gather(files, ends, cut) {
+  if (cut) return null;
+  const bad = ends.filter(e => e.code !== 0 || e.signal);
+  if (bad.length || ends.length !== files.length) throw new Error(`${bad.length || 'not every'} worker(s) did not end well (${bad.map(e => e.signal || e.code).join(', ')}): nothing of this round is read`);
+  return files.flatMap(([, out]) => JSON.parse(fs.readFileSync(out, 'utf8')));
+}
+
 if (require.main !== module) {
   module.exports = {
+    ...{clearOuts, gather},
     ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty, honestyWays, honestOf, honestSum, WAYS},
     ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, levelOf, anchorOf, ANCHOR, photoRef, scaleOf, ratingsGap, STANDARD, shownOf, stateText, recordOf, check, RECORD, STATE}
   };
@@ -1331,14 +1347,17 @@ if (argv[0] === '--check') {
     F = read(FOLDS).subjects,
     tmp = REPORT + '.tasks';
   fs.mkdirSync(tmp, {recursive: true});
-  // tasks over JOBS workers, the longest histories first; resolves with every result, or null at the clock
+  // tasks over JOBS workers, the longest histories first; resolves with every result, or null at the clock; a worker
+  // that does not end well stops the others and fails the run (gather)
   let round = 0;
   const pool = tasks =>
-    new Promise(resolve => {
+    new Promise((resolve, reject) => {
       const n = Math.min(JOBS, tasks.length),
         files = Array.from({length: n}, (_, i) => [path.join(tmp, `in-${round}-${i}.json`), path.join(tmp, `out-${round}-${i}.json`)]),
-        kids = [];
+        kids = [],
+        ends = [];
       round++;
+      clearOuts(files);
       let done = 0,
         cut = false;
       const timer = setTimeout(
@@ -1352,11 +1371,17 @@ if (argv[0] === '--check') {
         fs.writeFileSync(fin, J(tasks.filter((_, j) => j % n === i)));
         const k = spawn(process.execPath, [__filename, '--task', EXPORT, FOLDS, fin, fout, '--baseline', BASE], {stdio: 'inherit'});
         kids.push(k);
-        k.on('exit', code => {
-          if (code && !cut) console.error(`a worker ended with ${code}`);
+        k.on('exit', (code, signal) => {
+          // the first worker that fails stops the others: their results would not be read
+          if ((code || signal) && !cut && !ends.some(e => e.code !== 0 || e.signal)) kids.forEach(x => x !== k && x.kill());
+          ends.push({code, signal});
           if (++done < n) return;
           clearTimeout(timer);
-          resolve(cut ? null : files.flatMap(([, f]) => (fs.existsSync(f) ? read(f) : [])));
+          try {
+            resolve(gather(files, ends, cut));
+          } catch (e) {
+            reject(e);
+          }
         });
       });
     });
@@ -1413,7 +1438,11 @@ if (argv[0] === '--check') {
       fs.writeFileSync(RECORD, J(recordOf(report), null, 1) + '\n');
       console.log('the record written: refit.json, state.json');
     }
-  })();
+  })().catch(e => {
+    // a worker that did not end well: no report, no record
+    console.error('refit run: ' + e.message);
+    process.exit(1);
+  });
 } else {
   console.error('usage: refit.js run <export-refit.json> <folds.json> --report <report.json> [--jobs n] [--baseline v1|live] [--record] | scale [<export>] [--record] | anchor <export> [--record] | honest <export> <folds> <report> --out <file> [--record] | shown <export> [--record] | --check');
   process.exit(2);

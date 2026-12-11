@@ -98,10 +98,11 @@ each list that names the model of `STATE_MODEL_` (the note's section 18.5). A ne
 each entry's `sv` to its model's version (a new rules version if the refit is to replace one already applied),
 `python3 tools/sync_core.py --fix`, and a sheet changes file (rule D3).
 
-Tests: `tests/staterefit.test.js` (the served copy against the record, the switch on, and off in a test only, in the
-core and in the sheet script, going back by a further entry, a replay made again from the first answer, the photo
-records a replay reads, the scale's definition on the served models and on a made-up one, the gate's arithmetic on
-made-up players, the honesty reading's question against the replay's own and its four ways, the four ways of the
-anchor reading on a made-up player, `--check`).
+Tests: `tests/staterefit.test.js` (the served copy against the record, the refit's own entries, the switch off in a
+test only, in the core and in the sheet script, going back by a further entry, a replay made again from the first
+answer, the photo records a replay reads, the scale's definition on the served models and on a made-up one, the
+gate's arithmetic on made-up players, the honesty reading's question against the replay's own and its four ways, the
+four ways of the anchor reading on a made-up player, a run's workers, `--check`). The switch's shared contract (each
+subject's rules version in force and the model it names) is `tests/statesrv.test.js`'s.
 
 **Limits.** The note's section 7.9.
