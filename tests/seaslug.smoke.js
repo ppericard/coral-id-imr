@@ -447,21 +447,25 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       );
     }
     await p.goto(base + '#seaslug');
-    await p.waitForSelector('.hdoor.learn', {timeout: 15000});
-    // No sea slug ID key is built: Home is the Learn door alone, no Identify door, no Identify tab (app.js keyOf), and the
-    // Identify address opens Home. A player never meets a page that says "coming soon" or "not yet".
+    await p.waitForSelector('.hdoor.play', {timeout: 15000});
+    // No sea slug ID key is built: Home is the Play door and two tiles (Learn, My progress), no Identify tile, no Identify tab
+    // (app.js keyOf), and the Identify address opens Home. A player never meets a page that says "coming soon" or "not yet".
     const home = await p.evaluate(() => ({
       text: document.querySelector('#view').innerText,
       doors: document.querySelectorAll('.hdoor').length,
-      identify: !!document.querySelector('.hdoor.identify'),
-      one: !!document.querySelector('.hdoors.one'),
+      tiles: [...document.querySelectorAll('.hsup .hs b')].map(b => b.textContent),
+      two: !!document.querySelector('.hsup.two'),
+      play: (document.querySelector('.hdoor.play .hdplay') || {}).textContent,
       tabs: [...document.querySelectorAll('[data-tab=identify]')].map(a => a.hidden)
     }));
     check(!/EventMeasure|Identify a fish|Identify a sea slug|coming soon|not yet/i.test(home.text), "2: Home in the sea slugs' words");
-    check(home.doors === 1 && !home.identify && home.one, `2: Home is the Learn door alone: ${JSON.stringify(home)}`);
+    check(
+      home.doors === 1 && home.tiles.join() === 'Learn,My progress' && home.two && home.play === 'Play the quiz',
+      `2: Home is the Play door and two tiles: ${JSON.stringify(home)}`
+    );
     check(home.tabs.length > 0 && home.tabs.every(Boolean), `2: no Identify tab: ${JSON.stringify(home.tabs)}`);
     await p.goto(base + '#seaslug/identify/key');
-    await p.waitForSelector('.hdoor.learn', {timeout: 15000});
+    await p.waitForSelector('.hdoor.play', {timeout: 15000});
     check(
       !(await p.evaluate(() => /Sea slug ID key|coming soon|not yet/i.test(document.querySelector('#view').innerText))),
       '2: Identify opens no key page'
@@ -1049,7 +1053,7 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
     await p.goto(base + '#home');
     await ready(p);
     const home = await p.evaluate(() => {
-      const a = document.querySelector('.hdoor.learn .hdnew a, .hdoor.learn .hdnewk');
+      const a = document.querySelector('.hdoor.play .hdnew a');
       return a ? {href: a.getAttribute('href'), text: a.textContent} : null;
     });
     check(
@@ -1188,8 +1192,8 @@ const ready = p => p.waitForFunction(() => window.APP_READY, null, {timeout: 300
       `${W} done: ${JSON.stringify(done)}`
     );
     await p.evaluate(() => (location.hash = 'home'));
-    await p.waitForSelector('.hdoor.learn', {timeout: 15000});
-    check(!(await p.$('.hdoor.learn .hdnew, .hdoor.learn .hdnewk')), `${W} the Home line stays once Sea slug basics is done`);
+    await p.waitForSelector('.hdoor.play', {timeout: 15000});
+    check(!(await p.$('.hdoor.play .hdnew')), `${W} the Home line stays once Sea slug basics is done`);
     await p.evaluate(() => (location.hash = 'tools'));
     await p.waitForSelector('.labgrad', {timeout: 15000}).catch(() => fails.push(`${W} the Tools page does not open`));
     const tools = await p.evaluate(() =>
