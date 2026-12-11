@@ -1,6 +1,6 @@
 # The Flounders and the Soles: a declared look-alike pair, sourced, with a replay of every player
 
-Date: 2026-12-12. PR: #PRNUM. Rules or docs touched: C2, D5 (the look-alike pairs line), D6, D8; REE-514, REE-493.
+Date: 2026-12-12. PR: #1945. Rules or docs touched: C2, D5 (the look-alike pairs line), D6, D8; REE-514, REE-493.
 
 ## Context
 
