@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 290 (2026-12-11). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 292 (2026-12-11). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 290;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 292;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -10500,11 +10500,14 @@ const CORE_ = (function () { const module = {exports: {}};
   // The logged e leaves the offset out (docs/LEARNING.md "Per-format offsets"), so for a player a format makes easier than
   // the app thought, the hold summed misses against too small an expectation. An answer with no offset (a row logged
   // before the scoring record, a format fitted at 0, a record that fails its check) or no expectation (blank, 0) or no
-  // recall (R 0) is e itself, untouched. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so
-  // both sum the same. sc: the record as an object or its JSON. Rounded to 4 decimals.
-  function holdE(e, m, ch, sc) {
+  // recall (R 0) is e itself, untouched. So is an answer the player state scored with a format part of its own (the
+  // record's b, stateFmt; REE-472): its e holds the format already, and the offset, fitted on the Elo's e that held none,
+  // would count it twice. One function for the app (model.js holdRead) and the sheet (Code.gs hold_), so both sum the
+  // same. sc: the record as an object or its JSON. sb: false reads the offset whatever b says (model.js holdRead, while
+  // the sheet's hold_ sums so: rule D4). Rounded to 4 decimals.
+  function holdE(e, m, ch, sc, sb = true) {
     const rec = sc ? scoreRec(sc) : null,
-      d = rec && rec.o ? rec.o * (rec.s || 1) : 0,
+      d = rec && rec.o && !(sb && rec.b) ? rec.o * (rec.s || 1) : 0,
       R = rec && typeof rec.r === 'number' ? rec.r : 1;
     if (!d || typeof e !== 'number' || !(e > 0) || !(R > 0)) return e;
     const g = guessOf(String(m || ''), ch),
@@ -13754,6 +13757,17 @@ const CORE_ = (function () { const module = {exports: {}};
       );
     return parts;
   }
+  // Whether the state's chance of a question holds its format (REE-472): the model has a pooled level on the format (an
+  // M.b level of id fmt, stateKeys' fmt key) and the question a key on it, which stateParts then reads. The sheet's
+  // format offsets were fitted on the Elo's expectation, which holds no format, so the full prediction adds them only where
+  // this is false (scoreLog b, holdE).
+  const stateFmt = st =>
+    !!st &&
+    isObj(st.M) &&
+    Array.isArray(st.M.b) &&
+    st.M.b.some(L => isObj(L) && L.id === 'fmt') &&
+    typeof (st.keys || {}).fmt === 'string' &&
+    !!st.keys.fmt;
   // The time block of a model (M.t; REE-406, docs/decisions/2026-12-08-response-time-in-the-state.md): an answer is
   // observed twice, right or wrong and its seconds (or its enlarging mark), each with its own likelihood, both reading the
   // same eta (docs/reviews/2026-12-08-response-time-dimension.md section 3, the offline fit's timefit.py step):
@@ -14059,6 +14073,59 @@ const CORE_ = (function () { const module = {exports: {}};
       gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
     return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
   }
+  // What answering each of some questions would tell about the predictions of others, under the state (model.js valueDraw:
+  // the value draw in shadow, docs/LEARNING.md "The value draw, in shadow"; docs/decisions/2026-12-11-value-draw-shadow.md):
+  // for each question q of qs ({st, t, from, k, chs, R}: its state inputs as stateQuestion makes them, as statePredict reads
+  // them), the fall a rank-one step on its answer brings to the variance of each target's logit, summed over the targets
+  // ts ({st, t, from}: the player naming a fresh specimen of a unit unaided), covariance kept:
+  //   u = h / (1 + h V) sum_n (sum_k s_k(q) s_k(n) v_k)^2
+  // k the parts both read that an answer moves (not fixed, a loading on the chance; the photo memory left out), s their
+  // loadings, v their variances with the step's noise; h the information of the right-or-wrong answer and V the variance
+  // of the question's logit, as stateStep weighs them (stateStep's h: the chance g + (1 - g) R sig(m), g the guess part).
+  // Each question's parts are read on fresh copies of the records (nothing written; a part another question would make is
+  // never seen, so each reads what its own prediction reads) and named by the record and field that hold them (a part no
+  // record holds yet under the name it will have), so two questions share a part when they read the same name. Returns
+  // {offers: [{u, h, V, parts}], targets: [parts]}, parts as [[name, loading, variance]] (stateFall's).
+  function stateValue(P, qs, ts) {
+    const named = (st, t, from) => {
+      const own = {},
+        S = new Proxy(own, {
+          get: (o, n) =>
+            Object.prototype.hasOwnProperty.call(o, n) ? o[n] : P[n] && typeof P[n] === 'object' ? (o[n] = {...P[n]}) : undefined
+        }),
+        parts = stateParts({...st, ph: []}, S, t, from, true),
+        names = new Map();
+      for (const n of Object.keys(own))
+        for (const f of Object.keys(own[n])) if (Array.isArray(own[n][f]) && !names.has(own[n][f])) names.set(own[n][f], n + '\n' + f);
+      return parts.filter(x => !x[3] && x[1]).map(x => [names.has(x[0]) ? names.get(x[0]) : x[0], x[1], x[0][1] + x[2]]);
+    };
+    const targets = ts.map(x => named(x.st, x.t, x.from));
+    const offers = qs.map(q => {
+      const R = typeof q.R === 'number' ? q.R : 1,
+        {m, V} = stateEta(stateParts(q.st, P, q.t, q.from, false)),
+        // the guess part as statePredict reads it: the chance with no recall
+        g = statePredict(P, q.st, q.t, q.from, q.k, q.chs, 0).e,
+        s = sigm(m),
+        p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+        d1 = (1 - g) * R * s * (1 - s),
+        h = (d1 * d1) / (p * (1 - p)),
+        parts = named(q.st, q.t, q.from);
+      return {u: stateFall(parts, targets, h, V), h, V, parts};
+    });
+    return {offers, targets};
+  }
+  // The fall in the targets' predictions of stateValue for a question of parts A, over the targets' parts Ts (each
+  // [[name, loading, variance]]), h and V its answer's information and its logit's variance: h / (1 + h V) sum_n (sum_k
+  // shared s_k(a) s_k(n) v_k)^2. The same when a part is written as two that every question reads together.
+  function stateFall(A, Ts, h, V) {
+    let s = 0;
+    for (const T of Ts) {
+      let cv = 0;
+      for (const [x, sa, v] of A) for (const [y, sn] of T) if (x === y) cv += sa * sn * v;
+      s += cv * cv;
+    }
+    return (h / (1 + h * V)) * s;
+  }
 
   // Response time (rule L1: the seconds taken to answer are evidence about that answer, never a decay; docs/LEARNING.md
   // "Response time"): a right answer's two ability steps (the unit shown and the global level) are taken times w =
@@ -14276,8 +14343,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // R, g Rc, h the hint revealed after the answer, o df (the sheet's fmt as the game had it, so a replay never takes
   // today's offsets for an answer scored with others; f, c, r, g, h and o left out at their default: 0, 0, 1, 1, none,
   // 0); m, n, t, s the domain-score bar's; z the kind of a smaller fault (PART: 'cn' or 'g'); i the photos' time term
-  // the answer's time was netted of (kept even at 0; absent: a row logged before it). Numbers to 3 decimals, as the
-  // game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it has no d.
+  // the answer's time was netted of (kept even at 0; absent: a row logged before it); b 1 when e is the player state's
+  // chance and holds the format already (stateFmt), so the full prediction is e itself (holdE; left out otherwise). Numbers
+  // to 3 decimals, as the game rounds them before scoring (scoreIn). x: the record as an object or its JSON; null when it
+  // has no d.
   const SC_MAX = 50;
   const r3 = x => Math.round(x * 1000) / 1000;
   const scNum = x => (typeof x === 'number' && isFinite(x) && Math.abs(x) <= SC_MAX ? r3(x) : null);
@@ -14310,6 +14379,7 @@ const CORE_ = (function () { const module = {exports: {}};
     // z: the kind of a smaller fault (PART: cn, g; Q394), left out for any other answer.
     if (typeof o.z === 'string' && Object.prototype.hasOwnProperty.call(PART, o.z)) out.z = o.z;
     if (scNum(o.i) !== null) out.i = scNum(o.i);
+    if (o.b === 1 || o.b === true) out.b = 1;
     return out;
   }
   // The game's inputs rounded as they are logged (scoreRec), before it scores with them.
@@ -14403,7 +14473,8 @@ const CORE_ = (function () { const module = {exports: {}};
       t: q.dt,
       s: q.S,
       z: q.z,
-      i: q.ti
+      i: q.ti,
+      b: stateFmt(q.st) ? 1 : undefined
     });
 
   // Rules versions (docs/LEARNING.md "Full replay", Rules versions; docs/spec/sync.md "Full replay"; rules D5, D6, D8,
@@ -14803,6 +14874,11 @@ const CORE_ = (function () { const module = {exports: {}};
   // v) do so only from there; before, the logged e alone, as the script before it sums. Changes no progress: no rules
   // version (rule D5).
   const HOLD_SHEET = 251;
+  // The hold reads an answer the player state scored with a format part of its own (its scoring record's b) as its e
+  // alone, without the sheet's format offset (holdE; REE-472), from the script whose hold_ sums it so (rule D4): the
+  // device's holdRead does so only from there; before, with the offset, as the script before it sums. No rules version
+  // (rule D5).
+  const HOLD_STATE_SHEET = 291;
   // The record format of an answer: the keys of a logged entry and what each means (docs/spec/answer.md "The fields").
   // 1: the first format stamped, with the Context and Offered columns. Raised by one whenever a key is added
   // or removed or changes meaning, with its line in docs/spec/answer.md "Record formats", so a reader can tell a blank
@@ -16544,6 +16620,8 @@ const CORE_ = (function () { const module = {exports: {}};
     stateChance,
     stateGuess,
     statePredict,
+    stateValue,
+    stateFall,
     stateStep,
     stateObs,
     stateLink,
@@ -16554,6 +16632,7 @@ const CORE_ = (function () { const module = {exports: {}};
     stateLv,
     stateRoot,
     stateKeys,
+    stateFmt,
     stateTaxon,
     stateQuestion,
     stateOpt,
@@ -16579,6 +16658,7 @@ const CORE_ = (function () { const module = {exports: {}};
     RV,
     SHEET_FLOOR,
     HOLD_SHEET,
+    HOLD_STATE_SHEET,
     ANS_FMT,
     SEL_FMT,
     SEL_KEYS,
