@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v295 (2026-12-12)
+
+The core block gains `idOf`, which builds a unit id `subject:rank:Key` from its three parts and refuses a part that breaks the id grammar, and the id's path form, `idPath` and `idOfPath` (the three parts joined by `/`, for a file path or an address): the first step of the switch to the new ids everywhere, the tools included (REE-256; Pierre, 2026-12-11 21:55 Manila: «il faut que ça soit les nouveaux identifiants partout pareil»). New functions only: the sheet script calls none of them, and nothing it does changes. No rules version (rule D5), no gate (rule D4)
+
 ## v294 (2026-12-11)
 
 The Answers' Context keeps, in an answer's selection record `s`, the value draw in shadow's `vd` after `o`: the draw's version, the index in `o` of the offer it would have served, each of `o`'s offers' chance to be served given them and its fallback (Pierre, 2026-12-11 10:18 Manila: «oui» to «J'ajoute la clé vd au journal pour que l'ombre puisse être mesurée ?»; docs/decisions/2026-12-11-value-draw-shadow.md). `core.js` `selCheck` checks it (`vdRead`): a record whose `vd` does not read, has no `o` or not one chance for each of its offers is left out whole. No new column; `SEL_MAX` goes from 720 to 805, the longest record with `o` and `vd`. Logged only: no score, replay or reader takes it, so no rules version (rule D5) and no gate (an older script drops the unknown key; the app needs nothing back: rule D4)
