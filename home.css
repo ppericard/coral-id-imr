@@ -249,7 +249,7 @@
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 8px 14px 12px;
+  padding: 8px 14px 8px;
 }
 @media (min-width: 600px) {
   .hdbody {
@@ -311,7 +311,7 @@
   justify-content: center;
   gap: 10px;
   align-self: stretch;
-  margin-top: 12px;
+  margin-top: 10px;
   min-height: 56px;
   border-radius: var(--r);
   font-family: var(--display);
@@ -409,15 +409,17 @@ body:has(.home-page) main {
   display: flex;
   flex-direction: column;
 }
+/* The door hugs its content: the band's height is what the screen leaves (the rest of the page is about 512 px at 640 tall),
+   up to the cap, set here rather than by stretching the door (an empty band above and below the text). */
 .hdoors {
-  flex: 1 0 auto;
-  grid-template-rows: 1fr;
+  flex: none;
 }
 .hdoor {
   overflow: clip; /* not a scroll container: a door is never shrunk below its content */
 }
 .hdoor.play .hdart {
-  flex: 1000 0 84px; /* the height left goes here first (1000 : 1), up to the cap */
+  flex: none;
+  height: clamp(84px, calc(100svh - 512px), 28svh);
   aspect-ratio: auto;
   min-height: 84px;
   max-height: 28svh; /* an illustration, never more than about a quarter of the screen: the landscape tiles below are tuned to it */
@@ -434,7 +436,7 @@ body:has(.home-page) main {
    their band (Codex review #650). */
 @media (max-width: 599.98px) {
   .home-page:has(.hsubj) .hdoor.play .hdart {
-    flex-basis: 48px;
+    height: clamp(48px, calc(100svh - 512px), 28svh);
     min-height: 48px;
   }
 }
@@ -453,7 +455,8 @@ body:has(.home-page) main {
 }
 /* The one-line credit (Pierre, 2026-11-03): who made it, for whom, and the About and credits page. */
 .hcred {
-  margin: 8px 0 0;
+  margin: auto 0 0;
+  padding-top: 8px;
   max-width: none;
   text-align: center;
   font-size: var(--fs-xs);
@@ -602,7 +605,7 @@ body:has(.home-page) main {
 }
 /* "New to corals? Basics first, 5 min" (home.js): one quiet centred line under the Play button, only while it helps. */
 .hdnew {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   text-align: center;
   font-size: var(--fs-s);
 }
