@@ -90,7 +90,8 @@
 "t78": {"circle": 3},
 "t79": {"circle": 3},
 "t80": {"circle": 3},
-"t82": {"circle": 3, "pdf": ["GOBIIDAE"]}
+"t82": {"circle": 3, "pdf": ["GOBIIDAE"]},
+"t83": {"circle": 3}
 },
 "species": {
 "s001": {"common": "Vagabond butterflyfish", "sec": "CHAETODONTIDAE", "pdf": "6", "sl": 10},

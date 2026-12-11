@@ -1027,8 +1027,9 @@ test('reference photos: game photo rules, in play once judged, the cover where o
   );
   [C.treeGen(F, PH), C.treeGen(F, played)].forEach(X =>
     Object.values(X.gen).forEach(g => {
-      const L = g.views.wide,
-        top = Math.max(...L.map(p => p.e || 3));
+      const L = g.views.wide;
+      if (!L.length) return; // a unit with no game photo yet (its candidates wait for judging): no cover to check
+      const top = Math.max(...L.map(p => p.e || 3));
       // Reference level (core.js refLevel): judged very easy (4-5) with the reference look, whatever the photo's route in.
       // Below it, the easiest first: the flag r picks nothing (refScore reads the photo).
       if (L.some(p => C.refLevel(p))) assert.ok(C.refLevel(L.find(p => p.f === g.cover)), `${g.id}: its cover is not reference level`);
