@@ -160,9 +160,13 @@ then the answers queued (the account's log, `reefid-log0`, `reefid-anonq`), the 
 the sign-in record's copies (the progress as last sent or received, the text of a send on its way, the copy a light save's
 delta is against, under its two key names, the one from before the rename too), the anonymous base and the pooled statistics
 kept from the sheet (`sync.js` `storesIn`; the corals' under the plain key `reefid-photo-stats`, the others' under
-`reefid-photo-stats-<subject>`). Not moved, as for the other subjects: the report queue (`reefid-reports`, translated on
-receipt by the sheet), the events queue, and the learned marks taken away with their told notices (`reefid-mx-lost`, never
-written while `MXL.QUIET`). Each store is
+`reefid-photo-stats-<subject>`). Not moved by it: the learned marks taken away with their told notices (`reefid-mx-lost`,
+never written while `MXL.QUIET`). The report queue (`reefid-reports`) and the events queue (`reefid-evq`) have a move of
+their own (`core.js` `queuesMove`, REE-256 A1), run at the top of `idsMove` at every start until done, whatever
+`reefid-ids-moved` says: a report's unit expected, unit answered and mode (`g`, `a`, `m`) with the subject its address
+names (`w`; no subject's prefix: the corals), a card or comparison event's units (`msg`) with its `s`; the suggestion a
+report carries (`fix`) is a name and is kept. It is marked in `reefid-queues-moved` (a version number, 1) once both read
+back moved. Each store is
 read back moved before the subject is marked in `reefid-ids-moved` (a list of subject ids, on the device only); a store
 that cannot be written leaves it unmarked and it is tried again at the next start. Once marked, the device never reads the old
 form of that subject again (`unitIn(…, false)`, `renameUnits(…, false)`: nothing for a switched subject, its entry table's
