@@ -1,6 +1,6 @@
 # The player state refitted on the whole log by player: the noise estimated again, the specimen and the guess left off
 
-Date: 2026-12-11. PR: #NNNN. Rules or docs touched: L11, L12, D3, D4, D5; LEARNING.md "The player state"; the note
+Date: 2026-12-11. PR: #1911. Rules or docs touched: L11, L12, D3, D4, D5; LEARNING.md "The player state"; the note
 [2026-12-11-engine-refit.md](../reviews/2026-12-11-engine-refit.md); REE-478, REE-437, REE-438, REE-474, REE-481.
 
 ## Context

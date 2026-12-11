@@ -58,6 +58,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-11 | [The player state refitted on the whole log by player: the noise estimated again, the specimen and the guess left off](2026-12-11-engine-refit.md) | #1911 |
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
 | 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |
@@ -65,7 +66,6 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-12-10 | [One mode reader: every reader of an answer's mode flags goes through core.js modeFlags](2026-12-10-one-mode-reader.md) | #1876 |
 | 2026-12-10 | [One module per rule, whatever the language: Python calls the JS module, and each rule has one home](2026-12-10-one-module-per-rule.md) | #1877 |
 | 2026-12-10 | [Test rules that let the suite shrink: findings triaged before a test, a removed path takes its tests, test smells](2026-12-10-test-rules-shrink.md) | #1888 |
-| 2026-12-11 | [The player state refitted on the whole log by player: the noise estimated again, the specimen and the guess left off](2026-12-11-engine-refit.md) | #NNNN |
 | 2026-12-09 | [The player state's computed guess: built in the core, switched off, judged on the real log](2026-12-09-computed-guess-switched-off.md) | #1851 |
 | 2026-12-09 | [Pierre's own photos: a bonus outside every cap, and the candidate queue weighted by units](2026-12-09-own-photos-bonus.md) | #1852 |
 | 2026-12-09 | [Taxon counts when confirmed: each observation is read down to the deepest taxon confirmed on it, at every rank](2026-12-09-taxon-counts-when-confirmed.md) | #1850 |
