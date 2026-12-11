@@ -293,7 +293,9 @@ its unit). [`../../ree495`](../../ree495/README.md) judges them (REE-496 to REE-
 photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
 the specimen (`obs`), the photos shown (`photo`) and the hand-made Key groups (`key:<rank>`) as levels; they are judged
 beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: the corals' specimen passes on rows 4268
-to 11748, nothing on rows 11748 to 15974; none is switched on).
+to 11748, nothing on rows 11748 to 15974; none is switched on). `regression` knows one regression part, `desc`: the
+photos' descriptors (judged ease, tags, view, quality, crop) times fitted weights drawn around 0 with one fitted
+spread, the prior mean of a photo part, judged by [`../photo-prior`](../photo-prior/README.md) (REE-494).
 
 **A node's variance in `--check`** (`node_bad`, REE-437). A recorded node `[effect, variance, answers]` must be a
 variance the fit can give. The estimator takes the observed curvature, and under a guess a right answer can take some

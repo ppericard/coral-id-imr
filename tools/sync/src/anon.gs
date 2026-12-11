@@ -5,7 +5,7 @@
 function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress reset, the replay's cutoff
   const id = String(p.anon || '');
   if (!/^[a-z0-9]{8,16}$/.test(id)) return {ok: false, error: 'input'};
-  const L = p.anonAnswers.slice(0, 100);
+  const L = p.anonAnswers.slice(0, 100), form = idformSeen_(p);
   // Counters are read and written under the script lock, so concurrent requests cannot both pass a cap.
   const lock = lock_();
   try {
@@ -21,7 +21,7 @@ function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress re
     // the other subjects' (replays_), each since its own reset with its own first-launch answer (sreset, sstart:
     // {subject: the device's reefid-sync-<subject>-reset and -start}), already under this lock.
     const rps = replays_('~anon ' + id, null, p.rvs, p.pt, {reset: p.sreset, start: p.sstart}, true, {sts: p.sts, stn: p.stn}); if (rps) out.replays = rps;
-    return formOut_(out, CORE_.idForm(p.idform));  // in the form the device holds (its idform), as a save's reply
+    return formOut_(out, form);  // in the form the device holds (its idform), as a save's reply
   } finally { lock.releaseLock(); }
 }
 // Flood guard: a counter per key in the script cache for a 6-hour window. Call it under the script lock (doPost, anon_,
