@@ -87,7 +87,9 @@ in `LAB.files`, not cached by the service worker, nothing links to it), borrowin
 from `proto/`) for the tokens and fonts.
 `fish-sheets.html` shows the fish sheets' genus as a block or a page (Q2 of
 [the fish sheets study](../reviews/2026-11-05-fish-sheets-study.md)); it is removed once he has chosen and the real
-sheet is built.
+sheet is built. `home-quiz-first.html` shows three Homes where the quiz comes first, with a new player's first minute
+in each ([the Home, quiz first study](../reviews/2026-12-11-home-quiz-first.md), REE-488); it borrows `home.css` too,
+and is removed once Pierre has chosen and the chosen Home is built.
 
 ## One engine, one content per subject
 
