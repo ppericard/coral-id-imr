@@ -786,6 +786,83 @@ print(json.dumps([sorted(J.top_view(json.loads(sys.argv[1]))), sorted(J.TOP_VIEW
   taxa.forEach(f => assert.ok(fams.has(f), `${f}: a declared family no level-1 entry carries`));
   assert.ok(TOP.size > 0, 'top_now finds the declared families in fish.json');
 });
+// The top view given its step back, once (judging/FISH.md "The reference view"; Pierre, 2026-12-12 06:24: «le jugement,
+// il a déjà établi la pose. Donc là, c'est quelque chose de programmatique»): tools/judging_fish.py refview_fix on a
+// made-up repository. In a top-view family, a code from above typed under the one-step rule gets one point back, at
+// most 5, in its single judgement (the candidate file; a reference code with no candidate copy); the other views, the
+// families typed against the top view already (typed_against) and the other families keep their codes; it runs once.
+test('the reference view, programmatic: a code from above typed under the step gets it back once, in its single judgement', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'refview-')),
+    put = (f, x) => (fs.mkdirSync(path.dirname(path.join(dir, f)), {recursive: true}), fs.writeFileSync(path.join(dir, f), x));
+  put(
+    'fish.json',
+    JSON.stringify({
+      teach: [
+        {id: 'ts', level: 1, fam: 'Soleidae', species: ['s1']},
+        {id: 'tf', level: 1, fam: 'Bothidae', species: ['s2']},
+        {id: 'tw', level: 1, fam: 'Labridae', species: ['s3']}
+      ]
+    })
+  );
+  put(
+    'judging/fish/s1.json',
+    '{\n "photos": {\n  "fish-s1-cand-11": {"code": "d1g0sl14", "keep": "best"},\n  "fish-s1-cand-12": {"code": "d1g0sl1c5", "keep": "best"},\n  "fish-s1-cand-13": {"code": "p1g0sl15", "keep": "best"},\n  "fish-s1-cand-14": {"code": "d1g0bl11", "keep": "best"}\n }\n}\n'
+  );
+  put('judging/fish/s2.json', '{\n "photos": {\n  "fish-s2-cand-21": {"code": "d1g0sl14", "keep": "best"}\n }\n}\n');
+  put('judging/fish/s3.json', '{\n "photos": {\n  "fish-s3-cand-31": {"code": "d1g0sl14", "keep": "best"}\n }\n}\n');
+  // fi11: the reference copy of fish-s1-cand-11 (left to `one`); fi15: a reference photo with no candidate copy.
+  put('tools/fish_judge.json', '{\n"photos": {\n"ts": {"fi11": "d1g0sl14", "fi15": "d1g1sl13"},\n"tw": {"fi35": "d1g0sl14"}\n}\n}\n');
+  put('judging/fish-refview.json', JSON.stringify({typed_against: {tf: 'judged against the top view'}, photos: {}}));
+  const r = require('child_process').spawnSync(
+    'python3',
+    [
+      '-c',
+      `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(__dirname, '..', 'tools'))})
+import judging_fish as JF
+d = sys.argv[1]
+out = JF.refview_fix(d, day='2026-12-12')
+again = ''
+try:
+    JF.refview_fix(d)
+except SystemExit as e:
+    again = str(e)
+rd = lambda f: json.load(open(d + '/' + f))
+print(json.dumps({'out': [list(x) for x in out], 'again': again, 's1': rd('judging/fish/s1.json'), 's2': rd('judging/fish/s2.json'),
+  's3': rd('judging/fish/s3.json'), 'ref': rd('tools/fish_judge.json'), 'rec': rd('judging/fish-refview.json')}))`,
+      dir
+    ],
+    {encoding: 'utf8'}
+  );
+  fs.rmSync(dir, {recursive: true, force: true});
+  assert.strictEqual(r.status, 0, r.stderr);
+  const o = JSON.parse(r.stdout),
+    code = (J, f) => J.photos[f].code;
+  assert.deepStrictEqual(
+    ['fish-s1-cand-11', 'fish-s1-cand-12', 'fish-s1-cand-13', 'fish-s1-cand-14'].map(f => code(o.s1, f)),
+    ['d1g0sl15', 'd1g0sl1c5', 'p1g0sl15', 'd1g0bl12'],
+    'from above one point back, at most 5; the side view as it is (the cap does its step); the codes are the judge’s tags'
+  );
+  assert.strictEqual(code(o.s2, 'fish-s2-cand-21'), 'd1g0sl14', 'a family typed against the top view: no double step');
+  assert.strictEqual(code(o.s3, 'fish-s3-cand-31'), 'd1g0sl14', 'a family whose reference view is the side view');
+  assert.deepStrictEqual(
+    o.ref.photos,
+    {ts: {fi11: 'd1g0sl14', fi15: 'd1g1sl14'}, tw: {fi35: 'd1g0sl14'}},
+    'a reference copy is left to `one`'
+  );
+  assert.deepStrictEqual(o.rec.photos, {
+    'fish-s1-cand-11': ['d1g0sl14', 'd1g0sl15'],
+    'fish-s1-cand-14': ['d1g0bl11', 'd1g0bl12'],
+    fi15: ['d1g1sl13', 'd1g1sl14']
+  });
+  assert.strictEqual(o.rec.done, '2026-12-12');
+  assert.match(o.again, /runs once/);
+  // On the repository: every recorded change is one point up from above, in a top-view family not typed against it.
+  const R = read('judging/fish-refview.json');
+  assert.ok(R.done && Object.keys(R.photos).length > 0, 'the step was given back on the repository');
+  Object.entries(R.photos).forEach(([f, [a, b]]) => {
+    assert.ok(a[0] === 'd' && b === a.slice(0, -1) + Math.min(5, +a.slice(-1) + 1), `${f}: ${a} -> ${b}`);
+  });
+});
 test('judged photos: every code valid and once, crops inside the photo, 5 very easy photos in play per circle-1 entry', () => {
   const c1 = F.teach.filter(t => t.level === 1 && t.circle === 1 && !t.wink).map(t => t.id),
     codes = {};

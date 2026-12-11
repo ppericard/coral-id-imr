@@ -47,11 +47,16 @@ pending": no code read it.
 - `tools/fish_judge.py`: `TOP_VIEW`, `top_view`, `top_now`; `cap(..., top=)` with each rubric's `top4`; `pool`,
   `judged_now` and `looks_now` for the typical look. `tools/judging_fish.py` `entry` and `tools/fish_game.py`
   `ref_play` pass `top`.
-- The re-cap (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) moved one photo outside the Flounders,
-  the Seamoth above (5 to 4, in play): a cap only lowers a typed ease, so lifting the `d` cap raises nothing by itself.
-  The Soles, Rays and Seamoths photos from above typed under the cap need their own re-judge: 254 Soles, 124 Rays and
-  77 Seamoths photos (44, 11 and 8 of them with Pierre's own ease or tags, which stay his: rule A1), over 100, so it
-  waits for his go (rule P7; REE-512).
+- No re-judge for the Soles, Rays and Seamoths. Pierre, 2026-12-12 06:24 Manila: «Non, il n'y a pas besoin de
+  rejuger. Le jugement, il y est, puisque le jugement, il a déjà établi la pose. Donc là, c'est quelque chose de
+  programmatique … On doit juste … recalculer la note sur la base des éléments qu'on a déterminés … En quoi on a besoin
+  d'un agent de jugement pour recalculer le score … alors qu'on a déjà tous les éléments de jugement?» Their codes were
+  typed while a top view cost one step (Q458), so `tools/judging_fish.py refview` (`fish_judge.py` `ref_step`) gave
+  each code from above that step back once, its typed ease one point higher, at most 5, recorded in
+  `judging/fish-refview.json`; the Flounders, typed against the top view already, are excluded there (no double step).
+- The re-cap (`python3 tools/judging_fish.py rep`, `one`, then `tools/fish_game.py`): 469 codes stepped (423 judged
+  candidates' eases moved after the caps); in play, 257 photos one point up (Soles 144, Rays 67, Seamoths 46) and the
+  Seamoth in side view from 5 to 4. Pierre's own ease and tags stay his (rule A1): the build reads them first.
 - Not built: the reference level (`core.js` `refLevel`, rule P1's "reference look") still reads the profile, so no
   flatfish, ray or seamoth photo is reference level; the study's §3.1 names it too (REE-513).
 - The Flounders and the Soles are no declared look-alike pair: adding one is a group in

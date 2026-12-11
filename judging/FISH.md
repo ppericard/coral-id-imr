@@ -170,16 +170,30 @@ taxon in `tools/fish_judge.py` `TOP_VIEW`, never from our own photos, and the fa
 
 In those families the top view `d` caps nothing, and the side view `p` is the view off the reference: at most 4, as
 `d` is elsewhere (`cap`, `top`; `top_now`). The three-quarters view from above is an oblique `o`, which caps nothing
-in any family (Pierre, 2026-11-26 14:45: «j'élargirait probablement aux vues de 3/4 depuis le dessus»). The reference level (`core.js` `refLevel`, the covers' first photos) still reads the profile
-look `p1g0s`; reading the family's view there is the study's §3.1 too and is not built yet.
+in any family (Pierre, 2026-11-26 14:45: «j'élargirait probablement aux vues de 3/4 depuis le dessus»). The reference
+level (`core.js` `refLevel`, the covers' first photos) still reads the profile look `p1g0s`; reading the family's view
+there is the study's §3.1 too and is not built yet.
+
+**The step given back, by program** (Pierre, 2026-12-12 06:24 Manila: «Non, il n'y a pas besoin de rejuger. Le
+jugement, il y est, puisque le jugement, il a déjà établi la pose. Donc là, c'est quelque chose de programmatique … On
+doit juste … recalculer la note sur la base des éléments qu'on a déterminés … En quoi on a besoin d'un agent de
+jugement pour recalculer le score … alors qu'on a déjà tous les éléments de jugement?»). The codes of these families
+were typed while a top view cost one step (Q458: one step, not a ceiling). So a code from above typed then gets that
+step back: its typed ease one point higher, at most 5, the tags as the judge read them, every cap then applied as usual
+(`tools/fish_judge.py` `ref_step`). `python3 tools/judging_fish.py refview` wrote it once into each photo's single
+judgement on 2026-12-12 and records every change in `judging/fish-refview.json`; it refuses a second run, because every
+code is then typed against the reference view, as every new judgement is. The Flounders are in its `typed_against`:
+their codes were typed against the top view on 2026-12-11, so they get no second step. Pierre's own ease and tags
+(`curation.json`) are never touched (rule A1): the build reads them first, and the auto-sort's copies follow the pass.
 
 **What the re-cap moved.** A code keeps the ease the judge typed, and the caps only lower it, so the re-cap of
 2026-11-23 (`python3 tools/judging_fish.py rep`, then `tools/fish_game.py`) raised only the photos typed above their old
 cap: 9 photos in play, from 3 to 4. A photo typed 3 under the old scale (a partial fish or a head-on view was then one
 strong shortfall) keeps its 3 until it is judged again: the tool never guesses the ease a judge would type. The
-re-cap of 2026-12-11 (the reference view, the typical look's pool) moved one photo, in play: a Seamoth in side view
-typed 5, now 4. The Soles', Rays' and Seamoths' photos from above were typed under the old cap and wait for a re-judge; the Flounders were judged again
-against their reference view ([the decision](../docs/decisions/2026-12-11-fish-reference-view.md)).
+re-cap of 2026-12-11 and 2026-12-12 (the reference view, the typical look's pool, the step given back) moved 469 codes
+from above, of which 257 photos in play (Soles 144, Rays 67, Seamoths 46, each one point up) and one Seamoth in side
+view from 5 to 4; the Flounders were judged again against their reference view
+([the decision](../docs/decisions/2026-12-11-fish-reference-view.md)).
 
 **The phase flag caps nothing** (rubric 3, Pierre, 2026-11-04): a sex or colour phase is a species-level difficulty. An
 Anthias is easy to call an Anthias whatever its sex, a parrotfish easy to call a parrotfish (its family-level difficulty

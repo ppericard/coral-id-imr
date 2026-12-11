@@ -36,6 +36,9 @@ the fish curation exists (admin plan PR 4); nothing here writes curation.json.
                                                    written into each listed photo's single judgement (its candidate file,
                                                    else tools/fish_judge.json); then run codes and one. --check lists
                                                    the listed photos whose code lacks it (exit 1 on any)
+    python3 tools/judging_fish.py refview          once (judging/fish-refview.json): in the families whose reference
+                                                   view is the top view, each code from above typed while it cost one
+                                                   step gets that step back (fish_judge.py ref_step); then rep and one
     python3 tools/judging_fish.py --check [id ...] check judging/fish/<species id>.json, write nothing (exit 1 on error)
     python3 tools/judging_fish.py [id ...]         check, then import every species that passes into data/suggest.json "fish"
     --subject seaslug (any command above but rep, one and watermark): the sea slugs' candidates instead (data/seaslug-cand.json,
@@ -622,6 +625,69 @@ def watermark_fix(root=None, only_check=False):
     return out
 
 
+REFVIEW = os.path.join("judging", "fish-refview.json")
+
+
+def refview_fix(root=None, day=None):
+    """The top view given its step back, once (judging/fish-refview.json; judging/FISH.md "The reference view"): in each
+    family whose reference view is the top view (fish_judge.py top_view) and not in the record's typed_against, every
+    judged code from above gets fish_judge.py ref_step, in its single judgement: its candidate file
+    judging/fish/<species>.json, else its code in tools/fish_judge.json "photos" (a reference copy of a candidate is left
+    to `one`). The files keep their layout: only those codes change, in place. The record lists each change and the day;
+    a record with a day refuses a second run (the codes are then typed against the reference view). Pierre's own ease and
+    tags (curation.json) are never read or written (rule A1). Returns [(photo, file, old code, new code)]."""
+    import re
+    from fish_judge import cand_judgements, ref_step, top_view, _entries
+    import fish_game as G
+    root = root or ROOT
+    rpath = os.path.join(root, REFVIEW)
+    rec = json.load(open(rpath, encoding="utf-8"))
+    if rec.get("done"):
+        raise SystemExit(f"{REFVIEW}: ran on {rec['done']}; it runs once")
+    fish = json.load(open(os.path.join(root, "fish.json"), encoding="utf-8"))
+    of, _ = _entries(fish)
+    T = top_view(fish) - set(rec.get("typed_against") or {})
+    cj = cand_judgements(root)
+    jpath = os.path.join(root, "tools", "fish_judge.json")
+    J = json.load(open(jpath, encoding="utf-8"))
+    todo = []  # (photo, path, json key, old code, pattern prefix)
+    for j in cj.values():
+        if of.get(j["sid"]) in T:
+            todo.append((j["f"], os.path.join(root, "judging", "fish", j["sid"] + ".json"), j["code"], r'("%s":\s*\{\s*"code":\s*)'))
+    for t in sorted(T):
+        for f, c in ((J.get("photos") or {}).get(t) or {}).items():
+            if G.pid(f) not in cj:
+                todo.append((f, jpath, c, r'("%s":\s*)'))
+    out, texts = [], {}
+    for f, path, old, pre in sorted(todo):
+        new = ref_step(old)
+        if new == old:
+            continue
+        text = texts.get(path) or open(path, encoding="utf-8").read()
+        text, n = re.subn(pre % re.escape(f) + '"%s"' % re.escape(old), lambda m: m.group(1) + json.dumps(new), text,
+                          count=1)
+        if n != 1:
+            raise SystemExit(f"{os.path.relpath(path, root)}: {f} {old!r} not found")
+        texts[path] = text
+        out.append((f, os.path.relpath(path, root), old, new))
+    for path, text in texts.items():
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(text)
+    rec["photos"] = {f: [a, b] for f, _, a, b in out}
+    rec["done"] = day or datetime.date.today().isoformat()
+    head = [f"{json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in rec.items() if k != "photos"]
+    body = ",\n".join(f"{json.dumps(f)}: {json.dumps(v)}" for f, v in rec["photos"].items())
+    with open(rpath, "w", encoding="utf-8") as fh:
+        fh.write("{\n" + ",\n".join(head + ['"photos": {\n' + body + "\n}"]) + "\n}\n")  # one photo per line
+    return out
+
+
+def cmd_refview():
+    D = refview_fix()
+    print(f"{len(D)} code(s) from above given the step back ({REFVIEW}); now python3 tools/judging_fish.py rep, then one, "
+          "then tools/fish_game.py.")
+
+
 def cmd_watermark(only_check):
     D = watermark_fix(only_check=only_check)
     for f, path, a, b in D:
@@ -652,7 +718,7 @@ def args(a):
     return rest, val.get("--by", "claude"), val.get("--subject", "fish")
 
 
-COMMANDS = ("sheets", "big", "todo", "prune", "rep", "codes", "one", "watermark")
+COMMANDS = ("sheets", "big", "todo", "prune", "rep", "codes", "one", "watermark", "refview")
 
 
 def known_ids(rest):
@@ -671,8 +737,9 @@ if __name__ == "__main__":
         if not known_ids(rest):
             cliargs.usage_error(__doc__, f"Unknown command or species {next(x for x in rest if not known_ids([x]))!r}")
     if subj != "fish":
-        if rest[:1] and rest[0] in ("rep", "one", "watermark"):
-            sys.exit(f"{rest[0]}: the fish only (reference photos, the one-judgement copies and the watermark list are theirs)")
+        if rest[:1] and rest[0] in ("rep", "one", "watermark", "refview"):
+            sys.exit(f"{rest[0]}: the fish only (reference photos, the one-judgement copies, the watermark list and the "
+                     "reference view's step are theirs)")
         use(subj)
     if rest[:1] == ["sheets"]:
         import slot
@@ -694,5 +761,7 @@ if __name__ == "__main__":
         cmd_one("--check" in a)
     elif rest[:1] == ["watermark"]:
         cmd_watermark("--check" in a)
+    elif rest[:1] == ["refview"]:
+        cmd_refview()
     else:
         cmd_import(ids(rest) if rest else [], "--check" in a, BY)

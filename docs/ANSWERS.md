@@ -3253,3 +3253,9 @@ his remarks that answer no question are left out (the report keeps them).
   référence, c'est forcément ça. … Les Seamoths, ils sont au sol, ils sont sur le fond de la mer. Donc en fait, on ne
   peut pas les prendre autrement que comme ça.» Applied: #1927, Pegasidae in `tools/fish_judge.py` `TOP_VIEW` with his
   words as the source (judging/FISH.md "The reference view"); record: docs/decisions/2026-12-11-fish-reference-view.md.
+- **06:24, no re-judge for the photos from above (REE-512).** «Non, il n'y a pas besoin de rejuger. Le jugement, il y
+  est, puisque le jugement, il a déjà établi la pose. Donc là, c'est quelque chose de programmatique … On doit juste …
+  recalculer la note sur la base des éléments qu'on a déterminés … En quoi on a besoin d'un agent de jugement pour
+  recalculer le score … alors qu'on a déjà tous les éléments de jugement?» Applied: #1927, `tools/judging_fish.py
+  refview` (`fish_judge.py` `ref_step`): in the Soles, Rays and Seamoths, each code from above typed under the one-step
+  rule gets the step back once, recorded in `judging/fish-refview.json` (judging/FISH.md "The reference view").

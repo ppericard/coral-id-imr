@@ -200,6 +200,18 @@ TOP_VIEW = {
 }
 
 
+def ref_step(code, subject="fish"):
+    """A code typed while the top view cost one step (Q458: «one step, not a ceiling»), read against a reference view
+    that is the top view: a top view d gets that step back, its typed ease one point higher, at most 5; any other code
+    as it is. The judgement (the tags) stays; only the ease is recomputed from it (Pierre, 2026-12-12 06:24: «le
+    jugement, il a déjà établi la pose. Donc là, c'est quelque chose de programmatique»). The caps then apply as usual
+    (cap, top)."""
+    m = RUBRICS[subject]["code"].match(code)
+    if not m:
+        raise ValueError(f"bad code {code!r}")
+    return code[:-1] + str(min(5, int(m.group(9)) + 1)) if m.group(1) == "d" else code
+
+
 def top_view(fish):
     """The level-1 teaching ids whose reference view is the top view: their family or one of their wfam in TOP_VIEW."""
     return {t["id"] for t in (fish or {}).get("teach") or [] if t.get("level") == 1
