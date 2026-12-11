@@ -30,7 +30,9 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   served policy changes; it moves only with the switch, so the bracket's records and seeded numbers stay as they are.
 - **What stays outside the draw**: a unit's first cards and a unit due after its card (the path's: no offer is a card),
   the custom quiz, the Duel tab, the ultimate exam; a unit at its mastery exam when the draw asks it gets the exam's
-  question, as under the bracket; with no offer, the bracket's rule.
+  question, as under the bracket; with no offer, the bracket's rule. The custom quiz keeps the bracket's rule for its
+  questions and loses its Again with every Again (one 2-choice format is left, Pierre's words above): a pair mixed up
+  there stays a pair the duel slipped in may ask, as before.
 - **What the Again did, carried or dropped**: its prompt becomes the duel's ("Look-alikes: A or B?"), its mode the duel's
   (`quiz|d|k2`); the line "This pair comes back as a duel in a moment" is not shown (nothing brings it back); a mimicry
   pair's Again on the pair's species becomes a duel on the units' own photos (the offers leave the mimicry class out, as
