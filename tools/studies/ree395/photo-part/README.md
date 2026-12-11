@@ -20,8 +20,9 @@ copying (`ranks_of`, `served_by`); its own figures and `params.json` are unchang
 
 **Inputs, private (rules D1, D2, L12).** The fit's own: the Answers tab of the sync sheet, read-only through the Google
 Sheets connector, columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`) and Y (`y-*.json`), saved in a
-folder outside the repository and deleted after the run. Never read: column A (Name), B, P, Q, X, the Activity tab.
-Devices stand in for players, as D1, D2... in memory only.
+folder outside the repository and deleted after the run, with column A (`a-*.json`) for the player. Never read: B, P,
+Q, X, the Activity tab. Players are P1, P2... in memory only (`../rewrite-pr5/prep.js` `playerKey`, REE-481); without
+column A, devices stand in as D1, D2...
 
 ## The levels
 
