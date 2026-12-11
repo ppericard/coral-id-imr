@@ -6,9 +6,12 @@ require('./slot.js').testGuard();
 //   out:  what goes into the draft or a file is brought to the form the file holds (idin.js doorOut); it translates and
 //         never refuses (it is not a check at Publish)
 //   none: the place holds no unit id, and the reason is written here.
-// The guard reads the admin page's scripts for the places where an id can enter or leave: a call to the sheet, a read of a
-// device store the app also writes, a write of curation.json. A place that is not listed fails the test, and so does a listed
-// one that is gone or whose door is no longer named where it is used. Made-up players and units only (rules D1, D2).
+// The one source read: the guard scans the admin page's scripts for the places where an id can enter or leave (a call to the
+// sheet, a read of a device store the app also writes, a write of curation.json), because finding a NEW place needs the
+// source. A place that is not listed fails the test, and so does a listed one that is gone. That each listed door WORKS is
+// behaviour: every crossing with a door is driven through the shared loader with ids of the three subjects in both forms,
+// and the records or the published payload are asserted. A crossing a unit test cannot drive says which and why. Made-up
+// players and units only (rules D1, D2).
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -167,31 +170,241 @@ test('flagsSet: every write of a flag goes out through the out door', () => {
   assert.strictEqual(clean(app.DRAFT).fish.flag.i1.unit, 'f:Wrasses');
 });
 
-// ---- the sheet's replies come in through the in door ----
+// ---- every crossing with a door, driven with ids of the three subjects in both forms ----
 
-test('the sheet’s replies: reports, saved copies and the player list reach the admin in its form', async () => {
-  const reply = j => () => Promise.resolve({json: () => Promise.resolve(j)}),
-    stubs = j => ({TOKEN: 'tok', sheetFetch: reply(j), handledLoad: () => Promise.resolve()});
-  {
-    const row = ['r1', 1, 'P1', 1, 'wrong', 'fish:family:Damselfishes', 'fish:family:Wrasses', '', '', 'quiz', '', 'quiz'];
-    const {app} = admin(stubs({ok: true, v: 20, rows: [row]}));
-    const R = await app.loadReports(true);
-    assert.deepStrictEqual([R.rows[0][5], R.rows[0][6]], ['f:Damselfishes', 'f:Wrasses']);
-  }
-  {
-    const saved = {'reefid-sync-fish-progress': JSON.stringify({'fish:family:Damselfishes': {ok: 1}})};
-    const {app} = admin(stubs({ok: true, data: saved, rev: 1}));
-    const j = await app.userPost({userData: 'P1'});
-    assert.ok(!/fish:family:/.test(JSON.stringify(j.data)), 'a saved copy comes in the old ids');
-  }
-  {
-    const u = {name: 'P1', id: 'a1', mix: [['fish:family:Damselfishes', 'fish:family:Wrasses', 2]]};
-    const {app} = admin(stubs({ok: true, v: 20, users: [u, {name: 'P2', id: 'a2', mix: []}]}));
+// [what the app or the sheet sends, what the admin must hold]: the scheme and the old form of each subject's unit, and a unit
+// already in the old form (a sheet that logged it before the switch).
+const UNITS = [
+  ['coral:genus:Acropora', 'Acropora'],
+  ['fish:family:Damselfishes', 'f:Damselfishes'],
+  ['seaslug:family:Nembrothidae', 'f:Nembrothidae'],
+  ['f:Wrasses', 'f:Wrasses'],
+  ['Porites', 'Porites']
+];
+const SCHEME = /\b(?:coral|fish|seaslug):(?:family|genus|species|sciname):/;
+const json = v => JSON.parse(JSON.stringify(v));
+// A sheet that answers each request with the reply its key names: a key of the POST body (readAnswers) or a part of the GET
+// address (?stats=1). A fresh copy each time, as a network reply is.
+const sheet = replies => (url, o) => {
+  const body = o && o.body ? JSON.parse(o.body) : {},
+    k = Object.keys(replies).find(x => x in body || String(url).includes(x));
+  return Promise.resolve({json: () => Promise.resolve(k ? json(replies[k]) : {})});
+};
+const page = (replies, more = {}) => admin({TOKEN: 'tok', sheetFetch: sheet(replies), handledLoad: () => Promise.resolve(), ...more});
+// An answer-log row as readAnswers serves it: [player, time ms, shown, answered, right, mode, photos, expected, ability,
+// new photos, choices, flag].
+const ansRow = (i, [shown], [other] = UNITS[1]) => [
+  'aid1',
+  1700000000000 + i * 1000,
+  shown,
+  other,
+  0,
+  'quiz',
+  `ph${i}`,
+  0.5,
+  0.5,
+  '',
+  `${shown} ${other}`,
+  0
+];
+const ansRows = () => UNITS.map((u, i) => ansRow(i, u));
+const shownOf = rows => rows.map(r => r[2]);
+const OLD = UNITS.map(u => u[1]);
+
+const drives = {
+  async loadReports() {
+    const rows = UNITS.map(([from], i) => ['r' + i, 1, 'P1', 1, 'wrong', from, from, '', '', 'quiz', '', 'quiz']);
+    const {app} = page({readReports: {ok: true, v: 20, rows}});
+    const R = clean(await app.loadReports(true));
+    assert.deepStrictEqual(
+      R.rows.map(r => r[5]),
+      OLD
+    );
+    assert.deepStrictEqual(
+      R.rows.map(r => r[6]),
+      OLD
+    );
+  },
+  async loadCards() {
+    const {app} = page({readEvents: {ok: true, rows: []}, readAnswers: {ok: true, rows: ansRows(), excluded: []}});
+    const R = clean(await app.loadCards(true));
+    assert.deepStrictEqual(shownOf(R.ans), OLD);
+    assert.ok(!SCHEME.test(JSON.stringify(R.ans)), 'the choices too');
+  },
+  async loadStats() {
+    const gd = {'fish:family:Damselfishes': [0.2, 9], 'f:Wrasses': [0.3, 4], Acropora: [0.1, 3]},
+      photos = {p1: [0.1, 1, 1, 2, 'fish:family:Damselfishes'], p2: [0.2, 1, 1, 2, 'seaslug:family:Nembrothidae']};
+    const players = {aid1: [1, 2, 3, {'fish:family:Damselfishes': 0.5, Acropora: 0.4}]};
+    const {app} = page({
+      readStats: {ok: true, v: 999, photos, gd, ras: {}, conf: {}},
+      '?stm=1': {ok: true, v: 999, stm: {}},
+      readAnswers: {ok: true, rows: ansRows(), players}
+    });
+    await app.loadStats();
+    assert.deepStrictEqual(Object.keys(clean(app.GD)).sort(), ['Acropora', 'f:Damselfishes', 'f:Wrasses']);
+    assert.deepStrictEqual([clean(app.STATS).p1[4], clean(app.STATS).p2[4]], ['f:Damselfishes', 'f:Nembrothidae']);
+    assert.deepStrictEqual(shownOf(clean(app.ANS).all), OLD);
+    assert.deepStrictEqual(Object.keys(clean(app.ANS).players.aid1[3]).sort(), ['Acropora', 'f:Damselfishes']);
+  },
+  async sstmIn() {
+    const nodes = {'fish:family:Damselfishes': {n: 1}, 'f:Wrasses': {n: 2}};
+    const {app} = admin();
+    app.SSTM = {fish: {b: [{id: 'unit', nodes}]}};
+    assert.deepStrictEqual(Object.keys(clean(app.sstmIn()).fish.b[0].nodes).sort(), ['f:Damselfishes', 'f:Wrasses']);
+  },
+  async liveRead() {
+    const rows = ansRows(),
+      last = {aid1: Math.max(...rows.map(r => r[1]))};
+    const {app} = page({readLive: {ok: true, rows, last}, users: {ok: true, users: []}}, {liveWanted: () => true});
+    app.ANS = {ok: true, rows: [], all: [], roster: 0};
+    await app.liveRead();
+    assert.deepStrictEqual(shownOf(clean(app.ANS).all), OLD);
+  },
+  async loadUsers() {
+    const mix = UNITS.map(([from], i) => [from, UNITS[(i + 1) % UNITS.length][0], i + 1]);
+    const {app} = page({
+      users: {
+        ok: true,
+        v: 20,
+        users: [
+          {name: 'P1', id: 'a1', mix},
+          {name: 'P2', id: 'a2', mix: []}
+        ]
+      }
+    });
     const U = clean(await app.loadUsers(true));
-    assert.deepStrictEqual(U.users[0].mix, [['f:Damselfishes', 'f:Wrasses', 2]]);
+    assert.deepStrictEqual(
+      U.users[0].mix.map(m => m[0]),
+      OLD
+    );
+    assert.ok(!SCHEME.test(JSON.stringify(U.users[0].mix)));
     assert.strictEqual(U.users[1].name, 'P2');
+  },
+  async userPost() {
+    const prog = {'fish:family:Damselfishes': {ok: 1}, 'f:Wrasses': {ok: 2}};
+    const {app} = page({userData: {ok: true, rev: 1, data: {'reefid-sync-fish-progress': JSON.stringify(prog)}}});
+    const j = clean(await app.userPost({userData: 'P1'}));
+    const got = JSON.parse(Object.values(j.data).find(v => /Wrasses/.test(v)));
+    assert.deepStrictEqual(Object.keys(got).sort(), ['f:Damselfishes', 'f:Wrasses']);
+  },
+  async loadOwnStats() {
+    const {app} = page({
+      '?stats=1': {
+        ok: true,
+        s: 'fish',
+        v: 999,
+        photos: {fa: [0.1, 1, 1, 2, 'fish:family:Damselfishes']},
+        gd: {'fish:family:Damselfishes': [0.2, 9]}
+      }
+    });
+    await app.loadOwnStats(C.subjectOf('fish'));
+    const O = clean(app.OWNST).fish;
+    assert.strictEqual(O.photos.fa[4], 'f:Damselfishes');
+    assert.deepStrictEqual(Object.keys(O.gd), ['f:Damselfishes']);
+  },
+  async ownRasOf() {
+    const {app} = page({
+      readStats: {ok: true, s: 'fish', v: 999, ras: {aid1: [3, 10]}, photos: {fa: [0.1, 1, 1, 2, 'fish:family:Damselfishes']}}
+    });
+    app.ownRasOf(C.subjectOf('fish'));
+    await app.SHEET_READS['ownras:fish'];
+    assert.strictEqual(clean(app.OWNRAS).fish.photos.fa[4], 'f:Damselfishes');
+  },
+  async anLoad() {
+    for (const id of ['coral', 'fish']) {
+      const rep = {M: [1000], pairs: {'coral:genus:Acropora|Porites': 2, 'fish:family:Damselfishes|f:Wrasses': 3}};
+      // admin-analyses.js is a lazy part the loader runs before admin.js (page order), so it runs alone with the few
+      // admin.js names its first lines and anLoad use
+      const {app} = load(['idin.js', 'analysis.js', 'admin-analyses.js'], {
+        stubs: {
+          store: {get: (k, d) => d, set: () => true},
+          ASUBJ: C.subjectOf('coral'),
+          HELP: {},
+          SYNC_URL: 'https://sync.example/exec',
+          TOKEN: 'tok',
+          sheetFetch: sheet({analysesGet: {ok: true, subject: id, report: JSON.stringify(rep), counts: {}, stored: 1}})
+        }
+      });
+      const R = clean(await app.anLoad(C.subjectOf(id)));
+      assert.strictEqual(R.st, 'ok');
+      assert.deepStrictEqual(Object.keys(R.rep.pairs).sort(), ['Acropora|Porites', 'f:Damselfishes|f:Wrasses']);
+    }
+  },
+  async cardsParse() {
+    const {cardsParse} = require('../admin-cards.js');
+    const card = (i, unit) => ['c' + i, 1700000000000 + i, 'dev1', 'card', unit, '', '', JSON.stringify({s: 'fish', st: 1}), '', ''];
+    const cmp = ['c9', 1700000009000, 'dev1', 'cmp', 'fish:family:Wrasses|f:Damselfishes', '', '', JSON.stringify({s: 'fish'}), '', ''];
+    const out = cardsParse([...UNITS.map(([from], i) => card(i, from)), cmp]);
+    assert.deepStrictEqual(
+      out.filter(x => x.k === 'card').map(x => x.u),
+      OLD
+    );
+    const pair = out.find(x => x.k === 'cmp');
+    assert.deepStrictEqual([pair.a, pair.b], ['f:Damselfishes', 'f:Wrasses']);
+  },
+  async importFlags() {
+    const {app} = admin();
+    app.DRAFT = {genera: {}};
+    app.store.set('reefid-photo-flags', [
+      {f: 'c1', s: 'coral', genus: 'Acropora', unit: 'coral:genus:Acropora', at: 't'},
+      {f: 'i1', s: 'fish', file: 'fi1', unit: 'fish:family:Damselfishes', at: 't'},
+      {f: 'i2', s: 'fish', file: 'fi2', unit: 'f:Wrasses', at: 't'},
+      {f: 'g1', s: 'seaslug', file: 'sg1', unit: 'seaslug:family:Nembrothidae', at: 't'}
+    ]);
+    assert.strictEqual(app.importFlags(), 4);
+    const D = clean(app.DRAFT);
+    assert.deepStrictEqual(
+      [D.flag.c1.unit, D.fish.flag.i1.unit, D.fish.flag.i2.unit, D.seaslug.flag.g1.unit],
+      ['Acropora', 'f:Damselfishes', 'f:Wrasses', 'f:Nembrothidae']
+    );
+  },
+  async flagsSet() {
+    const {app} = admin();
+    app.DRAFT = {genera: {}};
+    ['coral', 'fish', 'seaslug'].forEach((id, i) =>
+      app.flagsSet(app.DRAFT, C.subjectOf(id), {['x' + i]: {unit: UNITS[i][0], at: 't'}, ['y' + i]: {unit: UNITS[3][0], at: 't'}})
+    );
+    const D = clean(app.DRAFT);
+    assert.deepStrictEqual(
+      [D.flag.x0.unit, D.fish.flag.x1.unit, D.seaslug.flag.x2.unit, D.flag.y0.unit],
+      ['Acropora', 'f:Damselfishes', 'f:Nembrothidae', 'f:Wrasses']
+    );
+  },
+  // the body of curation.json for every subject's part, the draft holding both forms
+  async output() {
+    const {app} = admin();
+    app.DATA = {gen: {Acropora: {}, Porites: {}}};
+    app.DRAFT = {
+      genera: {'coral:genus:Acropora': {feat: {wide: ['a-1']}}, Porites: {hide: ['p-1']}},
+      mont: {'coral:genus:Acropora|Porites': {v: 'a'}},
+      fish: {genera: {'fish:family:Damselfishes': {cover: 'fi1'}, 'f:Wrasses': {cover: 'fi2'}}},
+      seaslug: {genera: {'seaslug:family:Nembrothidae': {cover: 'sg1'}}}
+    };
+    const out = clean(app.output());
+    assert.deepStrictEqual(Object.keys(out.genera).sort(), ['Acropora', 'Porites']);
+    assert.deepStrictEqual(Object.keys(out.mont), ['Acropora|Porites']);
+    assert.deepStrictEqual(Object.keys(out.fish.genera).sort(), ['f:Damselfishes', 'f:Wrasses']);
+    assert.deepStrictEqual(Object.keys(out.seaslug.genera), ['f:Nembrothidae']);
+    assert.ok(!SCHEME.test(JSON.stringify(out)), 'no id of the scheme is left in the file');
+  },
+  // Download: the file's bytes, as the browser would save them
+  async download() {
+    const blobs = [];
+    class Blob {
+      constructor(parts) {
+        blobs.push(parts.join(''));
+      }
+    }
+    const {app} = admin({Blob, URL: {createObjectURL: () => 'blob:x'}});
+    app.DATA = {gen: {Acropora: {}}};
+    app.DRAFT = {genera: {'coral:genus:Acropora': {feat: {wide: ['a-1']}}}, fish: {genera: {'fish:family:Damselfishes': {cover: 'fi1'}}}};
+    app.download();
+    assert.strictEqual(blobs.length, 1);
+    const out = JSON.parse(blobs[0]);
+    assert.deepStrictEqual(Object.keys(out.genera), ['Acropora']);
+    assert.deepStrictEqual(Object.keys(out.fish.genera), ['f:Damselfishes']);
   }
-});
+};
 
 // ---- the guard: every place where an id can cross ----
 
@@ -235,12 +448,12 @@ function sites() {
   return found;
 }
 
-// Each place, with its door. n: how many times the page calls it there. via: names the function's own text must hold (the
-// door it says it uses). held: not found by the scan, but its door must be where it says (a reply kept for later, a write
-// that every other one passes through).
+// Each place, with its door. n: how many times the page calls it there. drive: runs the crossing with ids of both forms
+// and asserts what the admin holds or publishes. held: not found by the scan (a reply kept for later, a write that every
+// other one passes through).
 const CROSSINGS = [
   // the sheet's replies
-  {file: 'admin.js', fn: 'loadReports', kind: 'sheet', n: 1, door: 'in', via: ['idReportRowsIn(']},
+  {file: 'admin.js', fn: 'loadReports', kind: 'sheet', n: 1, door: 'in', drive: drives.loadReports},
   {file: 'admin.js', fn: 'loadEvents', kind: 'sheet', n: 1, door: 'none', why: 'device events: a kind, a message, a page; no unit id'},
   {file: 'admin.js', fn: 'loadAlerts', kind: 'sheet', n: 1, door: 'none', why: 'the Alerts tab: a time and a text'},
   {
@@ -251,20 +464,20 @@ const CROSSINGS = [
     door: 'none',
     why: 'pages opened: page names, which addresses keep in the old spelling'
   },
-  {file: 'admin.js', fn: 'loadCards', kind: 'sheet', n: 1, door: 'in', via: ['idAnswersIn(']},
+  {file: 'admin.js', fn: 'loadCards', kind: 'sheet', n: 1, door: 'in', drive: drives.loadCards},
   {file: 'admin.js', fn: 'loadInfra', kind: 'sheet', n: 1, door: 'none', why: 'sizes and counts of the sheet and the repository'},
-  {file: 'admin.js', fn: 'loadStats', kind: 'sheet', n: 2, door: 'in', via: ['idStatsIn', 'idAnswersIn(']},
-  {file: 'admin.js', fn: 'liveRead', kind: 'sheet', n: 1, door: 'in', via: ['idAnswersIn(']},
-  {file: 'admin.js', fn: 'loadUsers', kind: 'sheet', n: 1, door: 'in', via: ['usersIn(']},
-  {file: 'admin.js', fn: 'userPost', kind: 'sheet', n: 1, door: 'in', via: ['idSavedIn(']},
-  {file: 'admin.js', fn: 'loadOwnStats', kind: 'sheet', n: 1, door: 'in', via: ['idStatsIn(']},
-  {file: 'admin.js', fn: 'ownRasOf', kind: 'sheet', n: 1, door: 'in', via: ['idStatsIn(']},
-  {file: 'admin-analyses.js', fn: 'anLoad', kind: 'sheet', n: 1, door: 'in', via: ['doorIn(']},
+  {file: 'admin.js', fn: 'loadStats', kind: 'sheet', n: 2, door: 'in', drive: drives.loadStats},
+  {file: 'admin.js', fn: 'liveRead', kind: 'sheet', n: 1, door: 'in', drive: drives.liveRead},
+  {file: 'admin.js', fn: 'loadUsers', kind: 'sheet', n: 1, door: 'in', drive: drives.loadUsers},
+  {file: 'admin.js', fn: 'userPost', kind: 'sheet', n: 1, door: 'in', drive: drives.userPost},
+  {file: 'admin.js', fn: 'loadOwnStats', kind: 'sheet', n: 1, door: 'in', drive: drives.loadOwnStats},
+  {file: 'admin.js', fn: 'ownRasOf', kind: 'sheet', n: 1, door: 'in', drive: drives.ownRasOf},
+  {file: 'admin-analyses.js', fn: 'anLoad', kind: 'sheet', n: 1, door: 'in', drive: drives.anLoad},
   // a reply kept as it came, brought in where it is used
-  {file: 'admin.js', fn: 'sstmIn', kind: 'held', door: 'in', via: ['idStmIn(']},
-  {file: 'admin-cards.js', fn: 'cardsParse', kind: 'held', door: 'in', via: ['idIn']},
+  {file: 'admin.js', fn: 'sstmIn', kind: 'held', door: 'in', drive: drives.sstmIn},
+  {file: 'admin-cards.js', fn: 'cardsParse', kind: 'held', door: 'in', drive: drives.cardsParse},
   // the device stores the app also writes
-  {file: 'admin.js', fn: 'importFlags', kind: 'store', key: 'reefid-photo-flags', n: 1, door: 'in', via: ['doorIn(', 'flagsSet(']},
+  {file: 'admin.js', fn: 'importFlags', kind: 'store', key: 'reefid-photo-flags', n: 1, door: 'in', drive: drives.importFlags},
   {file: 'admin.js', fn: 'author', kind: 'store', key: 'reefid-account', n: 1, door: 'none', why: 'the signed-in name and code'},
   {file: 'admin.js', fn: 'loadStats', kind: 'store', key: 'reefid-account', n: 1, door: 'none', why: 'the signed-in name and code'},
   {file: 'admin.js', fn: 'store', kind: 'store', key: 'reefid-sync-cvd', n: 1, door: 'none', why: 'the colour-blind setting'},
@@ -306,12 +519,20 @@ const CROSSINGS = [
     why: 'the admin’s own draft of an older version, only tested for presence'
   },
   // curation.json: every write comes out of output()
-  {file: 'admin.js', fn: 'save', kind: 'file', n: 1, door: 'out', via: ['output()']},
-  {file: 'admin.js', fn: 'download', kind: 'file', n: 1, door: 'out', via: ['output()']},
-  {file: 'admin.js', fn: 'output', kind: 'held', door: 'out', via: ['draftOut(']},
-  {file: 'admin.js', fn: 'draftOut', kind: 'held', door: 'out', via: ['doorOut(']},
+  {
+    file: 'admin.js',
+    fn: 'save',
+    kind: 'file',
+    n: 1,
+    door: 'out',
+    cannot:
+      'Publish asks in the page (pubAsk), reads the file and the author from GitHub and writes through it: its payload is output(), driven above and through download; tests/admin.smoke.js runs Publish in a browser'
+  },
+  {file: 'admin.js', fn: 'download', kind: 'file', n: 1, door: 'out', drive: drives.download},
+  {file: 'admin.js', fn: 'output', kind: 'held', door: 'out', drive: drives.output},
+  {file: 'admin.js', fn: 'draftOut', kind: 'held', door: 'out', drive: drives.output},
   // the draft: the flags are the one record the app hands the admin to write
-  {file: 'admin.js', fn: 'flagsSet', kind: 'held', door: 'out', via: ['doorOut(']}
+  {file: 'admin.js', fn: 'flagsSet', kind: 'held', door: 'out', drive: drives.flagsSet}
 ];
 
 const label = c => `${c.file} ${c.fn} (${c.kind}${c.key ? ' ' + c.key : ''})`;
@@ -340,32 +561,25 @@ test('the guard: every place where an id can enter or leave the admin is listed 
   CROSSINGS.forEach(c => {
     assert.ok(['in', 'out', 'none'].includes(c.door), label(c));
     if (c.door === 'none') assert.ok(c.why, `${label(c)}: a place with no door says why`);
-    else assert.ok(c.via && c.via.length, `${label(c)}: a door names where it is used`);
+    else assert.ok(c.drive || c.cannot, `${label(c)}: a door is driven, or says why it cannot be`);
   });
 });
 
-test('the guard: each door is named where it is used', () => {
-  const S = sites();
-  CROSSINGS.filter(c => c.door !== 'none').forEach(c => {
-    let fnText;
-    if (c.kind === 'held') {
-      // a function at the top of the file, or one inside a file's own wrapper (admin-cards.js): its first line to the next
-      // declaration of the same indent
-      const lines = read(c.file).split('\n'),
-        i = lines.findIndex(l => new RegExp(`^(\\s*)(?:async\\s+)?function\\s+${c.fn}\\(|^(\\s*)(?:const|let)\\s+${c.fn}\\b`).test(l));
-      assert.ok(i >= 0, `${label(c)}: no such function in ${c.file}`);
-      const indent = /^\s*/.exec(lines[i])[0],
-        end = lines.findIndex(
-          (l, k) => k > i && l.startsWith(indent) && !l.startsWith(indent + ' ') && /^\s*(?:async |function|const |let |class )/.test(l)
-        );
-      fnText = lines.slice(i, end < 0 ? lines.length : end).join('\n');
-    } else {
-      const s = S.find(x => x.file === c.file && x.fn === c.fn && x.kind === c.kind && x.key === (c.key || ''));
-      assert.ok(s, `${label(c)}: not found`);
-      fnText = s.text;
+test('the guard: each door works, driven with the ids of the three subjects in both forms', async () => {
+  for (const c of CROSSINGS.filter(x => x.door !== 'none')) {
+    if (c.cannot) continue;
+    assert.strictEqual(typeof c.drive, 'function', `${label(c)}: a door is driven, or says why it cannot be`);
+    try {
+      await c.drive();
+    } catch (e) {
+      e.message = `${label(c)}: ${e.message}`;
+      throw e;
     }
-    c.via.forEach(v => assert.ok(fnText.includes(v), `${label(c)}: the ${c.door} door ${v} is not used there`));
-  });
+  }
+});
+
+test('the guard: a crossing a unit test cannot drive says why', () => {
+  CROSSINGS.filter(c => c.cannot).forEach(c => assert.ok(c.cannot.length > 20, label(c)));
 });
 
 test('the guard: the doors are loaded where the admin runs, after the engine they use', () => {
