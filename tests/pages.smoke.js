@@ -7961,6 +7961,7 @@ const PARTS = [
       const under = await qt.evaluate(() => ({hash: location.hash, cards: document.querySelectorAll('.unlock').length}));
       if (under.cards !== 1) fails.push(`welcome card on a first visit: ${JSON.stringify(under)}`);
       // The quiz's answer keys never answer anything under the card.
+      // answer.js: the key under the welcome card answers nothing
       await qt.keyboard.press('1');
       await qt.waitForTimeout(200);
       if (
