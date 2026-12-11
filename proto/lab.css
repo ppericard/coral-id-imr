@@ -4171,6 +4171,31 @@ body:has(.ikstart:not([hidden])) main {
   max-width: 240px;
   margin-inline: auto;
 }
+/* Fish basics' Two scalpels: the drawing and a credited photo, one above the other on a phone, side by side when wide */
+.fb-two {
+  display: grid;
+  gap: 10px;
+  align-items: center;
+}
+.fb-two .bx-ph {
+  --h: 24dvh;
+}
+.fb-phf {
+  margin: 0;
+}
+.fb-phf figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--fs-s);
+}
+@media (min-width: 600px) {
+  .fb-two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fb-two .bx-ph {
+    --h: 40dvh;
+  }
+}
 .bx-eg {
   display: block;
   margin-top: 4px;

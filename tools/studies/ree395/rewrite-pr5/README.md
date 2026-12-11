@@ -283,14 +283,19 @@ planted both stay off).
 above, to the last digit. `side.q` is the two process noises (root, unit) a part's variance grows by before each answer
 that reads it; `side.trace` receives the filter's state after each answer. A factor `slope:<count>` is a player's own
 slope on the log of 1 + a count of their practice (`weight`), a part of the player's side (`player_side`) the filter
-moves like the level. [`../../ree474`](../../ree474/README.md) judges them; no level of `params.json` reads them.
+moves like the level. [`../../ree474`](../../ree474/README.md) judges them; no level of `params.json` reads them. A factor `own:<key>` is a
+player's own part at each node a row's `own[<key>]` names (a pair offered, a species below the unit), on the player's
+side like the unit deviations; `pair` and `kind` are pooled levels (the pooled closeness of a pair offered; a kind under
+its unit). [`../../ree495`](../../ree495/README.md) judges them (REE-496 to REE-500); no level of `params.json` reads them.
 
 **Limits.** The device is the players' stand-in: one player can use several devices. Rows logged before the Device column
 (sheet row 4268) are not read, so the earlier-answers counts start there. The served levels hold no part for the specimen or the
 photo: a species' part holds what its photos share, and the stock is the same for the held-out players. `factor` knows
 the specimen (`obs`), the photos shown (`photo`) and the hand-made Key groups (`key:<rank>`) as levels; they are judged
 beside the served ones by [`../photo-part`](../photo-part/README.md) (REE-437: the corals' specimen passes on rows 4268
-to 11748, nothing on rows 11748 to 15974; none is switched on).
+to 11748, nothing on rows 11748 to 15974; none is switched on). `regression` knows one regression part, `desc`: the
+photos' descriptors (judged ease, tags, view, quality, crop) times fitted weights drawn around 0 with one fitted
+spread, the prior mean of a photo part, judged by [`../photo-prior`](../photo-prior/README.md) (REE-494).
 
 **A node's variance in `--check`** (`node_bad`, REE-437). A recorded node `[effect, variance, answers]` must be a
 variance the fit can give. The estimator takes the observed curvature, and under a guess a right answer can take some

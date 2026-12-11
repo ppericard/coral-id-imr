@@ -252,7 +252,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   `stateRpl_`; the admin's with `idIn`, `idin.js` `idStmIn`; the app's as `?stm=1` answers its `idform`), and each row
   carries what the game gives the time block, the enlarging mark and the rank asked (`core.js` `logRow`, `logRank`;
   `Code.gs` `rowOf_`), so a replay keeps the records the device made (REE-395, the T3 replay study). A question's
-  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species) and its memories,
+  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species, the photos shown) and its memories,
   one per observation shown (`core.js` `obsKey`).
 - **A photo counts down to the deepest taxon confirmed on it, at every rank**
   ([the decision](decisions/2026-12-09-taxon-counts-when-confirmed.md)). The state reads a photo's taxon only down to
@@ -324,6 +324,19 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
   block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
   the fish's not yet).
+- **The photo node and its descriptor prior, switched off** (REE-494; the
+  [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
+  (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
+  them, carries their descriptors (`stateDesc`: from each record's own fields, `statePhotoDesc`: the judged ease, one column per value of the seven
+  judged tags, a view and a quality where a record names them, the crop). A pooled level that carries a descriptor
+  prior (weights `w`, each unit's centre `c`) starts a photo it holds no node for at what its descriptors give,
+  centred on the unit asked (`statePrior`); a photo with no descriptor starts at its unit's value, and a node the
+  level holds is read as served. It is the Elo engine's judged-ease prior (`model.js` `photoDiff`) in the state's
+  form, the weights fitted instead of 0.3 a point. On the whole log (2026-12-11, held-out players): the fish's photo
+  part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
+  logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
+  predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
+  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
@@ -1290,8 +1303,8 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), on the welcome card before the first question, or on a
+card before the next quiz question for a player who skipped the welcome: "Are you in IMR's Research Assistant programme?"
 (rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
 answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
 `reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at

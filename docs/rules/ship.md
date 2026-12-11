@@ -227,8 +227,8 @@ and reports every failing one. Locally, run what your change can break, once:
   played, then the admin's pages, nodes, journey and heatmap for each subject; it fails on an id shown as a name, a lookup by an
   old id or a page error; `SMOKE_ONLY=coral,fish,seaslug,admin-coral,admin-fish,admin-seaslug` runs some of it). In `tests/pages.smoke.js`, `SMOKE_ONLY=<part>[,<part>]` runs some of its parts: `tips`
   (`tips.js`), `relief` (the Duel tab's relief card, `quiz.js` `reliefShow`), `start` (the first-launch question, its
-  fallback cards: `startSmoke`), `subjtour` (the subject to start with in the tour: `subjTour`; no tour arrow over page text: `tourArrowsCheck`), `install` (the offer to install the app: `installCheck`), `fishkey` (the Fish ID Key in the Lab: `fishKeyCheck`), `noupscale` (an IMR lecture photo never drawn past its own pixels: `noUpscaleCheck`), `signin` (sign-in, the `sync.js` UI), `replay` (the sheet's replay
-  adopted), `overlays` (cards, prompts, the one-tap question, the tour), `credits` (Home, credits, header fit), `basics`
+  fallback cards: `startSmoke`), `welcome` (the welcome card's subject row and question: `welcomeCheck`), `install` (the offer to install the app: `installCheck`), `fishkey` (the Fish ID Key in the Lab: `fishKeyCheck`), `noupscale` (an IMR lecture photo never drawn past its own pixels: `noUpscaleCheck`), `signin` (sign-in, the `sync.js` UI), `replay` (the sheet's replay
+  adopted), `overlays` (cards, prompts, the one-tap question, the welcome card), `credits` (Home, credits, header fit), `basics`
   (Coral basics), `visit` (the pages-opened summary), `main` (routes, sheets, lightbox, history: anything else in
   `app.js`, `app.css`, `index.html`; with `SMOKE_W=390` for one width). `SMOKE_PART=main|overlays|rest|more` is the group CI runs
   on one runner. For `fish.smoke.js`, `SMOKE_PART=main` runs games, sync and load order, and `SMOKE_PART=fresh` runs the
@@ -289,12 +289,12 @@ screenshot is the light page (#908's were). The recipe, checked at 390 px
 background): `const c = await b.newContext({viewport: {width: 390, height: 800}}); await c.addInitScript("try{localStorage.setItem('reefid-sync-theme','dark')}catch(e){}");`,
 then `p.goto(...)`. Read it back (`document.documentElement.dataset.theme === 'dark'`) before trusting a shot; launch
 through `tests/calm.js` so the machine slot is taken (rule W24). **After a big change to the interface or the flow, replay the whole app as
-a brand-new player**: an empty browser, phone and desktop, light and dark, from the first load through the tour, the
+a brand-new player**: an empty browser, phone and desktop, light and dark, from the first load through the welcome card, the
 first cards, a few dozen questions (Again, duels, the offer, achievements), My progress, the other games, Identify,
 Tools, help and settings; screenshots at each step, every overlay alone on screen and closable. Not needed for internal
 code or small fixes.
-*Why:* an RA found the tour and the first genus card on screen together: the tests pre-set "tour seen" or "cards seen",
-so no test met both. *Source:* Pierre, 2026-11-02; every width, 2026-11-05; how to set dark, 2026-11-15 (screenshots
+*Why:* an RA found the tour (since replaced by the welcome card) and the first genus card on screen together: the tests
+pre-set "welcome seen" or "cards seen", so no test met both. *Source:* Pierre, 2026-11-02; every width, 2026-11-05; how to set dark, 2026-11-15 (screenshots
 taken with `colorScheme` showed the light admin).
 
 ### W18
