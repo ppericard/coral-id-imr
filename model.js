@@ -2839,10 +2839,12 @@ function offerBuild(s, i, C, play, known, rng) {
 // no model, today's full prediction ({p, sd: null}). R: the recall.
 function offerChance(o, M, c, R = 1) {
   if (!M) return {p: plannedP(o.t, o.chs, o.k, !isFinite(o.k), o.shown, o.mq, R).pp, sd: null};
-  const st = {...stateQuestion(M, o.t, fmtOf(o.mq, o.chs.length), o.shown, c), fs: o.shown.map(p => p.f)},
-    x = statePredict(P, st, o.t, (GX(o.t) || {}).from, o.k, o.chs, R);
+  const x = statePredict(P, offerState(o, M, c), o.t, (GX(o.t) || {}).from, o.k, o.chs, R);
   return {p: x.e, sd: Math.sqrt(x.V)};
 }
+// The state's inputs of offer o under model M (core.js stateQuestion, with the photo files a time block reads), as its
+// answer would be scored: offerChance's and the value draw's (valueDraw).
+const offerState = (o, M, c) => ({...stateQuestion(M, o.t, fmtOf(o.mq, o.chs.length), o.shown, c), fs: o.shown.map(p => p.f)});
 // The pair scores of one state, each pair read once whatever offer asks it (distractors sc): pc the pooled score
 // (pooledConfFn's: the data's and the pooled pairs', so kept with offerData's), co the player's (confOf: the pooled score as
 // the prior of the player's own record on the pair).
@@ -2956,9 +2958,10 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
   }
   if (!offers.length) return null;
   // the record: the offers in their order, fewer when one would pass the record's size (core.js OFF_MAX)
-  let rec = '';
+  let rec = '',
+    kept = 0;
   for (let n = offers.length; n > 0 && !rec; n--) {
-    const L = offers.slice(0, n);
+    const L = offers.slice(0, (kept = n));
     rec = offPack({
       v: OFFER_V,
       src: M ? 's' : 'e',
@@ -2970,7 +2973,8 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
       mb: L.map(o => o.mb).join('')
     });
   }
-  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C} : null;
+  // with what the value draw reads again (valueDraw): kept, the offers the record holds; the question's inputs
+  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, R, M, c} : null;
 }
 // Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
 // units in play, the same list the draw read), when it has one: quiz.js answer, before the answer is
@@ -2987,6 +2991,128 @@ function offerTag(q, at, play, R = null) {
     console.error('offers in shadow', e);
   }
   return q;
+}
+// The value draw, in shadow (docs/LEARNING.md "The value draw"; the decision: docs/decisions/2026-12-11-value-draw-shadow.md;
+// the comparison of the two syntheses, docs/reviews/2026-12-07-engine-reference-model-comparison.md section 4.4 and its
+// question 8 (a); the synthesis, docs/reviews/2026-12-05-engine-reference-model-synthesis.md section 6.7). Among the offers
+// over the whole tree that a question's record holds (wholeOffers), the chance with which each would be served:
+//   draw(a | O) = U_a e^(y P_a) / prop(a) / Z,   y solved so that the mean of P over the draw is the aim T'
+// - P_a: the offer's chance, the state's (offerChance, core.js statePredict) as its answer would be scored;
+// - prop(a): the chance it was sampled with, by the generator's design: m / N of its stratum times 1 / c of its
+//   observations (wholeOffers);
+// - U_a, its value at stage 0: how much its answer would narrow the predictions the objective is made of, the player
+//   naming a fresh specimen of each unit in play unaided, covariance kept (section 4.4's correction: a sum of each part's
+//   own variance changes when a skill is written as two parts, this does not):
+//     U_a = lambda_a iota_a h_a / (1 + h_a V_a) sum_n w_n (sum_k s_k(a) s_k(n) v_k)^2
+//   k the parts both questions read that an answer moves (the player's: the root, the unit, the unit it starts from; the
+//   pooled parts are fixed on the device, the photo memory left out), s their loadings, v their variances with the step's
+//   noise; h_a the information of its right-or-wrong answer and V_a the variance of its logit, as the state's step weighs
+//   them: the rank-one step's fall in the variance of every target's logit, the state's own arithmetic (core.js
+//   stateValue, in the state's home);
+//   lambda_a = min(1, P_a with the specimen taken as new / P_a) the discount of a repeat [S4]; iota_a, the photos' ceiling,
+//   1 (none is built: the synthesis's section 6.3); w_n equal over the units in play (no edition weights are declared:
+//   the synthesis's section 4, "equally otherwise"), a factor the draw does not read; one band (no condition descriptor).
+// - Fallbacks (the comparison's section 4.4, objection 6, study B's: the nearest acceptable offer): with offers of value on
+//   one side of the aim only, no y exists, and the draw is its own limit, the offers of value nearest the aim, each by
+//   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
+//   the aim, each by 1 / prop (fb nv).
+// Nothing here is served, logged or written: it reads the state and draws its one number from a generator of its own,
+// seeded by the subject and the answers count. Not called by offerTag yet: its pick goes in the selection record's vd,
+// added once the sheet script's open change has merged (the decision). VALUE_V: the value draw's version, raised whenever
+// its value, its draw or its fallbacks change.
+const VALUE_V = 1;
+// The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
+const valueMean = (ps, lw, y) => {
+  const z = ps.map((p, i) => lw[i] + y * p),
+    mx = Math.max(...z);
+  let s = 0,
+    sp = 0;
+  z.forEach((t, i) => {
+    const e = Math.exp(t - mx);
+    s += e;
+    sp += e * ps[i];
+  });
+  return sp / s;
+};
+// Each offer's chance to be served given the set, from their chances ps, values U and sampling chances prop, for the aim T:
+// {pr, y: the tilt (null in a fallback), fb: '' the tilted draw, one or nv the fallbacks above}. y is found by halving an
+// interval that holds it until it no longer shrinks (the mean moves with y, its derivative the draw's variance of P).
+const valueChances = (ps, U, prop, T) => {
+  const Q = ps.map((p, i) => i).filter(i => U[i] > 0),
+    pr = ps.map(() => 0),
+    // the offers of L nearest T, each by its weight w
+    nearest = (L, w) => {
+      const d = Math.min(...L.map(i => Math.abs(ps[i] - T))),
+        top = L.filter(i => Math.abs(ps[i] - T) === d),
+        t = top.reduce((a, i) => a + w(i), 0);
+      top.forEach(i => (pr[i] = w(i) / t));
+      return pr;
+    };
+  if (!Q.length)
+    return {
+      pr: nearest(
+        ps.map((p, i) => i),
+        i => 1 / prop[i]
+      ),
+      y: null,
+      fb: 'nv'
+    };
+  const below = Q.some(i => ps[i] < T),
+    above = Q.some(i => ps[i] > T);
+  if (below !== above) return {pr: nearest(Q, i => U[i] / prop[i]), y: null, fb: 'one'};
+  const qs = Q.map(i => ps[i]),
+    lw = Q.map(i => Math.log(U[i] / prop[i]));
+  let y = 0;
+  if (below) {
+    let lo = -1,
+      hi = 1;
+    while (valueMean(qs, lw, lo) > T) lo *= 2;
+    while (valueMean(qs, lw, hi) < T) hi *= 2;
+    for (let mid = (lo + hi) / 2; mid > lo && mid < hi; mid = (lo + hi) / 2) valueMean(qs, lw, mid) < T ? (lo = mid) : (hi = mid);
+    y = (lo + hi) / 2;
+  }
+  const z = qs.map((p, j) => lw[j] + y * p),
+    mx = Math.max(...z),
+    e = z.map(t => Math.exp(t - mx)),
+    t = e.reduce((a, x) => a + x, 0);
+  Q.forEach((i, j) => (pr[i] = e[j] / t));
+  return {pr, y, fb: ''};
+};
+// The value draw on the offers W (wholeOffers' reply), for the aim T (the bracket's: bracketAim's Ts, the aim in force):
+// {i: the offer it would serve (its index in W.offers, among the W.kept the record holds), pr, y, fb (valueChances), U: each
+// offer's value, prop: its sampling chance, lam: its repeat discount}; null without offers.
+function valueDraw(W, T = bracketAim().Ts) {
+  if (!W || !W.kept) return null;
+  const {M, c} = W,
+    L = W.offers.slice(0, W.kept),
+    prop = L.map(o => W.m[o.s] / W.N[o.s] / o.c),
+    U = L.map(() => 0),
+    lam = L.map(() => 1);
+  if (M) {
+    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them
+    const qs = L.map(o => ({st: offerState(o, M, c), t: o.t, from: (GX(o.t) || {}).from, k: o.k, chs: o.chs, R: W.R ? W.R(o.t) : 1})),
+      ts = offerPlay(W.play).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
+      F = stateValue(P, qs, ts).offers;
+    qs.forEach((q, i) => {
+      // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an
+      // observation's id or a photo file, neither holding a line break) turned into one no answer ever wrote; the state
+      // reads it as unseen when its served model has a photo memory, and reads no key when it has none (lambda 1)
+      const pn = statePredict(P, {...q.st, ph: q.st.ph.map(k => k + '\n')}, q.t, q.from, q.k, q.chs, q.R).e;
+      lam[i] = L[i].p > 0 ? Math.min(1, pn / L[i].p) : 1;
+      U[i] = lam[i] * F[i].u;
+    });
+  }
+  const X = valueChances(
+      L.map(o => o.p),
+      U,
+      prop,
+      T
+    ),
+    r = seededRng(seedOf(`${SUBJ.id}|${W.at}|value|${VALUE_V}`))();
+  let i = 0;
+  for (let a = X.pr[0]; i < L.length - 1 && a <= r;) a += X.pr[++i];
+  while (!(X.pr[i] > 0)) i--;
+  return {...X, i, U, prop, lam};
 }
 // Player ability per genus (s.th), on the photo difficulty's scale (0 = an average photo): an Elo step after each answer
 // with a volatility (Glicko-2): core.js ELO, abilityOf, eloStep, shared with the sheet's replay. A genus never answered
