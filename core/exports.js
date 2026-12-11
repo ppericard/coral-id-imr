@@ -124,6 +124,8 @@
     stateLv,
     stateRoot,
     stateKeys,
+    statePhotoDesc,
+    stateDesc,
     stateFmt,
     stateTaxon,
     stateQuestion,
