@@ -446,7 +446,6 @@ test('every Playwright launch in tests/ and tools/ takes the slot; the heavy too
     js: [
       'analyses',
       'abilityeval',
-      'fallbackeval',
       'realcheck',
       'memreplay',
       'studies/q316/checks',

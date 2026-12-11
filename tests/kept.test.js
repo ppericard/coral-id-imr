@@ -99,7 +99,7 @@ function readers(pg) {
   vm.runInContext(
     block(read('sync.js'), 'const sheetV = () =>', '\n', {file: 'sync.js'}) +
       block(model, '// Read for every unit: the stored record parsed once', '// Families met first', {file: 'model.js'}) +
-      block(model, 'const startS = () => SUBJ || SUBJECTS[0];', '// The gentle "lower" card', {file: 'model.js'}) +
+      block(model, 'const startS = () => SUBJ || SUBJECTS[0];', 'function startSet(c, via) {', {file: 'model.js'}) +
       OLD,
     pg.ctx
   );

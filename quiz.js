@@ -880,7 +880,6 @@ function recordAnswer({
 }) {
   const good = c === target,
     s = st(target),
-    first = !((s.ok || 0) + (s.ko || 0)), // the genus's first answer (model.js startStep)
     seenPh = ph.filter(p => p !== unseen && !lost.includes(p)),
     // A Find the X's photo tapped is no unit given (core.js scoreAnswer fx; REE-26 point 11 a): its unit's record stays.
     given = !good && !!GX(c) && !fx;
@@ -1089,7 +1088,6 @@ function recordAnswer({
   // sheet's hold so (model.js holdRead, HOLD_SHEET: REE-376).
   const h0 = HOLDS;
   holdStep(ans, good);
-  startStep(dm, k, good, first); // the first-launch question's fallback window (model.js)
   if (warm) comebackStep(q.R, th0, dm, k, good);
   // When it was given: a live answer recorded later (live.js liveFlush) keeps its own time, never one after now.
   answeredAt(s, good, Math.min(Date.now(), Date.parse(at) || Infinity));
@@ -2078,18 +2076,6 @@ const TIP = {WAIT: 600, OUT: 2000};
 // Whether the planned next question opens with a genus's first-meeting card: the photo quiz's plan carries them (.intro).
 // (A Duel tab duel draws only genera unlocked, so it brings no card.)
 const nextCards = (cur, q) => !!q.intro;
-// The basics tip's audience (tips.js `basics`): the player the first-launch offer of the subject's basics module is for,
-// who has not opened it. The answer in the subject's own record (startOf; a subject with no question, the sea slugs, has
-// none and gets no tip) whose CHOICE variables offer the basics first (startVars(c).basics: "new", asked or inferred), the
-// module not done (basicsDue) and nothing recorded in its record (the module's page stores the step it opens: `last`,
-// `seen`). Never for the player the "lower" fallback card serves (who said IMR course or know well: it offers the same
-// module), nor one the "higher" card said knows more than they answered, shown or about to be (verdict v).
-const tipBasics = () => {
-  const o = startOn() && startOf();
-  if (!o || !startVars(o.c).basics || !basicsDue() || o.v === 'hi' || (o.fb || {})[o.c + '-hi']) return false;
-  const r = store.get(basicsKey(), {}) || {};
-  return !r.last && !Object.keys(r.seen || {}).length;
-};
 function tipAfter(nb, cur, miss, zm, hold, ty = '', hm = false, by = '') {
   const raw = store.get(TIPR.KEY, null);
   let st = tipsLoad(raw, false);
@@ -2108,7 +2094,6 @@ function tipAfter(nb, cur, miss, zm, hold, ty = '', hm = false, by = '') {
     miss,
     zm: !!zm,
     mix: st.u.m < 1 ? mixEdges(unlocked()).filter(e => e[2] >= TIPR.MIX).length : 0,
-    bx: tipBasics() ? 1 : 0,
     hm,
     hx: hintWords() ? 1 : 0,
     kb: matchMedia(MQ.touch).matches ? 0 : 1 // the key marks show (CSS kbd): a keyboard and a mouse, not a touch screen
@@ -2140,8 +2125,6 @@ const TIP_ACT = {
     store.set(CQ.VIEW, 'mix');
     location.hash = hr('quiz-custom');
   },
-  // The subject's basics module (Coral basics, Fish basics), as the first-launch offer's button opens it.
-  basics: () => go('basics'),
   // The subject's Identify tool (the Coral ID Key).
   identify: () => (location.hash = hr(keyOf(SUBJ))),
   zoom: () => {
@@ -2169,8 +2152,8 @@ function tipShow(t, st, cur, now = 0) {
     kind: 'tip',
     cls: 'tipcard',
     kick: esc(t.card.kick),
-    title: esc(t.card.title({mouse, subj: SUBJ, basics: basicsWords(), key: idWords(), hint: hintWords()})),
-    body: `${t.act === 'zoom' && im ? `<div class="tipvis" aria-hidden="true"><img src="${esc(im.currentSrc || im.src)}" alt="">${ZOOMI}</div>` : ''}<p>${esc(t.card.body({mouse, subj: SUBJ, basics: basicsWords(), key: idWords(), hint: hintWords()}))}</p>`,
+    title: esc(t.card.title({mouse, subj: SUBJ, key: idWords(), hint: hintWords()})),
+    body: `${t.act === 'zoom' && im ? `<div class="tipvis" aria-hidden="true"><img src="${esc(im.currentSrc || im.src)}" alt="">${ZOOMI}</div>` : ''}<p>${esc(t.card.body({mouse, subj: SUBJ, key: idWords(), hint: hintWords()}))}</p>`,
     primary: t.act ? {text: 'Show me', attr: 'disabled'} : null,
     secondary: {text: 'Got it', attr: 'disabled'},
     focus: 'h3',
@@ -2205,7 +2188,7 @@ function tipOut() {
   clearTimeout(tipOutT);
   tipOutT = 0;
   const ctx = () => (hashNow() || 'home').split('|')[0],
-    b = () => ({ctx: ctx(), miss: false, zm: false, mix: 0, bx: 0, ix: idWords() ? 1 : 0, hm: false, hx: 0, kb: 0});
+    b = () => ({ctx: ctx(), miss: false, zm: false, mix: 0, ix: idWords() ? 1 : 0, hm: false, hx: 0, kb: 0});
   if (!tipDue(tipsLoad(), b(), TIPS, Date.now())) return;
   const at = ctx();
   tipOutT = setTimeout(() => {
@@ -2279,11 +2262,13 @@ const guestCardDue = (v, shown, now = Date.now()) =>
   now - v.t < SESSION.GAP &&
   v.n >= GUEST_CARD.AT &&
   !(typeof shown === 'number' && (shown >= v.t0 || now - shown < SESSION.GAP));
-// Due now, for this player on this screen: not signed in, a sheet to sign in to, not the admin's browser, the first-launch
-// question answered (its card, and the offer that follows it, come first), within the prompt spacing (promptOk: never
-// with a card, the tour or an achievement toast up).
+// Due now, for this player on this screen: not signed in, a sheet to sign in to, not the admin's browser, the IMR question
+// answered when the subject asks it (startGate: its card comes first, whatever game the answers were given in), within the
+// prompt spacing (promptOk: never with a card, the tour or an achievement toast up). The basics offer needs no check of its
+// own: it is asked before the first answer of a subject (basicsOfferDue), and this runs only after an answer, so the order
+// is the IMR card, the basics offer, the first cards, and the guest card from the 5th answer of the session.
 const guestCardNow = () => {
-  if (SYNC || !SYNC_URL || HAS_ADMIN_TOKEN || (startOn() && !startOf()) || !promptOk()) return false;
+  if (SYNC || !SYNC_URL || HAS_ADMIN_TOKEN || startGate() || !promptOk()) return false;
   const v = pulseV();
   return !!v && v.s === SUBJ.id && guestCardDue(v, store.get(NUDGE, null));
 };
@@ -2793,11 +2778,12 @@ function quizPhoto(cur = 'quiz') {
   // The ultimate exam, while the player plays it (ultRun): its own questions on the Quiz page, nothing else.
   if (cur === 'quiz' && ultRun()) return quizUltimate();
   // The first-launch question first (model.js startOf): a player with no answer to it (tour skipped, or an existing
-  // player) is asked on a card before the next quiz question; from CHOICE.ASK answers on it is inferred, silently.
+  // player) is asked on a card before the next quiz question. Then, to a new player, the offer of the basics.
   // A question shown and not answered (the player went to Learn and came back, or reloaded) comes back as it was, before
   // anything else is decided: pendTake. A new one only once it is answered, or when its photo or genus left the draw.
   const kept = pendTake(cur);
   if (!kept && cur === 'quiz' && startGate()) return startAskShow(cur);
+  if (!kept && cur === 'quiz' && basicsOfferDue()) return basicsOfferShow(cur);
   // Now and then a wink instead (winkShow): not a question of the game. Decided before any question is taken or chosen,
   // so the planned ones and the Again / duel spacing wait for the next. The photo quiz only.
   const wk = !kept && cur === 'quiz' && winkDue();
@@ -2830,16 +2816,13 @@ function quizPhoto(cur = 'quiz') {
   if (typeof selShow === 'function') selShow(cur, q[1], q.sl);
   pendShow(cur, q, kept);
   // A custom-quiz card: the genus is asked with it (ready at once, a card of its own, no Open all offer on it).
-  // The first cards' "Had the IMR lecture? Open all" box: not for a player who answered "I'm new to corals" (My progress
-  // keeps the button for them), nor on a level's group (introShow).
-  if (q.intro)
-    q.custom ? introShow(q.intro, true, 'c', false) : introShow(q.intro, q.start, undefined, q.start && (startOf() || {}).c !== 'new');
+  // The first cards' "Had the IMR lecture? Open all" box: for every player, whatever they said at the first launch (not on
+  // a level's group: introShow).
+  if (q.intro) q.custom ? introShow(q.intro, true, 'c', false) : introShow(q.intro, q.start);
   // The offers about which genera are in play (back to one at a time, bonus genera) belong to the photo quiz. Open all
   // is on the first cards and in My progress, never offered here. None over a kept question: it was shown with them.
   else if (cur !== 'quiz' || kept) {
-  } else if (!noOpen() && promptOk() && startDue())
-    (promptMark(), startFbShow(startDue())); // the first answers do not fit the first-launch answer (model.js startDue)
-  else if (!noOpen() && promptOk() && backDue()) (promptMark(), backShow());
+  } else if (!noOpen() && promptOk() && backDue()) (promptMark(), backShow());
   else if (!noOpen() && promptOk() && openOfferDue()) (promptMark(), openOfferShow());
   else if (!noOpen() && promptOk() && bonusOfferDue()) (promptMark(), bonusOfferShow());
   // The back card is said once: signed in, only once the visit's first sync brought the choice made on another device
@@ -2930,15 +2913,12 @@ function ultEnd(st) {
   const b = document.getElementById('ultquiz');
   if (b) b.onclick = e => (e.preventDefault(), quizPhoto('quiz'));
 }
-// The first-launch question's cards (core.js CHOICE; docs/ARCHITECTURE.md "First-launch question"): asked on a card when
-// the quiz opens with no answer yet (the tour asks it first); from CHOICE.ASK answers on, inferred (startInfer), never asked.
-const startGate = () => {
-  if (!startOn() || startOf()) return false; // the subject on screen's question (SUBJECTS start)
-  if (answersSoFar() >= CHOICE.ASK) return (startSet(startInfer(P), 'inferred'), false);
-  return true;
-};
-// Forced: the three answers and nothing else (Escape goes back to Home; the quiz asks again next time). Another device's
-// answer arriving meanwhile (sync, model.js startMerge) closes it and the quiz goes on.
+// The first-launch question's card (core.js MEMBER; docs/ARCHITECTURE.md "First-launch question"): asked when the quiz opens
+// with no answer yet (the tour asks it first), whatever the player's answers so far.
+const startGate = () => memberOn() && !startOf(); // the subject on screen's question (SUBJECTS start member)
+// Forced: the two answers and nothing else (Escape goes back to Home; the quiz asks again next time). Another device's
+// answer arriving meanwhile (sync, model.js startMerge) closes it and the quiz goes on. The answer is kept as the record's
+// existing answers (core.js MEMBER): yes, imr (model.js imrSaid reads it); no, new.
 function startAskShow(cur) {
   if (document.querySelector('.unlock.startq')) return;
   $v.innerHTML = '';
@@ -2946,116 +2926,73 @@ function startAskShow(cur) {
     kind: 'feature',
     cls: 'startq',
     kick: 'Before you start',
-    title: SUBJ.start.q,
-    label: SUBJ.start.q,
-    body: `<p>Your answer sets where the game starts; from there it follows your answers.</p>${startOptsHtml(null)}`,
+    title: MEMBER_Q.q,
+    label: MEMBER_Q.q,
+    body: `<p>${esc(MEMBER_Q.lede)}</p>${startOptsHtml(null)}`,
     esc: () => go(''),
     bind: d =>
       d.querySelectorAll('[data-start]').forEach(
         b =>
           (b.onclick = () => {
-            startSet(b.dataset.start, 'card');
+            startSet(b.dataset.start, MEMBER.via);
             d.close('pick');
-            const next = () => startBasicsOffer(cur) || quizPhoto(cur);
-            namesAskShow(b.dataset.start, next) || next();
+            quizPhoto(cur);
           })
       )
   });
   d.ulDone = () => (d.close('sync'), quizPhoto(cur));
 }
-// The names step (app.js UNITS namesStep, namesAsk): right after the first-launch answer c on its card, common names, scientific
-// names or both; go: what comes next (the basics offer, the quiz). An answer sets the What I learn rows (namesSet); Escape
-// leaves them as they play. Its own card class, not startq: the question's card is the one the sync closes (model.js
-// startMerge). Returns whether it showed.
-function namesAskShow(c, go) {
-  if (!namesAsk(c)) return false;
-  const N = namesDecl();
+// The names step (app.js UNITS namesStep, namesAsk): which names to add, a tick for each, on a card at the break the
+// Scientific names offer card falls due (the player's first family at Advanced; bonusOfferShow): this card takes its place,
+// so the player meets one card, reached the one way the offer is. Done, and Escape, write what is ticked (namesAnswer): a
+// ticked row is turned on, the offer is answered either way, so the step is not asked again, and nothing is turned off. A
+// card closed by leaving the page is unanswered and comes back, as the offers do. Its own card class, not startq: the
+// question's card is the one the sync closes (model.js startMerge). The first tick takes the focus, so Enter never answers it.
+function namesAskShow() {
+  const N = namesDecl(),
+    // read from the card itself: a button's on runs once the card is closed and out of the page
+    ticked = () => [...d.querySelectorAll('[data-names]:checked')].map(x => x.dataset.names);
   const d = cardShow({
     kind: 'feature',
     cls: 'namesq',
-    kick: 'Before you start',
+    kick: 'A quick question',
     title: N.q,
     label: N.q,
-    body: `<p>${esc(N.lede)}</p>${namesOptsHtml(null)}`,
-    esc: () => (d.close('esc'), go()),
-    bind: d =>
-      d.querySelectorAll('[data-names]').forEach(
-        b =>
-          (b.onclick = () => {
-            namesSet(b.dataset.names);
-            d.close('pick');
-            go();
-          })
-      )
+    body: `<p>${esc(N.lede)}</p>${namesOptsHtml()}`,
+    primary: {text: 'Done', attr: 'data-namesdone', on: () => namesAnswer(ticked())},
+    esc: () => (namesAnswer(ticked()), d.close('esc')),
+    focus: '[data-names]:not(:disabled)',
+    onClose: topUp
   });
-  return true;
 }
-// "I'm new to corals" (CHOICE v.basics): the subject's basics module (Coral basics, Fish basics) offered first, about 5
-// minutes, then the quiz. Only while the module is not done, and only for a subject that has one (app.js basicsDue), in
-// its words (UNITS basics). Returns whether it showed.
-function startBasicsOffer(cur) {
-  if (!startV().basics || !basicsDue()) return false;
-  const W = basicsWords();
+// The basics module (Coral basics, Fish basics, Sea slug basics) offered to every new player of a subject that has one,
+// before the first cards: about 5 minutes, then the quiz; the skip button says the player knows it all (REE-475). A new
+// player has no answer and has met no unit yet. Offered until answered, once a visit per subject (BASICS_OFFERED, marked by
+// either button, never by showing the card: one closed unanswered, as the tour's Back does under it, comes back): a player
+// who skips and leaves before the first cards is offered it again on a later visit, until the first cards are met. Only
+// while the module is not done, and only for a subject that has one (app.js basicsDue), in its words (UNITS basics). One
+// card at a time.
+const BASICS_OFFERED = new Set();
+const basicsOfferDue = () =>
+  !BASICS_OFFERED.has(SUBJ.id) &&
+  !document.querySelector('.unlock.basicsq') &&
+  basicsDue() &&
+  answersSoFar() === 0 &&
+  !slateGenera().some(introduced);
+function basicsOfferShow(cur) {
+  const W = basicsWords(),
+    said = () => BASICS_OFFERED.add(SUBJ.id);
   cardShow({
     kind: 'tip',
     cls: 'startq basicsq',
     kick: W.kick,
     title: `Start with ${W.name}?`,
     body: `<p>${esc(W.offer)}</p>`,
-    primary: {text: `${W.name} (5 min)`, attr: 'data-basics', on: () => go('basics')},
-    secondary: {text: 'Start the quiz', on: () => quizPhoto(cur)},
+    primary: {text: `${W.name} (5 min)`, attr: 'data-basics', on: () => (said(), go('basics'))},
+    secondary: {text: 'Nah, I know it all already 😎', attr: 'data-skip', on: () => (said(), quizPhoto(cur))},
     esc: 2, // Escape: the quiz
     note: `Learn › ${W.name}, any time.`
   });
-  return true;
-}
-// The fallback card (model.js startDue), once per direction. 'lo' (clearly below the choice): a gentle offer, never a
-// verdict (one who gets it by mistake must not feel judged): the basics, which also eases the start silently
-// (startEase), or "No thanks" (nothing changes). 'hi' (clearly above): a higher choice, or keep. The answers stay.
-function startFbShow(dir) {
-  const o = startOf(),
-    next = startNext(o.c, dir),
-    said = `said “${esc(startText(SUBJ.id, o.c)[0])}”`,
-    // Everything opened at once (Open all): the "first genera" are all of them (the same card, its text about the whole
-    // set, no number: the counts change; worded from the subject, rule S1).
-    all = Object.values(introMap()).some(e => (e || [])[3] === 'a');
-  startShown(dir);
-  const d = cardShow(
-    dir === 'lo'
-      ? {
-          kind: 'tip',
-          cls: 'startfb',
-          kick: 'A tip',
-          title: all ? `All the ${SUBJ.many} at once is a lot` : `The first ${SUBJ.many} feel hard?`,
-          label: 'Your start',
-          body: all
-            ? `<p>${esc(basicsWords().name)} in 5 minutes? ${esc(basicsWords().all)}</p>`
-            : `<p>They do for most people. ${esc(basicsWords().lo)}</p>`,
-          primary: {text: `${basicsWords().name} in 5 minutes`, attr: 'data-basics', on: () => (startEase(), go('basics'))},
-          secondary: {text: 'No thanks, I know the basics', attr: 'data-keep'},
-          esc: 2, // Escape: no thanks
-          onClose: () => topUp()
-        }
-      : {
-          kind: 'tip',
-          cls: 'startfb',
-          kick: 'Your start',
-          title: 'You know more than you said',
-          label: 'Your start',
-          body: `<p>Your answers beat what the game expects from someone who ${said}. Move faster? Your answers are kept.</p>${startOptsHtml(null, next)}`,
-          secondary: {text: 'Keep my answer', attr: 'data-keep'},
-          onClose: () => topUp(),
-          bind: d =>
-            d.querySelectorAll('[data-start]').forEach(
-              b =>
-                (b.onclick = () => {
-                  startSet(b.dataset.start, 'fallback');
-                  d.close('pick');
-                })
-            )
-        }
-  );
-  d.dataset.dir = dir;
 }
 // Back to one at a time (model.js backDue, introBack), over the question, once: after Open all genera, when the answers
 // since have fallen clearly below what the game expected. "One at a time" closes the genera opened at once; the question
@@ -3093,6 +3030,8 @@ function backShow() {
 const bonusOfferDue = () => SETS().find(S => Q[S.k] === undefined && S.units().length && S.due()) || null;
 function bonusOfferShow(S = bonusOfferDue() || SETS()[0]) {
   if (!S) return;
+  // A subject with a names step asks it where the offer of the set its rows switch falls due, in the offer's place.
+  if (namesDecl() && namesKeys().includes(S.k) && namesAsk()) return namesAskShow();
   const L = S.units();
   cardShow({
     kind: 'bonus',

@@ -6779,6 +6779,35 @@ html.touring .unlock {
 .startopt:disabled {
   cursor: progress;
 }
+/* The names card's ticks (app.js namesOptsHtml, quiz.js namesAskShow): the same big rows, a tick box before each, accent
+   ring while ticked; a row already on is ticked and fixed. */
+.tickopt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.tickopt > input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+.tickopt > span {
+  min-width: 0;
+}
+.tickopt:has(> input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--surface));
+}
+.tickopt:has(> input:disabled) {
+  cursor: default;
+}
+.tickopt:has(> input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 @keyframes ulfade {
   from {
     opacity: 0;

@@ -30,8 +30,7 @@ tour's through; it shows, focused, when the tour closes.
 ## Out-of-game prompts
 
 Few, well-spaced pop-ups (`promptOk` / `promptMark` in `quiz.js`, `reefid-prompt-at`). The guest card (from the 5th answer
-of a session, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the fallback card
-of the first-launch question (at 40 or 60 answers, `startDue`), the card offering to go back to one at a time after Open
+of a session, [sync.md](sync.md#accounts-and-signing-in)), the one-tap question (from `PULSE.FIRST`, 35), the card offering to go back to one at a time after Open
 all (`backDue`), the tips and the reminders below come at least `PROMPT.GAP` (10) answers apart, never with a card, the
 tour or an achievement toast on screen or waiting (`overlayBusy()`); one that falls too close waits. A right answer gets
 a ~400 ms celebration on the choice itself and on "✓ Yes" (`.cheer` in `app.css`; none with reduced motion); Next is
@@ -53,7 +52,7 @@ outside does nothing, so a double tap or the reflex tap on Next cannot answer or
 
 ## The welcome tour
 
-`tour.js`: 6 steps, the first-launch question first; 8 for a player with two subjects or more (below), one more when the subject has a names step ([below](#the-names-step-at-the-welcome)). Each step
+`tour.js`: 6 steps, the first-launch question first (none for a subject that does not ask it, the sea slugs); 8 for a player with two subjects or more (below). Each step
 spotlights `sel` (fallback `alt`), joined with `also` into one frame, plus an optional separate `plus` spotlight (step 3:
 Practice in the menu). The bubble never covers a spotlight: `frame()` scrolls once per step so the target fits in the
 band between the pinned header and the phone tab bar, beside or above or below the bubble (`.tbub.wide` on wide screens
@@ -84,85 +83,83 @@ today every new player gets the several-subject tour. `tests/pages.smoke.js` par
 
 ## The first-launch question
 
-It sets variables of the player's model, never a path (rule L10; LEARNING.md "The first-launch question"). `core.js`
-`CHOICE`, `model.js` `startSet`, `startStep`, `startDue`, `startMerge`, `quiz.js` `startAskShow`, `startFbShow`.
+The IMR membership question (rule L10; LEARNING.md "The first-launch question"). `core.js` `MEMBER`, `CHOICE`, `model.js`
+`startSet`, `startMerge`, `quiz.js` `startAskShow`, `app.js` `MEMBER_Q`, `startOptsHtml`.
 
-**Asking.** "How well do you know corals?", a forced choice among "I'm new to corals", "I had the IMR coral course",
-"I know corals well" (`app.js` `startOptsHtml`: big buttons, one per row, each with its line), asked as the welcome
-tour's first step (no Skip, no Next and no arrow key until answered) or, for a player who skipped the tour (or closed it
-with Escape), on a card before the next photo-quiz question (`startGate`, `.unlock.startq`: the three answers only;
-Escape goes Home and the quiz asks again). A player with fewer than `CHOICE.ASK` (50) answers who never answered is
-asked the same way; one with 50 or more is never asked, the answer inferred silently from their global level
-(`core.js` `startInfer`, recorded `via: 'inferred'`).
+**Asking.** "Are you in IMR's Research Assistant programme?", a forced choice between **Yes** and **No** (`app.js`
+`startOptsHtml`: big buttons, one per row, each with its line), asked as the welcome tour's first step (no Skip, no Next
+and no arrow key until answered) or, for a player who skipped the tour (or closed it with Escape) or who never answered,
+on a card before the next photo-quiz question (`startGate`, `.unlock.startq`: the two answers only; Escape goes Home and the
+quiz asks again), whatever their answers so far. A subject with no IMR content (the sea slugs: no `SUBJECTS` `start` `member`, `core.js`
+`startAsks`) has no such step or card; a record of the former level question that it holds stays as it is, read as before.
 
-**What it sets** (`startV()`): the level that the starting ability of a unit never answered is shrunk towards
-(`core.js` `playerStart(P, skip, p)`) and, for "new", the basics module offered first (the tour's last button "Coral
-basics (5 min)", the card's follow-up `startBasicsOffer`). `CHOICE.opts` is `[id, {p, basics}]`, from the lowest level
-to the highest: the prior `p` and whether the basics are offered.
+**What it sets.** Yes is stored as the existing answer `imr`, no as `new`, both with `via: 'member'`, so a record made
+by the former level question and one made by this question read alike (`model.js` `imrSaid`; `startV()`, the prior p of
+the answer in force). Nothing else reads it but the IMR rules that were already (the IMR units first, their names, the IMR fish
+genera); the offers below do not depend on it.
 
 ### One per subject
 
-Each subject asks its own, in its own words (`core.js` `SUBJECTS` `start`: the question `q` and, per answer id of
-`CHOICE.opts`, its answer and line; the fish: "How well do you know reef fish?", "I'm new to reef fish", "I'm at IMR
-(Research Assistant programme)", "I know reef fish well"), with the same answers' variables, kept in its own record
-(`core.js` `startKey`: `reefid-sync-<subject>-start`, so the corals' answer stays the corals'), asked on the card before
-that subject's first quiz question, its fallback window counting that subject's answers. Everything in this section
-holds per subject. A subject offers its own basics module after "new" and on its "lower" card (Coral basics, Fish basics:
-`SUBJECTS` `pages` 'basics', `app.js` `basicsDue`, its words `UNITS` `basics`); the sea slugs have one (Sea slug basics)
-but no first-launch question and no level-change card, so they offer it only on Home's line and the Learn page. The fish's level-change cards, that one included, stay off
-(`UNITS` `startFb: false`). The fish answers are logged but not replayed, so the fish prior applies at once (`model.js` `startP`: no replay
-to wait for). The admin's player journey shows the corals' record only.
+Each subject that asks has its own record (`core.js` `startKey`: `reefid-sync-<subject>-start`, so the corals' answer stays
+the corals'), asked on the card before that subject's first quiz question; the words are the same for every subject
+(`MEMBER_Q`); `SUBJECTS` `start` holds the words of the stored answers of the former level question, for the admin.
 
-### The names step at the welcome
+### The basics offer
 
-A subject may declare a second step right after its question (`app.js` `UNITS[id].namesStep`: `q`, `lede`, `opts` (`id`,
-`name`, `line`, `rows`: each What I learn row, by its set `k`, on or off) and `skip`, the first-launch answers that skip it);
-the fish do ([decision](../decisions/2026-11-21-fish-welcome-names-step.md), docs/FISH_PATH.md "Which names a player
-learns"): "Which names do you want to learn?", **Common names**, **Scientific names**, **Both**, as the same big buttons.
-`namesAsk(c)` says whether it is asked: the answer `c` is not in `skip` (the fish: `imr`) and no earlier "I'm at IMR"
-(`imrNow`), every row it sets is on offer (`learnRows`: the species level, rule D4, so a device that has not yet heard the
-sheet script at that version gets no step) and none was chosen yet (`Q[k]`, `Q[k + 'O']` unset: a player who already plays
-keeps what they have). `namesSet(id)` turns each named row on or off through `learnSet`, only where it is not so already:
-"Common names" on a record no switch was tapped on writes nothing, so the scientific names are still offered at Advanced;
-"Scientific names" is the Scientific names row on and the Common names row off; "Both", the Scientific names row on. It
-opens nothing early (Q401 A) and moves no progress. Not an answer to the question: closing it (Escape) leaves the record as
-it plays, and it is not asked again; the choice is the What I learn card's, changeable there any time.
+A card before the first cards (`quiz.js` `quizPhoto`, `basicsOfferDue`, `basicsOfferShow`) for every new player of a subject
+that has a basics module (`SUBJECTS` `pages` 'basics', `app.js` `basicsDue`; its words `UNITS` `basics`: Coral basics, Fish
+basics, Sea slug basics): "Start with Coral basics?", the module's `offer` line, **Coral basics (5 min)** (opens it) and
+**Nah, I know it all already 😎** (the quiz; Escape does the same). New: no answer yet and no unit met yet; once a visit
+per subject (`BASICS_OFFERED`); never once the module is done. After the IMR question's card when both are due. Home's line
+(under 50 answers) and the Learn card stay.
 
-- **In the tour** (`tour.js`): a `names` step (forced, like `ask`: no Skip, no Next until answered) right after the last
-  `ask`, planned from the answer just clicked (`OPEN.n`, the subject it is planned for, kept in `sessionStorage` across a
-  sign-in's reload; the record is saved a moment later). Its answer is held (`OPEN.c`) and written when the tour closes
-  (`close`: `namesSet`, only while no row was set meanwhile and no "I'm at IMR" said), so going back to change it, or the
-  question's answer to one that skips the step, leaves nothing to take back (nor to synchronize: the sheet's merge restores a
-  saved row from a device that has none).
-- **On the card** (`quiz.js` `namesAskShow`): after the question's card, before the basics offer or the quiz; its own class
-  `namesq` (not `startq`, the card the sync closes); Escape goes on with the record as it plays.
+### The names step
+
+A subject may declare a names step (`app.js` `UNITS[id].namesStep`: `q`, `lede`, and `rows`, one entry for each What I learn
+row it offers, keyed by its set `k`: `line`, and `part` for a row only partly on); the fish do
+([decision](../decisions/2026-11-21-fish-welcome-names-step.md), docs/FISH_PATH.md "Which names a player learns"): "Which
+names do you want to add?", a tick for **Common names** and one for **Scientific names**, each ticked or not (either, both
+or none), then **Done**. It asks which paths to add and turns nothing off (Pierre, 2026-12-11 10:48, «plutot oui» to
+«Lesquels veux-tu ajouter ? … l'un, l'autre ou les deux, sans rien éteindre»): a row already fully on (Common names, on by
+default) is shown ticked and fixed, "Already on"; the Scientific names row of an IMR player, only partly on, is free and
+says the course's genera already come from Open Water. It has no trigger of its own: it is asked where the Scientific names
+offer card is, on a card at a break in the quiz, once the player's first family reaches Advanced (the set's `due`,
+`app.js` `UNITS` fish `sets`, read by `quiz.js` `bonusOfferDue`); `bonusOfferShow` shows the names card (`quiz.js`
+`namesAskShow`, own class `namesq`) in the offer's place when the subject declares a step for that set's row and `namesAsk`
+holds, so the player meets one card, reached the one way. The rule is the same for every player, an IMR one included
+(Pierre, 2026-12-11 09:43); until then the default holds (common names). `namesAsk`: every row it offers is on offer
+(`learnRows`: the species level, rule D4) and none was chosen yet (`Q[k]`, `Q[k + 'O']` unset: a player who already plays
+keeps what they have). `namesAnswer(ticked)`, written once when the card closes (Done, or Escape: what is ticked then),
+turns on each ticked row that is not fully on (`learnSet`) and writes every other row of the step that has no choice yet
+as the offer's buttons do (`bonusSet`: on for a row fully on, "Not now" for one not ticked), so the offer is answered and
+the step is not asked again, with no mark of its own. A row not ticked stays as it plays: an IMR player's course genera
+come all the same. Nothing is turned off, so no unit leaves the pool and a question on screen is never replaced. The
+first free tick takes the focus, so Enter does not answer the card. It opens nothing early (Q401 A) and moves no progress.
 
 ### The record
 
 Key **`reefid-sync-coral-start`** (synced with the progress like every `reefid-sync*` key, merged by `startMerge`; a
 question card left waiting resumes the quiz only once `sync.js` `mergeSaved` has merged everything else,
-`startResume`; cleared at sign-out; kept across a progress reset, its window restarted):
+`startResume`; cleared at sign-out; kept across a progress reset). The IMR question writes `c`, `t`, `at`, `via` and `h`;
+the fields marked *former* are in the records the level question made, kept as they are and no longer written:
 
-- `c`, `t`, `at`, `via` (`tour`, `card`, `fallback`, `inferred`): the answer in force, its time, the answers then, how
-  it was given; and `ease`: [c, answers, time], the ease in force on the current answer. All are derived from `h`
-  (`startNorm`).
+- `c`, `t`, `at`, `via` (`member`; *former*: `tour`, `card`, `fallback`, `inferred`, and `admin` for Pierre's change on
+  Players): the answer in force, its time, the answers then, how it was given; and *former* `ease`: [c, answers, time],
+  the ease in force on the current answer. All are derived from `h` (`startNorm`).
 - `h`, the history: an append-only list of timestamped events (`core.js` `startEvents`): answers given
   `[c, at, t, via]` and eases `[band below, answers, t, 'ease', the answer eased, the time of the choice event eased]`. An ease
   applies only while that very choice event is in force (an ease without that time is bound to the latest choice of its
   answer at or before it, in its own record). Every event is kept: the full replay needs each answer's prior, and a
   compaction would not commute with the union (an event that repeats the answer in force can matter again once another
   device's events are merged in between: know@100 and know@300 merged with imr@200 give "know" from 300 on);
-  `START_CAP` (200) is only a safety bound, far above any real history (a player gives one answer, rarely changes it,
-  and a fallback card comes once per answer and direction): at about 40 bytes an event, 200 events stay under 8 KB in
-  the synced record. The prior at any time comes
+  `START_CAP` (200) is only a safety bound, far above any real history (a player gives one answer, rarely changes it):
+  at about 40 bytes an event, 200 events stay under 8 KB in the synced record. The prior at any time comes
   from it (`startPriorAt`: an ease applies from its time until the next answer, to the answer it eased only); a record
   without `h` reads as its answer and its ease field.
-- `w`: the fallback window, `[[difficulty, guess rate, right, first answer on its unit]…]`, up to the last of
-  `CHOICE.AT` (60); `hd` (the opening hold fired in the window); `v` (the verdict waiting for its card); `fb`:
-  `{'<answer>-lo' / '-hi': [answers, time]}`, the fallback cards shown.
-- `wt`: the window's epoch, set by a progress reset of that subject (`startRestart`), so a window saved before it never
-  wins a merge. A reset made here starts a new epoch; one adopted from another device (`sync.js` `mergeSubject`) takes
-  that reset's time and keeps a window already counted since it; another subject's reset leaves it.
+- *Former*: `w`, the fallback window, `[[difficulty, guess rate, right, first answer on its unit]…]`; `hd`; `v`; `wt`, the
+  window's epoch; and `fb`, `{'<answer>-lo' / '-hi': [answers, time]}`, the fallback cards shown (`imrOf` still reads the
+  imr ones). Nothing reads the window, `hd`, `v` or `wt` any more; the merge keeps them with the record that holds the
+  current answer.
 
 The variables in force are the `ease` band's when set, else the answer's (`startEff`). `startMerge` (and `sync.js`
 `signIn`, for a record made on this device before signing in, and `core.js` `mergeUsers`, the admin's account merge)
@@ -170,31 +167,10 @@ takes the union of the two histories (`core.js` `startUnion`: one event per kind
 whichever way round), keeps the window of the record holding the current answer (on the same answer the later epoch
 `wt`, then the longer window), and drops the planned questions when the variables in force change.
 
-### The fallback card
-
-For everyone who answered, through the tour too (they may have picked wrong), never for an inferred answer. `quiz.js`
-`answer` feeds `startStep` the answers after the choice (their difficulty `dm` and guess rate as the ability step takes
-them, right, whether it was the unit's first answer), up to 60. At 40 and 60 answers only (`CHOICE.AT`), `core.js`
-`startCheck` compares the global level (the Elo over every answer, with its standard error over the window) with the band
-the answer predicts (`startBand`: the edges midway between the priors). A true beginner on the harder path is the
-costliest error, so:
-
-- `lo`, for "IMR course" and "know well" only: the level is under the floor with one-sided 80% confidence
-  (`CHOICE.ZL`), or the opening hold fired in the window;
-- `hi`, with `CHOICE.MET` (10) units met: the level is above the ceiling with 95% confidence and, as a guard only, the
-  level fitted on the first answers on each unit (`levelFit`) is above it too.
-
-`startDue` adds a card once per answer and direction (`fb`, marked when shown), no move back after a move (`startBack`,
-the silent one included), `lo` only while the basics module is not done, `hi` only with a higher answer to offer; shown
-by `quizPhoto` as an out-of-game prompt (`promptOk`, `noOpen`). `lo` is a gentle offer that never labels the player
-(`.startfb[data-dir=lo]`): "The first genera feel hard?", **Coral basics in 5 minutes** (opens it and moves the
-variables one band down silently: `model.js` `startEase`) and **No thanks, I know the basics** (changes nothing), two
-buttons of equal weight. `hi`: "You know more than you said" with the higher answers (`startSet(c, 'fallback')`) or Keep
-my answer. The answers are kept either way.
-
-The admin's player journey (`admin-journey.js` `jStart`) shows the answer, how it was given ("inferred" in bold;
-"changed by you on Players" for the admin's change, `core.js` `startAdminSet`, whose fallback window restarts from it),
-each change, the silent ease ("Eased") and the fallback cards. Tests: `tests/start.test.js`, `tests/pages.smoke.js`
+The admin's player journey (`admin-journey.js` `jStart`) shows the answer ("In the IMR programme", "Not in the IMR
+programme" for an answer to the IMR question, the words of the former answers for the others; how it was given, "inferred"
+in bold; "changed by you on Players" for the admin's change, `core.js` `startAdminSet`), each change, the silent ease
+("Eased") and the fallback cards of records that hold them. Tests: `tests/start.test.js`, `tests/pages.smoke.js`
 `startSmoke`.
 
 ### Replayed with the progress
@@ -405,21 +381,9 @@ once a player uses it, how often is their choice. A small generic system with ni
   picking page on the My mix-ups view, which it then keeps as the chosen view) and **Got it**. The log cannot say who
   saw the view, so `m` counts from the device on. My progress's "Your tricky pairs" shows itself: no tip
   ([record](../decisions/2026-11-21-tip-c-my-mix-ups.md)).
-- **The basics tip** (`id` `basics`, tip (d) of [REE-13](https://linear.app/reef-id/issue/REE-13), Coral basics for the
-  corals, Fish basics for the fish): for the player the subject's first-launch offer of its basics module is for who
-  never opened it (`quiz.js` `tipBasics`, passed as `b.bx`; no counter, the module's own record says it). The player is
-  the one whose first-launch answer in that subject's record (`startOf`) is one whose `CHOICE` variables offer the basics
-  first (`startVars(c).basics`: "new", asked at the tour or on the card, or inferred at 50 answers), with the module not
-  done (`basicsDue`) and nothing in its record (`reefid-basics`: its page stores the step it opens, `last` and `seen`).
-  A subject with no first-launch question (the sea slugs) has no record, so no tip; no player the "lower" fallback card
-  serves (it is for the answers "IMR course" and "know well", and offers the same module), none that the "higher" card was
-  shown to or is about to be (`fb` `new-hi`, verdict `v`). In the Quiz only; from 30 questions; its moment, the Next
-  right after a miss, else any break from 20 questions later; twice at most, the second 150 questions after the first;
-  last of the five when several are due (one tip a visit). Card: "Did you know?", "New to corals? Try Coral basics"
-  (`UNITS` `basics` `ask` and `name`), the module's `lo` line and "It is in Learn, any time.", **Show me** (opens the
-  module, as the first-launch offer's button does) and **Got it**. The offers the module already has (the tour's last
-  button and `startBasicsOffer` before the first question, Home's line under 50 answers, the Learn card) come before the
-  tip; the tip is the reminder for the player who passed them by ([record](../decisions/2026-11-21-tip-d-coral-basics.md)).
+- **No basics tip.** The tip that reminded a player who said "I'm new" of the basics module is gone with that answer: the
+  module is offered to every new player before the first cards (`basicsOfferShow`), and a player who skipped it said they
+  know it ([record](../decisions/2026-11-21-tip-d-coral-basics.md), [removal](../decisions/2026-12-11-level-question-removed.md)).
 - **The Identify tip** (`id` `identify`, tip (e) of [REE-13](https://linear.app/reef-id/issue/REE-13)): for a player with
   200 questions or more here who never opened the subject's Identify tool (counter `u.i`), in a subject that has one (the
   corals' Coral ID Key: `b.ix`, 1 only when `UNITS` declares the `idtip` words, so the Fish ID Key, coming soon, and the

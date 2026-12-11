@@ -9,14 +9,15 @@ const {load} = require('./load.js');
 
 const MIN = 60000,
   NOW = Date.UTC(2026, 11, 11, 6, 0, 0);
-// The page's files with the player's state stubbed: signed out, a sheet, no admin token, the first-launch question answered,
-// no overlay, the pulse's session record (quiz.js pulseV) in subject s.
+// The page's files with the player's state stubbed: signed out, a sheet, no admin token, a subject that asks no IMR question
+// (model.js memberOn; the real quiz.js startGate reads it with the record startOf), no overlay, the pulse's session record
+// (quiz.js pulseV) in subject s.
 const page = (o = {}) => {
   const S = {
     SYNC: null,
     SYNC_URL: 'https://sheet.invalid/exec',
     HAS_ADMIN_TOKEN: false,
-    startOn: () => false,
+    memberOn: () => false,
     startOf: () => null,
     promptOk: () => true,
     pulseV: () => ({t0: NOW - 8 * MIN, t: NOW - 1000, n: 5, s: 'coral'}),
@@ -64,13 +65,17 @@ test('once per session: shown in this one, or within a session gap (another subj
   assert.strictEqual(a.guestCardDue(next, v.t0 + 1, NOW + 2 * GAP), true, 'a new session brings it again');
 });
 
-test('now: a player not signed in, with a sheet, outside the admin, past the first-launch question and no overlay', () => {
+test('now: a player not signed in, with a sheet, outside the admin, past the IMR question and no overlay', () => {
   assert.strictEqual(page().guestCardNow(), true);
   assert.strictEqual(page({SYNC: {name: 'Ana B.', pin: '1234'}}).guestCardNow(), false, 'signed in');
   assert.strictEqual(page({SYNC_URL: ''}).guestCardNow(), false, 'no sheet to sign in to');
   assert.strictEqual(page({HAS_ADMIN_TOKEN: true}).guestCardNow(), false, 'the admin’s browser');
-  assert.strictEqual(page({startOn: () => true}).guestCardNow(), false, 'the first-launch question still to answer');
-  assert.strictEqual(page({startOn: () => true, startOf: () => ({c: 'new'})}).guestCardNow(), true, 'answered');
+  // the IMR question (REE-475): a subject that asks it and has no answer yet shows its card first, whatever game the
+  // answers so far were given in; once answered (yes or no), or for a subject that does not ask it, the guest card follows
+  assert.strictEqual(page({memberOn: () => true}).guestCardNow(), false, 'the IMR question still to answer');
+  assert.strictEqual(page({memberOn: () => true, startOf: () => ({c: 'new'})}).guestCardNow(), true, 'answered no');
+  assert.strictEqual(page({memberOn: () => true, startOf: () => ({c: 'imr'})}).guestCardNow(), true, 'answered yes');
+  assert.strictEqual(page({memberOn: () => false}).guestCardNow(), true, 'a subject that does not ask it');
   assert.strictEqual(page({promptOk: () => false}).guestCardNow(), false, 'another card, the tour, a toast or a prompt too close');
 });
 

@@ -101,6 +101,10 @@ const server = http.createServer((req, res) => {
         const L = [...document.querySelectorAll('#view [data-c]')].map(b => b.dataset.c);
         return L.length ? L : (SHOWNQ && SHOWNQ[2]) || [];
       };
+    // The basics offer (quiz.js basicsOfferShow, REE-475) comes before the first cards of every new player and stands in
+    // place of the question: a loop here that starts from a fresh player (P = {}) answers it first, as a player does, so
+    // the offer is marked answered for the subject (the pages smoke's first-launch part checks the offer itself).
+    BASICS_OFFERED.add(SUBJ.id);
     const fails = [],
       RUNS = 30,
       key = x => x.o || x.f,

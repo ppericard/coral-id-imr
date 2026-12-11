@@ -14,7 +14,7 @@ const test = require('node:test'),
 
 // The files of tests/ (the *.test.js and their helpers) that build a vm context, counted at REE-425's PR: 179 on main
 // before it (abea0e59), 170 after it.
-const VM_USERS = 170;
+const VM_USERS = 169;
 
 const EXEMPT = new Set(['load.js', 'vmratchet.test.js']),
   // vm.createContext(, vm.runInNewContext(, a script's .runInNewContext(, a destructured createContext(

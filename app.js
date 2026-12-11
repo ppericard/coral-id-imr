@@ -1636,8 +1636,12 @@ const sciStars = L => L.filter(u => !!((TREEU && TREEU.sps && TREEU.sps[GX(u).sp
 // The units in play a species by its scientific name may hang from (sciPlay up): the slate and the units the other
 // sets have in play (the fish's scientific genera; a sea slug genus is on the slate). A view of the state version
 // (sciUp, with bonusList below): sciUpCalc computes it.
+// The units a row's Off keeps (autoOf, keep) hang no species: those are the row's own level.
 const sciUpCalc = () =>
-  new Set([...slateGenera(), ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? setUnits(S) : []), ...autoOf(S)]))]);
+  new Set([
+    ...slateGenera(),
+    ...SETS().flatMap(S => (S.k === SCI_SP.k ? [] : [...(Q[S.k] ? setUnits(S) : []), ...(Q[S.k + 'O'] ? [] : autoOf(S))]))
+  ]);
 // The species by their scientific names, for every subject that asks them (SUBJECTS names 'sci'; UNITS sets: the
 // fish's, the sea slugs'): no offer and no switch of its own (the fish's come with their scientific genera, Q404 A's
 // names row; every sea slug player's); auto: sciPlay; all: every such unit
@@ -2553,8 +2557,6 @@ const TREE_UNITS = {
   // name (treeSci; core.js treeBoardTree, the board's): its headline %, My progress's bars, the board and the ultimate
   // exam read it (model.js headScore, ultTree; sync.js boardUnits). Read only where SUBJECTS gives the subject a score.
   tree: () => (TREEU ? TREEU.treeSci : null),
-  // The "mystery" tiles on My progress (progress.js mysteryOn): for every player, whatever their first-launch answer.
-  mystery: () => true,
   // Its units for the sheet's replay adopted here (sync.js replayAdoptS: core.js replayProgress gen, the look-alikes and
   // family lines the sheet reads from the subject's tree file, core.js treeReplayGen); null before its data is in.
   gen: () => (TREEU ? TREEU.gen : null),
@@ -2661,9 +2663,9 @@ const UNITS = {
     // How a Memory pair is made (proto/pairs.js MEMORY): the unit's colony and its corallites, two views of it.
     memory: 'views',
     // Its basics module's words (SUBJECTS pages 'basics', basicsWords): mod, its Lab module (proto/basics.js); name; ask,
-    // the Home line's question; kick, the offer card's kicker; offer, lo, all, the offer card's and the "lower" card's text
-    // (quiz.js startBasicsOffer and the fallback card; lo is also the body of the "Did you know?" basics tip, tips.js,
-    // with ask and name); card, the Learn card's line; trail, the card's picture (learn.js, read when the card is drawn).
+    // the Home line's question; kick, the offer card's kicker; offer, the offer card's text (quiz.js basicsOfferShow, shown
+    // to every new player of a subject that has the module); card, the Learn card's line; trail, the card's picture
+    // (learn.js, read when the card is drawn).
     basics: {
       mod: 'basics',
       name: 'Coral basics',
@@ -2671,8 +2673,6 @@ const UNITS = {
       kick: 'New to corals',
       offer:
         'Seven short steps on real photos, about 5 minutes: a polyp, a corallite, septa and walls, the words the ID tips use. Then the quiz.',
-      lo: 'Coral basics shows, on real photos, the few words the ID tips use: corallites, septa, walls. About 5 minutes.',
-      all: 'It shows, on real photos, the few words the ID tips use.',
       card: 'Polyp, corallite, septa, walls, growth forms: the words the ID tips use, on real photos.',
       trail: () => ({stops: BASICS_TRAIL, at: BASICS_AT, turn: 3})
     },
@@ -2691,9 +2691,6 @@ const UNITS = {
     // The structure stamp of its units (core.js structStamp: '' while the look-alike pairs in force are data.json's), sent
     // with the requests so the sheet replays under the pairs in force (sync.js stsAsk).
     st: () => DATAST,
-    // Who sees the "mystery" tiles on My progress (progress.js mysteryOn): from the player's first-launch answer c (null
-    // before any), only "I'm new to corals"; RAs who had the IMR course and players who know corals well see every genus.
-    mystery: c => c === 'new',
     // The species a photo shows, for the answer log (app.js speciesShown): none, a coral question is about the genus.
     species: () => '',
     // The photo's species, said under the verdict (photoTaxon): coralTaxon.
@@ -2792,16 +2789,13 @@ const UNITS = {
     // emkey: its species are those of the Fish ID Key for EventMeasure, in the Lab (proto/fishkey.js) until Pierre's OK
     // (rule U13): the IMR reference PDF's, from its own files (get).
     emkey: true,
-    // Its basics module's words (as the corals': proto/fishbasics.js, learn.js BASICS_TRAIL_F). lo and all are for the
-    // "lower" card, off for the fish with their other level-change cards (startFb, below).
+    // Its basics module's words (as the corals': proto/fishbasics.js, learn.js BASICS_TRAIL_F).
     basics: {
       mod: 'fishbasics',
       name: 'Fish basics',
       ask: 'New to reef fish?',
       kick: 'New to reef fish',
       offer: 'Six short steps, about 5 minutes: body shape first, then the identification groups, fins, tails and markings. Then the quiz.',
-      lo: 'Fish basics shows what to look at first: body shape, fins, tail and markings. About 5 minutes.',
-      all: 'It shows what to look at first: body shape, fins, tail and markings.',
       card: 'Body shape, fins, tails, markings: what to look at first, on drawings and real photos.',
       trail: () => ({stops: BASICS_TRAIL_F, at: BASICS_AT_F, turn: 2})
     },
@@ -2871,9 +2865,6 @@ const UNITS = {
       course: `The fish families follow the reef fish ID book (References); the cues, the look-alikes and ${ORG.short}’s names come from the ${ORG.fishPres}.`,
       refs: '<li>Gerald Allen, Roger Steene, Paul Humann and Ned DeLoach, <i>Reef Fish Identification: Tropical Pacific</i> (2nd ed., 2015), New World Publications: its identification groups order the fish families.</li>'
     },
-    // No level-change card (model.js startDue, the fallback cards at 40 and 60 answers) until the fish level is better
-    // calibrated (docs/FISH_PATH.md). The answer's variables and the window are kept as they are.
-    startFb: false,
     // Its variant table as the sheet's replay reads it (SUBJECTS replayed vars, on TREEF), for the answers replayed here
     // (sync.js rpVars). Null until fish-game.json is in: made on the first photos it would clear groups the sheet left.
     vars: S =>
@@ -3002,6 +2993,10 @@ const UNITS = {
         units: () =>
           TREEU && typeof genScore === 'function' ? sciOpen(sciNow(), genScore, introducedFn(), imrSaid(), !!Q.sciH).units : [],
         auto: () => (TREEU && typeof genScore === 'function' ? sciOpen(sciNow(), genScore, introducedFn(), imrSaid()).auto : []),
+        // A declared exception (rule S1, tests/scigenera.test.js): the auto genera, the six the IMR course teaches, stay in
+        // play whatever the names rows say, the row's Off included (autoOf); the course teaches them. A row's other
+        // auto units stop with its Off. docs/decisions/2026-12-11-level-question-removed.md.
+        keep: true,
         // Families met first: no genus card while a family in play is still not met (setLater, model.js openPick); its
         // auto units, the set turned on by hand early and Open all are exempt.
         after: 1,
@@ -3061,34 +3056,21 @@ const UNITS = {
       // scientific genera in play (sciUp), so the Scientific names row turns both.
       SCI_SP
     ],
-    // The names step at the welcome (namesAsk, namesSet; Pierre, 2026-11-04, docs/FISH_PATH.md "Which names a player
-    // learns"): right after the first-launch question, in the tour and on its card, common names, scientific names or
-    // both. rows: what each answer does to the What I learn rows below (k: on or off); skip: the first-launch answers
-    // that skip it ("I'm at IMR" has both already). Closing it leaves the rows as they play.
+    // The names step (namesAsk, namesAnswer; docs/FISH_PATH.md "Which names a player learns"): which names to add, each one
+    // ticked or not, asked on a card when the Scientific names offer card falls due (the first family at Advanced), in its
+    // place, for every player. It turns nothing off: a row already on is shown ticked and stays on. rows: the What I learn
+    // rows it offers, keyed by their set k, each with its line and, for a row only partly on (an IMR player's scientific
+    // genera), the line that says what comes already.
     namesStep: {
-      q: 'Which names do you want to learn?',
-      lede: 'Every fish starts with its family. You can change this any time: My progress, What I learn.',
-      skip: ['imr'],
-      opts: [
-        {
-          id: 'common',
-          name: 'Common names',
-          line: 'Each family’s species by their common names, as you reach Advanced on it. Scientific names are offered later.',
-          rows: {sp: true, sci: false}
-        },
-        {
-          id: 'sci',
-          name: 'Scientific names',
-          line: 'Each family’s genera, then their species, by their scientific names, as you reach Advanced on it. No common-name species.',
-          rows: {sp: false, sci: true}
-        },
-        {
-          id: 'both',
-          name: 'Both',
-          line: 'Common and scientific names, each as you reach Advanced on a family.',
-          rows: {sp: true, sci: true}
+      q: 'Which names do you want to add?',
+      lede: 'Every fish starts with its family. Tick what you want to add: nothing is turned off. You can change this any time: My progress, What I learn.',
+      rows: {
+        sp: {line: 'Each family’s species by their common names, as you reach Advanced on it.'},
+        sci: {
+          line: 'Each family’s genera, then their species, by their scientific names, as you reach Advanced on it.',
+          part: `The ${ORG.course}’s genera already come from Open Water. Add every family’s genera, as you reach Advanced on it.`
         }
-      ]
+      }
     },
     // The What I learn card's names rows (learnRows; Pierre, 2026-11-18, Q396, Q400 D, Q404 A): common names, scientific
     // names, each on or off, both off leaving the families; "I'm at IMR" has both (its IMR genera come by themselves).
@@ -3106,6 +3088,8 @@ const UNITS = {
           `Genera, then their species, by their scientific names. A family’s genera come as you reach Advanced on it${imrNow() ? `, the ${ORG.course}’s from Open Water` : ''}.`,
         // An IMR player who has not turned the set on: the IMR genera alone come (sciOpen auto).
         part: () => `The ${ORG.course}’s genera only, from Open Water. On: every family’s genera, as you reach Advanced on it.`,
+        // Off for an IMR player: the course's genera stay (the set's keep).
+        off: () => (imrNow() ? `Off, but the ${ORG.course}’s genera stay, from Open Water. Your progress on the others is kept.` : ''),
         k: 'sci'
       }
     ],
@@ -3122,9 +3106,8 @@ const UNITS = {
   seaslug: {
     ...TREE_UNITS,
     // No `identify`: no key is built for the sea slugs, so Home has the one door and there is no Identify tab (keyOf).
-    // Its basics module's words (as the fish's: proto/seaslugbasics.js, learn.js BASICS_TRAIL_S). offer is for the
-    // first-launch answer "new" and lo, all for the "lower" card: the sea slugs have neither yet (no first-launch
-    // question, startFb false), so only the Home line, the Learn card and the tab read it.
+    // Its basics module's words (as the fish's: proto/seaslugbasics.js, learn.js BASICS_TRAIL_S). offer is the offer card's
+    // text, shown to every new player of a subject that has a basics module (quiz.js basicsOfferShow).
     basics: {
       mod: 'seaslugbasics',
       name: 'Sea slug basics',
@@ -3132,8 +3115,6 @@ const UNITS = {
       kick: 'New to sea slugs',
       offer:
         'Four short steps, about 5 minutes: a dorid part by part, the aeolids’ cerata, the other sea slugs, the groups. Then the quiz.',
-      lo: 'Sea slug basics shows the parts the ID marks name: rhinophores, gills, cerata, flaps. About 5 minutes.',
-      all: 'It shows the parts the ID marks name: rhinophores, gills, cerata, flaps.',
       card: 'Rhinophores, gills, cerata, flaps: the parts the ID marks name, on drawings and real photos.',
       trail: () => ({stops: BASICS_TRAIL_S, at: BASICS_AT_S, turn: 1})
     },
@@ -3179,8 +3160,6 @@ const UNITS = {
         in: ['families', 'genera', 'species', 'ensrc']
       }
     },
-    // No level-change card until the subject is calibrated (as the fish).
-    startFb: false,
     // Its three circles (tools/seaslug_game.py CIRCLES) of genera (core.js SUBJECTS unitRank) open at the fish's
     // thresholds (TREE_UNITS gate), circle 3 by itself: no offer card (the fish's speaks of the IMR course).
     // Every genus in play met and none may open now (quiz.js allMetDue): the card that says what comes next (slugNextOf),
@@ -3322,7 +3301,8 @@ if (Q.bon === undefined && Q.bu > 1) {
 // each read them.
 const setAuto = typeof stateViewBy === 'function' ? stateViewBy('setAuto', S => S.auto()) : S => S.auto();
 const setUnits = typeof stateViewBy === 'function' ? stateViewBy('setUnits', S => S.units()) : S => S.units();
-const autoOf = (S, q = Q) => (S.auto && !q[S.k + 'O'] ? setAuto(S) : []);
+// A set that declares keep (the fish scientific genera: the IMR course's) brings its auto units whatever its row says.
+const autoOf = (S, q = Q) => (S.auto && (S.keep || !q[S.k + 'O']) ? setAuto(S) : []);
 // The What I learn card (progress.js learnCard; docs/FISH_PATH.md "Which names a player learns"): the subject's names rows
 // (UNITS learn: {k, name, line, part, when, self}), those whose level is on now (when: rule D4, the sheet replays it). A
 // row is on while not turned off on the card (Q[k + 'O']) and either turned on (Q[k] true) or bringing its units by
@@ -3332,6 +3312,8 @@ const autoOf = (S, q = Q) => (S.auto && !q[S.k + 'O'] ? setAuto(S) : []);
 const learnRows = () => (UNITS[SUBJ.id].learn || []).filter(r => !r.when || r.when());
 const rowOn = (r, q = Q) => !q[r.k + 'O'] && (q[r.k] === true || !!(r.self && r.self()));
 const rowState = (r, q = Q) => (!rowOn(r, q) ? 'off' : r.part && q[r.k] !== true ? 'part' : 'on');
+// What a row says once Off: its own line (off) when units stay, else that the progress is kept.
+const rowOffLine = r => (r.off && r.off()) || 'Off. Your progress on them is kept.';
 // A row's switch: on, the set is on (Q[k] true) and its auto comes back; off, the set is off and its auto stops (Q[k + 'O']).
 // Never by hand early (bonusSet's hand, Q.sciH): a level turned on here comes as its parent reaches the usual threshold,
 // never sooner (Pierre, 2026-11-18, Q401 A). Synced with the choice (sync.js mergeSaved: the O suffix).
@@ -3340,35 +3322,46 @@ function learnSet(k, on) {
   else Q[k + 'O'] = true;
   bonusSet(!!on, k);
 }
-// The names step at the welcome (UNITS namesStep; Pierre, 2026-11-04): asked after the first-launch answer c, in the tour and on
-// its card, unless that answer skips it or the player said "I'm at IMR" (imrNow: an answer given earlier here counts), every
-// row it sets is on offer (learnRows) and no row was chosen yet (Q404 A: the players who already
-// play keep what they have).
+// The names step (UNITS namesStep): a subject that declares one asks which names the player wants to add, in the place of
+// the Scientific names offer card (quiz.js bonusOfferShow): the step is reached the one way the offer is, when the first
+// family of the player's slate reaches Advanced (the set's due), with no rule of its own and none for an IMR player. It is
+// asked when every row it offers is on offer (learnRows) and no row was chosen yet (the players who already play keep what
+// they have). It only adds: nothing it writes turns a row off.
 const namesDecl = () => UNITS[SUBJ.id].namesStep || null;
-const namesKeys = () => Object.keys(namesDecl().opts[0].rows);
+const namesKeys = () => Object.keys(namesDecl().rows);
 // No row of the step set yet (a record no switch was tapped on).
 const namesFresh = () => namesKeys().every(k => Q[k] === undefined && !Q[k + 'O']);
-function namesAsk(c) {
-  const N = namesDecl();
-  if (!N || !c || N.skip.includes(c) || imrNow()) return false;
+function namesAsk() {
+  if (!namesDecl()) return false;
   const rows = learnRows();
   return namesKeys().every(k => rows.some(r => r.k === k)) && namesFresh();
 }
-// An answer of the step: each row it names on or off as the answer says (learnSet), only where the row is not so already,
-// so "common names" on a record no switch was tapped on writes nothing and the scientific names stay offered at Advanced.
-// Written once, when the answer is final (the card's click; the tour's close, which holds it meanwhile so that going back
-// to change it, or the first-launch answer, leaves nothing to take back or to synchronize).
-function namesSet(id) {
-  const o = namesDecl().opts.find(x => x.id === id);
-  if (o) learnRows().forEach(r => r.k in o.rows && rowOn(r) !== o.rows[r.k] && learnSet(r.k, o.rows[r.k]));
+// The answer given on the card (quiz.js namesAskShow), written once, when it is final: ticked, the keys of the rows ticked
+// (Escape gives what is ticked then). A ticked row not fully on is turned on (learnSet: its row's units come as their
+// family reaches the usual threshold, never sooner); every row of the step that has no choice yet is written as the offer's
+// "Add them" (a row already fully on, or ticked) and "Not now" do (bonusSet), so the offer is answered and no row is fresh
+// any more: the step is asked once. Nothing is turned off: a row not ticked stays as it plays (an IMR player's course
+// genera come all the same).
+function namesAnswer(ticked = []) {
+  learnRows().forEach(r => {
+    if (!namesKeys().includes(r.k)) return;
+    const add = ticked.includes(r.k),
+      full = rowState(r) === 'on';
+    if (add && !full) learnSet(r.k, true);
+    else if (Q[r.k] === undefined) bonusSet(add || full, r.k);
+  });
 }
-// The step's answers as big buttons, like the first-launch question's (startOptsHtml); cur: the one in force, marked.
-const namesOptsHtml = cur =>
-  `<div class="startopts" role="group" aria-label="${esc(namesDecl().q)}">${namesDecl()
-    .opts.map(
-      o =>
-        `<button type="button" class="startopt" data-names="${o.id}" aria-pressed="${o.id === cur}"><b>${esc(o.name)}</b><small>${esc(o.line)}</small></button>`
-    )
+// The step's rows as ticks, one per row of the step that is on offer: a row fully on is ticked and fixed ("Already on"), the
+// others are free; a row only partly on says what comes already (its part line).
+const namesOptsHtml = () =>
+  `<div class="startopts tickopts" role="group" aria-label="${esc(namesDecl().q)}">${learnRows()
+    .filter(r => namesKeys().includes(r.k))
+    .map(r => {
+      const s = rowState(r),
+        x = namesDecl().rows[r.k],
+        line = s === 'on' ? `Already on. ${x.line}` : s === 'part' && x.part ? x.part : x.line;
+      return `<label class="startopt tickopt"><input type="checkbox" data-names="${esc(r.k)}"${s === 'on' ? ' checked disabled' : ''}><span><b>${esc(r.name)}</b><small>${esc(line)}</small></span></label>`;
+    })
     .join('')}</div>`;
 // The units of the opt-in sets the player has on, and those a set brings without asking (autoOf), each once. A view of
 // the state version (stateView), computed once per version instead of by each of its readers: bonusCalc computes it.
@@ -3604,15 +3597,21 @@ const basicsDone = (S = SUBJ) =>
 // offer, lo, card, trail) come from basicsWords.
 const basicsDue = () => SUBJ.pages.includes('basics') && !basicsDone();
 const basicsWords = () => UNITS[SUBJ.id].basics || {name: 'Basics'};
-// The answers to the first-launch question (core.js CHOICE) as big buttons, one per row, with a line each, in the words
-// of the subject on screen (SUBJECTS start): the tour, the card that asks it, and the fallback card (only: the choices it
-// offers). cur: the current answer, marked.
-const startOptsHtml = (cur, only) =>
-  `<div class="startopts" role="group" aria-label="${esc(SUBJ.start.q)}">${(only || CHOICE.opts.map(o => o[0]))
-    .map(c => [c, startText(SUBJ.id, c)])
-    .filter(([, x]) => x)
+// The first-launch question (core.js MEMBER), the same words for every subject that asks it (SUBJECTS start): its two answers
+// as big buttons with a line each, in the tour and on the card that asks it. data-start: the answer as the record keeps it
+// (MEMBER.yes, MEMBER.no); cur: the current answer, marked.
+const MEMBER_Q = {
+  q: `Are you in ${ORG.short}’s Research Assistant programme?`,
+  lede: `If you are, the ${ORG.course}’s own units and names come first.`,
+  opts: [
+    [MEMBER.yes, 'Yes', `You are learning what the ${ORG.short} course teaches.`],
+    [MEMBER.no, 'No', 'No problem: the game starts at the beginning and follows your answers.']
+  ]
+};
+const startOptsHtml = cur =>
+  `<div class="startopts" role="group" aria-label="${esc(MEMBER_Q.q)}">${MEMBER_Q.opts
     .map(
-      ([c, [t, d]]) =>
+      ([c, t, d]) =>
         `<button type="button" class="startopt" data-start="${c}" aria-pressed="${c === cur}"><b>${esc(t)}</b><small>${esc(d)}</small></button>`
     )
     .join('')}</div>`;

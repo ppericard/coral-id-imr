@@ -30,6 +30,7 @@ const curPlay = () => {
 // against a computation now (app.js VIEW_CHECK).
 const LIGHTSTUB = path.join(__dirname, 'lightstub.js'),
   FACHECK = path.join(__dirname, 'facheck.js'),
+  BASICSOFFER = path.join(__dirname, 'basicsoffer.js'),
   GUESTCARD = path.join(__dirname, 'guestcard.js');
 const calm = b => {
   const nc = b.newContext.bind(b);
@@ -37,6 +38,8 @@ const calm = b => {
     const c = await nc({reducedMotion: 'reduce', ...o});
     await c.addInitScript({path: LIGHTSTUB});
     await c.addInitScript({path: FACHECK});
+    // and tests/basicsoffer.js: the basics offer of a new player skipped, unless the smoke is about it (window.keepBasicsOffer).
+    await c.addInitScript({path: BASICSOFFER});
     // and tests/guestcard.js: the guest card of a player not signed in continued as a guest, unless the smoke is about it
     // (window.keepGuestCard).
     await c.addInitScript({path: GUESTCARD});

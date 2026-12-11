@@ -995,7 +995,7 @@ function mergeSubject(j, d, S, mine, done) {
   // subject's own (holdOf), never another's.
   const holdIn = () => holdAdopt(S, j, SYNC.log);
   if (rr > lr) {
-    introReset(Date.parse(rr)); // made on another device: its time (model.js startRestart keeps a window counted since)
+    introReset(); // made on another device
     introIn();
     P = R;
     if (typeof stateBump === 'function') stateBump('rec'); // another object: an input of the views (app.js)
