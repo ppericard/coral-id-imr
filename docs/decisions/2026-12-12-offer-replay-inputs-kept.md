@@ -28,7 +28,11 @@ replayed reads them):
   already there, row 2): no tab and no column for Pierre to accept.
 - **Small**: one row per distinct reply (its stamp: 12 characters of a SHA-256); gzip in base64 (about 23% of the
   text, measured on the fish's reply of 2026-12-12); a delta on the reply kept before when it is under half the text
-  and rebuilds it to the character, whole again after 24 deltas; kept 30 days and 3,000 rows a subject.
+  and rebuilds it to the character, a photo moved only by its unit's offset written as one character. Retention: a
+  budget of 300,000 characters a subject (and 30 days, 3,000 rows), so the rows stay under about 8% of the sheet's
+  text: whole rows for 30 days would have kept about 7 million characters, as much as the Answers tab (the figures:
+  docs/spec/sync.md "Their size"). That keeps about a week of the fish and three to four weeks of the corals: the
+  replay's extraction is run within a week.
 - **Kept at the fold**, which writes what `?stats=1` serves, rather than in `doGet` (`requests.gs`, held by the id
   switch's lanes): a reply `stats_` serves while no snapshot may be (after a new version, until the next run) is not
   kept, and is usually the text the next fold keeps.

@@ -87,6 +87,51 @@ test('each reply served is kept once by its stamp, whole then as deltas that reb
     size = r => r.slice(6).join('').length;
   assert.ok(rows.some(r => / on /.test(r[5])));
   assert.ok(rows.every(r => size(r) > 0));
+  // the Note ends with the characters of the text
+  rows.forEach(r => assert.strictEqual(Number(String(r[5]).split(' ').pop()), size(r)));
+  // a photo moved only by its unit's offset is one character of its unit's moves, not its entry
+  const texts = rows.map(r =>
+    require('zlib')
+      .gunzipSync(Buffer.from(r.slice(6).join(''), 'base64'))
+      .toString('utf8')
+  );
+  const moves = texts
+    .slice(1)
+    .map(x => JSON.parse(x))
+    .filter(d => d.m && d.m.photos && d.m.photos[2]);
+  assert.ok(moves.length >= 1, 'a delta with moves');
+  const mv = moves[0].m.photos[2];
+  assert.ok(
+    Object.values(mv).every(([k, str]) => Number.isInteger(k) && /^[-0-9]+$/.test(str)),
+    JSON.stringify(mv)
+  );
+});
+
+test('the retention keeps the rows under KEPT.CHARS, the first row left written whole from the deltas before it', () => {
+  const s = load(),
+    seen = [];
+  let t = BASE;
+  for (let i = 0; i < 10; i++) {
+    post(s, 'Ana', answers(8, t, i ? 2 * i : null));
+    t += 2 * H;
+    fold(s, t);
+    seen.push(served(s));
+    // a budget of about three rows once the first is in
+    if (i === 0) run(s, `KEPT.CHARS = ${Math.round(keptRows(s)[0].slice(6).join('').length * 1.6)}`);
+  }
+  const rows = keptRows(s),
+    cap = run(s, 'KEPT.CHARS'),
+    sizes = rows.map(r => Number(String(r[5]).split(' ').pop()));
+  assert.ok(rows.length >= 2 && rows.length < 10, rows.map(r => r[5]).join(' | '));
+  assert.ok(sizes.reduce((a, x) => a + x, 0) - sizes[sizes.length - 1] <= cap, sizes.join(' '));
+  assert.ok(!/ on /.test(rows[0][5]), 'the first row left is whole: ' + rows[0][5]);
+  const {kept, n} = K.read(rows, 'coral');
+  assert.strictEqual(n.bad, 0);
+  assert.deepStrictEqual(
+    kept.map(e => e.json),
+    seen.slice(-kept.length),
+    'the newest replies, each rebuilt to the character'
+  );
 });
 
 test('whole again after the chain, the retention cuts the oldest and never leaves a delta without its row, a delete leaves them', () => {
@@ -148,7 +193,7 @@ test('the reader drops a row that does not rebuild to its stamp, and a delta who
   assert.ok(r1.n.bad >= 2, 'the row and the delta on it: ' + JSON.stringify(r1.n));
   // a delta without the row it applies to
   const r2 = K.read(rows.slice(1), 'coral');
-  assert.ok(!r2.kept.some(e => e.stamp === rows[1][5].split(' on ')[0]));
+  assert.ok(!r2.kept.some(e => e.stamp === rows[1][5].split(' ')[0]));
   assert.ok(r2.n.bad >= 1);
 });
 

@@ -11,8 +11,9 @@
 //
 // The sheet (tools/sync/src/stats.gs, KEPT): one row per distinct reply the fold wrote to be served, oldest first: Part
 // "kept", Version, Updated (ISO text), Rows, Roster, Note (the reply's stamp, then " on <stamp>" for a delta on the row
-// before), then the text, gzip in base64, in cells from column G. A delta (keptDelta_) names the entries of photos,
-// conf and gd that changed or went, and the rest of the reply whole; applied here as the sheet applies it (keptApply_),
+// before, then the characters of the text), then the text, gzip in base64, in cells from column G. A delta
+// (keptDelta_) names the entries of photos, conf and gd that changed or went, each photo moved only by its unit's
+// offset as one character, and the rest of the reply whole; applied here as the sheet applies it (keptApply_),
 // and every reply rebuilt is checked against its stamp (12 letters and digits of its SHA-256), so a reply that does not
 // rebuild to the character is dropped and counted, never used.
 //
@@ -52,7 +53,10 @@ const stampOf = json =>
     .replace(/[^A-Za-z0-9]/g, '')
     .slice(0, 12);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-// The sheet's keptApply_: each map's entries in the base's order, those set changed in place, the new ones after them.
+// The sheet's keptApply_: each map's entries in the base's order, those moved (photos: a unit's offset moved its
+// photos' difficulty by k plus a digit of hundredths, one character a photo of the unit in the base's order, - none),
+// those set changed in place, the new ones after them.
+const shifted = (o, s) => [Math.round(o[0] * 100 + s) / 100, ...o.slice(1)];
 function apply(a, d) {
   const out = {};
   for (const k of d.k) {
@@ -62,8 +66,17 @@ function apply(a, d) {
     }
     const x = Object.create(null),
       A = a[k] || {},
-      set = d.m[k][0];
+      set = d.m[k][0],
+      mv = d.m[k][2] || {},
+      at = Object.create(null);
     for (const y of Object.keys(A)) x[y] = A[y];
+    for (const y of Object.keys(A)) {
+      const u = Array.isArray(A[y]) ? String(A[y][4]) : '';
+      if (!own(mv, u)) continue;
+      at[u] = (at[u] || 0) + 1;
+      const c = mv[u][1].charAt(at[u] - 1);
+      if (c && c !== '-') x[y] = shifted(A[y], mv[u][0] + Number(c));
+    }
     for (const y of Object.keys(set)) x[y] = set[y];
     for (const y of d.m[k][1]) delete x[y];
     out[k] = x;
@@ -91,7 +104,9 @@ function read(values, sid) {
   for (const r of values || []) {
     if (!Array.isArray(r) || String(r[0]) !== PART) continue;
     n.rows++;
-    const [stamp, on = ''] = String(r[5]).split(' on '),
+    const note = String(r[5]).split(' '),
+      stamp = note[0],
+      on = note[1] === 'on' ? note[2] || '' : '',
       prev = kept[kept.length - 1];
     let json = null;
     try {
