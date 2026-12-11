@@ -5,7 +5,7 @@ docs/spec/answer.md "Context"; REE-516, REE-517, REE-462.
 
 ## Context
 
-The offer replay (REE-462, #1942; [its note](../reviews/2026-12-11-offer-replay.md) on its branch) rebuilds a device's
+The offer replay (REE-462, PR #1942, its note `docs/reviews/2026-12-11-offer-replay.md` on that branch) rebuilds a device's
 offers from the answer log and the marks [the decision of 2026-12-10](2026-12-10-offer-inputs-logged.md) logs. On the
 rows that log every mark it finds every input but the pooled statistics (`ps`), which the sheet did not keep, so no
 record rebuilt byte for byte (0 of 80); and it left out 487 comebacks, whose offers read each unit's recall at a clock
