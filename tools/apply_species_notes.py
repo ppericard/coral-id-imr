@@ -29,7 +29,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from datajson import load, dump  # noqa: E402  the one data.json layout
 from instance import coral_compose, instance, load_layer, write_layer  # noqa: E402  the instance's coral layer
-from genera import genus_id  # noqa: E402  tools/species_notes.json names genera; data.json holds their unit ids
+import unitids  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'tools', 'species_notes.json')
@@ -47,9 +47,9 @@ def bad(why):
 
 
 def records(d):
-    """{genus name: its data.json record}: gen, then x.gen (species_notes.json names its genera)."""
-    out = {r['name']: r for r in ((d.get('x') or {}).get('gen') or {}).values()}
-    out.update({r['name']: r for r in (d.get('gen') or {}).values()})
+    """{genus: its data.json record}: gen, then x.gen."""
+    out = dict((d.get('x') or {}).get('gen') or {})
+    out.update(d.get('gen') or {})
     return out
 
 
@@ -57,7 +57,7 @@ def photos(d, g):
     """{photo id: record} of genus g's photos in data.json: its views, more, its lecture photos and its candidates in play."""
     r, out = records(d)[g], {}
     L = [p for v in (r.get('views') or {}).values() for p in v] + list(r.get('more') or [])
-    L += list((d.get('course') or {}).get(genus_id(g)) or []) + list((d.get('cand') or {}).get(genus_id(g)) or [])
+    L += list((d.get('course') or {}).get(g) or []) + list((d.get('cand') or {}).get(g) or [])
     for p in L:
         if isinstance(p, dict) and p.get('f'):
             out.setdefault(p['f'], p)
@@ -71,8 +71,8 @@ def sure(p):
 
 
 def accepted(g, n, taxo):
-    w = n.split()
-    return len(w) == 2 and w[0] == g and w[1] in (((taxo.get(g) or {}).get('worms') or {}).get('spp') or [])
+    w, name = n.split(), unitids.parts(g)['key']  # a species is named by its genus's name; tools/taxonomy.json keys the genus by name
+    return len(w) == 2 and w[0] == name and w[1] in (((taxo.get(name) or {}).get('worms') or {}).get('spp') or [])
 
 
 def resolve(src, used, S, where):
@@ -148,7 +148,7 @@ def build(N, d, taxo, presence, inst_id, lay):
         at = f'here {inst_id} {g}'
         if g not in R:
             bad(f'{at}: not a genus of data.json')
-        if not ((lay.get('gen') or {}).get(genus_id(g)) or {}).get('qt'):
+        if not ((lay.get('gen') or {}).get(g) or {}).get('qt'):
             bad(f'{at}: the instance gives {g} no ID tips to put the line under')
         if not isinstance(y, dict) or set(y) != {'h', 't', 's', 'n'}:
             bad(f'{at}: {{h, t, s, n}}')
@@ -188,7 +188,6 @@ def main(argv):
     tax, qn = build(read(SRC), d, taxo, species_of(read(PRESENCE)), inst_id, lay)
     R = records(d)
     now_tax = {g: r['tax'] for g, r in R.items() if 'tax' in r}
-    qn = {genus_id(g): v for g, v in qn.items()}  # the layer is keyed by unit id
     now_qn = {g: r['qn'] for g, r in (lay.get('gen') or {}).items() if 'qn' in r}
     if '--check' in given:
         if now_tax != tax or now_qn != qn:

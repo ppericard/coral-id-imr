@@ -21,330 +21,330 @@
   }
  },
  "pairs": {
-  "Acropora|Anacropora": {
-   "Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"], ["cf", "p. 8"]]],
-   "Anacropora": ["no axial corallite; small corallites that look empty", [["imr", "slide 19"], ["cf", "p. 8"]]]
-  },
-  "Acropora|Echinopora": {
-   "Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"], ["cf", "p. 9"]]],
-   "Echinopora": ["no axial corallite; a rough surface of beads and fine spines", [["imr", "slide 28"], ["cf", "p. 9"]]]
-  },
-  "Acropora|Montipora": {
-   "Acropora": ["corallites stand out as little cups", [["imr", "slide 16"]]],
-   "Montipora": ["tiny, empty-looking corallites; the bumps are not corallites", [["imr", "slide 47"]]]
-  },
-  "Alveopora|Goniopora": {
-   "Alveopora": ["12 tentacles on each polyp; a lighter skeleton", [["imr", "slide 45"], ["cf", "p. 71"]]],
-   "Goniopora": ["24 tentacles on each polyp; a denser skeleton", [["imr", "slides 44, 45"], ["cf", "p. 71"]]]
-  },
-  "Astrea|Dipsastraea": {
-   "Astrea": ["round, crowded corallites; new ones bud between the large ones", [["imr", "slides 62, 63"], ["cf", "p. 23"]]],
-   "Dipsastraea": ["oval corallites that divide in two; a colony not crowded", [["imr", "slide 61"], ["cf", "p. 23"]]]
-  },
-  "Astrea|Cyphastrea": {
-   "Astrea": ["round corallites of 3-7 mm, crowded, small ones budding between", [["imr", "slides 62, 63"], ["cf", "p. 23"]]],
-   "Cyphastrea": ["small round cone corallites of 1-2 mm, each with its own wall", [["cf", "p. 25"]]]
-  },
-  "Astrea|Favites": {
-   "Astrea": ["each corallite has its own wall; the septa alternate in size", [["imr", "slides 62, 63"]]],
-   "Favites": ["shared or separate walls; roundish corallites; an uneven surface", [["imr", "slide 65"]]]
-  },
-  "Astreopora|Cyphastrea": {
-   "Astreopora": ["corallites look like holes, the septa barely formed", [["imr", "slide 29"], ["cf", "p. 25"]]],
-   "Cyphastrea": ["smaller, neater cone corallites with beads between them", [["cf", "p. 25"]]]
-  },
-  "Astreopora|Porites": {
-   "Astreopora": ["tube-shaped corallites standing out, like holes", [["imr", "slide 29"]]],
-   "Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"]]]
-  },
-  "Ctenactis|Herpolitha": {
-   "Ctenactis": ["one long mouth furrow, no mouths outside it; big saw-like teeth", [["imr", "slide 52"], ["cf", "p. 65"]]],
-   "Herpolitha": ["a furrow the whole length plus extra mouths scattered around", [["imr", "slide 54"], ["cf", "p. 65"]]]
-  },
-  "Ctenactis|Lobactis": {
-   "Ctenactis": ["a long, skateboard-like disc with a long mouth furrow", [["imr", "slide 52"], ["cf", "p. 65"]]],
-   "Lobactis": ["an oval disc, tall tentacular lobes often green, blue or white", [["imr", "slide 53"], ["cf", "p. 64"]]]
-  },
-  "Cyphastrea|Echinopora": {
-   "Cyphastrea": ["small round cone corallites of 1-2 mm, each with its own wall", [["cf", "p. 45-46"]]],
-   "Echinopora": ["large corallites of 3-6 mm, their walls hidden by fine spines", [["imr", "slide 28"], ["cf", "p. 45-46"]]]
-  },
-  "Cyphastrea|Turbinaria": {
-   "Cyphastrea": ["beads and small spines between the corallites", [["cf", "p. 45-46"]]],
-   "Turbinaria": ["a smooth, plain surface between the corallites", [["imr", "slide 31"], ["cf", "p. 45-46"]]]
-  },
-  "Danafungia|Fungia": {
-   "Danafungia": ["a domed or arched centre and large septal teeth", [["imr", "slide 51"], ["cf", "p. 63"]]],
-   "Fungia": ["a flat or weakly domed disc with regular, saw-like teeth", [["imr", "slide 49"], ["cf", "p. 63"]]]
-  },
-  "Danafungia|Lithophyllon": {
-   "Danafungia": ["large septal teeth and a domed centre", [["imr", "slide 51"], ["cf", "p. 64"]]],
-   "Lithophyllon": ["fine, regular septal teeth: a neat, smooth look", [["imr", "slide 50"], ["cf", "p. 64"]]]
-  },
-  "Diploastrea|Dipsastraea": {
-   "Diploastrea": ["thick-walled corallites packed in a regular polygon pattern", [["imr", "slide 64"], ["cf", "p. 27"]]],
-   "Dipsastraea": ["oval corallites, each with its own wall; a colony not crowded", [["imr", "slide 61"]]]
-  },
-  "Diploastrea|Favites": {
-   "Diploastrea": ["thick-walled corallites packed in a regular polygon pattern", [["imr", "slide 64"], ["cf", "p. 27"]]],
-   "Favites": ["crowded, roundish corallites on an uneven colony surface", [["imr", "slide 65"]]]
-  },
-  "Dipsastraea|Favites": {
-   "Dipsastraea": ["separate walls; oval corallites that divide in two", [["imr", "slide 61"]]],
-   "Favites": ["shared or separate walls; new corallites bud between others", [["imr", "slide 65"]]]
-  },
-  "Dipsastraea|Goniastrea": {
-   "Dipsastraea": ["oval corallites, each with its own wall", [["imr", "slide 61"]]],
-   "Goniastrea": ["angular corallites, shared walls, a crown of paliform lobes", [["imr", "slide 66"]]]
-  },
-  "Duncanopsammia|Tubastraea": {
-   "Duncanopsammia": ["thick plates bearing large, raised round corallites", [["imr", "slide 32"], ["cf", "p. 50"]]],
-   "Tubastraea": ["tube-shaped corallites, dark green to black or bright orange", [["imr", "slide 27"]]]
-  },
-  "Duncanopsammia|Turbinaria": {
-   "Duncanopsammia": ["bigger corallites; thicker plates, a less regular colony", [["imr", "slide 32"]]],
-   "Turbinaria": ["small corallites; thin plates, a regular colony", [["imr", "slides 31, 32"]]]
-  },
-  "Echinopora|Galaxea": {
-   "Echinopora": ["a beaded surface with fine spines running between the corallites", [["imr", "slide 28"]]],
-   "Galaxea": ["tube corallites bristling with blade-like septa", [["imr", "slide 30"]]]
-  },
-  "Echinopora|Merulina": {
-   "Echinopora": ["separate round corallites on a beaded, spiny surface", [["imr", "slide 28"]]],
-   "Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 47-56"]]]
-  },
-  "Favites|Goniastrea": {
-   "Favites": ["less regular corallites; paliform lobes usually absent", [["cf", "p. 32"]]],
-   "Goniastrea": ["neat corallites with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 32"]]]
-  },
-  "Fungia|Heliofungia": {
-   "Fungia": ["a round disc, saw-like septal teeth, pale tentacular lobes", [["imr", "slide 49"]]],
-   "Heliofungia": ["very long tentacles, white or pink tips; or shorter, violet tips", [["imr", "slide 55"], ["cow-fralinae", "Characters, Colour"]]]
-  },
-  "Fungia|Lithophyllon": {
-   "Fungia": ["regular, saw-like septal teeth", [["imr", "slide 49"], ["cf", "p. 63-64"]]],
-   "Lithophyllon": ["fine, regular septal teeth: a neat, smooth look", [["imr", "slide 50"], ["cf", "p. 63-64"]]]
-  },
-  "Fungia|Lobactis": {
-   "Fungia": ["a round disc", [["imr", "slide 49"]]],
-   "Lobactis": ["an oval disc, tall tentacular lobes often green, blue or white", [["imr", "slide 53"]]]
-  },
-  "Galaxea|Tubastraea": {
-   "Galaxea": ["corallites bristling with blade-like septa", [["imr", "slide 30"]]],
-   "Tubastraea": ["plain tubes, smooth outside; dark green to black or orange", [["imr", "slide 27"]]]
-  },
-  "Goniastrea|Leptoria": {
-   "Goniastrea": ["neat corallites with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 18"]]],
-   "Leptoria": ["very narrow valleys with equal, zipper-like septa", [["imr", "slide 41"], ["cf", "p. 18"]]]
-  },
-  "Goniastrea|Platygyra": {
-   "Goniastrea": ["neat septa with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 17-18"]]],
-   "Platygyra": ["ragged walls, alternating septa and no paliform lobes", [["imr", "slide 40"], ["cf", "p. 18"]]]
-  },
-  "Goniopora|Heliofungia": {
-   "Goniopora": ["a colony covered in long polyps out by day", [["imr", "slide 44"], ["cf", "p. 71-74"]]],
-   "Heliofungia": ["one free-living disc with long tentacles, white or pink tips", [["imr", "slide 55"], ["cf", "p. 71-74"]]]
-  },
-  "Goniopora|Porites": {
-   "Goniopora": ["long fleshy polyps out by day", [["imr", "slide 44"], ["cf", "p. 71"]]],
-   "Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"]]]
-  },
-  "Halomitra|Herpolitha": {
-   "Halomitra": ["a round dome or bell, with no mouth furrow", [["cow-halomitra", "Characters"], ["cf", "p. 66"]]],
-   "Herpolitha": ["an elongated disc, its mouth furrow running its whole length", [["imr", "slide 54"], ["cf", "p. 65"]]]
-  },
-  "Heliofungia|Plerogyra": {
-   "Heliofungia": ["long tentacles with white or pink tips", [["imr", "slide 55"]]],
-   "Plerogyra": ["large grape-like bubbles (vesicles)", [["imr", "slide 46"]]]
-  },
-  "Hydnophora|Merulina": {
-   "Hydnophora": ["cone-shaped mounds, the corallites in the hollows between", [["imr", "slide 48"], ["cf", "p. 11-12"]]],
-   "Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 11-12"]]]
-  },
-  "Hydnophora|Montipora": {
-   "Hydnophora": ["coarse cone-shaped mounds, the corallites in the hollows between", [["imr", "slide 48"], ["cf", "p. 11"]]],
-   "Montipora": ["tiny, empty-looking corallites among finer bumps", [["imr", "slide 47"], ["cf", "p. 11"]]]
-  },
-  "Hydnophora|Pectinia": {
-   "Hydnophora": ["small cone-shaped mounds all over the surface", [["imr", "slide 48"], ["cf", "p. 11-12"]]],
-   "Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 11-12"]]]
+  "coral:genus:Acropora|coral:genus:Anacropora": {
+   "coral:genus:Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"], ["cf", "p. 8"]]],
+   "coral:genus:Anacropora": ["no axial corallite; small corallites that look empty", [["imr", "slide 19"], ["cf", "p. 8"]]]
+  },
+  "coral:genus:Acropora|coral:genus:Echinopora": {
+   "coral:genus:Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"], ["cf", "p. 9"]]],
+   "coral:genus:Echinopora": ["no axial corallite; a rough surface of beads and fine spines", [["imr", "slide 28"], ["cf", "p. 9"]]]
+  },
+  "coral:genus:Acropora|coral:genus:Montipora": {
+   "coral:genus:Acropora": ["corallites stand out as little cups", [["imr", "slide 16"]]],
+   "coral:genus:Montipora": ["tiny, empty-looking corallites; the bumps are not corallites", [["imr", "slide 47"]]]
+  },
+  "coral:genus:Alveopora|coral:genus:Goniopora": {
+   "coral:genus:Alveopora": ["12 tentacles on each polyp; a lighter skeleton", [["imr", "slide 45"], ["cf", "p. 71"]]],
+   "coral:genus:Goniopora": ["24 tentacles on each polyp; a denser skeleton", [["imr", "slides 44, 45"], ["cf", "p. 71"]]]
+  },
+  "coral:genus:Astrea|coral:genus:Dipsastraea": {
+   "coral:genus:Astrea": ["round, crowded corallites; new ones bud between the large ones", [["imr", "slides 62, 63"], ["cf", "p. 23"]]],
+   "coral:genus:Dipsastraea": ["oval corallites that divide in two; a colony not crowded", [["imr", "slide 61"], ["cf", "p. 23"]]]
+  },
+  "coral:genus:Astrea|coral:genus:Cyphastrea": {
+   "coral:genus:Astrea": ["round corallites of 3-7 mm, crowded, small ones budding between", [["imr", "slides 62, 63"], ["cf", "p. 23"]]],
+   "coral:genus:Cyphastrea": ["small round cone corallites of 1-2 mm, each with its own wall", [["cf", "p. 25"]]]
+  },
+  "coral:genus:Astrea|coral:genus:Favites": {
+   "coral:genus:Astrea": ["each corallite has its own wall; the septa alternate in size", [["imr", "slides 62, 63"]]],
+   "coral:genus:Favites": ["shared or separate walls; roundish corallites; an uneven surface", [["imr", "slide 65"]]]
+  },
+  "coral:genus:Astreopora|coral:genus:Cyphastrea": {
+   "coral:genus:Astreopora": ["corallites look like holes, the septa barely formed", [["imr", "slide 29"], ["cf", "p. 25"]]],
+   "coral:genus:Cyphastrea": ["smaller, neater cone corallites with beads between them", [["cf", "p. 25"]]]
+  },
+  "coral:genus:Astreopora|coral:genus:Porites": {
+   "coral:genus:Astreopora": ["tube-shaped corallites standing out, like holes", [["imr", "slide 29"]]],
+   "coral:genus:Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"]]]
+  },
+  "coral:genus:Ctenactis|coral:genus:Herpolitha": {
+   "coral:genus:Ctenactis": ["one long mouth furrow, no mouths outside it; big saw-like teeth", [["imr", "slide 52"], ["cf", "p. 65"]]],
+   "coral:genus:Herpolitha": ["a furrow the whole length plus extra mouths scattered around", [["imr", "slide 54"], ["cf", "p. 65"]]]
+  },
+  "coral:genus:Ctenactis|coral:genus:Lobactis": {
+   "coral:genus:Ctenactis": ["a long, skateboard-like disc with a long mouth furrow", [["imr", "slide 52"], ["cf", "p. 65"]]],
+   "coral:genus:Lobactis": ["an oval disc, tall tentacular lobes often green, blue or white", [["imr", "slide 53"], ["cf", "p. 64"]]]
+  },
+  "coral:genus:Cyphastrea|coral:genus:Echinopora": {
+   "coral:genus:Cyphastrea": ["small round cone corallites of 1-2 mm, each with its own wall", [["cf", "p. 45-46"]]],
+   "coral:genus:Echinopora": ["large corallites of 3-6 mm, their walls hidden by fine spines", [["imr", "slide 28"], ["cf", "p. 45-46"]]]
+  },
+  "coral:genus:Cyphastrea|coral:genus:Turbinaria": {
+   "coral:genus:Cyphastrea": ["beads and small spines between the corallites", [["cf", "p. 45-46"]]],
+   "coral:genus:Turbinaria": ["a smooth, plain surface between the corallites", [["imr", "slide 31"], ["cf", "p. 45-46"]]]
+  },
+  "coral:genus:Danafungia|coral:genus:Fungia": {
+   "coral:genus:Danafungia": ["a domed or arched centre and large septal teeth", [["imr", "slide 51"], ["cf", "p. 63"]]],
+   "coral:genus:Fungia": ["a flat or weakly domed disc with regular, saw-like teeth", [["imr", "slide 49"], ["cf", "p. 63"]]]
+  },
+  "coral:genus:Danafungia|coral:genus:Lithophyllon": {
+   "coral:genus:Danafungia": ["large septal teeth and a domed centre", [["imr", "slide 51"], ["cf", "p. 64"]]],
+   "coral:genus:Lithophyllon": ["fine, regular septal teeth: a neat, smooth look", [["imr", "slide 50"], ["cf", "p. 64"]]]
+  },
+  "coral:genus:Diploastrea|coral:genus:Dipsastraea": {
+   "coral:genus:Diploastrea": ["thick-walled corallites packed in a regular polygon pattern", [["imr", "slide 64"], ["cf", "p. 27"]]],
+   "coral:genus:Dipsastraea": ["oval corallites, each with its own wall; a colony not crowded", [["imr", "slide 61"]]]
+  },
+  "coral:genus:Diploastrea|coral:genus:Favites": {
+   "coral:genus:Diploastrea": ["thick-walled corallites packed in a regular polygon pattern", [["imr", "slide 64"], ["cf", "p. 27"]]],
+   "coral:genus:Favites": ["crowded, roundish corallites on an uneven colony surface", [["imr", "slide 65"]]]
+  },
+  "coral:genus:Dipsastraea|coral:genus:Favites": {
+   "coral:genus:Dipsastraea": ["separate walls; oval corallites that divide in two", [["imr", "slide 61"]]],
+   "coral:genus:Favites": ["shared or separate walls; new corallites bud between others", [["imr", "slide 65"]]]
+  },
+  "coral:genus:Dipsastraea|coral:genus:Goniastrea": {
+   "coral:genus:Dipsastraea": ["oval corallites, each with its own wall", [["imr", "slide 61"]]],
+   "coral:genus:Goniastrea": ["angular corallites, shared walls, a crown of paliform lobes", [["imr", "slide 66"]]]
+  },
+  "coral:genus:Duncanopsammia|coral:genus:Tubastraea": {
+   "coral:genus:Duncanopsammia": ["thick plates bearing large, raised round corallites", [["imr", "slide 32"], ["cf", "p. 50"]]],
+   "coral:genus:Tubastraea": ["tube-shaped corallites, dark green to black or bright orange", [["imr", "slide 27"]]]
+  },
+  "coral:genus:Duncanopsammia|coral:genus:Turbinaria": {
+   "coral:genus:Duncanopsammia": ["bigger corallites; thicker plates, a less regular colony", [["imr", "slide 32"]]],
+   "coral:genus:Turbinaria": ["small corallites; thin plates, a regular colony", [["imr", "slides 31, 32"]]]
+  },
+  "coral:genus:Echinopora|coral:genus:Galaxea": {
+   "coral:genus:Echinopora": ["a beaded surface with fine spines running between the corallites", [["imr", "slide 28"]]],
+   "coral:genus:Galaxea": ["tube corallites bristling with blade-like septa", [["imr", "slide 30"]]]
+  },
+  "coral:genus:Echinopora|coral:genus:Merulina": {
+   "coral:genus:Echinopora": ["separate round corallites on a beaded, spiny surface", [["imr", "slide 28"]]],
+   "coral:genus:Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 47-56"]]]
+  },
+  "coral:genus:Favites|coral:genus:Goniastrea": {
+   "coral:genus:Favites": ["less regular corallites; paliform lobes usually absent", [["cf", "p. 32"]]],
+   "coral:genus:Goniastrea": ["neat corallites with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 32"]]]
+  },
+  "coral:genus:Fungia|coral:genus:Heliofungia": {
+   "coral:genus:Fungia": ["a round disc, saw-like septal teeth, pale tentacular lobes", [["imr", "slide 49"]]],
+   "coral:genus:Heliofungia": ["very long tentacles, white or pink tips; or shorter, violet tips", [["imr", "slide 55"], ["cow-fralinae", "Characters, Colour"]]]
+  },
+  "coral:genus:Fungia|coral:genus:Lithophyllon": {
+   "coral:genus:Fungia": ["regular, saw-like septal teeth", [["imr", "slide 49"], ["cf", "p. 63-64"]]],
+   "coral:genus:Lithophyllon": ["fine, regular septal teeth: a neat, smooth look", [["imr", "slide 50"], ["cf", "p. 63-64"]]]
+  },
+  "coral:genus:Fungia|coral:genus:Lobactis": {
+   "coral:genus:Fungia": ["a round disc", [["imr", "slide 49"]]],
+   "coral:genus:Lobactis": ["an oval disc, tall tentacular lobes often green, blue or white", [["imr", "slide 53"]]]
+  },
+  "coral:genus:Galaxea|coral:genus:Tubastraea": {
+   "coral:genus:Galaxea": ["corallites bristling with blade-like septa", [["imr", "slide 30"]]],
+   "coral:genus:Tubastraea": ["plain tubes, smooth outside; dark green to black or orange", [["imr", "slide 27"]]]
+  },
+  "coral:genus:Goniastrea|coral:genus:Leptoria": {
+   "coral:genus:Goniastrea": ["neat corallites with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 18"]]],
+   "coral:genus:Leptoria": ["very narrow valleys with equal, zipper-like septa", [["imr", "slide 41"], ["cf", "p. 18"]]]
+  },
+  "coral:genus:Goniastrea|coral:genus:Platygyra": {
+   "coral:genus:Goniastrea": ["neat septa with a crown of paliform lobes", [["imr", "slide 66"], ["cf", "p. 17-18"]]],
+   "coral:genus:Platygyra": ["ragged walls, alternating septa and no paliform lobes", [["imr", "slide 40"], ["cf", "p. 18"]]]
+  },
+  "coral:genus:Goniopora|coral:genus:Heliofungia": {
+   "coral:genus:Goniopora": ["a colony covered in long polyps out by day", [["imr", "slide 44"], ["cf", "p. 71-74"]]],
+   "coral:genus:Heliofungia": ["one free-living disc with long tentacles, white or pink tips", [["imr", "slide 55"], ["cf", "p. 71-74"]]]
+  },
+  "coral:genus:Goniopora|coral:genus:Porites": {
+   "coral:genus:Goniopora": ["long fleshy polyps out by day", [["imr", "slide 44"], ["cf", "p. 71"]]],
+   "coral:genus:Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"]]]
+  },
+  "coral:genus:Halomitra|coral:genus:Herpolitha": {
+   "coral:genus:Halomitra": ["a round dome or bell, with no mouth furrow", [["cow-halomitra", "Characters"], ["cf", "p. 66"]]],
+   "coral:genus:Herpolitha": ["an elongated disc, its mouth furrow running its whole length", [["imr", "slide 54"], ["cf", "p. 65"]]]
+  },
+  "coral:genus:Heliofungia|coral:genus:Plerogyra": {
+   "coral:genus:Heliofungia": ["long tentacles with white or pink tips", [["imr", "slide 55"]]],
+   "coral:genus:Plerogyra": ["large grape-like bubbles (vesicles)", [["imr", "slide 46"]]]
+  },
+  "coral:genus:Hydnophora|coral:genus:Merulina": {
+   "coral:genus:Hydnophora": ["cone-shaped mounds, the corallites in the hollows between", [["imr", "slide 48"], ["cf", "p. 11-12"]]],
+   "coral:genus:Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 11-12"]]]
+  },
+  "coral:genus:Hydnophora|coral:genus:Montipora": {
+   "coral:genus:Hydnophora": ["coarse cone-shaped mounds, the corallites in the hollows between", [["imr", "slide 48"], ["cf", "p. 11"]]],
+   "coral:genus:Montipora": ["tiny, empty-looking corallites among finer bumps", [["imr", "slide 47"], ["cf", "p. 11"]]]
+  },
+  "coral:genus:Hydnophora|coral:genus:Pectinia": {
+   "coral:genus:Hydnophora": ["small cone-shaped mounds all over the surface", [["imr", "slide 48"], ["cf", "p. 11-12"]]],
+   "coral:genus:Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 11-12"]]]
   },
-  "Leptoria|Pavona": {
-   "Leptoria": ["long narrow valleys with equal, zipper-like septa", [["imr", "slide 41"]]],
-   "Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
+  "coral:genus:Leptoria|coral:genus:Pavona": {
+   "coral:genus:Leptoria": ["long narrow valleys with equal, zipper-like septa", [["imr", "slide 41"]]],
+   "coral:genus:Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
   },
-  "Leptoria|Platygyra": {
-   "Leptoria": ["equal, zipper-like septa; narrower valleys", [["imr", "slide 41"]]],
-   "Platygyra": ["septa that alternate in size or position: a ragged look", [["imr", "slide 40"]]]
+  "coral:genus:Leptoria|coral:genus:Platygyra": {
+   "coral:genus:Leptoria": ["equal, zipper-like septa; narrower valleys", [["imr", "slide 41"]]],
+   "coral:genus:Platygyra": ["septa that alternate in size or position: a ragged look", [["imr", "slide 40"]]]
   },
-  "Lobophyllia|Platygyra": {
-   "Lobophyllia": ["large fleshy corallites or valleys with big spiky septal teeth", [["imr", "slide 36"]]],
-   "Platygyra": ["a classic brain coral, ragged walls with alternating septa", [["imr", "slide 40"]]]
+  "coral:genus:Lobophyllia|coral:genus:Platygyra": {
+   "coral:genus:Lobophyllia": ["large fleshy corallites or valleys with big spiky septal teeth", [["imr", "slide 36"]]],
+   "coral:genus:Platygyra": ["a classic brain coral, ragged walls with alternating septa", [["imr", "slide 40"]]]
   },
-  "Lobophyllia|Plerogyra": {
-   "Lobophyllia": ["fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]],
-   "Plerogyra": ["large grape-like bubbles (vesicles)", [["imr", "slide 46"]]]
+  "coral:genus:Lobophyllia|coral:genus:Plerogyra": {
+   "coral:genus:Lobophyllia": ["fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]],
+   "coral:genus:Plerogyra": ["large grape-like bubbles (vesicles)", [["imr", "slide 46"]]]
   },
-  "Merulina|Pachyseris": {
-   "Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 47-56"]]],
-   "Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]]
+  "coral:genus:Merulina|coral:genus:Pachyseris": {
+   "coral:genus:Merulina": ["short valleys that fan out and fork towards the colony edge", [["cow-merulina", "Characters"], ["cf", "p. 47-56"]]],
+   "coral:genus:Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]]
   },
-  "Merulina|Pectinia": {
-   "Merulina": ["short valleys that fan out and fork across thin plates", [["cow-merulina", "Characters"], ["cf", "p. 11-12"]]],
-   "Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 11-12"]]]
+  "coral:genus:Merulina|coral:genus:Pectinia": {
+   "coral:genus:Merulina": ["short valleys that fan out and fork across thin plates", [["cow-merulina", "Characters"], ["cf", "p. 11-12"]]],
+   "coral:genus:Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 11-12"]]]
   },
-  "Millepora|Porites": {
-   "Millepora": ["smooth, pores barely visible, fine hairs; mustard, pale edges", [["cf", "p. 31, 78"]]],
-   "Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"], ["cf", "p. 31"]]]
+  "coral:genus:Millepora|coral:genus:Porites": {
+   "coral:genus:Millepora": ["smooth, pores barely visible, fine hairs; mustard, pale edges", [["cf", "p. 31, 78"]]],
+   "coral:genus:Porites": ["a honeycomb of small corallites with shared walls", [["imr", "slide 26"], ["cf", "p. 31"]]]
   },
-  "Montipora|Porites": {
-   "Montipora": ["the tiniest corallites, looking empty, their walls barely formed", [["imr", "slide 47"]]],
-   "Porites": ["small corallites with well-formed shared walls: a honeycomb", [["imr", "slide 26"]]]
+  "coral:genus:Montipora|coral:genus:Porites": {
+   "coral:genus:Montipora": ["the tiniest corallites, looking empty, their walls barely formed", [["imr", "slide 47"]]],
+   "coral:genus:Porites": ["small corallites with well-formed shared walls: a honeycomb", [["imr", "slide 26"]]]
   },
-  "Mycedium|Pachyseris": {
-   "Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
-   "Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]]
+  "coral:genus:Mycedium|coral:genus:Pachyseris": {
+   "coral:genus:Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
+   "coral:genus:Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]]
   },
-  "Mycedium|Pectinia": {
-   "Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
-   "Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"]]]
+  "coral:genus:Mycedium|coral:genus:Pectinia": {
+   "coral:genus:Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
+   "coral:genus:Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"]]]
   },
-  "Mycedium|Turbinaria": {
-   "Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
-   "Turbinaria": ["small round corallites on a smooth surface", [["imr", "slides 31, 32"]]]
+  "coral:genus:Mycedium|coral:genus:Turbinaria": {
+   "coral:genus:Mycedium": ["large nose-shaped corallites facing the colony edge", [["imr", "slide 33"]]],
+   "coral:genus:Turbinaria": ["small round corallites on a smooth surface", [["imr", "slides 31, 32"]]]
   },
-  "Pachyseris|Pavona": {
-   "Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]],
-   "Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
+  "coral:genus:Pachyseris|coral:genus:Pavona": {
+   "coral:genus:Pachyseris": ["parallel ridges and valleys, finely ribbed: a fingerprint look", [["imr", "slide 38"]]],
+   "coral:genus:Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
   },
-  "Pavona|Platygyra": {
-   "Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]],
-   "Platygyra": ["a brain coral, ragged walls between its valleys", [["imr", "slide 40"]]]
+  "coral:genus:Pavona|coral:genus:Platygyra": {
+   "coral:genus:Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]],
+   "coral:genus:Platygyra": ["a brain coral, ragged walls between its valleys", [["imr", "slide 40"]]]
   },
-  "Pocillopora|Seriatopora": {
-   "Pocillopora": ["branches covered in warts (verrucae)", [["imr", "slide 17"]]],
-   "Seriatopora": ["very thin, tangled branches, corallites in neat rows", [["imr", "slide 25"]]]
+  "coral:genus:Pocillopora|coral:genus:Seriatopora": {
+   "coral:genus:Pocillopora": ["branches covered in warts (verrucae)", [["imr", "slide 17"]]],
+   "coral:genus:Seriatopora": ["very thin, tangled branches, corallites in neat rows", [["imr", "slide 25"]]]
   },
-  "Pocillopora|Stylophora": {
-   "Pocillopora": ["branches covered in warts (verrucae)", [["imr", "slide 17"]]],
-   "Stylophora": ["blunt branch tips, smooth from afar; hooded corallites", [["imr", "slide 18"]]]
+  "coral:genus:Pocillopora|coral:genus:Stylophora": {
+   "coral:genus:Pocillopora": ["branches covered in warts (verrucae)", [["imr", "slide 17"]]],
+   "coral:genus:Stylophora": ["blunt branch tips, smooth from afar; hooded corallites", [["imr", "slide 18"]]]
   },
-  "Porites|Stylophora": {
-   "Porites": ["a honeycomb of corallites with shared walls", [["imr", "slide 26"]]],
-   "Stylophora": ["tiny hooded corallites, blunt branch tips", [["imr", "slide 18"]]]
+  "coral:genus:Porites|coral:genus:Stylophora": {
+   "coral:genus:Porites": ["a honeycomb of corallites with shared walls", [["imr", "slide 26"]]],
+   "coral:genus:Stylophora": ["tiny hooded corallites, blunt branch tips", [["imr", "slide 18"]]]
   },
-  "Seriatopora|Stylophora": {
-   "Seriatopora": ["very fine, tangled branches; no hooded corallites", [["imr", "slide 25"], ["cf", "p. 5"]]],
-   "Stylophora": ["stouter branches with blunt tips; hooded corallites", [["imr", "slide 18"], ["cf", "p. 5"]]]
+  "coral:genus:Seriatopora|coral:genus:Stylophora": {
+   "coral:genus:Seriatopora": ["very fine, tangled branches; no hooded corallites", [["imr", "slide 25"], ["cf", "p. 5"]]],
+   "coral:genus:Stylophora": ["stouter branches with blunt tips; hooded corallites", [["imr", "slide 18"], ["cf", "p. 5"]]]
   },
-  "Tubastraea|Turbinaria": {
-   "Tubastraea": ["tube-shaped corallites, dark green to black or bright orange", [["imr", "slide 27"]]],
-   "Turbinaria": ["thin, regular plates, smooth between the corallites", [["imr", "slides 31, 32"]]]
-  },
-  "Acropora|Isopora": {
-   "Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"]]],
-   "Isopora": ["axial corallites faint or missing, sometimes several together", [["cf", "p. 10"]]]
-  },
-  "Astreopora|Plesiastrea": {
-   "Astreopora": ["corallites like holes, lined with ragged spinules", [["imr", "slide 29"], ["cf", "p. 25-26"]]],
-   "Plesiastrea": ["bigger corallites, round and 3-4 mm, with no spinules", [["cf", "p. 26"]]]
-  },
-  "Catalaphyllia|Euphyllia": {
-   "Catalaphyllia": ["loose on soft sediment; fleshy mantle over meandering valleys", [["cf", "p. 72-73"], ["cow-catalaphyllia", "Characters"]]],
-   "Euphyllia": ["a colony of stalked corallites, each with its own wall", [["cf", "p. 72"]]]
-  },
-  "Catalaphyllia|Fimbriaphyllia": {
-   "Catalaphyllia": ["large tube-shaped tentacles, green with pink tips", [["cow-catalaphyllia", "Characters, Colour"]]],
-   "Fimbriaphyllia": ["tentacle tips shaped like anchors or hammers, or bubbly", [["cf", "p. 72"]]]
-  },
-  "Caulastraea|Lobophyllia": {
-   "Caulastraea": ["stalked corallites of 8-15 mm; small septal teeth", [["cf", "p. 13"]]],
-   "Lobophyllia": ["large fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]]
-  },
-  "Cycloseris|Fungia": {
-   "Cycloseris": ["a small disc, 3-8 cm, on soft sediment; fine septal teeth", [["cf", "p. 67"]]],
-   "Fungia": ["a disc up to 30 cm with regular, saw-like teeth of about 1 mm", [["imr", "slide 49"], ["cf", "p. 63"]]]
-  },
-  "Cycloseris|Lithophyllon": {
-   "Cycloseris": ["a small disc, 3-8 cm, on soft sediment", [["cf", "p. 67"]]]
-  },
-  "Cyphastrea|Plesiastrea": {
-   "Cyphastrea": ["small cone corallites, 1-2 mm, with beads and spinules between", [["cf", "p. 25-26"]]],
-   "Plesiastrea": ["bigger corallites, round and 3-4 mm, with no beads or spinules", [["cf", "p. 26"]]]
-  },
-  "Echinophyllia|Echinopora": {
-   "Echinophyllia": ["bigger, taller corallites, 5-10 mm, set at odd angles", [["cf", "p. 46"]]],
-   "Echinopora": ["rounded 3-6 mm corallites, walls hidden by fine spines", [["imr", "slide 28"], ["cf", "p. 46"]]]
-  },
-  "Echinophyllia|Oxypora": {
-   "Echinophyllia": ["bigger, taller corallites, 5-10 mm, set at odd angles", [["cf", "p. 46"]]],
-   "Oxypora": ["sparse, smaller corallites of 3-7 mm with poor walls", [["cf", "p. 46"]]]
-  },
-  "Echinopora|Oxypora": {
-   "Echinopora": ["denser, more regular corallites with fine spines between", [["imr", "slide 28"], ["cf", "p. 46"]]],
-   "Oxypora": ["sparse, less regular corallites on thin, ragged plates", [["cf", "p. 46"]]]
-  },
-  "Euphyllia|Fimbriaphyllia": {
-   "Euphyllia": ["simple tube-shaped tentacles by day", [["cf", "p. 72"]]],
-   "Fimbriaphyllia": ["tentacle tips shaped like anchors or hammers, or bubbly", [["cf", "p. 72"]]]
-  },
-  "Gardineroseris|Pavona": {
-   "Gardineroseris": ["corallites in sharp-edged pits: a scalloped surface", [["cf", "p. 33"]]],
-   "Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
-  },
-  "Halomitra|Podabacia": {
-   "Halomitra": ["lies free: a round dome or bell", [["cow-halomitra", "Characters"], ["cf", "p. 66"]]],
-   "Podabacia": ["a crust, a plate or tiers", [["cf", "p. 60"]]]
-  },
-  "Halomitra|Sandalolitha": {
-   "Halomitra": ["widely spaced corallites; margin often purple or pink", [["cf", "p. 66"]]],
-   "Sandalolitha": ["corallites close together; coarse, blunt septal teeth", [["cf", "p. 66"]]]
-  },
-  "Halomitra|Zoopilus": {
-   "Halomitra": ["obvious, widely spaced corallites", [["cf", "p. 66"]]],
-   "Zoopilus": ["thin sheets; corallites hard to make out", [["cf", "p. 66"]]]
-  },
-  "Leptoseris|Pavona": {
-   "Leptoseris": ["corallites on one face of each frond only, fewer of them", [["cf", "p. 57"]]],
-   "Pavona": ["leafy fronds carry corallites on both faces", [["imr", "slide 37"], ["cf", "p. 57"]]]
-  },
-  "Leptoseris|Podabacia": {
-   "Leptoseris": ["fewer corallites, joined by smooth septo-costae", [["cf", "p. 57, 60"]]],
-   "Podabacia": ["more corallites, a coarser texture of blunt teeth", [["cf", "p. 60"]]]
-  },
-  "Lobactis|Pleuractis": {
-   "Lobactis": ["tall tentacular lobes, often green, blue or white", [["imr", "slide 53"]]],
-   "Pleuractis": ["wavy septa, small teeth; less prominent tentacular lobes", [["cf", "p. 64"]]]
-  },
-  "Lobophyllia|Trachyphyllia": {
-   "Lobophyllia": ["large fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]],
-   "Trachyphyllia": ["small hourglass shape on soft sediment; small septal teeth", [["cf", "p. 13"]]]
-  },
-  "Oulophyllia|Pectinia": {
-   "Oulophyllia": ["a massive colony; walls taper to a narrow upper edge", [["cf", "p. 22"]]],
-   "Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 22"]]]
-  },
-  "Oulophyllia|Platygyra": {
-   "Oulophyllia": ["wide valleys, 10-20 mm; walls taper to a narrow edge", [["cf", "p. 22"]]],
-   "Platygyra": ["narrower valleys, 4-10 mm; ragged walls", [["cf", "p. 18, 22"]]]
-  },
-  "Physogyra|Plerogyra": {
-   "Physogyra": ["small grape-like vesicles; shared walls", [["cf", "p. 74"]]],
-   "Plerogyra": ["large grape-like vesicles; separate walls", [["imr", "slide 46"], ["cf", "p. 74"]]]
-  },
-  "Porites|Stylocoeniella": {
-   "Porites": ["a honeycomb of small corallites with shared walls, no spines", [["imr", "slide 26"], ["cf", "p. 31"]]],
-   "Stylocoeniella": ["tiny, widely spaced corallites with spines around them", [["cf", "p. 31"]]]
-  },
-  "Sandalolitha|Zoopilus": {
-   "Sandalolitha": ["obvious corallites, close together", [["cf", "p. 66"]]],
-   "Zoopilus": ["thin sheets; corallites hard to make out", [["cf", "p. 66"]]]
+  "coral:genus:Tubastraea|coral:genus:Turbinaria": {
+   "coral:genus:Tubastraea": ["tube-shaped corallites, dark green to black or bright orange", [["imr", "slide 27"]]],
+   "coral:genus:Turbinaria": ["thin, regular plates, smooth between the corallites", [["imr", "slides 31, 32"]]]
+  },
+  "coral:genus:Acropora|coral:genus:Isopora": {
+   "coral:genus:Acropora": ["a larger axial corallite at the tip of every branch", [["imr", "slide 16"]]],
+   "coral:genus:Isopora": ["axial corallites faint or missing, sometimes several together", [["cf", "p. 10"]]]
+  },
+  "coral:genus:Astreopora|coral:genus:Plesiastrea": {
+   "coral:genus:Astreopora": ["corallites like holes, lined with ragged spinules", [["imr", "slide 29"], ["cf", "p. 25-26"]]],
+   "coral:genus:Plesiastrea": ["bigger corallites, round and 3-4 mm, with no spinules", [["cf", "p. 26"]]]
+  },
+  "coral:genus:Catalaphyllia|coral:genus:Euphyllia": {
+   "coral:genus:Catalaphyllia": ["loose on soft sediment; fleshy mantle over meandering valleys", [["cf", "p. 72-73"], ["cow-catalaphyllia", "Characters"]]],
+   "coral:genus:Euphyllia": ["a colony of stalked corallites, each with its own wall", [["cf", "p. 72"]]]
+  },
+  "coral:genus:Catalaphyllia|coral:genus:Fimbriaphyllia": {
+   "coral:genus:Catalaphyllia": ["large tube-shaped tentacles, green with pink tips", [["cow-catalaphyllia", "Characters, Colour"]]],
+   "coral:genus:Fimbriaphyllia": ["tentacle tips shaped like anchors or hammers, or bubbly", [["cf", "p. 72"]]]
+  },
+  "coral:genus:Caulastraea|coral:genus:Lobophyllia": {
+   "coral:genus:Caulastraea": ["stalked corallites of 8-15 mm; small septal teeth", [["cf", "p. 13"]]],
+   "coral:genus:Lobophyllia": ["large fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]]
+  },
+  "coral:genus:Cycloseris|coral:genus:Fungia": {
+   "coral:genus:Cycloseris": ["a small disc, 3-8 cm, on soft sediment; fine septal teeth", [["cf", "p. 67"]]],
+   "coral:genus:Fungia": ["a disc up to 30 cm with regular, saw-like teeth of about 1 mm", [["imr", "slide 49"], ["cf", "p. 63"]]]
+  },
+  "coral:genus:Cycloseris|coral:genus:Lithophyllon": {
+   "coral:genus:Cycloseris": ["a small disc, 3-8 cm, on soft sediment", [["cf", "p. 67"]]]
+  },
+  "coral:genus:Cyphastrea|coral:genus:Plesiastrea": {
+   "coral:genus:Cyphastrea": ["small cone corallites, 1-2 mm, with beads and spinules between", [["cf", "p. 25-26"]]],
+   "coral:genus:Plesiastrea": ["bigger corallites, round and 3-4 mm, with no beads or spinules", [["cf", "p. 26"]]]
+  },
+  "coral:genus:Echinophyllia|coral:genus:Echinopora": {
+   "coral:genus:Echinophyllia": ["bigger, taller corallites, 5-10 mm, set at odd angles", [["cf", "p. 46"]]],
+   "coral:genus:Echinopora": ["rounded 3-6 mm corallites, walls hidden by fine spines", [["imr", "slide 28"], ["cf", "p. 46"]]]
+  },
+  "coral:genus:Echinophyllia|coral:genus:Oxypora": {
+   "coral:genus:Echinophyllia": ["bigger, taller corallites, 5-10 mm, set at odd angles", [["cf", "p. 46"]]],
+   "coral:genus:Oxypora": ["sparse, smaller corallites of 3-7 mm with poor walls", [["cf", "p. 46"]]]
+  },
+  "coral:genus:Echinopora|coral:genus:Oxypora": {
+   "coral:genus:Echinopora": ["denser, more regular corallites with fine spines between", [["imr", "slide 28"], ["cf", "p. 46"]]],
+   "coral:genus:Oxypora": ["sparse, less regular corallites on thin, ragged plates", [["cf", "p. 46"]]]
+  },
+  "coral:genus:Euphyllia|coral:genus:Fimbriaphyllia": {
+   "coral:genus:Euphyllia": ["simple tube-shaped tentacles by day", [["cf", "p. 72"]]],
+   "coral:genus:Fimbriaphyllia": ["tentacle tips shaped like anchors or hammers, or bubbly", [["cf", "p. 72"]]]
+  },
+  "coral:genus:Gardineroseris|coral:genus:Pavona": {
+   "coral:genus:Gardineroseris": ["corallites in sharp-edged pits: a scalloped surface", [["cf", "p. 33"]]],
+   "coral:genus:Pavona": ["star-like corallites joined by smooth, flowing septa", [["imr", "slide 37"]]]
+  },
+  "coral:genus:Halomitra|coral:genus:Podabacia": {
+   "coral:genus:Halomitra": ["lies free: a round dome or bell", [["cow-halomitra", "Characters"], ["cf", "p. 66"]]],
+   "coral:genus:Podabacia": ["a crust, a plate or tiers", [["cf", "p. 60"]]]
+  },
+  "coral:genus:Halomitra|coral:genus:Sandalolitha": {
+   "coral:genus:Halomitra": ["widely spaced corallites; margin often purple or pink", [["cf", "p. 66"]]],
+   "coral:genus:Sandalolitha": ["corallites close together; coarse, blunt septal teeth", [["cf", "p. 66"]]]
+  },
+  "coral:genus:Halomitra|coral:genus:Zoopilus": {
+   "coral:genus:Halomitra": ["obvious, widely spaced corallites", [["cf", "p. 66"]]],
+   "coral:genus:Zoopilus": ["thin sheets; corallites hard to make out", [["cf", "p. 66"]]]
+  },
+  "coral:genus:Leptoseris|coral:genus:Pavona": {
+   "coral:genus:Leptoseris": ["corallites on one face of each frond only, fewer of them", [["cf", "p. 57"]]],
+   "coral:genus:Pavona": ["leafy fronds carry corallites on both faces", [["imr", "slide 37"], ["cf", "p. 57"]]]
+  },
+  "coral:genus:Leptoseris|coral:genus:Podabacia": {
+   "coral:genus:Leptoseris": ["fewer corallites, joined by smooth septo-costae", [["cf", "p. 57, 60"]]],
+   "coral:genus:Podabacia": ["more corallites, a coarser texture of blunt teeth", [["cf", "p. 60"]]]
+  },
+  "coral:genus:Lobactis|coral:genus:Pleuractis": {
+   "coral:genus:Lobactis": ["tall tentacular lobes, often green, blue or white", [["imr", "slide 53"]]],
+   "coral:genus:Pleuractis": ["wavy septa, small teeth; less prominent tentacular lobes", [["cf", "p. 64"]]]
+  },
+  "coral:genus:Lobophyllia|coral:genus:Trachyphyllia": {
+   "coral:genus:Lobophyllia": ["large fleshy corallites with big spiky septal teeth", [["imr", "slide 36"]]],
+   "coral:genus:Trachyphyllia": ["small hourglass shape on soft sediment; small septal teeth", [["cf", "p. 13"]]]
+  },
+  "coral:genus:Oulophyllia|coral:genus:Pectinia": {
+   "coral:genus:Oulophyllia": ["a massive colony; walls taper to a narrow upper edge", [["cf", "p. 22"]]],
+   "coral:genus:Pectinia": ["tall thin plates and spires: a maze of hedge-like walls", [["imr", "slide 39"], ["cf", "p. 22"]]]
+  },
+  "coral:genus:Oulophyllia|coral:genus:Platygyra": {
+   "coral:genus:Oulophyllia": ["wide valleys, 10-20 mm; walls taper to a narrow edge", [["cf", "p. 22"]]],
+   "coral:genus:Platygyra": ["narrower valleys, 4-10 mm; ragged walls", [["cf", "p. 18, 22"]]]
+  },
+  "coral:genus:Physogyra|coral:genus:Plerogyra": {
+   "coral:genus:Physogyra": ["small grape-like vesicles; shared walls", [["cf", "p. 74"]]],
+   "coral:genus:Plerogyra": ["large grape-like vesicles; separate walls", [["imr", "slide 46"], ["cf", "p. 74"]]]
+  },
+  "coral:genus:Porites|coral:genus:Stylocoeniella": {
+   "coral:genus:Porites": ["a honeycomb of small corallites with shared walls, no spines", [["imr", "slide 26"], ["cf", "p. 31"]]],
+   "coral:genus:Stylocoeniella": ["tiny, widely spaced corallites with spines around them", [["cf", "p. 31"]]]
+  },
+  "coral:genus:Sandalolitha|coral:genus:Zoopilus": {
+   "coral:genus:Sandalolitha": ["obvious corallites, close together", [["cf", "p. 66"]]],
+   "coral:genus:Zoopilus": ["thin sheets; corallites hard to make out", [["cf", "p. 66"]]]
   }
  },
  "none": {
-  "Acropora|Cyphastrea": "the sources disagree: Corals of the World gives Cyphastrea decadia, the one Cyphastrea confirmed in the Philippines (iNaturalist Research Grade there and the Corals of the World checklist, 2026-11-19), Acropora-like axial corallites, while the Coral Finder says Cyphastrea's tip corallite is undifferentiated; a discrepancy for Pierre (rule C5), not a line",
-  "Anacropora|Montipora": "both have small, empty-looking corallites; IMR and the Coral Finder give Anacropora a smooth surface but say Montipora's surface varies, so bumps are no sure difference, and no source read compares the two (Corals of the World's Anacropora forbesi page names only other Anacropora as similar, read 2026-11-19); read again 2026-11-23: Corals of the World gives a smooth coenosteum to both Anacropora forbesi and the branching Montipora digitata, and neither page names the other genus",
-  "Astreopora|Turbinaria": "the sources describe different things on each side (Astreopora's corallites lined with spinules, Turbinaria's smooth surface between the corallites), so the contrast would be implied, not read; no source compares the two (Corals of the World's Astreopora myriophthalma page names only other Astreopora as similar, read 2026-11-19); read again 2026-11-23: a rough surface against Turbinaria's smooth one does not hold for the genus either, as that page gives A. myriophthalma papillae on the coenosteum but says A. listeri is told apart by its smooth coenosteum",
-  "Duncanopsammia|Goniopora": "both show large polyps by day; the only difference read is the colony's form (plates against massive or columns), and no source gives Duncanopsammia's tentacles beside Goniopora's 24 (Corals of the World's Turbinaria peltata page, now D. peltata, compares it only with Turbinaria, read 2026-11-19); read again 2026-11-23: that page gives D. peltata 6 mm corallites, large polyps with tentacles usually out by day, and laminae in tiers, sometimes columnar, but no tentacle count to set beside Goniopora's 24; the colony's form is left, and growth form is never genus-specific (rule C4)"
+  "coral:genus:Acropora|coral:genus:Cyphastrea": "the sources disagree: Corals of the World gives Cyphastrea decadia, the one Cyphastrea confirmed in the Philippines (iNaturalist Research Grade there and the Corals of the World checklist, 2026-11-19), Acropora-like axial corallites, while the Coral Finder says Cyphastrea's tip corallite is undifferentiated; a discrepancy for Pierre (rule C5), not a line",
+  "coral:genus:Anacropora|coral:genus:Montipora": "both have small, empty-looking corallites; IMR and the Coral Finder give Anacropora a smooth surface but say Montipora's surface varies, so bumps are no sure difference, and no source read compares the two (Corals of the World's Anacropora forbesi page names only other Anacropora as similar, read 2026-11-19); read again 2026-11-23: Corals of the World gives a smooth coenosteum to both Anacropora forbesi and the branching Montipora digitata, and neither page names the other genus",
+  "coral:genus:Astreopora|coral:genus:Turbinaria": "the sources describe different things on each side (Astreopora's corallites lined with spinules, Turbinaria's smooth surface between the corallites), so the contrast would be implied, not read; no source compares the two (Corals of the World's Astreopora myriophthalma page names only other Astreopora as similar, read 2026-11-19); read again 2026-11-23: a rough surface against Turbinaria's smooth one does not hold for the genus either, as that page gives A. myriophthalma papillae on the coenosteum but says A. listeri is told apart by its smooth coenosteum",
+  "coral:genus:Duncanopsammia|coral:genus:Goniopora": "both show large polyps by day; the only difference read is the colony's form (plates against massive or columns), and no source gives Duncanopsammia's tentacles beside Goniopora's 24 (Corals of the World's Turbinaria peltata page, now D. peltata, compares it only with Turbinaria, read 2026-11-19); read again 2026-11-23: that page gives D. peltata 6 mm corallites, large polyps with tentacles usually out by day, and laminae in tiers, sometimes columnar, but no tentacle count to set beside Goniopora's 24; the colony's form is left, and growth form is never genus-specific (rule C4)"
  }
 }

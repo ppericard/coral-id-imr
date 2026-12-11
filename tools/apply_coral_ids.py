@@ -25,6 +25,7 @@ Idempotent and re-runnable on a copy of data.json from `main` (rule W18). new() 
 import copy
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -152,11 +153,56 @@ def _read(path):
         return json.load(fh)
 
 
+# The tools' hand-kept source files that name a genus (their layout is the editors': the text around a genus is never
+# touched). Each is (path, the places a genus stands in it): a pattern whose genus groups are the ones moved.
+_G = r'(?:coral:genus:)?'  # a genus in either spelling, before the name alternation
+TEXTS = [
+    ('tools/coral_apart.json', [r'^(  ")({G}{N})(\|)({G}{N})(": )', r'^(   ")({G}{N})(": \[)']),
+    ('tools/species_notes.json', [r'^(  |   )(")({G}{N})(": \{{)$']),
+    ('tools/plain_sources.json', [r'^(")({G}{N})(":\[)']),
+    ('tools/instances/imr/imr_sources.json', [r'("genus": ")({G}{N})(")']),
+    ('tools/instances/imr/lecture_cmp.tsv', ['TSV']),
+    ('tools/covers.txt', [r'^({G}{N})([ \t])']),
+    ('tools/id_tips.txt', [r'^({G}{N})(\t)']),
+]
+
+
+def names():
+    """Every coral genus name of data.json, whichever spelling the file holds."""
+    d = _read(DATA)
+    return {r.get('name') or _name(k) for G in (d['gen'], d['x']['gen']) for k, r in G.items()}
+
+
+def text(path, s, f):
+    """The source file `path` (its text s) with each genus it names mapped by f (_id: to the scheme, _name: back)."""
+    N = '|'.join(sorted(names(), key=lambda n: -len(n)))
+    for pat in dict(TEXTS)[path]:
+        if pat == 'TSV':  # photo id, genera (comma-separated), caption; # lines are comments
+            s = '\n'.join(l if l.startswith('#') or l.count('\t') < 2 else '\t'.join(
+                [(c := l.split('\t'))[0], ','.join(f(x) for x in c[1].split(',')), *c[2:]]) for l in s.split('\n'))
+            continue
+        rx = re.compile(pat.format(G=_G, N=N), re.M)
+        s = rx.sub(lambda m: ''.join(f(g) if g and re.fullmatch(_G + '(?:' + N + ')', g) else (g or '') for g in m.groups()), s)
+    return s
+
+
+def _raw(path):
+    with open(os.path.join(ROOT, path), encoding='utf-8', newline='') as fh:
+        return fh.read()
+
+
 def _at(ref, path):
     r = subprocess.run(['git', 'show', f'{ref}:{path}'], cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f'git show {ref}:{path}: {r.stderr.strip()}')
     return json.loads(r.stdout)
+
+
+def _at_text(ref, path):
+    r = subprocess.run(['git', 'show', f'{ref}:{path}'], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(f'git show {ref}:{path}: {r.stderr.strip()}')
+    return r.stdout
 
 
 def main(argv):
@@ -168,6 +214,7 @@ def main(argv):
     argv = ['--check'] if '--check' in given else ['--against', values['--against']] if values else []
     if argv[:1] == ['--check']:
         bad = [p for k, p in files() if new(_read(p), k) != _read(p)]
+        bad += [p for p, _ in TEXTS if text(p, _raw(p), _id) != _raw(p)]
         if bad:
             sys.exit('not in the scheme: ' + ', '.join(bad) + ' (python3 tools/apply_coral_ids.py)')
         print('the corals files are in the scheme')
@@ -176,6 +223,7 @@ def main(argv):
         # (a layer file's _doc is its description, reworded with the spelling: not compared)
         body = lambda x: json.dumps({k: v for k, v in x.items() if k != '_doc'})
         bad = [p for k, p in files() if body(new(_at(argv[1], p), k)) != body(_read(p))]
+        bad += [p for p, _ in TEXTS if text(p, _at_text(argv[1], p), _id) != _raw(p)]
         if bad:
             sys.exit(f'not the file at {argv[1]} in the scheme, key for key: ' + ', '.join(bad))
         print(f'each file is the file at {argv[1]} in the scheme: every key and value, and their order')
@@ -204,6 +252,15 @@ def main(argv):
         else:
             instance.write_layer('coral' if k == 'layer' else k, n)
         print(p, 'rewritten')
+    for p, _ in TEXTS:
+        s = _raw(p)
+        n = text(p, s, _id)
+        if n != s:
+            with open(os.path.join(ROOT, p), 'w', encoding='utf-8', newline='') as fh:
+                fh.write(n)
+            print(p, 'rewritten')
+        else:
+            print(p, 'already in the scheme')
     return 0
 
 

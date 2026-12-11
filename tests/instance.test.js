@@ -967,7 +967,7 @@ test('course: the lecture photos’ inputs are the IMR layer’s, none left in t
     .split('\n')
     .filter(l => l.trim() && !l.startsWith('#'))
     .map(l => l.split('\t'))
-    .map(([f, g, cap]) => ({f, g: g.split(',').map(n => `coral:genus:${n}`), cap})); // the list names genera; the files hold units
+    .map(([f, g, cap]) => ({f, g: g.split(','), cap}));
   const pick = L => L.filter(r => r.imr).map(({f, g, cap}) => ({f, g, cap}));
   assert.deepStrictEqual(pick(RAW.cmp), rows, 'data.json');
   assert.deepStrictEqual(pick(CO.cmp), rows, 'the course layer');

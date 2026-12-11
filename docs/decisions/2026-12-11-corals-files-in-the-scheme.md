@@ -15,8 +15,10 @@ nouveau format, point. Tout ce qu'ils utilisent. On fait pas de choses à moiti�
 du coup les outils qui lisent les anciens identifiants.» `data.json`, the instance's coral and course layers, `picks.json`,
 `tools/book_rewrite.json` and the corals' tree section name every genus by its unit id; each genus record carries its
 `name`. The tools that write them make ids through `tools/genera.py` `genus_id` (`tools/unitids.py`), and `datajson.py`
-refuses a genus left by its name. The hand-kept source tables of the apply tools keep genus names, as the editors write
-them (a question for Pierre in the PR, with this as its fallback). `BENTHIC` and `BONUS` stay names in the core, which
+refuses a genus left by its name. The hand-kept source files of the apply tools (`coral_apart.json`,
+`species_notes.json`, `plain_sources.json`, `imr_sources.json`, `lecture_cmp.tsv`, `covers.txt`, `id_tips.txt`) are written
+with ids too, by the same script and under the same one-to-one check (the coordinator's reading of the words above, 2026-12-11).
+`BENTHIC` and `BONUS` stay names in the core, which
 spells them as the data's units, until a core lane or Z1 writes them as units.
 
 ## Consequences

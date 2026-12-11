@@ -25,7 +25,7 @@
   "inat-near": {"t": "iNaturalist, Research Grade observations within 40 km of Dauin, checked 2026-12-05"}
  },
  "nodes": {
-  "Heliofungia": {
+  "coral:genus:Heliofungia": {
    "spp": {
     "h": "Two species that look different",
     "l": [
@@ -40,7 +40,7 @@
  },
  "here": {
   "imr": {
-   "Heliofungia": {
+   "coral:genus:Heliofungia": {
     "h": "Careful: two species at Dauin, and they look different.",
     "t": "The tips above describe *H. actiniformis*; *H. fralinae* has shorter tentacles with tiny violet tips and tall, thin septa.",
     "s": [["gitt2011", "fig. 10"], ["cow-fralinae", "Characters, Colour"], ["inat-near", "both species"]],

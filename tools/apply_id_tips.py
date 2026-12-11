@@ -21,16 +21,15 @@ for l in open(os.path.join(H, 'id_tips.txt')):
         assert s[0].strip() == 'Coral Finder', (g, s)
         SRC[g] = s[0].strip()
 # In place: a genus keeps its key order, so a re-run changes only the lines of the tips that changed.
-for n, g in d['gen'].items():  # n: the genus's unit id; id_tips.txt names it
-    name = g['name']
-    if name in SRC:
-        assert g.get('pages') and not g.get('imr'), name  # a Coral Finder source is for a genus with book pages and no lecture notes
-        g['qt'] = Q[name]
+for n, g in d['gen'].items():
+    if n in SRC:
+        assert g.get('pages') and not g.get('imr'), n  # a Coral Finder source is for a genus with book pages and no lecture notes
+        g['qt'] = Q[n]
         g['tl'] = 'ID tips (Coral Finder p. ' + ', '.join(str(p) for p in g['pages']) + ')'
         lay['gen'][n].pop('qt', None)
     else:
         g.pop('tl', None)
-        if name in Q: lay['gen'][n]['qt'] = Q[name]
+        if n in Q: lay['gen'][n]['qt'] = Q[n]
         else: lay['gen'][n].pop('qt', None)
 write_layer('coral', lay)
 dump(coral_compose(d, lay), D)

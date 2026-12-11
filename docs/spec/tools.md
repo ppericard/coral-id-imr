@@ -503,9 +503,10 @@ subject is a test case, not the definition of the target.
 - **The corals' ids**: `apply_coral_ids.py` writes data.json, the instance's coral and course layers, `picks.json` and
   `tools/book_rewrite.json` with every genus spelt as its unit id (`coral:genus:Acropora`), each record carrying its name
   (`--check`; `--against REF` proves, key for key, that nothing but the spelling moved). `tools/genera.py` `genus_id` is the
-  one way the corals' tools make an id from a name (it calls `tools/unitids.py`); the tools keep their hand-written tables by
-  genus name (`apply_*.py` sources, `coral_apart.json`, `species_notes.json`) and mint the ids from them. `datajson.py`
-  `dump()` refuses a data.json with a genus left by its name.
+  one way the corals' tools make an id from a name (it calls `tools/unitids.py`), for the tables written in a script's code.
+  The tools' source files (`coral_apart.json`, `species_notes.json`, `plain_sources.json`, `imr_sources.json`,
+  `lecture_cmp.tsv`, `covers.txt`, `id_tips.txt`) are written with ids too. `datajson.py` `dump()` refuses a data.json with a
+  genus left by its name.
 - **The one-time content passes**, `apply_covers.py`, `apply_look_sources.py`, `apply_sources.py`,
   `apply_review_slides.py`, `apply_cmp.py`, `apply_multi.py`: idempotent; they record how those fields were built.
 - **`apply_loc_fix.py`**: hand corrections of a photo's `loc` (five Anacropora photos from Sabah labelled `ph` → `world`).

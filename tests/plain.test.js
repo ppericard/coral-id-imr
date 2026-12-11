@@ -42,7 +42,7 @@ test("the plain lines are the app's own words: no run of 5 words taken from the 
 test('every plain line has at least 2 recorded sources (tools/plain_sources.json)', () => {
   const S = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools', 'plain_sources.json'), 'utf8'));
   for (const n of Object.keys(G)) {
-    const L = S[G[n].name] || []; // the sources are written by genus name
+    const L = S[n] || [];
     assert.ok(L.length >= 2, `${n}: ${L.length} sources`);
     L.forEach(s => assert.ok(s.title && /^https:\/\//.test(s.url), `${n}: ${JSON.stringify(s)}`));
   }

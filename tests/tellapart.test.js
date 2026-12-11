@@ -83,13 +83,7 @@ test('every declared coral pair (slate, bonus and Key-only genera) has a line or
       L.forEach(a => (G(a).look || []).filter(b => L.includes(b) && b !== a).forEach(b => seen.add([a, b].sort().join('|'))));
       return [...seen].sort();
     },
-    // tools/coral_apart.json names its genera; the data holds their unit ids
-    up = k =>
-      k
-        .split('|')
-        .map(n => `coral:genus:${n}`)
-        .join('|'),
-    keys = [...Object.keys(A.pairs), ...Object.keys(A.none)].map(up).sort();
+    keys = [...Object.keys(A.pairs), ...Object.keys(A.none)].sort();
   assert.deepStrictEqual(pairsOf(all), keys);
   // the slate's 59 pairs, all among them, and the 25 with a bonus or Key-only genus (docs/decisions/2026-11-20-tellapart-bonus-pairs.md)
   assert.strictEqual(pairsOf(slate).length, 59);
@@ -97,16 +91,17 @@ test('every declared coral pair (slate, bonus and Key-only genera) has a line or
   assert.strictEqual(keys.length, 84);
   assert.ok(Object.keys(A.pairs).length >= 50, `${Object.keys(A.pairs).length} pairs with a line`);
   Object.keys(A.pairs).forEach(k => {
-    const [a, b] = up(k).split('|'),
+    const [a, b] = k.split('|'),
       P = coral.pairText(a, b);
     assert.ok(P, k);
-    for (const x of Object.keys(A.pairs[k])) assert.ok(P.t.includes(`${x}: ${A.pairs[k][x][0]}`), k);
+    for (const x of Object.keys(A.pairs[k]))
+      assert.ok(P.t.includes(`${D.gen[x] ? D.gen[x].name : D.x.gen[x].name}: ${A.pairs[k][x][0]}`), k);
     // the record's own IMR lines (lk) are said "IMR"; ours name their source in full
     assert.ok(P.s && P.s !== 'IMR' && !/^IMR(;|$)/.test(P.s), `${k}: ${P.s}`);
     assert.strictEqual(G(a).lk, undefined, `${a}: no lk on a coral record (the IMR label would be wrong)`);
   });
   // a pair left without a line: no line, so the sheet falls back to the first ID tip (quiz.js fbLine)
-  Object.keys(A.none).forEach(k => assert.strictEqual(coral.pairText(...up(k).split('|')), null, k));
+  Object.keys(A.none).forEach(k => assert.strictEqual(coral.pairText(...k.split('|')), null, k));
 });
 
 // The sea slugs: app.js treeGenera on the real tree, as tests/seaslug-looks.test.js builds it.
