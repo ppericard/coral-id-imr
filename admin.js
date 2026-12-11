@@ -694,6 +694,9 @@ function importFlags() {
       F = flagsOf(DRAFT, S);
     if (F[x.f]) return;
     const {f, s, ...rest} = x;
+    // The app records the unit as it spells it (the scheme's, for a switched subject: app.js treePhoto); curation.json
+    // is kept in the old ids, the admin's form (core.js idIn), and the content-file tests read it so.
+    if (typeof rest.unit === 'string') rest.unit = idIn(rest.unit);
     flagsSet(DRAFT, S, {...F, [f]: rest});
     n++;
   });
