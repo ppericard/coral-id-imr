@@ -8702,10 +8702,10 @@ function cropEditor(p, opt) {
 // The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
 // unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
 // draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below. Each part goes out with its
-// subject: a subject's own part (SUBJECTS admin cur: fish, seaslug), and every other key the corals' (cur '').
+// subject: a tree subject's own part (TREES, by its curation key), and every other key the corals' (ADM0).
 const draftOut = D =>
   Object.keys(D || {}).reduce((out, k) => {
-    const S = SUBJECTS.find(x => curKey(x) === k) || SUBJECTS.find(x => !curKey(x)),
+    const S = TREES.find(x => curKey(x) === k) || ADM0,
       v = doorOut(D[k], S && S.id);
     return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
   }, D);
