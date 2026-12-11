@@ -174,6 +174,39 @@
       `<path class="mk" d="M${P(cx + rx * 0.8, y - 1.2)}L${P(cx - rx - 6, y - 0.6)}L${P(cx + rx * 0.8, y + 1.8)}Z"/>`
     );
   };
+  // Variant B (REE-486): the two scalpels on a real photo, a game photo of Naso lituratus (fish-game.json), cropped to its
+  // tail base: the two orange plates either side of the peduncle's waist, ringed and labelled like the drawings. Its
+  // credit under it and in the enlarged view (a tap; rule P5). The record is kept here too, so the credit stays if the
+  // photo leaves play.
+  const NASO_PH = {
+    f: 'fish-s056-cand-756246745',
+    o: '411117453',
+    a: '(c) Pierre Pericard, some rights reserved (CC BY)',
+    lic: 'cc-by',
+    t: 'Naso lituratus',
+    w: 1600,
+    h: 1280,
+    box: [380, 460, 640, 400],
+    ring: [605, 660, 78, 46]
+  };
+  const nasoPhoto = () => {
+    const P0 = NASO_PH,
+      [x, y, w, h] = P0.box,
+      [cx, cy, rx, ry] = P0.ring;
+    return `<div class="bx-ph bx-zoom fb-ph" role="button" tabindex="0" aria-label="Enlarge photo: Naso lituratus, its two scalpels ringed" style="aspect-ratio:${w} / ${h};--ar:${(w / h).toFixed(4)}"><img alt="Naso lituratus, the tail base: two orange plates either side of its narrowest point" src="${img({f: P0.f}, 'm')}" style="width:${((P0.w / w) * 100).toFixed(2)}%;height:${((P0.h / h) * 100).toFixed(2)}%;left:${((-x / w) * 100).toFixed(2)}%;top:${((-y / h) * 100).toFixed(2)}%" draggable="false"><svg viewBox="${x} ${y} ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><ellipse class="bx-rim" cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/><line class="bx-lead" x1="${cx + 20}" y1="${cy + ry}" x2="${cx + 70}" y2="${cy + 120}"/></svg><span class="bx-lab bx-c" style="left:${((cx + 70 - x) / w) * 100}%;top:${((cy + 140 - y) / h) * 100}%">two scalpels</span>${ZOOMI}</div><figcaption><i>Naso lituratus</i> · © Pierre Pericard (CC BY)</figcaption>`;
+  };
+  const nasoBind = fig => {
+    const el = fig.querySelector('.fb-ph');
+    if (!el) return;
+    const p = {...((typeof photoLook === 'function' && photoLook(NASO_PH.f)) || NASO_PH)};
+    el.onclick = () => zoom([p], 0);
+    el.onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        zoom([p], 0);
+      }
+    };
+  };
   const FEAT = {
     scalpel1: () =>
       fish({
@@ -559,10 +592,11 @@
           id: 'scalpel2',
           name: 'Two scalpels',
           icon: featIcon('scalpel2'),
-          fig: FEAT.scalpel2,
+          fig: nasoPhoto,
+          bind: nasoBind,
           say: 'Two scalpels on the caudal peduncle: the unicornfish.',
           eg: 'Unicornfish.',
-          src: `The drawing: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”. Drawn from a photo of Naso lituratus (iNaturalist observation 411117453, © Pierre Pericard, CC BY): the two plates on either side of the peduncle's narrowest point.`
+          src: `The plates: ${FAO_ACAN}: unicornfishes “with 1 or 2 fixed peduncular plates (also keeled with age)”; Ho, Shen & Chang 2011 (Raffles Bulletin of Zoology 59: 205–211), Naso tergus: “Two elliptical bony plates on each side of caudal peduncle, the anterior plate usually larger than the posterior one”; Fishes of the Andaman Sea (National Museum of Nature and Science, Tokyo), Naso vlamingii: “Caudal peduncle with 2 bony plates, each having a large keel with a forward-projecting point in adults”. The photo: Naso lituratus, iNaturalist observation 411117453 (© Pierre Pericard, CC BY), cropped to its tail base.`
         },
         {
           id: 'cover',

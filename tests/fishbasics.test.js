@@ -44,6 +44,7 @@ function load(org = C.ORG) {
     groupHue: n => n * 10,
     unameT: n => GXS[n].name,
     thumb: () => 'src="x"',
+    img: p => 'img/' + p.f,
     ZOOMI: '<i></i>',
     zoom: () => {}
   };
