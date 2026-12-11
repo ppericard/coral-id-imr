@@ -398,6 +398,19 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   byte as before (`idDown` of a reply in the scheme is that reply). The app names the subjects it holds in the scheme
   (`sync.js` `idformParam`, `idformField`: `idSwitchedList`). A hold carries no unit id (`h`, and the ids of the answers),
   so it has one form.
+- **It counts the old app shells** (the waiting window of the switches; `events.gs` `idformSeen_`, the one place every
+  reader of `idform` goes through). A request of the kinds that always carry `idform` (a load by GET or POST, a save, an
+  anonymous send, a subject's statistics, the player-state models, a live game's start, host and join) is counted **old**
+  when its `idform` lacks any subject switched today (`idSwitchedList`: none, or only some, as a build from between two
+  switches sends) and **new** when it names them all. Only a request whose `av` is an app build is counted (`IDF.APP`:
+  `<build>-<hash>`, as `sync.js` `appVer` sends it); every other caller is left out, whatever it sends: the admin's reads
+  (`av=admin`), the monitors and tools that read the public statistics (`health`, `brief`, `learnsim`…) and a request with
+  no `av`. Events, reports, the board and the achievements are not counted either. The player-state models and a live
+  game's requests carry no `av` today, so they add nothing; the same shell's statistics, load and save do. The counts are kept per 4-hour window (the
+  Manila day is six) in the script cache, copied by the 15-minute trigger into the Script Property `IDFORM_COUNT`
+  (`{window: [old, new]}`, the newest 180 windows, the copy never lowers a number), and served by `readInfra` as `idform`
+  (`days`: per Manila day, newest first; `since`) to the admin's infrastructure card ("Old apps"). It is a gauge: two
+  requests landing together may count one, and a cache that restarts counts again from zero under the larger stored number.
 - **No gate** (rule D4): the switch waits for this script's predecessor, the version that reads both forms and answers
   `idform` (v245, live when the switch merged: the order is the gate), and a script from before it ignores the field as
   any it does not know. The fish's switch (step 6b) adds no field and no call: it is the same script, the fish's entry in
@@ -469,8 +482,11 @@ No gate left: the app always offers it (the script kept it from v212).
 
 ## Accounts and signing in
 
-**Signing in** (`signIn()` in `sync.js`). The welcome tour's sign-in step holds the form (`tour.js`, a `.tsync` box
-filled by `bindSync()`). **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
+**Signing in** (`signIn()` in `sync.js`). The header's Sign in opens the sign-in card at any time (`signinNudge()`, a
+`.tsync` box filled by `bindSync()`). The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its sign-in
+step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once
+(`signinNudge(true)`); once signed in there, its button reads "Start playing" and opens the photo quiz. Closing the welcome
+card with Escape offers nothing. **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
 not signed in, once per session, at the break at Next after the `GUEST_CARD.AT`-th answer of the session (5; the integrator's
 call, easy to correct; a later one when the next question brings a genus card): the same form in a card (`signinNudge(false,
 true)`, name and 4-digit code) with ONE argument for every guest, most of whom are not at IMR (Pierre, 2026-12-11 18:17: «Un
@@ -483,13 +499,11 @@ less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when
 one-time 20-answer card it replaced), so it is due again in the next session and not twice within a session gap (a change
 of subject starts a pulse session in the same visit). Never to a signed-in player, in the admin-token browser, with no
 sheet, before the subject's IMR question is answered (`quiz.js` `startGate`: its card comes first, even when the answers
-so far were given in another game), or with another card, the tour or an achievement toast up (`promptOk`). The order of a
+so far were given in another game), or with another card, the welcome card or an achievement toast up (`promptOk`). The order of a
 new player's cards is therefore the IMR question, the basics offer (asked before the first answer of a subject), the first
 cards of the path, then this card from the 5th answer of the session (REE-487; the integrator's call, easy to correct: the
-guest card is a nudge, so it waits behind the cards that start the game). The
-account is the app's, not a subject's: the session counts answers in every subject. Skipping the tour before its sign-in
-step (Skip or Escape) shows the same card (without the guest part) at once (skipped on the sign-in step itself, the form
-was seen and dismissed: no card then); once signed in there, its button reads "Start playing" and opens the photo quiz.
+guest card is a nudge, so it waits behind the cards that start the game). The account is the app's, not a subject's: the
+session counts answers in every subject.
 
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.

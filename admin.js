@@ -6392,6 +6392,25 @@ function bindAlerts() {
 // tools/infra.json, R2's figure measured by hand).
 const INFRA = {WARN: 0.7, SLOW: 5000, BACKUP_DAYS: 8};
 const infraFmt = (u, n) => (u === 'ms' ? (n / 1000).toFixed(1) + ' s' : n >= 1e5 ? (n / 1e6).toFixed(2) + ' M' : String(n));
+// The row of old app shells (Code.gs idformSeen_): the requests per Manila day that lack a switched subject in their idform,
+// of all those that carry units, today and over the last 14 days, since the day the count began. Not a limit: no share, and
+// no warning (any old request in the 14 days is what the waiting window of the unit-id switches waits on).
+function infraOldApps(I, now) {
+  const day = ms => new Date(ms + 288e5).toISOString().slice(0, 10),
+    today = day(now),
+    first = I.since ? day(I.since) : null,
+    from = day(now - 13 * 864e5),
+    sum = rows => rows.reduce((a, d) => [a[0] + d.old, a[1] + d.new], [0, 0]),
+    t = sum(I.days.filter(d => d.day === today)),
+    w = sum(I.days.filter(d => d.day >= from)),
+    n = x => `${x[0]} old of ${x[0] + x[1]}`;
+  return {
+    label: 'Old apps',
+    text: first ? `${n(t)} today · ${n(w)} in 14 days · counting since ${first}` : 'no request counted yet',
+    share: null,
+    warn: false
+  };
+}
 // Rows of the card from a readInfra reply: {label, text, share (of the limit, null when there is none), warn}.
 function infraRows(j, now) {
   const C = j.cells || {},
@@ -6405,6 +6424,8 @@ function infraRows(j, now) {
   ((j.tim || {}).ops || [])
     .slice(0, 3)
     .forEach(o => out.push(row('p90 ' + o.op, `${infraFmt('ms', o.p90)} · ${o.n} calls, ${(j.tim || {}).days} days`, o.p90 / INFRA.SLOW)));
+  const I = j.idform;
+  if (I && Array.isArray(I.days)) out.push(infraOldApps(I, now));
   const B = j.backup || {},
     days = B.saved ? (now - B.saved) / 864e5 : null;
   out.push(

@@ -58,11 +58,9 @@ test("Home asks the subject's UNITS entry, not the shape of its data; its band a
   assert.doesNotMatch(home, /GX\(slateGenera\(\)\[0\]\)/, "no test of the first unit's data");
   assert.match(home, /named = !!DATA && !!UNITS\[SUBJ\.id\]\.named,/);
   assert.doesNotMatch(home, /\bfish\b[^'"\n]*[?&]/, 'the old flag is gone');
-  // every place that told the fish from the corals follows `named`: the band, the art, the door, the lede and the three lines
-  assert.strictEqual((home.match(/\bnamed \?/g) || []).length, 4, 'W.need, W.before, W.learn, W.practice');
+  // every place that told the fish from the corals follows `named`: the band, the lede and the Identify tile's line
+  assert.strictEqual((home.match(/\bnamed \?/g) || []).length, 2, 'W.need, the Identify tile');
   assert.match(home, /const tiles = named\n/);
-  assert.match(home, /: named\n {8}\? `\n {8}<section class="hdoor identify">/, 'the Identify door');
-  assert.match(home, /fp = key && named &&/);
   // the corals' band reads its genus through the one door GX, as the others do
   assert.match(home, /const ph = \(n, v\) => \{\n {4}const g = GX\(n\);/);
 });

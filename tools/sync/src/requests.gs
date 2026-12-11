@@ -91,7 +91,8 @@ function doGet_(e){
   // for the hourly Health check; the app ignores it.
   // &idform=<subjects>: the subjects whose unit ids the app holds in the new form (core.js idForm), told its photos' units,
   // pairs and offsets in that form (see formOut_); without it, the form the sheet keeps.
-  const form = CORE_.idForm(e.parameter.idform);
+  // (counted as old or new, idformSeen_, when the request carries units: not the board, the achievements or the admin's answers)
+  const form = e.parameter.stats || e.parameter.stm || e.parameter.name ? idformSeen_(e.parameter) : CORE_.idForm(e.parameter.idform);
   if (e.parameter.stats) { TIM_.op = 'stats'; const sid = statsSid_(e.parameter.s), st = statsServed_(sid) || stats_(true, sid), vs = selfVersionsGet_();
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
@@ -148,7 +149,7 @@ function loadPost_(p){
   Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
   par.name = typeof p.gname === 'string' ? p.gname : '';
   par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
-  return loadReq_(par, CORE_.idForm(p.idform));  // a list or a comma string, as a save's body (doPost_)
+  return loadReq_(par, idformSeen_(p));  // a list or a comma string, as a save's body (doPost_)
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -256,7 +257,7 @@ function doPost_(e){
   // idform: the subjects whose unit ids the app holds in the new form (core.js idForm), told in the request's body as in
   // a GET's query. Every unit id the request carries is brought to the form the sheet keeps, whoever sent it; the reply is
   // given in the asker's form (formOut_).
-  const form = CORE_.idForm(p.idform);
+  const form = idformSeen_(p);
   const lock = lock_();
   let out, held = true;
   try {
