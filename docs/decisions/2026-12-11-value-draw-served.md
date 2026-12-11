@@ -39,11 +39,37 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
 - **The record is made as the question is planned**: `o` and `vd` the offers it was drawn from and the pick, which the
   answer keeps.
 
+**The brake and the fallback, after the first switched-on run.** That run showed no Again and a better aim, but no
+natural brake: for a new player every offer sat under the aim in most questions, and the draw then took the offer
+nearest the aim, the 2-choice question (62% duels on the sea slugs, a pair back within 10 questions in 42% of them).
+Pierre, 2026-12-11 18:17 Manila, on that reading: «Le moteur se trompe. J'affirme qu'il y a clairement des
+photos/questions faciles-ish pour un joueur débutant». Against hand-set numbers, 2026-12-04 06:16: «C'est quoi ces
+seuils arbitraires en dur?». The integrator's brief for this step (2026-12-11, the night's work on REE-492): a brake
+that comes from the model, never a hand-set cap; with every offer under the aim, draw by the value read from the model,
+not a fixed easiest format.
+
+- **The fallback reads the value** (`VALUE_V` 2). With offers of value on one side of the aim only, each is drawn by its
+  value over its sampling chance times its reach of the aim: exp(−z² / 2), z the distance of its chance from the aim
+  over the spread of its own logit. This is the weight "Within reach" gives a unit under the aim (Pierre, 2026-12-02
+  ~05:58: «le moteur de dynamique de difficulté, il devrait s'adapter à ce cas-là»; its
+  [record](2026-12-02-within-reach.md)), with the state's own spread as its width. No number is set. With no spread
+  left, it is the nearest offer, as before. The form of this weight was chosen while building and is put to Pierre in
+  the PR with the switch-on.
+- **No brake is added: the model has one.** A miss lowers the chance the state gives a pair, and the draw serves a
+  question under the aim less the further under it sits. A pair's share of the draw peaks where its chance meets the
+  aim and falls with every miss after (`tests/valueserve.test.js`). The first run's repeats came from the fallback
+  taking the nearest offer, which pressed the pairs answered right, not the pairs missed.
+- **What stays open for the switch-on**: the share of 2-choice questions (37% for a new coral or sea-slug player on the
+  served models before their refit, against 22% and 16% under the bracket) and of typed questions for a new player (29%
+  on the fish). Both follow from what the served models say of a new player, and are read again on the refit.
+
 ## Consequences
 
 - Players see nothing: `SERVE` is 1. `tests/valueserve.test.js` pins, on `main`, the questions and records of a seeded
-  run with the switch off; with it on, it holds that each question is the offer `vd` names and that a pair mixed up is
-  served as a duel with no miss.
+  run with the switch off; with it on, it holds that each question is the offer `vd` names, that a pair mixed up is
+  served as a duel with no miss, and that a pair missed again and again is let go.
+- The pick logged in shadow (`vd`) is the new fallback's from this PR on: its first field, the draw's version, reads 2.
+  Nothing served moves, so no rules version and no `SEL_V` (rule D5).
 - Switching it on is a separate step (REE-492): after the drift study and its refit (REE-485) and the reading of `vd` on
   real players (REE-483's method). It is one line, `SERVE = 2`, and moves `SEL_V` to 6 and `OFFER_V` to 3.
 - Specified in LEARNING.md "The value draw served", with the switched-on run's figures in the PR.

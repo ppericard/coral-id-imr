@@ -218,12 +218,13 @@ test('switched on (SERVE 2): every question is the offer the value draw picks, i
 });
 
 test('switched on: a pair mixed up before is served as a duel with no miss to trigger it, and a pair queued is never read', () => {
-  // Over seeds, no answer given at all (so no miss): the pairs mixed up before the session (C-D, E-F) come as duels, from
-  // the offers the value draw weighs, beside the look-alike pair A-B.
+  // No answer given at all (so no miss): the pairs mixed up before the session (C-D, E-F) come as duels, from the offers
+  // the value draw weighs, beside the look-alike pair A-B. The offers and the draw's number are seeded by the answers
+  // count, not by the game's seed, so the questions are run through, not the seeds.
   const pairs = new Set();
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 1; seed <= 2; seed++) {
     const G = game({serve: 2, seed});
-    for (const x of play(G, 30)) if (x.raw.auto) pairs.add(x.raw.auto);
+    for (const x of play(G, 90)) if (x.raw.auto) pairs.add(x.raw.auto);
     assert.strictEqual(G.app.rematch.length, 0, 'nothing queued');
   }
   assert.deepStrictEqual([...pairs].sort(), ['A|B', 'C|D', 'E|F'], 'the pairs mixed up served as duels, beside the look-alikes');
@@ -235,4 +236,66 @@ test('switched on: a pair mixed up before is served as a duel with no miss to tr
     a.map(x => x.q + x.f),
     b.map(x => x.q + x.f)
   );
+});
+
+// Pierre, 2026-12-11 14:52 Manila: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer dessus jusqu'à ce
+// que ça fasse mal». The brake is the model's own, no cap: each miss lowers the chance the state gives the pair, and the
+// draw serves a question under the aim less the further under it sits (the tilt toward the aim; the reach of the aim
+// where every offer is on one side of it). A player who misses the pair C-D again and again, on both sides: the share of
+// the draw its duels get over 200 sets of offers, miss after miss.
+function pressed(root, unit, misses) {
+  const G = game({serve: 2}),
+    app = G.app,
+    T = app.bracketAim().Ts,
+    out = [];
+  app.P['~level'].st = [root, 0.1];
+  UNITS6.forEach(n => (app.P[n].st = [unit, 0.3]));
+  for (let k = 0; k <= misses; k++) {
+    let share = 0,
+      p = 0,
+      n = 0,
+      tilted = 0;
+    for (let at = 0; at < 200; at++) {
+      const W = app.wholeOffers({at, play: UNITS6}),
+        D = app.valueDraw(W, T);
+      if (!D.fb) tilted++;
+      W.offers.slice(0, W.kept).forEach((o, i) => {
+        if (o.s !== 'd' || [o.t, o.b].sort().join('|') !== 'C|D') return;
+        share += D.pr[i] / 200;
+        p += o.p;
+        n++;
+      });
+    }
+    out.push({share, p: p / n, tilted, T});
+    for (const t of ['C', 'D']) {
+      app.P['~level'].ko++;
+      app.P[t].ko++;
+      C.stateStep(C.stateParts(C.stateQuestion(MODEL, t, 'qduel', [], ''), app.P, t, undefined, true, 1), false, 0.5, 1);
+    }
+  }
+  return out;
+}
+
+test('switched on: a pair missed again and again is let go, by the model alone: its share peaks where its chance meets the aim', () => {
+  // A strong player (every question over the aim): the pair's share grows while its chance is still over the aim, the
+  // draw targeting the weakness, and falls with every miss once it is under.
+  const strong = pressed(3.5, 0.5, 16),
+    top = strong.reduce((b, x, i) => (x.share > strong[b].share ? i : b), 0),
+    {T} = strong[0];
+  assert.ok(strong[0].p > T && strong[16].p < T, 'the misses bring the pair from over the aim to under it');
+  assert.ok(top > 0 && strong[top - 1].p >= T && strong[top + 1].p < T, `the peak, after ${top} misses, is where its chance meets the aim`);
+  for (let k = top + 1; k <= 16; k++) assert.ok(strong[k].share < strong[k - 1].share, `strong player, miss ${k}: less than before`);
+  assert.ok(strong[16].share < strong[top].share / 4, 'let go');
+  // A player near the aim: the same shape while the draw is tilted, down to almost nothing.
+  const mid = pressed(1.6, 0, 6),
+    m = mid.findIndex(x => x.p < T);
+  assert.ok(m > 0 && mid.every(x => x.tilted === 200));
+  for (let k = m + 1; k <= 6; k++) assert.ok(mid[k].share < mid[k - 1].share, `player near the aim, miss ${k}: less than before`);
+  assert.ok(mid[6].share < mid[0].share / 10);
+  // A player the state places low (every offer under the aim, no tilt exists): from the second miss on its share falls
+  // with every miss, and it never takes the draw: the value chooses among every offer.
+  const low = pressed(0.3, 0, 8);
+  assert.ok(low.every(x => x.tilted === 0 && x.p < T));
+  for (let k = 2; k <= 8; k++) assert.ok(low[k].share < low[k - 1].share, `player under the aim, miss ${k}: less than before`);
+  assert.ok(low[8].share < low[0].share && low[0].share < 0.1);
 });

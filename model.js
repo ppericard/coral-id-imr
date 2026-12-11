@@ -3042,15 +3042,32 @@ function offerTag(q, at, play, R = null) {
 //   lambda_a = min(1, P_a with the specimen taken as new / P_a) the discount of a repeat [S4]; iota_a, the photos' ceiling,
 //   1 (none is built: the synthesis's section 6.3); w_n equal over the units in play (no edition weights are declared:
 //   the synthesis's section 4, "equally otherwise"), a factor the draw does not read; one band (no condition descriptor).
-// - Fallbacks (the comparison's section 4.4, objection 6, study B's: the nearest acceptable offer): with offers of value on
-//   one side of the aim only, no y exists, and the draw is its own limit, the offers of value nearest the aim, each by
-//   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
-//   the aim, each by 1 / prop (fb nv).
+// - Fallbacks (the comparison's section 4.4, objection 6, study B's: the nearest acceptable offer). With offers of value on
+//   one side of the aim only, no y exists (fb one): each offer of value is drawn by U / prop times its reach of the aim,
+//   the "within reach" weight exp(-z^2 / 2) (reachOf's, above), z the distance of its chance from the aim on the logit
+//   its format reads (offerLogit) over the spread of its own logit (the state's sd). An offer the state is unsure of
+//   keeps its value's weight; one it places surely far from the aim loses it; with no spread left the draw is its own
+//   limit, the offers of value nearest the aim, each by U / prop. So the value still chooses when every offer sits under
+//   the aim, and no format is served for its guess rate alone
+//   (docs/decisions/2026-12-11-value-draw-served.md). With no offer of value (no state served: no variance; or nothing to
+//   narrow), the offers nearest the aim, each by 1 / prop (fb nv).
 // Nothing here is logged or written: it reads the state and draws its one number from a generator of its own, seeded by
 // the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
 // vdPack; Pierre, 2026-12-11 10:18, the decision). Served only with SERVE 2 (quiz.js planValue; built switched off,
-// REE-492). VALUE_V: the value draw's version, raised whenever its value, its draw or its fallbacks change.
-const VALUE_V = 1;
+// REE-492). VALUE_V: the value draw's version, raised whenever its value, its draw or its fallbacks change: 1, the
+// fallback one served the nearest offer of value; 2, it draws each by its value and its reach.
+const VALUE_V = 2;
+// The logit a chance c reads as in a format of guess part g with the recall R: c = g + (1 - g) R sig(x).
+const offerLogit = (c, g, R = 1) => {
+  const y = Math.min(0.999, Math.max(0.001, (c - g) / ((1 - g) * R)));
+  return Math.log(y / (1 - y));
+};
+// An offer's reach of the aim T: exp(-z^2 / 2), z the distance of its chance p from T, both as offerLogit reads them, over
+// the spread sd of its logit. 1 at the aim; with no spread, 1 at the aim and 0 elsewhere.
+const offerReach = (p, sd, T, g, R = 1) => {
+  const d = offerLogit(p, g, R) - offerLogit(T, g, R);
+  return d === 0 ? 1 : sd > 0 ? Math.exp(-((d / sd) ** 2) / 2) : 0;
+};
 // The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
 const valueMean = (ps, lw, y) => {
   const z = ps.map((p, i) => lw[i] + y * p),
@@ -3067,7 +3084,9 @@ const valueMean = (ps, lw, y) => {
 // Each offer's chance to be served given the set, from their chances ps, values U and sampling chances prop, for the aim T:
 // {pr, y: the tilt (null in a fallback), fb: '' the tilted draw, one or nv the fallbacks above}. y is found by halving an
 // interval that holds it until it no longer shrinks (the mean moves with y, its derivative the draw's variance of P).
-const valueChances = (ps, U, prop, T) => {
+// reach(i): offer i's reach of the aim (offerReach), read only where no y exists; without it, or when no offer of value
+// has any reach left, that fallback is its limit, the nearest.
+const valueChances = (ps, U, prop, T, reach = null) => {
   const Q = ps.map((p, i) => i).filter(i => U[i] > 0),
     pr = ps.map(() => 0),
     // the offers of L nearest T, each by its weight w
@@ -3089,7 +3108,13 @@ const valueChances = (ps, U, prop, T) => {
     };
   const below = Q.some(i => ps[i] < T),
     above = Q.some(i => ps[i] > T);
-  if (below !== above) return {pr: nearest(Q, i => U[i] / prop[i]), y: null, fb: 'one'};
+  if (below !== above) {
+    const w = Q.map(i => (reach ? (U[i] / prop[i]) * reach(i) : 0)),
+      t = w.reduce((a, x) => a + x, 0);
+    if (!(t > 0) || !isFinite(t)) return {pr: nearest(Q, i => U[i] / prop[i]), y: null, fb: 'one'};
+    Q.forEach((i, j) => (pr[i] = w[j] / t));
+    return {pr, y: null, fb: 'one'};
+  }
   const qs = Q.map(i => ps[i]),
     lw = Q.map(i => Math.log(U[i] / prop[i]));
   let y = 0;
@@ -3136,7 +3161,9 @@ function valueDraw(W, T = bracketAim().Ts) {
       L.map(o => o.p),
       U,
       prop,
-      T
+      T,
+      // an offer's reach of the aim, its guess part the chance the state gives it with no recall
+      M ? i => offerReach(L[i].p, L[i].sd, T, offerChance(L[i], M, c, 0).p, W.R ? W.R(L[i].t) : 1) : null
     ),
     r = seededRng(seedOf(`${SUBJ.id}|${W.at}|value|${VALUE_V}`))();
   let i = 0;

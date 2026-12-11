@@ -1033,10 +1033,17 @@ A's draw with its value corrected and a fallback, the third selector the compari
   does not read); one band, no condition descriptor being built. Each question's parts are read on fresh copies of the
   records, so it reads the parts its own prediction reads and nothing is written; two questions share a part by the
   record and field that hold it.
-- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer). With offers of value
-  on one side of the aim only, no y exists: the draw is its own limit, the offers of value nearest the aim, each by U /
-  prop (`fb` `one`). With no offer of value (no state served, so no variance; or nothing left to narrow), the offers
-  nearest the aim, each by 1 / prop (`nv`).
+- **The fallbacks** (the comparison's section 4.4, objection 6: study B's nearest acceptable offer).
+  - `one`: offers of value on one side of the aim only, so no y exists. Each offer of value is drawn by U / prop times
+    its **reach of the aim** (`model.js` `offerReach`): exp(−z² / 2), z the distance of its chance from the aim, both
+    read as the logit of knowing its format asks (the guess part and a comeback's recall taken out: `offerLogit`), over
+    the spread of its own logit (the state's `sd`). It is the weight "Within reach" already gives a unit under the aim
+    (`reachOf`), with the state's own spread as its width: no number is set. An offer the state is unsure of keeps its
+    value's weight; one it places surely far from the aim loses it. With no spread left the draw is its own limit, the
+    offers of value nearest the aim, each by U / prop. That limit alone would serve the 2-choice question whenever every
+    offer is under the aim, since half of its chance is the guess; with the reach the value still chooses.
+  - `nv`: no offer of value (no state served, so no variance; or nothing left to narrow). The offers nearest the aim,
+    each by 1 / prop.
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
 - **The record** `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md);
@@ -1092,23 +1099,34 @@ method).
   `model.js` `offerSel`), which `offerTag` then keeps at the answer. The sheet's keys are unchanged.
 - **Its numbers.** None new: the value, the aim and the fallbacks are the value draw's; the offers' `OFFER_M` is PR 8's.
 - **Pressing a weak pair** (Pierre, 2026-12-11 14:52: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer
-  dessus jusqu'à ce que ça fasse mal»). What brakes it in the model: the aim (a pair the player keeps missing has its
-  chance under the aim, and the tilt serves offers under the aim less), the value (each answer narrows the parts the
-  pair reads, so the next one tells less), the repeat discount λ and the photo memory where the served model has one.
-  None of them reads the pair's recent run, and the switched-on run (#1920, a new player, 300 answers) shows it: no
-  pressing after a miss (the 2-choice share in the 20 questions after one is its overall share), but 2-choice questions
-  at 43% of the corals' and 62% of the sea slugs' (the bracket's Again and duel: 22%, 16%), a sea-slug pair back within
-  10 questions in 42% of its duels. The cause is the fallback `one` (272 of 300 sea-slug questions): with every offer of
-  value under the aim, the nearest is the duel. No hand-set cap is built; the brake as the model would give it (a
-  short-term part for a pair recently asked, through λ; the fallback reading the value) waits for Pierre before the
-  switch-on.
+  dessus jusqu'à ce que ça fasse mal»). The brake is the model's own. No cap is set.
+  - **What brakes.** Each miss on a pair lowers the chance the state gives its questions. The draw holds the mean chance
+    at the aim, so it serves a question under the aim less the further under it sits: through the tilt when the offers
+    lie on both sides of the aim, through the reach of the aim when they all lie on one side ("The value draw, in
+    shadow", the fallbacks). A 2-choice answer also tells the least of all formats, half of its chance being the guess,
+    so its value is the lowest; and each answer narrows what the next one can tell.
+  - **What it does with a weak pair.** The draw targets the pair only while its chance still sits over the aim: a strong
+    player, whose other questions are too easy. Its share of the draw grows up to the point where its chance meets the
+    aim, and falls with every miss after that. For a player near the aim or under it, the share falls from the first
+    misses on. `tests/valueserve.test.js` holds the three cases on a made-up game.
+  - **What the run shows** (`tools/value_serve_run.js`, 300 answers of a new player, the served models of 2026-12-11
+    before their refit). A player who cannot tell one pair apart meets it as a duel 4 times (corals), 8 (fish) and 11
+    (sea slugs), never more than 3 times in 20 questions, with at most 2 misses in a row on it; after a miss the pair
+    comes back 32 to 78 questions later, after a right answer 9 to 22. For the model's own player, a pair is back within
+    10 questions after 9% to 18% of its missed duels, and after 15% to 20% of those answered right.
+  - **What it does not brake: the share of 2-choice questions.** 37% for the corals and the sea slugs and 22% for the
+    fish, against the bracket's Again and duel together, 22%, 19% and 16%. It comes from the offers, which hold two duels
+    for every look-alike pair and every pair mixed up, and from the aim where few offers reach it. Read again on the
+    refit before the switch-on (REE-492).
 - **The question and the checks** (rule L11). Regression: with `SERVE` 1, the questions planned and their records are
   `main`'s on a seeded run (`tests/valueserve.test.js`, pinned on `main`). Mechanics: with `SERVE` 2, every question is
   the offer `vd` names (its unit, observation, format, the duel's other unit), its chance the offer's, the record kept
   whole by the sheet; a pair mixed up before is served as a duel with no miss in the session; a pair queued as a miss
-  would queue it changes nothing. The switched-on run (`tools/value_serve_run.js`: the real app on its own files, the
-  served state models held, a new player of each subject answering right with the planned chance) is in the PR. No
-  effect is claimed.
+  would queue it changes nothing; a pair missed again and again is let go (above). The switched-on run
+  (`tools/value_serve_run.js`: the real app on its own files, the served state models held, a new player of each subject
+  answering right with the planned chance, and one who cannot tell one pair apart; the offers the draw read at each
+  question against its aim) is in the PR. Its player is the model's own, so it says what follows from the rules, not what
+  players learn. No effect is claimed.
 
 ### Which genus comes next: the progressive path
 
