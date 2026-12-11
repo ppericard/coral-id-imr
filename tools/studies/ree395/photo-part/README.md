@@ -14,15 +14,13 @@ of three levels on each row (`prep.js`), the two families and their order (`phot
 (`parts.json`). `levelfit.py` gained the three levels in its `factor`, and two helpers this tool calls instead of
 copying (`ranks_of`, `served_by`); its own figures and `params.json` are unchanged (`levelfit.py --check`).
 
-    node tools/studies/ree395/photo-part/prep.js <raw dir> <export.json>
+    node tools/studies/ree395/photo-part/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/photo-part/photofit.py run <export.json> <report.json> [--subject <id>] [--out <parts.json>]
     python3 tools/studies/ree395/photo-part/photofit.py --check
 
-**Inputs, private (rules D1, D2, L12).** The fit's own: the Answers tab of the sync sheet, read-only through the Google
-Sheets connector, columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`) and Y (`y-*.json`), saved in a
-folder outside the repository and deleted after the run, with column A (`a-*.json`) for the player. Never read: B, P,
-Q, X, the Activity tab. Players are P1, P2... in memory only (`../rewrite-pr5/prep.js` `playerKey`, REE-481); without
-column A, devices stand in as D1, D2...
+**Inputs, private (rules D1, D2, L12).** The fit's own: the canonical extract of the sync sheet's Answers tab
+([tools/sheetdata/](../../../sheetdata/README.md)), outside the repository and deleted after the run, of which it reads
+columns C to G, L and R to V; never P, Q, X or the Activity tab. Players are P1, P2..., their devices joined (REE-481).
 
 ## The levels
 
