@@ -71,7 +71,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..', '..'))
 PARAMS = os.path.join(HERE, 'params.json')
 
-# ---- Declared before the real run (the README and the note repeat them; tests/ree395rw5.test.js checks they agree).
+# ---- Declared before the real run (the README and the note repeat them; levelfit.test.js checks they agree).
 RULE = {
     'min_answers': 100,  # a player is a test unit from this many answers in the subject (rule L11's default gate)
     'min_players': 5,  # fewer test units: the measure cannot tell (rule L11's default gate)

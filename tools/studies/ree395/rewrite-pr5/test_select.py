@@ -1,8 +1,8 @@
 """The forward selection within a family of tools/studies/ree395/rewrite-pr5/levelfit.py (select) and the parts of its
---check that need a made-up case, for tests/ree395rw5.test.js. Standard library only: each level's test is a made-up
+--check that need a made-up case, for levelfit.test.js. Standard library only: each level's test is a made-up
 figure that depends on the levels already switched on, as a real refit would. Prints one JSON object.
 
-    python3 tests/ree395rw5_select.py
+    python3 tools/studies/ree395/rewrite-pr5/test_select.py
 """
 import importlib.util
 import json
@@ -10,8 +10,8 @@ import os
 import shutil
 import tempfile
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-DIR = os.path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('levelfit', os.path.join(DIR, 'levelfit.py'))
 L = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(L)

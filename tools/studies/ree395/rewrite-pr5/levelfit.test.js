@@ -1,8 +1,8 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // REE-395 rewrite, PR 5: the offline fit's tools (tools/studies/ree395/rewrite-pr5/): the loader (prep.js), the committed
 // parameters' check (levelfit.py --check, standard library only) and, with numpy and scipy (tools/requirements.txt,
 // installed by checks.yml; skipped without them), the estimator and its acceptance test on simulated answers
-// (tests/ree395rw5_check.py). Made-up answers, devices and names only (rules D1, D2). Q316_PYTHON: another python3.
+// (test_check.py). Made-up answers, devices and names only (rules D1, D2). Q316_PYTHON: another python3.
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs'),
@@ -10,8 +10,8 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5'),
+const ROOT = path.join(__dirname, '..', '..', '..', '..'),
+  DIR = __dirname,
   PY = process.env.Q316_PYTHON || 'python3';
 const Pr = require(path.join(DIR, 'prep.js')),
   C = require(path.join(ROOT, 'core.js'));
@@ -282,7 +282,7 @@ test('the time block (timefit.py): additive, its rule declared once, and --check
   const P = JSON.parse(fs.readFileSync(path.join(DIR, 'params.json'), 'utf8'));
   // additive: read and written again, the file is the same byte for byte; without the time block, today's readers read
   // the file they read before, and --check accepts it
-  const rt = py([path.join(__dirname, 'ree395rw5_time.py')]);
+  const rt = py([path.join(__dirname, 'test_time.py')]);
   assert.strictEqual(rt.status, 0, rt.stderr);
   const o = JSON.parse(rt.stdout);
   assert.deepStrictEqual(o, {round_trip: true, without_time: true, check_without_time: [], subjects_timed: Object.keys(P.subjects).sort()});
@@ -389,7 +389,7 @@ test('levelfit.py run takes the machine slot before any fit, and --check does no
 });
 
 test('levelfit.py select: two levels carrying one signal, only one switches on; two signals, both; --check reads the recorded steps', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_select.py')]);
+  const r = py([path.join(__dirname, 'test_select.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   for (const k of ['correlated', 'independent', 'gate'])
@@ -437,7 +437,7 @@ test('levelfit.py select: two levels carrying one signal, only one switches on; 
 });
 
 test('levelfit.py max-T against Holm on simulated nested levels: less conservative with a real effect, its family-wise error held under the null', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_maxt.py')]);
+  const r = py([path.join(__dirname, 'test_maxt.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   // a hand-made family: two identical levels and their opposite. Each level's own p is 1 / 8 (3 players); the largest
@@ -462,7 +462,7 @@ test(
   'levelfit.py on simulated answers: known spreads come back, a spread of 0 stays off, a real level switches on, noise does not',
   {skip: !sci && 'no numpy/scipy'},
   () => {
-    const r = py([path.join(__dirname, 'ree395rw5_check.py'), '12']);
+    const r = py([path.join(__dirname, 'test_check.py'), '12']);
     assert.strictEqual(r.status, 0, r.stderr);
     const o = JSON.parse(r.stdout);
     const covers = (t, x) => t.ci95[0] <= x && x <= t.ci95[1];
@@ -501,7 +501,7 @@ test(
 );
 
 test('observers.py: an iNaturalist observer by login, another photo by its credited source, anonymous ids, no special case', () => {
-  const r = py([path.join(__dirname, 'ree395rw5_observers.py')]);
+  const r = py([path.join(__dirname, 'test_observers.py')]);
   assert.strictEqual(r.status, 0, r.stderr);
   const o = JSON.parse(r.stdout);
   // one batched request (rule C7), the logins asked only for the iNaturalist observations
@@ -581,7 +581,7 @@ test(
   'the inert levels on simulated answers: a planted observer spread and Find the X offset switch on, none planted stays off',
   {skip: !sci && 'no numpy/scipy'},
   () => {
-    const r = py([path.join(__dirname, 'ree395rw5_inert.py'), '7']);
+    const r = py([path.join(__dirname, 'test_inert.py'), '7']);
     assert.strictEqual(r.status, 0, r.stderr);
     const o = JSON.parse(r.stdout);
     assert.deepStrictEqual([o.planted.observer.on, o.planted.find.on], [true, true], JSON.stringify(o.planted));

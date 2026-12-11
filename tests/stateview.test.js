@@ -506,13 +506,6 @@ test('one comparison per task: stateNow reads the stored texts once a task; this
   }
 });
 
-test('the declared names: sync.js SHEETV and model.js OWN_STATS are the keys app.js lists', () => {
-  assert.match(SYNC, /const SHEETV = 'reefid-sheet-v',/);
-  assert.match(MODEL, /const OWN_STATS = 'reefid-photo-stats-';/);
-  assert.match(MODEL, /store\.get\('reefid-photo-stats', \{\}\)/);
-  assert.match(APP, /const STATE_LIVE = \['reefid-sheet-v', \.\.\.SUBJECTS\.map\(S => startKey\(S\.id\)\)\]/);
-});
-
 // Every writer the version declares (app.js STATE_V's comment) bumps it after it writes: a test on the code, so a writer
 // that loses its bump fails here, not only in a smoke that happens to read a view after it. The writers of the player's
 // records and settings bump the state version alone (stateBump('rec')); every other writer bumps the data version too

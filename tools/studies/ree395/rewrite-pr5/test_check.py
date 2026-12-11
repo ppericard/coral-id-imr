@@ -1,8 +1,8 @@
 """The estimator's own checks of tools/studies/ree395/rewrite-pr5/levelfit.py, on simulated answers with made-up
-players (rule D2), for tests/ree395rw5.test.js: the fit recovers known spreads (a spread of 0 included, which stays
+players (rule D2), for levelfit.test.js: the fit recovers known spreads (a spread of 0 included, which stays
 off), the acceptance test switches a real level on and rejects a pure-noise one. Prints one JSON object.
 
-    python3 tests/ree395rw5_check.py [seed]
+    python3 tools/studies/ree395/rewrite-pr5/test_check.py [seed]
 """
 import importlib.util
 import json
@@ -12,7 +12,7 @@ import sys
 
 import numpy as np
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'studies', 'ree395', 'rewrite-pr5')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('levelfit', os.path.join(DIR, 'levelfit.py'))
 L = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(L)

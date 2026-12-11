@@ -1,4 +1,4 @@
-require('./slot.js').testGuard();
+require('../../../../tests/slot.js').testGuard();
 // @slow: the time block fitted twice on made-up players, each player left out in turn (a planted link, and none)
 // REE-406, lane T1: the time block of the offline fit (tools/studies/ree395/rewrite-pr5/timefit.py). Made-up players and
 // answers only (rules D1, D2): the joint update with the answer alone is core/ability.js stateStep's; a planted link and
@@ -11,8 +11,8 @@ const test = require('node:test'),
   path = require('path'),
   {spawnSync} = require('child_process');
 
-const ROOT = path.join(__dirname, '..'),
-  DIR = path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5'),
+const ROOT = path.join(__dirname, '..', '..', '..', '..'),
+  DIR = __dirname,
   PY = process.env.Q316_PYTHON || 'python3';
 const py = (args, opt = {}) => spawnSync(PY, ['-B', ...args], {encoding: 'utf8', timeout: 240000, ...opt});
 const SRC = fs.readFileSync(path.join(DIR, 'timefit.py'), 'utf8');

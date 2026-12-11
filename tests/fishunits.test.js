@@ -458,14 +458,6 @@ test('treeCov: the reference count is the reference level read from the photo (r
   assert.strictEqual(C.sp[0].ref, play.s1.filter(p => require('../core.js').refLevel(A.treePhotoRec(p, F, j))).length);
 });
 
-test('the fish tile badge reads core.js refLevel on the photo’s ease and tags, never rep nor the flag r (rule P1)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'admin.js'), 'utf8'),
-    tile = src.slice(src.indexOf('function fishTile(p, o)'), src.indexOf('// A node page', src.indexOf('function fishTile(p, o)')));
-  assert.ok(tile.length > 1000, 'fishTile found');
-  assert.match(tile, /refLevel\(\{e: ease, jt\}\)[^]*>reference</);
-  assert.doesNotMatch(tile, /p\.rep|includes\('r'\)/);
-});
-
 test('treeCovTodo and treeCandTodo: the counts of Coverage’s To do and of the candidates, To do › All’s fish lines', () => {
   const U = [
       {

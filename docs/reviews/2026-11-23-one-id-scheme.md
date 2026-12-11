@@ -486,7 +486,7 @@ and `calibration-set.json` is rewritten by `tools/calibset.js` in the scheme. It
 (`tests/idswitchcoral.test.js`) runs the move over a device holding every kind of record the corals keep (the queues with
 every suffix of a mode, a typed answer and its names, the sign-in record under both key names, the plain pooled statistics,
 the pending questions) and asserts no bare genus name is left, with the other two subjects' stores byte for byte;
-`tests/idswitchcoralsheet.test.js` runs the script with the corals' switch off and on, and lists every place a genus name is
+`tests/idswitchsheet.test.js` (then `idswitchcoralsheet`) runs the script with the corals' switch off and on, and lists every place a genus name is
 met in `data.json`. Step 6c waits, per the table, for 6b live and its check clean: the integrator runs the §4 B checks
 (`tools/studies/ree256/`) on a fresh extract once v256 serves, before the merge.
 

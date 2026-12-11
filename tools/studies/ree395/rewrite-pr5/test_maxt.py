@@ -1,8 +1,8 @@
 """The multiple-testing correction of tools/studies/ree395/rewrite-pr5/levelfit.py (Westfall-Young step-down max-T over
-the sign-flip patterns of the players) against Holm's, on simulated per-player gains, for tests/ree395rw5.test.js.
+the sign-flip patterns of the players) against Holm's, on simulated per-player gains, for levelfit.test.js.
 Standard library only. Made-up players (rule D2). Prints one JSON object.
 
-    python3 tests/ree395rw5_maxt.py
+    python3 tools/studies/ree395/rewrite-pr5/test_maxt.py
 
 The simulated family: M nested levels (a rank and the ranks under it split the answers almost the same way), so the
 held-out gain of one player is almost the same for all of them: gain[player][level] = mu + SD * (sqrt(RHO) z_player +
@@ -15,8 +15,8 @@ import math
 import os
 import random
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-DIR = os.path.join(ROOT, 'tools', 'studies', 'ree395', 'rewrite-pr5')
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('levelfit', os.path.join(DIR, 'levelfit.py'))
 L = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(L)

@@ -1,11 +1,11 @@
 """The observers of tools/studies/ree395/rewrite-pr5/observers.py on made-up photo records and a made-up iNaturalist
-client (no request is sent; rules D1, D2), for tests/ree395rw5.test.js. Standard library only. Prints one JSON object."""
+client (no request is sent; rules D1, D2), for levelfit.test.js. Standard library only. Prints one JSON object."""
 import importlib.util
 import json
 import os
 import re
 
-DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'tools', 'studies', 'ree395', 'rewrite-pr5')
+DIR = os.path.dirname(os.path.abspath(__file__))
 spec = importlib.util.spec_from_file_location('observers', os.path.join(DIR, 'observers.py'))
 O = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(O)
