@@ -69,7 +69,11 @@ test('a unit whose name is no plural is said as it was (a genus, a species): one
 test('the feedback says "it\'s a Puffer", "it\'s an Anthias", "it\'s one of the Tunas & Mackerels"', () => {
   const verdict = id => {
     const h = app.fbBody(id, id, true, false, false, [], '', null, null, [], '', null);
-    return /<h3 class="ok cheer"><span class="v">✓ Yes,<\/span> (.*?)<\/h3>/.exec(h)[1].replace(/<[^>]*>/g, '');
+    // the words of the verdict line, its inline tags left out
+    return /<h3 class="ok cheer"><span class="v">✓ Yes,<\/span> (.*?)<\/h3>/
+      .exec(h)[1]
+      .split(/<[^>]*>/)
+      .join('');
   };
   assert.match(verdict('f:Puffers'), /^it's a Puffer(?!s)/);
   assert.match(verdict('f:Anthias'), /^it's an Anthias/);

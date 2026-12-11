@@ -86,12 +86,14 @@ function planner({met = UNITS, tiled = UNITS, seed = 7, P = 0.05, rank = {}, kin
       // distractors and the labels it keeps apart (choiceKey, choiceApart, just above it).
       cut(model, "// A choice's label as its button shows it", '\n}\n', {through: 1, file: 'model.js'}),
       cut(quiz, 'const findAsk = ', '\n', {through: 1, file: 'quiz.js'}),
+      // the prompts a kept question is built with (pendBuild)
+      cut(quiz, 'const QPROMPT = {', '\n};\n', {through: 1, file: 'quiz.js'}),
       cut(quiz, "const findRank = n => !rankOf(n) || rankOf(n) === 'species';", '\n}\n', {through: 1, file: 'quiz.js'}),
-      'this.planFind = planFind;'
+      'this.planFind = planFind; this.QPROMPT = QPROMPT;'
     ].join('\n'),
     ctx
   );
-  return {plan: (t, list = [...UNITS, 'G'], sel = null) => ctx.planFind('quiz', t, list, 0, sel), rnd, shots, GEN};
+  return {plan: (t, list = [...UNITS, 'G'], sel = null) => ctx.planFind('quiz', t, list, 0, sel), rnd, shots, GEN, ctx};
 }
 
 test('FIND: a small share, half the duels; the format logs its own mode', () => {
@@ -246,6 +248,23 @@ test('a subject with no tiles (the corals) draws exactly as before: no random nu
     ['x']
   );
   assert.strictEqual(JSON.stringify([ctx.unitTiles('b'), ctx.unitTiles('zz')]), '[[],[]]');
+});
+
+test('a kept Find the X is built with the words the planner wrote: the singular, or worded around a label with none', () => {
+  const W = planner({P: 1, seed: 5});
+  // names as app.js says them: one family's label has a singular (B: "Find the b-one"), another has none (C)
+  W.ctx.unameOne = n => `${n}-one`;
+  W.ctx.unameMany = n => n === 'C';
+  W.ctx.uname = n => `${n}-all`;
+  for (const [t, words] of [
+    ['A', 'Find the A-one'],
+    ['C', 'Find one of the C-all']
+  ]) {
+    const q = W.plan(t);
+    assert.ok(q && q.findx, `a Find the X on ${t}`);
+    assert.strictEqual(q[3], words, `the planner's words for ${t}`);
+    assert.strictEqual(W.ctx.QPROMPT.find(t), q[3], `${t}: the kept question's prompt is the planned one`);
+  }
 });
 
 test('the question: one name, four photos of four units, the look-alikes first, every photo a tile', () => {

@@ -223,8 +223,7 @@ test('the prompts a kept question is built with are the planners: planPhoto, pla
     'the five prompts written in place: which, type, again, look, duel (find is findAsk, the planner calls it)'
   );
   for (const l of lits) assert.ok(rest.includes(l), `a planner no longer writes ${l}`);
-  // one code path for the Find the X's words: the planner and the kept question both call findAsk
-  assert.ok(/find: findAsk,/.test(qp) && /\bfindAsk\(t\)/.test(rest), 'planFind and QPROMPT.find say the same words');
+  // (the Find the X's words are compared by running the planner and the kept question's prompt: tests/findx.test.js)
 });
 
 test('how a species question showed its names (sciShow draws at random) is kept: a scientific-only question stays so', () => {
