@@ -7,9 +7,15 @@ No file the game or the sheet loads reads `params.json` yet (`levelfit.py --chec
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet ("IMR Coral ID – RA progress" <!-- rename-app: keep -->),
 read read-only through the Google Sheets connector, the replies saved in a folder outside the repository and deleted
-after the run: columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`) and Y (`y-*.json`), in any row chunks.
-Never read: column A (Name), B (Time), P (Typed) and X (Rejected tries). Each device id becomes D1, D2... in memory, in
-order of first appearance, and never reaches the export; rows without a device (before the Device column) are left out.
+after the run: columns C to G (`cg-*.json`), L (`l-*.json`), R to V (`rv-*.json`), Y (`y-*.json`) and A (`a-*.json`), in
+any row chunks, from the tab's first answer. Never read: B (Time), P (Typed), Q (Retyped right) and X (Rejected tries),
+the players' typed text. **The player is the unit** (REE-481; rule D2 lets agents read the names, only what is committed
+is anonymous): column A keys each row to its player, each name becoming P1, P2... in memory, in order of first
+appearance (`prep.js` `playerKey`), so a player's devices are one player and the rows logged before the Device column
+count. No name reaches the export, a file, a log or a commit. Without `a-*.json`, each device id stands in as D1, D2...
+and rows without a device are left out (the runs before REE-481). The export records the rows read, kept and dropped by
+reason (`read`), printed at each run; `prep.js --check <export.json>` fails when that record is missing or does not add
+up.
 **Public inputs**, from the checkout: `data.json` through `core.js` `gameOf` (the slate and the bonus genera),
 `curation.json`, `quality.json`, `data/metrics.json`, `fish-game.json`, and `tools/taxonomy.json` `lineage`.
 
