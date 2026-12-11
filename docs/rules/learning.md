@@ -178,15 +178,19 @@ an automatic, reversible trial, 2026-12-01 19:58 («je suis d'accord avec un ess
 
 ### L10
 
-**The first-launch question initialises variables, never a path.** "How well do you know corals?" (new to corals / had
-the IMR coral course / know corals well) is a forced choice in the welcome tour (or a card before the quiz), asked once
-to existing players under 50 answers and inferred silently from 50 on. Each answer only sets values of the existing
-model (`core.js` `CHOICE`); the one dynamic algorithm then runs the same for everyone, with a one-time fallback card
-when the answers do not fit (its thresholds, cards and the replay's prior: LEARNING.md "The first-launch question",
-ARCHITECTURE.md "First-launch question"). A
-new variable there is checked like any engine change (rule L11). **Each subject asks its own** (the fish question works exactly like the coral one): its words in `core.js` `SUBJECTS` `start`, the same answers and engine,
-its own record (`startKey`); never a subject named in the code that asks it.
-*Source:* Pierre, 2026-11-03; each subject, 2026-11-04.
+**The first-launch question is the IMR membership question, never a level question and never a path.** "Are you in
+IMR's Research Assistant programme?" (yes or no) is a forced choice in the welcome tour, or on a card before the quiz,
+asked once per subject with IMR content (`core.js` `MEMBER`, `SUBJECTS` `start` `member`); yes is read as IMR membership (`model.js`
+`imrSaid`). Nothing asks how well the player knows the subject: the engine finds the level from the answers, with no
+fallback check and no inferred answer, and every player starts at the same place (a yes keeps the `imr` answer's start
+prior). What the level answer used to drive is replaced by offers and one rule for everyone: the subject's basics module
+offered to every new player before the first cards, with a skip button; one rule for the mystery tiles; the first cards'
+Open all box shown to everyone; the fish names step asked when a family first reaches Advanced. An answer to the former
+level question stays in its record and is read as before (rule D9). A new variable here is checked like any engine
+change (rule L11). **Each subject asks its own** (the record is `startKey`); never a subject named in the code that asks it.
+*Source:* Pierre, 2026-11-03; each subject, 2026-11-04; the level question removed with these replacements, 2026-12-11
+09:23 Manila («ok», REE-475, to «On retire la question de niveau dès maintenant, avec ces remplacements, sans attendre
+REE-474 ?»); the basics offer with a skip button, 2026-12-11 09:11 and 09:23 («parfait!»).
 
 ### L11
 
