@@ -496,8 +496,7 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   today's data reads exactly as before. The content files they read (`data.json`, `fish.json`, the game files,
   `curation.json`) and the units the admin builds from them (`autosort.js` `treeUnitsOf`, `analysis.js` `modMeta`) are in
   the form kept until the builders write the new ids; `tests/idin.test.js` holds all of it on old, new and mixed fixtures.
-- **The admin's two doors** (`idin.js` `doorIn`, `doorOut`; REE-503, [the plan](../reviews/2026-12-11-id-scheme-plan.md)
-  phase A1). Both are `core.js` `idsRead` over `idIn`, so a unit, a pair, a list or a whole record goes through the one
+- **The admin's two doors** (`idin.js` `doorIn`, `doorOut`; REE-503, phase A1 of the id-scheme plan, PR #1928). Both are `core.js` `idsRead` over `idIn`, so a unit, a pair, a list or a whole record goes through the one
   mapper, and what holds no unit of the other form comes back as the very object. Both take `(value, subject)`: mapping
   down to the old ids ignores the subject, mapping up needs it, so the call sites name it now. **In**: what the app or the
   sheet hands over (`admin.js` `importFlags` reads the flags the app wrote to `reefid-photo-flags`; `anLoad`,
