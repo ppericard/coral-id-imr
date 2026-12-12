@@ -79,11 +79,58 @@
   // Both take the subject of what they carry with it, (value, subject): a flag's s, the subject of the draft's part. Mapping
   // down to the old ids, which is all the admin needs today, ignores it; mapping up (core.js idUp) needs it, so the call
   // sites name it now and never change when the admin moves to the scheme.
+  // Two keys of one map that reach one unit once mapped (a draft that holds both forms of it: `coral:genus:Acropora` and
+  // `Acropora`) are one entry: core.js idsRead alone would keep the first and drop the other's choices, which are Pierre's
+  // (rule A1). Their values are merged: maps by key, any other value that disagrees by the later key's, the draft's own
+  // order saying which is newer. What holds no such pair comes back as the very object.
+  const plain = o => !!o && typeof o === 'object' && !Array.isArray(o);
+  const put = (o, k, v) => Object.defineProperty(o, k, {value: v, enumerable: true, writable: true, configurable: true});
+  const mergeChoices = (a, b) => {
+    if (!plain(a) || !plain(b)) return b;
+    const out = {};
+    Object.keys(a).forEach(k => put(out, k, k in b ? mergeChoices(a[k], b[k]) : a[k]));
+    Object.keys(b).forEach(k => k in a || put(out, k, b[k]));
+    return out;
+  };
+  function collide(v, f) {
+    if (Array.isArray(v)) {
+      let w = null;
+      v.forEach((x, i) => {
+        const y = collide(x, f);
+        if (y !== x) (w = w || v.slice())[i] = y;
+      });
+      return w || v;
+    }
+    if (!plain(v)) return v;
+    // a key that holds no colon is its own mapped key (a bare coral name, a photo id): only the others are asked
+    const to = k => (k.includes(':') ? Object.keys(C.idsRead({[k]: 0}, f))[0] : k),
+      keys = Object.keys(v),
+      first = new Map();
+    let out = null;
+    keys.forEach(k => {
+      const t = to(k),
+        x = collide(v[k], f);
+      if (first.has(t)) {
+        const j = first.get(t);
+        out = out || {...v};
+        put(out, j, mergeChoices(out[j], x));
+        delete out[k];
+      } else {
+        first.set(t, k);
+        if (x !== v[k]) put((out = out || {...v}), k, x);
+      }
+    });
+    return out || v;
+  }
+  const through = (v, subject) => {
+    const f = id => C.idIn(id, subject);
+    return C.idsRead(collide(v, f), f);
+  };
   // The in door: what the app or the sheet handed over, brought to the form the admin holds.
-  const doorIn = (v, subject) => C.idsRead(v, id => C.idIn(id, subject));
+  const doorIn = through;
   // The out door: what goes into the draft or a file, brought to the form the file holds. It translates and never refuses: a
   // draft that holds the other form (put there by whoever) is written in the file's form, silently.
-  const doorOut = (v, subject) => C.idsRead(v, id => C.idIn(id, subject));
+  const doorOut = through;
   const API = {idRowIn, idRowsIn, idAnswersIn, idStatsIn, idStmIn, idReportRowsIn, idSavedIn, doorIn, doorOut};
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else Object.assign(root, API);

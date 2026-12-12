@@ -6304,7 +6304,8 @@ button.setlink {
 .reliefcard h3:focus,
 .allmet h3:focus,
 .welcome h3:focus,
-.leftcard h3:focus {
+.leftcard h3:focus,
+.guestnudge h3:focus {
   outline: none;
 }
 .tipcard [data-b],
@@ -6851,6 +6852,27 @@ button.setlink {
 .signnudge .sform:not(.sconfirm) button[type='submit'] {
   flex-basis: 100%;
   text-align: center;
+}
+/* The guest card (sync.js signinNudge guest; REE-487): the form's Sign in is the main button, "Continue as guest" a smaller,
+   quieter one under it (no outline: it is a way out, not a choice of equal weight); it waits, greyed, for GUEST_CARD.WAIT. */
+.guestnudge .ulbtns {
+  margin-top: 4px;
+}
+.guestnudge .ulbtns .next.sec {
+  align-self: center;
+  padding: 6px 14px;
+  font-size: var(--fs-s);
+  font-weight: 500;
+  box-shadow: none;
+  background: none;
+  color: var(--muted);
+}
+.guestnudge .ulbtns .next.sec:hover {
+  box-shadow: none;
+  text-decoration: underline;
+}
+.guestnudge .ulbtns .next.sec:disabled {
+  opacity: 0.55;
 }
 
 /* ---------- Leaderboard (Pierre, 2026-11-01): 🏆 in the header, #board page, rank in My progress ---------- */
