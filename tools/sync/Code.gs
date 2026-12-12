@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 301 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 302 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 301;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 302;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -7883,6 +7883,9 @@ const CORE_ = (function () { const module = {exports: {}};
       gen[t.id] = {
         id: t.id,
         name: t.name,
+        // The label's singular for a sentence (fish.json sing, tools/build_fish.py family_singular; core.js unitSay), null
+        // for a label that names two groups; absent for a unit whose name is no plural (a sea slug family's).
+        ...('sing' in t ? {sing: t.sing} : {}),
         // The line under its name: the scientific name or names (the book's family is not always one taxonomic family),
         // then IMR's name when it differs (the IMR tag), or the IMR entry that teaches its species.
         fam: [
@@ -8718,13 +8721,16 @@ const CORE_ = (function () { const module = {exports: {}};
     // spelling step.
     Object.values(gen || {})
       .filter(g => !g.rank)
-      .forEach(g =>
+      .forEach(g => {
+        // The label's singular the record carries (sing, fish.json), the unit's own name too: an exact answer, whatever
+        // the rule below makes of the label (Barracudas ends as a singular does).
+        if (g.sing) add(typeNormAll(g.sing), g.id, g.sing, 0, oftOf(g, typeNormAll(g.name)), scOf(g, g.name));
         (g.names || [g.name]).forEach(
           (x, i) =>
             !(g.sciNames || []).includes(x) &&
             typeForms(x).forEach(y => add(typeNormAll(y), g.id, y, i, oftOf(g, typeNormAll(x)), scOf(g, x)))
-        )
-      );
+        );
+      });
     typeKnown(out, known);
     typeOff(out, known);
     return out;
@@ -16926,6 +16932,17 @@ const CORE_ = (function () { const module = {exports: {}};
   }
   // A label's text as HTML h (escaped by the caller): italic unless the label is plain (unitLabel).
   const unitLabelIn = (label, h) => (label.plain ? h : `<i>${h}</i>`);
+  // A unit's name inside a sentence, one for every subject and every format ("Find the Puffer", "Yes, it's a Puffer"): the
+  // label of unitLabel with `how`: 'name' for a unit whose name needs no change (a coral genus, a species), 'one' with the
+  // record's singular as text (a fish family's label is a plural: its `sing`, fish.json), 'many' for a plural label with no
+  // singular (rec.sing null: Tunas & Mackerels), whose sentence is worded around it ("one of the Tunas & Mackerels").
+  function unitSay(rec, id, named) {
+    const label = unitLabel(rec, id, named);
+    if (!rec || rec.sing === undefined) return {...label, how: 'name'};
+    return typeof rec.sing === 'string' && rec.sing ? {...label, text: rec.sing, how: 'one'} : {...label, how: 'many'};
+  }
+  // The words before a name that unitSay says in a sentence: "a ", "an ", "one of the " or none.
+  const unitSayArt = say => (say.how === 'one' ? (/^[aeiou]/i.test(say.text) ? 'an ' : 'a ') : say.how === 'many' ? 'one of the ' : '');
   // Quantile q (0-1) of a list sorted in ascending order, linear between neighbours (the usual "type 7": the median of
   // 1, 2, 3, 4 is 2.5, its first quartile 1.75). null for an empty list. Admin Photo stats.
   function quantile(a, q) {
@@ -16957,6 +16974,8 @@ const CORE_ = (function () { const module = {exports: {}};
     ratingAt,
     unitLabel,
     unitLabelIn,
+    unitSay,
+    unitSayArt,
     distOf,
     BENTHIC,
     BONUS,

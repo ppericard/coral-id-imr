@@ -1388,15 +1388,18 @@ function fbBody(target, c, good, idk, again, ph, read, step, tx, chs = [], rep =
         ? `<b>${inner}</b>${ven ? ` <span class="ven">${esc(ven)}</span>` : ''} <small>${esc(altName(g.fam))}</small>${isBonus(target) ? ` <small>· ${esc(setOf(target).tag)}</small>` : ''}`
         : `<a href="${esc(hr('sheet-' + target))}"${sheetTab()}>${inner}</a>${isBenthic(target) ? ` (fire coral, ${ORG.benthic})` : g.x ? ` (bonus, not on the ${ORG.list})` : g.n ? '' : ' (★ not surveyed)'}`,
     name = named(uname(target)),
+    // the unit as one of them, for "it's …": "a Puffer", "an Anthias", "one of the Tunas & Mackerels" (app.js unameOne,
+    // unameArt); a unit whose name is no plural (a genus, a species) as it was
+    sname = unameMany(target) ? `${unameArt(target)}${name}` : `${unameArt(target)}${named(unameOne(target))}`,
     // The verdict, one line. A retype still wrong: "✓ Yes, but not quite: it's spelled X", the same link, its wrong
     // letters marked (an old name typed: that name, then the unit); the words in normal weight and the name in bold, so
     // the name is what the eye catches (.fb h3.tystep).
     said = !step
-      ? `it's ${name}`
+      ? `it's ${sname}`
       : step.oft
         ? step.oft[0] === unameT(target) // a name Pierre marks "often" for the family itself (curation.json fish.names)
-          ? `it's ${name} (often called ${esc(step.oft[1].toLowerCase())})`
-          : `<b>${esc(step.oft[0])}</b> (often called ${esc(step.oft[1].toLowerCase())}): it's ${name}`
+          ? `it's ${sname} (often called ${esc(step.oft[1].toLowerCase())})`
+          : `<b>${esc(step.oft[0])}</b> (often called ${esc(step.oft[1].toLowerCase())}): it's ${sname}`
         : `but not quite: it's spelled ${step.plain ? `<b>${step.spelled}</b>` : step.old ? `${step.spelled}, ${step.alt ? 'read as' : 'the old name of'} ${name}` : named(step.spelled)}`,
     // A fish entry's names inside it, phases and credits sit flat behind More (the sheet's own More replaced its fold).
     more = fish
@@ -2485,12 +2488,15 @@ function dropPlans() {
   NEXTQ = null;
 }
 const plain = q => !q.intro && !q.auto && !q.findx && !q[4].exam && q[2].length > 2;
+// Find the X's words: the unit's singular ("Find the Puffer": one photo of the four), a label with no singular worded around
+// ("Find one of the Tunas & Mackerels"); app.js unameOne, unameMany. The planner and the kept question both say it.
+const findAsk = t => (unameMany(t) ? `Find one of the ${uname(t)}` : `Find the ${unameOne(t)}`);
 // The prompts of the formats as the planners write them (planPhoto, planFind, planDuel), for a kept question built again
 // (pendBuild): tests/pending.test.js reads the planners' source and fails when one of them changes its words.
 const QPROMPT = {
   which: t => `Which ${GX(t).one || SUBJ.one}?`,
   type: t => `Which ${GX(t).one || SUBJ.one}? Type it`,
-  find: t => `Find the ${uname(t)}`,
+  find: findAsk,
   again: (a, b) => `Again: ${uname(a)} or ${uname(b)}?`,
   look: (a, b) => `Look-alikes: ${uname(a)} or ${uname(b)}?`,
   duel: (a, b) => `${uname(a)} or ${uname(b)}?`
@@ -3299,7 +3305,7 @@ function planFind(cur, t, list, ease = 0, sel = null, early = false) {
       p: n === t ? set.shown[0] : (photoSet(n, null, ease, 4, 'find', dc && n === dc.d ? dc.dk : tile).shown || [])[0]
     }));
   if (ch.length !== 4 || !find.every(x => x.p)) return null;
-  return Object.assign([cur, t, ch, `Find the ${uname(t)}`, {...set, reveal: [], find}], {findx: 1, ...(sel ? {custom: 1} : {})});
+  return Object.assign([cur, t, ch, findAsk(t), {...set, reveal: [], find}], {findx: 1, ...(sel ? {custom: 1} : {})});
 }
 // cur: 'quiz', or the custom quiz (CUSTOM_H): its genus asked and its choices come from the player's selection (model.js
 // customOf, customDraw, customChoices), with no opening path; everything else is the photo quiz's.
