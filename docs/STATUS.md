@@ -9,20 +9,29 @@ when one of these lines changes, never on the sweep's rhythm. `python3 tools/bri
 
 Last checked: reports and events: 2026-12-05 ~06:22 Manila (4 new reports, all to REE-397; 0 alerts; no JS crash, sync saves slow on one device)
 
-Last summary sent: 2026-12-04 ~16:20 Manila, the evening summary
+Last summary sent: 2026-12-12 ~05:37 Manila, the night report (the last evening summary: 2026-12-11 ~16:30)
 
-Last question number: Q462
+Last question number: Q463
 
 ## Resume notes
 
-Written 2026-12-02 ~22:10 Manila, for the next integrator.
+Written 2026-12-12 ~07:20 Manila, for the next integrator. Start with the handover issue REE-522: the order to resume
+in, the open PRs with their merge order, the decided work not built and the gaps found. It was rebuilt from the
+session's transcript, GitHub and Linear, not from memory.
 
-- Pierre's priorities stay 1 working methods, 2 foundations, 3 features.
+- Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
+- First REE-521: #1933 merged with two Codex findings unanswered; one is a curation data risk in the admin.
+- The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
+- `docs/ANSWERS.md` lacks most of his answers since 2026-12-04: REE-522 lists their times; REE-440 holds the work.
+- Reports and events were not read after the date above: read them first.
+- Every decided piece of work and every rule not followed gets its own Linear issue at once (REE-444, REE-445).
+  Agents do not remember across compactions: what is not in the repository or Linear is lost.
+- A red `main` never waits on one answer: ask at once with a fallback applied the same day (2026-12-11 18:21).
+- Fable for studies, design choices and reading code; code by Opus or Sonnet by difficulty (REE-518, #1944).
 - Never take `git checkout --theirs core.js` on a conflict (it wipes the part edits): resolve with `--ours` and
   `tools/sync_core.py --fix`.
-- A part cut under W27 restarts from a short design note, never as a case-by-case fix (REE-379).
-- A design or architecture choice goes to Fable plus Astra, not to an Opus plan.
-- Pierre's passing comments stay in their context (REE-375); his questions are not decisions (REE-353).
+- A part cut under W27 moves to its own branch and restarts from a short design note (REE-379, REE-399).
+- Pierre's passing comments stay in their context (REE-375, REE-508); his questions are not decisions (REE-353).
 
 [home]: https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc
 [modes]: INTEGRATOR.md#work-modes-auto-and-pilote

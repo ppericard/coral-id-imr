@@ -4281,7 +4281,7 @@ new MutationObserver(() => {
 document.getElementById('signb').onclick = e => {
   e.stopPropagation();
   if (syncTrouble()) setOpen(true);
-  else signinNudge(false, false);
+  else signinNudge();
 };
 {
   const rb = document.getElementById('reset');

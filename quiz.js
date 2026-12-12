@@ -1346,7 +1346,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
       mimArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx) ||
       phaseArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx);
   if (!phx && !reliefArm(nb, cur, chs) && !leftArm(nb, cur) && !(exq && s.mx) && promptOk()) {
-    if (nudgeDue()) (promptMark(), signinNudge());
+    if (guestCardNow()) guestCardArm(nb, cur);
     else if (pulseDue()) pulseArm(nb);
   }
   // Every unit in play met and none may open now: its card takes the break at Next before a tip (allMetArm); the photo
@@ -2251,6 +2251,43 @@ const pulseDue = (h = hashNow()) => {
   const v = pulseV();
   return a >= PULSE.FIRST && (c < at || c - at >= PULSE.EVERY * (st.x ? PULSE.AFTERX : 1)) && !!v && v.s === SUBJ.id && pulseSess(v);
 };
+// The guest card (docs/decisions/2026-12-11-guest-signin-card.md; sync.js GUEST_CARD, signinNudge): to a player not signed in,
+// once per session, from the GUEST_CARD.AT-th answer of it, a card at the break at Next with the sign-in form in it and
+// "Continue as guest" under it. The session is the app's own, the pulse's (pulseVisit: answers under SESSION.GAP apart,
+// v.t0 its start, v.n its answers, counted in every game and every subject); NUDGE keeps when the card last showed, so it
+// is due when that was before this session began and not within SESSION.GAP (a switch of subject starts a new pulse
+// session in the same visit: no second card then). A value of 1, what the one-time card of the 20th answer left, is long ago.
+// Pure on its inputs (tests call it): v the session record, shown the time the card last showed (null: never), now.
+const guestCardDue = (v, shown, now = Date.now()) =>
+  !!v &&
+  typeof v === 'object' &&
+  [v.t0, v.t, v.n].every(x => typeof x === 'number') &&
+  now - v.t < SESSION.GAP &&
+  v.n >= GUEST_CARD.AT &&
+  !(typeof shown === 'number' && (shown >= v.t0 || now - shown < SESSION.GAP));
+// Due now, for this player on this screen: not signed in, a sheet to sign in to, not the admin's browser, the IMR question
+// answered when the subject asks it (startGate: its card comes first, whatever game the answers were given in), within the
+// prompt spacing (promptOk: never with a card, the tour or an achievement toast up). The basics offer needs no check of its
+// own: it is asked before the first answer of a subject (basicsOfferDue), and this runs only after an answer, so the order
+// is the IMR card, the basics offer, the first cards, and the guest card from the 5th answer of the session.
+const guestCardNow = () => {
+  if (SYNC || !SYNC_URL || HAS_ADMIN_TOKEN || startGate() || !promptOk()) return false;
+  const v = pulseV();
+  return !!v && v.s === SUBJ.id && guestCardDue(v, store.get(NUDGE, null));
+};
+// After an answer: arms Next with the card; at the tap, checked again (an overlay since: it waits, nothing marked) and never
+// right before a genus card (the next question planned brings none: nextCards), as the other break cards.
+function guestCardArm(nb, cur) {
+  return breakArm(nb, () => {
+    if (!(NEXTQ && NEXTQ.k === planKey(cur)) && hashNow() === cur) planNext(cur);
+    const nx = NEXTQ && NEXTQ.k === planKey(cur) && NEXTQ.args;
+    if (!guestCardNow() || !lb.hidden || (nx && nextCards(cur, nx))) return false;
+    promptMark();
+    store.set(NUDGE, Date.now());
+    signinNudge(false, true);
+    return true;
+  });
+}
 // Response rate (Pierre's question: shown against answered): each prompt logs PULSE_SHOWN, then its answer's code,
 // PULSE_SKIP ("Not now", Escape) or PULSE_NONE (the page left with it up); every event carries what the game knew when it
 // showed (pulseOpen), so both fall in the same level band and mode. At most 2 events a prompt, far within the sheet's caps.

@@ -1827,7 +1827,8 @@ function reportDialog(c, btn) {
   d.showModal();
   d.querySelector('input[name="why"]').focus();
 }
-// Answers played before signing in (LOG0) and the one-time sign-in card (NUDGE, once used): outside the reefid-sync-* keys, so they
+// Answers played before signing in (LOG0) and when the guest card last showed (NUDGE, a time; 1 from the one-time card it
+// replaced): outside the reefid-sync-* keys, so they
 // never travel in the progress data sent to the sheet.
 const LOG0 = 'reefid-log0',
   NUDGE = 'reefid-nudge',
@@ -2478,9 +2479,6 @@ function signIn(name, pin, j) {
   } catch (e) {}
   location.reload();
 }
-// One sign-in card, once, after NUDGE_AT answers without an account (every subject's: answersAll), so progress reaches
-// the sheet early; spaced from the other prompts (quiz.js promptOk), never in the admin's browser, "Later" for good.
-const NUDGE_AT = 20;
 // Answers played on this device in every subject: each subject's global level record (core.js LEVEL, ok + ko), the one
 // on screen from memory. Signed out, that is what was played here without an account (signing out clears them).
 const answersAll = () =>
@@ -2488,39 +2486,54 @@ const answersAll = () =>
     const L = ((S.id === SUBJ.id ? P : store.get(subjKey(S.id, 'progress'), {})) || {})[LEVEL] || {};
     return n + (Number(L.ok) || 0) + (Number(L.ko) || 0);
   }, 0);
-const nudgeDue = () =>
-  !SYNC && SYNC_URL && !HAS_ADMIN_TOKEN && !document.querySelector('#tour, .unlock') && !store.get(NUDGE, 0) && answersAll() >= NUDGE_AT;
-// once = the one-time card (marks it used); play = once signed in, its button opens the photo quiz (skipped tour); the
-// header's Sign in passes neither. The card holds the account box (bindSync), which redraws itself as the player signs
-// in; the focus goes back to the question's Next.
-function signinNudge(once = true, play = !once) {
-  if (once) store.set(NUDGE, 1);
+// The guest card (docs/decisions/2026-12-11-guest-signin-card.md): to a player not signed in, once a session, after AT answers
+// of it (quiz.js guestCardDue, a session as the app counts it: SESSION.GAP). WAIT ms: its buttons take no tap, so the reflex
+// tap on Next cannot dismiss it. The count and the wait are the integrator's calls, easy to correct.
+const GUEST_CARD = {AT: 5, WAIT: 700};
+// The sign-in card: the form in a card (the account box, bindSync, which redraws itself as the player signs in); the focus
+// goes back to the question's Next. play: once signed in, its button opens the photo quiz (the skipped tour); the header's
+// Sign in passes none. guest: the guest card (quiz.js guestCardArm): the same form with one argument for every guest in its
+// lede (the progress is kept, here and on any other device; bindSync, class guest), "Continue as guest" its way out,
+// and hard to skip: Escape is the one key that leaves it, a tap beside it and Enter do nothing, its
+// buttons wait GUEST_CARD.WAIT ms, and it never starts on the form's fields (no keyboard popping up on a phone). Whatever
+// way it closes, the next question follows (route).
+function signinNudge(play = false, guest = false) {
   const d = cardShow({
     kind: 'account',
-    cls: 'signnudge',
+    cls: guest ? 'signnudge guestnudge' : 'signnudge',
     label: 'Sign in',
     body: '<section class="sync tsync"></section>',
-    secondary: {text: 'Later', on: () => play && SYNC && go('quiz')}, // from a skipped tour: once signed in, the photo quiz
-    esc: 'esc',
-    enter: 'enter',
-    tap: 'tap',
-    focus: '.ulbtns button', // its button, not the name field: no keyboard popping up on a phone
-    onClose: () => {
+    secondary: {text: guest ? 'Continue as guest' : 'Later', attr: guest ? 'data-guest' : '', on: () => play && SYNC && go('quiz')}, // from a skipped tour: once signed in, the photo quiz
+    esc: guest ? 2 : 'esc', // Escape is a deliberate key: the guest card's is "Continue as guest"
+    enter: guest ? () => {} : 'enter',
+    tap: guest ? undefined : 'tap', // a tap beside the guest card does nothing
+    focus: guest ? 'h3' : '.ulbtns button', // its button, not the name field: no keyboard popping up on a phone
+    onClose: how => {
       bindSync();
       const nb = document.getElementById('next');
       if (nb) nb.focus({preventScroll: true});
+      if (guest && how !== 'route') route(); // the break at Next it took: on to the next question
     }
   });
   const box = d.querySelector('.tsync'),
     btn = d.querySelector('.ulbtns button');
   const label = () => {
-    btn.textContent = SYNC ? (play ? 'Start playing' : 'Done') : once || play ? 'Later' : 'Close';
+    btn.textContent = SYNC ? (play ? 'Start playing' : 'Done') : guest ? 'Continue as guest' : play ? 'Later' : 'Close';
     btn.classList.toggle('sec', !SYNC);
+    // the guest card's focus is its title (the focus can land only on an element with a tabindex)
+    const h = guest && box.querySelector('h3');
+    if (h) h.tabIndex = -1;
     d.relabel();
   };
+  if (guest) box.classList.add('guest');
   bindSync(box);
   label();
   new MutationObserver(label).observe(box, {childList: true});
+  if (guest) {
+    btn.disabled = true;
+    setTimeout(() => (btn.disabled = false), GUEST_CARD.WAIT);
+  }
+  return d;
 }
 // Signing out (or deleting one's account, all) clears this device's progress: what is left here is always the anonymous
 // play of whoever signs in next (signIn). Needs the quiz tier (need(2): INTRO, ACHK). all: the account's queued reports
@@ -2660,7 +2673,7 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
     box.innerHTML = `<p class="sline"><span>Not signed in: your progress stays on this device.</span><button class="linkish" type="button" id="sin">Sign in</button></p>`;
     box.querySelector('#sin').onclick = () => {
       setOpen(false);
-      signinNudge(false, false);
+      signinNudge();
     };
     return;
   }
@@ -2669,11 +2682,22 @@ function bindSync(box = document.querySelector('.tsync') || document.getElementB
   // welcome (the point is no two players with one name), said in the label itself.
   const tail = name => (/\s/.test(name) ? 'add more of your surname' : `add your surname's initial (${name} B.)`);
   const form = (name = '', pin = '', hint = '') => {
-    box.innerHTML = `<h3>Sign in to save your progress</h3><p>Training at ${ORG.short}? Sign in with your name and a 4-digit code: your progress is saved for your trainer and comes back on any device. Learning on your own? Sign in too, to keep your progress on all your devices.</p>
+    // The guest card (signinNudge guest) is for every guest, most of them not at IMR: one argument, short, nothing about IMR
+    // or a trainer (docs/decisions/2026-12-11-guest-signin-card.md).
+    const guest = box.classList.contains('guest');
+    box.innerHTML = `${
+      guest
+        ? '<h3>Keep your progress</h3><p>Sign in with a name and a 4-digit code: your progress is kept, here and on any other device.</p>'
+        : `<h3>Sign in to save your progress</h3><p>Training at ${ORG.short}? Sign in with your name and a 4-digit code: your progress is saved for your trainer and comes back on any device. Learning on your own? Sign in too, to keep your progress on all your devices.</p>`
+    }
     <form class="sform"><label>Your name or nickname <input name="n" required maxlength="40" autocomplete="name" placeholder="First name + initial"></label>
     <label>4-digit code <input name="p" required inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off"></label>
     <button class="${box.classList.contains('tsync') ? 'next' : 'chip go'}" type="submit">Sign in</button> <span class="note" role="status"></span></form>
-    <p class="note">Your first name and your surname's initial (e.g. Anna B.), or a nickname or alias: any name no one else has, that you will remember. New name: pick any code and remember it. Same name and code later: your saved progress comes back.</p>`;
+    <p class="note">${
+      guest
+        ? 'New name: pick any code and remember it.'
+        : "Your first name and your surname's initial (e.g. Anna B.), or a nickname or alias: any name no one else has, that you will remember. New name: pick any code and remember it. Same name and code later: your saved progress comes back."
+    }</p>`;
     const f = box.querySelector('form');
     f.n.value = name;
     f.p.value = pin;
@@ -2816,7 +2840,7 @@ function viewDeleteAccount(h) {
       `<section><h3>Not signed in</h3><p>To delete an account, sign in on this device with its name and code, then come back to this page.</p><p>Without an account, nothing saved carries your name: your progress stays in this browser, and your answers were sent under a random id.</p><p><button class="chip go" type="button" id="dsin">Sign in</button></p></section>` +
         what
     );
-    $v.querySelector('#dsin').onclick = () => signinNudge(false, false);
+    $v.querySelector('#dsin').onclick = () => signinNudge();
     return;
   }
   if (SYNC.err === 'gone' || SYNC.err === 'archived') {
