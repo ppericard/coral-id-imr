@@ -1561,18 +1561,62 @@
     }
     return null;
   };
-  // The photo shown beside phase photo p on its card (adult and juvenile, male and female, or the phases): among L, its
-  // unit's photos in easyRank order, one of the same species (sp, else the taxon t) in the first phase of PHASE_PAIR that
-  // has one ('' an adult with no phase judged); null when there is none.
+  // How far apart two photos' tags are (judging/FISH.md "Tags", every subject's photos carry them): the view, whether the
+  // whole animal shows, the light, the colour loss, the clarity and the size, each step on a scale counting one (the colour
+  // loss 0-3, the clarity s m b, the size l m s) and a different letter on the others counting one, and one more for each
+  // of the flags camouflage, out of water and watermark that only one of them has. No weight of our own: a photo with no
+  // tags is far from every other, so a tagged pair always beats it.
+  const LOOK_SCALES = [null, null, null, '0123', 'smb', 'lms'];
+  const lookFlags = c => c.slice(7).replace(/\d+$/, '');
+  function lookGap(x, y) {
+    const a = String(x.jt || ''),
+      b = String(y.jt || '');
+    if (a.length < 7 || b.length < 7) return 99;
+    let d = 0;
+    LOOK_SCALES.forEach((s, i) => {
+      const u = s ? s.indexOf(a[i]) : -1,
+        v = s ? s.indexOf(b[i]) : -1;
+      d += u < 0 || v < 0 ? (a[i] === b[i] ? 0 : 1) : Math.abs(u - v);
+    });
+    for (const f of 'cwa') d += lookFlags(a).includes(f) !== lookFlags(b).includes(f) ? 1 : 0;
+    return d;
+  }
+  // The two photos a card shows side by side, chosen to compare so that the difference seen is the phase or the species and
+  // not the photo (rule P8; the juveniles and phases card and the look-alikes card, quiz.js): [a, b], a one of A and b one
+  // of B (each a list in its easy order, none empty, a photo once). Read from the records, with no threshold of our own:
+  // each side keeps its photos at least as easy (the judged ease e, a photo with none a middle 3) as the best photo of the
+  // side whose best is the harder one, then, of those, the pair whose tags differ least (lookGap), then the pair that keeps
+  // `keep` (the photo that brought the card) as a, then the pair first in its sides' order. The colour is the judged
+  // colour loss, a tag of every photo: the measured cast (data/metrics.json) is the admin's and never reaches a player.
+  function comparePair(A, B, keep = null) {
+    const ease = q => q.e || 3,
+      uniq = L => L.filter((q, i) => L.findIndex(x => x.f === q.f) === i),
+      As = uniq(A),
+      Bs = uniq(B),
+      floor = Math.min(Math.max(...As.map(ease)), Math.max(...Bs.map(ease))),
+      pairs = [];
+    As.forEach((a, i) =>
+      Bs.forEach((b, j) => {
+        if (ease(a) >= floor && ease(b) >= floor) pairs.push({a, b, g: lookGap(a, b), k: a.f === (keep && keep.f) ? 0 : 1, r: i + j});
+      })
+    );
+    pairs.sort((u, v) => u.g - v.g || u.k - v.k || u.r - v.r);
+    return [pairs[0].a, pairs[0].b];
+  }
+  // The photos the phase card shows, one per phase (rule P8): [a, b], a in the phase of p (the photo that brought the
+  // card, kept when it is as good as another), b one of the same species (sp, else the taxon t) in the first phase of
+  // PHASE_PAIR that has one ('' an adult with no phase judged), the two chosen by comparePair among L, its unit's photos
+  // in play in their easy order; [p, null] when the species has none.
   const PHASE_PAIR = {juvenile: ['', 'male', 'female'], male: ['female', ''], female: ['male', ''], intermediate: ['male', 'female', '']};
-  function phasePair(p, L) {
+  function phaseExamples(p, L) {
     const w = phaseOf(p),
-      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t));
+      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t)),
+      A = [p, ...S.filter(q => phaseOf(q) === w)];
     for (const want of PHASE_PAIR[w] || ['']) {
-      const q = S.find(x => phaseOf(x) === want);
-      if (q) return q;
+      const B = S.filter(q => phaseOf(q) === want);
+      if (B.length) return comparePair(A, B, p);
     }
-    return null;
+    return [p, null];
   }
   // lic false leaves the rights out: the order the game's draw reads (views.wide), whose ties decide model.js photoSet's
   // variety cut, so the draw never reads a licence; the card photo is the first of the order with them (easyCover).
@@ -11201,7 +11245,8 @@
     treeVarTable,
     phaseKind,
     phaseCardOf,
-    phasePair,
+    comparePair,
+    phaseExamples,
     licOf,
     rightsClass,
     rightsRank,
