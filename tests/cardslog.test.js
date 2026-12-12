@@ -345,6 +345,51 @@ test("a device that another player's answers still come from keeps its rows, and
   );
 });
 
+// A card or comparison whose message is spelt as before the scheme is set aside in Events (REE-256 S2), with its device: it
+// follows its device's Cards rows (rule D7), so the same cleanups and the same shared-device checks.
+const asideOf = s =>
+  s
+    .post({readEvents: 1, token: TOK})
+    .rows.filter(r => r[3] === 'aside')
+    .map(r => [r[2], r[4]]);
+const withAside = () => {
+  const s = twoPlayers();
+  s.post({dev: DEV, events: [mk(4, 'card', 'Acropora'), mk(5, 'cmp', 'Montipora|Porites')]});
+  s.post({dev: DEV2, events: [mk(6, 'card', 'Porites')]});
+  assert.deepStrictEqual(
+    asideOf(s)
+      .map(r => r[0])
+      .sort(),
+    [DEV, DEV, DEV2].sort(),
+    'the three old-spelling events are set aside'
+  );
+  return s;
+};
+
+test("a deleted account's device takes its set-aside card events with it, whether deleted by the admin or by the player", () => {
+  for (const how of ['admin, answers deleted', 'admin, answers kept', 'self-delete']) {
+    const s = withAside();
+    if (how === 'self-delete') assert.ok(s.post({selfDelete: 1, dname: 'Ana', dpin: '1234'}).ok);
+    else assert.ok(s.post({userDelete: 'Ana', ...(how === 'admin, answers deleted' ? {answers: true} : {}), token: TOK}).ok);
+    assert.deepStrictEqual(asideOf(s), [[DEV2, 'Porites']], `${how}: only Ben's device keeps its set-aside event`);
+    assert.ok(!JSON.stringify(s.sheets.Events.rows).includes('Acropora'), `${how}: nothing of what Ana's device sent is left`);
+  }
+});
+
+test("a device that another player's answers still come from keeps its set-aside card events", () => {
+  const s = withAside();
+  assert.ok(s.post({anon: 'abcdefghij', anonAnswers: [ans('a4')], dev: DEV}).log); // an anonymous player on Ana's device
+  assert.ok(s.post({userDelete: 'Ana', answers: true, token: TOK}).ok);
+  assert.strictEqual(asideOf(s).length, 3, 'the events follow the answers that remain on the device');
+});
+
+test("an archived record's set-aside card events are left out of the Events read, kept in the tab", () => {
+  const s = withAside();
+  assert.ok(s.post({userArchive: {from: 'Ana', into: 'Ana-old'}, token: TOK}).ok);
+  assert.deepStrictEqual(asideOf(s), [[DEV2, 'Porites']]);
+  assert.strictEqual(s.sheets.Events.rows.filter(r => r[2] === 'aside').length, 3, 'nothing deleted');
+});
+
 test("anonDelete cleans the Cards rows of the anonymous device it deletes, never a named player's", () => {
   const s = twoPlayers();
   s.post({anon: 'abcdefghij', anonAnswers: [ans('a5')], dev: 'q1q1q1q1q1'});

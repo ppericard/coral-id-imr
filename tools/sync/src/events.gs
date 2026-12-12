@@ -263,15 +263,31 @@ function cardsHidden_(){
   nameDevs_().forEach(([w, d]) => { if (d) (arch.has(lc_(w)) ? off : live).add(d); });
   return new Set([...off].filter(d => !live.has(d)));
 }
-// Deletes the Cards rows of these devices (a Set) that no answer still left in the Answers tab was sent from: a device
+// The card and comparison events the gate set aside (Events, kind 'aside', Detail {k, s}: an old-spelling message, the
+// device, the time) follow the Cards rows of their device: cardsDrop_ deletes them with those, and readEvents_ hides an
+// archive's. A report's aside row (Detail {rep, cell}) follows its report instead (repAsideSweep_).
+function cardAside_(kind, detail){
+  if (kind !== 'aside') return false;
+  let d = null; try { d = JSON.parse(String(detail)); } catch (e) {}
+  return !!d && d.rep == null && !!CARD_K[d.k];
+}
+// Deletes the Cards rows, and the card events set aside in Events, of these devices (a Set) that no answer still left in the
+// Answers tab was sent from: a device
 // shared with another player or an anonymous device keeps its rows, which follow the answers still there. Call it after
 // the answers are deleted or their Device blanked. Returns the number of rows deleted.
 function cardsDrop_(devs){
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(CARDS_TAB); if (!sh || sh.getLastRow() < 2 || !devs.size) return 0;
+  if (!devs.size) return 0;
   const left = new Set(nameDevs_().map(r => r[1])), gone = new Set([...devs].filter(d => !left.has(d)));
   if (!gone.size) return 0;
-  const v = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues(); let n = 0;
-  for (let i = v.length - 1; i >= 0; i--) if (gone.has(String(v[i][0]))) { sh.deleteRow(i + 2); n++; }
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(CARDS_TAB), ev = ss.getSheetByName('Events'); let n = 0;
+  if (sh && sh.getLastRow() > 1) {
+    const v = sh.getRange(2, 2, sh.getLastRow() - 1, 1).getValues();
+    for (let i = v.length - 1; i >= 0; i--) if (gone.has(String(v[i][0]))) { sh.deleteRow(i + 2); n++; }
+  }
+  if (ev && ev.getLastRow() > 1) {  // Device, Kind, Message, Where, Page, Detail
+    const v = ev.getRange(2, 2, ev.getLastRow() - 1, 6).getValues();
+    for (let i = v.length - 1; i >= 0; i--) if (gone.has(String(v[i][0])) && cardAside_(v[i][1], v[i][5])) { ev.deleteRow(i + 2); n++; }
+  }
   return n;
 }
 const EV_WINDOW = 2000, EV_SKEW = 3600000;
@@ -350,8 +366,8 @@ function readEvents_(token, pages, cards){
   // ...apart in arch, for the archived record's own Journey only.
   const all = sh.getRange(from, 1, n - from + 2, EVH.length).getValues().filter(x => x[9])
     .map(x => [String(x[9]), new Date(x[0]).getTime() || 0, String(x[1]), String(x[2]), String(x[3]), String(x[4]), String(x[5]), String(x[6]), String(x[7]), String(x[8])]);
-  const hid = cards ? cardsHidden_() : new Set();
-  const out = {ok: true, rows: all.filter(x => !(pages && arch.has(x[4])) && !hid.has(x[2])).reverse()};
+  const hid = cards || !pages ? cardsHidden_() : new Set();  // an archive's devices: their Cards rows, and the card events set aside in Events
+  const out = {ok: true, rows: all.filter(x => !(pages && arch.has(x[4])) && !(hid.has(x[2]) && (cards || cardAside_(x[3], x[7])))).reverse()};
   if (pages) out.arch = all.filter(x => arch.has(x[4])).reverse();
   return out;
 }
