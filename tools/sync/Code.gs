@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 300 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 301 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 300;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 301;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1241,10 +1241,12 @@ function mainJson_(file){
 // it (core.js contentApply, the app's own function), and {gen, st} carries its structure stamp (core.js structStamp: ''
 // while nothing changes the base). curation.json is read from main, the full file (the players' copy is written only at
 // deploy); its structure entries alone are kept (scur1: {fp, c}, fp their fingerprint, core.js structFp), and the units
-// under that fingerprint (sgen5:<subject>:<fp>), so fish.json is read again only when they change, or after 6 hours.
+// under that fingerprint (sgen6:<subject>:<fp>), so fish.json is read again only when they change, or after 6 hours.
 // The cache keys carry a number (SGEN_, STREE_, SVAR_), raised whenever what is cached changes shape, so a value an
-// older script cached is never read by this one (sgen5 and stree4: the units and the tree with the species by their
-// scientific names, core.js treeSpUnits 'sci'; the variant table is unchanged, a species unit has no exam yet).
+// older script cached is never read by this one (stree4: the tree with the species by their scientific names, core.js
+// treeSpUnits 'sci'; the variant table is unchanged, a species unit has no exam yet). SGEN_ is raised too when a rules
+// version replays every player for a change of the units' file itself (a look-alike pair the instance's layer adds to
+// fish.json), so that replay reads the file it was made for, not units cached from the file before it.
 // The curation is read again by the 15-minute trigger (subjStRefresh_) and at once when a device says a stamp the sheet
 // does not hold (replays_ stn, at most once a minute), so a Publish reaches the replays within 15 minutes. null when the
 // curation or the file cannot be read: no replay then (never the base's structure in place of the editor's), the app
@@ -1282,7 +1284,7 @@ let CURF_ = null;
 // observations, from the pool files with the structure laid over), kept under the same fingerprint (SVAR_, about 330 KB
 // in parts), so the replay takes a learned mark away from the log (subjVar_, rplMake_; rules D8, D9); not made (a file
 // unreadable): the units made again at the next call.
-const SGEN_ = 'sgen5:', STREE_ = 'stree4:', SVAR_ = 'svar2:';
+const SGEN_ = 'sgen6:',STREE_ = 'stree4:', SVAR_ = 'svar2:';
 // The cache key's subject: its id, with a mark when the sheet keeps it in the scheme's spelling (core.js idSwitched), so what
 // a script cached for it in the ids of before the switch is never read after it (and the mark of a later switch moves its keys).
 const ckey_ = S => S.id + (CORE_.idSwitched(S.id) ? '~s' : '');
@@ -15124,6 +15126,13 @@ const CORE_ = (function () { const module = {exports: {}};
       msg: null,
       state: true,
       sv: 'm13pdeql'
+    },
+    {
+      v: 13,
+      at: '2026-12-12',
+      why: "The Flounders and the Soles a look-alike pair (REE-514; docs/decisions/2026-12-12-flounders-soles-pair.md; Pierre, 2026-12-11 21:55 Manila and 2026-12-12 06:18, the FAO guide's Soleidae page): the instance's layer declares the pair, so fish.json gives each family the other as a look-alike, the sheet's replay counts a wrong pick of one for the other as a look-alike mix-up (treeReplayGen), and a change to an instance's look-alike pairs replays every player's progress (docs/rules/sheet.md D5, its look-alike pairs line). The state and its served model stay those of rules version 12. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
