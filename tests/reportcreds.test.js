@@ -21,7 +21,7 @@ const rep = (id, extra = {}) => ({
   id,
   t: '2026-11-26T00:00:00Z',
   why: 'photo',
-  g: 'Acropora',
+  g: 'coral:genus:Acropora', // (the scheme, as today's app sends it: REE-256 S2)
   a: '',
   ph: '',
   fix: '',
@@ -34,7 +34,12 @@ const rep = (id, extra = {}) => ({
 const sheet = () => {
   const s = loadCodeGs(withData());
   [ANA, BEN].forEach(a =>
-    s.post({name: a.name, pin: a.pin, data: {'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: 1, ko: 0}})}, summary: {}})
+    s.post({
+      name: a.name,
+      pin: a.pin,
+      data: {'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: 1, ko: 0}})},
+      summary: {}
+    })
   );
   return {s, acct: n => s.get({name: n, pin: [ANA, BEN].find(a => a.name === n).pin}).acct};
 };

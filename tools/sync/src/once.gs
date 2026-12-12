@@ -40,6 +40,7 @@ const ONCE_ = {
       const v = re.getRange(2, 1, re.getLastRow() - 1, 2).getValues();
       for (let i = v.length - 1; i >= 0; i--) { const k = lc_(v[i][1]); if (k && gone[k] && (new Date(v[i][0]).getTime() || 0) <= gone[k]) { re.deleteRow(i + 2); b++; } }
     }
+    if (b) { repImgSweep_(); repAsideSweep_(); }  // what those reports left in the image and Events tabs (rule D7)
     return 'Replayed ' + a + ' orphan row' + (a === 1 ? '' : 's') + ' of devices with no answer left, Reports ' + b + ' row' + (b === 1 ? '' : 's') + ' of accounts deleted outright';
   },
   // removedcleanup-migration: end

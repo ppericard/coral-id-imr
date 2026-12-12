@@ -138,19 +138,23 @@ test('the Reports tab: Expected and Answered 64 characters kept, 65 blank; Sugge
   assert.strictEqual(row(3).e, 'B' + 'o'.repeat(40), 'past the old cap of 40, within the new one');
 });
 
-test('the live game takes a choice id of 64 characters and refuses 65', () => {
+// A choice id is a unit of the scheme (REE-256 S2: lvQ_ checks the grammar, whose own cap is 64 characters): the longest a
+// subject of today can spell is kept, and an id of no subject (unit:genus:…) is refused whatever its length.
+test('the live game takes the longest choice id of the scheme and refuses one that is no unit of it', () => {
   const s = loadCodeGs(),
     q = id => ({
       ph: [{f: 'acropora-1', u: 'img/acropora-1-m.webp', v: 'wide'}],
       ch: [
         [id, 'A'],
-        ['Acropora', 'B'],
-        ['Porites', 'C'],
-        ['Pocillopora', 'D']
+        ['coral:genus:Acropora', 'B'],
+        ['coral:genus:Porites', 'C'],
+        ['coral:genus:Pocillopora', 'D']
       ],
       k: 1
     }),
     lvQ = o => JSON.parse(JSON.stringify(vm.runInContext('lvQ_(' + JSON.stringify(o) + ')', s.ctx)));
-  assert.strictEqual(lvQ(q(of(64))).ch[0][0], of(64));
-  assert.strictEqual(lvQ(q(of(65))), null);
+  const longest = 'seaslug:sciname:A' + 'a'.repeat(39);
+  assert.strictEqual(lvQ(q(longest)).ch[0][0], longest);
+  assert.strictEqual(lvQ(q(longest + 'a')), null, 'a Key of 41 characters');
+  assert.strictEqual(lvQ(q(of(64))), null);
 });
