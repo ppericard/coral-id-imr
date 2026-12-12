@@ -2,19 +2,24 @@
 // rule, whatever the language; the Python tools call the JS module): a tool asks a named function of core.js or
 // autosort.js, the same code the app, the admin and the sheet run, instead of writing the rule again in Python.
 //   node tools/core_cli.js < request.json > answer.json
+//   node tools/core_cli.js --lines        (one call per line in, one answer per line out, until stdin ends)
 // request: one call {"fn": name, "args": [...]}, or a list of calls (a batch: one Node start for a whole run).
 // answer: the function's value for one call, the list of values for a batch, as JSON (Infinity, -Infinity and NaN as
 // the bare words Python's json reads; a Set as a list, a Map as an object).
+// --lines keeps one Node start for many small calls a tool cannot gather first (an id minted per record): each line is a
+// call and its answer line is {"v": value}, or {"e": reason} for a call that fails, the process going on.
 // Only the functions of ALLOW can be called, by name, with JSON arguments: no other export, no code, no file. A name
-// outside it, a missing export or a throw exits 1 with the reason on stderr. tools/corecall.py is the Python side
-// (call, batch); docs/spec/tools.md "core_cli.js".
+// outside it, a missing export or a throw exits 1 with the reason on stderr (with --lines: answers {"e": reason}).
+// tools/corecall.py is the Python side (call, batch, ask); docs/spec/tools.md "core_cli.js".
 const MODULES = {core: '../core.js', autosort: '../autosort.js'};
 // name: [module, what a Python tool reads it for]. A new name comes with its caller (rule W12: one module, one test suite).
 const ALLOW = {
   kOf: ['core', "the plausible choices of an answer's mode (the format's k; typed: Infinity)"],
   guessOf: ['core', "the guess rate of an answer's mode"],
   fmtOf: ['core', "an answer's question format"],
-  treePid: ['core', "a tree subject's photo id read from a file name"]
+  treePid: ['core', "a tree subject's photo id read from a file name"],
+  idParts: ['core', "a unit id's three parts, and the check of one built from them (tools/unitids.py)"],
+  idsOfFile: ['core', "a content file's units in the scheme, whichever spelling it holds (tools/unitids.py load, dump)"]
 };
 
 const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
@@ -53,8 +58,23 @@ function answer(input) {
   const q = JSON.parse(input);
   return toJSON(Array.isArray(q) ? q.map(run) : run(q));
 }
+// One line of --lines: one call (never a batch), answered on one line whatever happens.
+function answerLine(line) {
+  try {
+    const q = JSON.parse(line);
+    if (Array.isArray(q)) throw new Error('--lines takes one call per line');
+    return '{"v":' + toJSON(run(q)) + '}';
+  } catch (e) {
+    return JSON.stringify({e: String((e && e.message) || e)});
+  }
+}
 
-if (require.main === module) {
+if (require.main === module && process.argv[2] === '--lines') {
+  const rl = require('readline').createInterface({input: process.stdin, crlfDelay: Infinity});
+  rl.on('line', line => {
+    if (line.trim()) process.stdout.write(answerLine(line) + '\n');
+  });
+} else if (require.main === module) {
   let input = '';
   process.stdin.setEncoding('utf8');
   process.stdin.on('data', d => (input += d));
@@ -67,4 +87,4 @@ if (require.main === module) {
     }
   });
 }
-module.exports = {ALLOW, MODULES, answer};
+module.exports = {ALLOW, MODULES, answer, answerLine};

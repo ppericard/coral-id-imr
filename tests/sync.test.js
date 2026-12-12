@@ -1156,7 +1156,14 @@ test("v30 pages events: cleaned, in their own tab, under the admin's id of the p
     ]
   );
   assert.ok(anonAid && anaAid && anonAid !== anaAid);
-  assert.ok(!PG.rows.flat().some(v => /ana|devanon001|1234/i.test(String(v))), 'neither the name, the code nor the raw answer id is kept');
+  // The two admin ids are the expected values of the player column (asserted above) and 8 characters of a hash under a random
+  // salt, so one can hold "ana" by chance (about 1 run in 2,700): every other cell is scanned, and the ids are neither the name
+  // nor the raw answer id.
+  assert.ok(![anonAid, anaAid].some(v => /^(ana|devanon001)$/i.test(v)), 'an admin id is not the name nor the raw answer id');
+  assert.ok(
+    !PG.rows.flat().some(v => v !== anonAid && v !== anaAid && /ana|devanon001|1234/i.test(String(v))),
+    'neither the name, the code nor the raw answer id is kept'
+  );
   assert.deepStrictEqual(JSON.parse(rows[0][6]), {
     r: {home: [1, 5], quiz: [2, 300], genus: [2, 40]},
     g: {Acropora: [1, 30, 'quiz', 1], Porites: [1, 10, 'learn', 0]},
