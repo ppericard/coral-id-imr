@@ -59,7 +59,7 @@ function dropRows_(tab, name, col){
   for (let i = v.length - 1; i >= 0; i--) if (lc_(v[i][0]) === k) { sh.deleteRow(i + 2); n++; }
   if (tab === 'Answers') dropHold_(name);
   if (tab === 'Answers' && n) statsDirty_();  // the pooled stats' fold starts again
-  if (tab === 'Reports' && n) repImgSweep_();  // the images of the reports that went (rule D7)
+  if (tab === 'Reports' && n) { repImgSweep_(); repAsideSweep_(); }  // the images and the aside rows of the reports that went (rule D7)
   return n;
 }
 // Renames the name in column `col` of tab `tab` (answers, reports): one write of the whole column.

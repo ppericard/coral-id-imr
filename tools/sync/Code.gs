@@ -2120,6 +2120,21 @@ function repImgSweep_(){
   for (let i = v.length - 1; i >= 0; i--) if (!ids.has(String(v[i][0]))) { im.deleteRow(i + 2); n++; }
   return n;
 }
+// Every aside row of a report that is gone is deleted from Events (rule D7): the gate sets a report's old-spelling cell aside
+// there (kind 'aside', Detail {rep: the report's id, cell}), with the cell's text, time and page; like its image, it never
+// outlives its report (a deleted account's reports, the removed-accounts cleanup). The aside rows of the cards (Detail
+// {k, s}) are not a report's and stay. Returns how many rows went.
+function repAsideSweep_(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), ev = ss.getSheetByName('Events'); if (!ev || ev.getLastRow() < 2) return 0;
+  const re = ss.getSheetByName('Reports'), ids = new Set(re && re.getLastRow() > 1 ? re.getRange(2, REP_ID + 1, re.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : []);
+  const v = ev.getRange(2, 3, ev.getLastRow() - 1, 5).getValues(); let n = 0;  // Kind … Detail
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (v[i][0] !== 'aside') continue;
+    let d = null; try { d = JSON.parse(String(v[i][4])); } catch (e) {}
+    if (d && d.rep != null && !ids.has(String(d.rep))) { ev.deleteRow(i + 2); n++; }
+  }
+  return n;
+}
 // The image of each report in `ids` goes (its row, and the mark in the Reports row): the reports of an account deleted
 // "keeping its answers" stay without the image, which could show its owner.
 function repImgDrop_(ids){
@@ -4567,7 +4582,7 @@ function dropRows_(tab, name, col){
   for (let i = v.length - 1; i >= 0; i--) if (lc_(v[i][0]) === k) { sh.deleteRow(i + 2); n++; }
   if (tab === 'Answers') dropHold_(name);
   if (tab === 'Answers' && n) statsDirty_();  // the pooled stats' fold starts again
-  if (tab === 'Reports' && n) repImgSweep_();  // the images of the reports that went (rule D7)
+  if (tab === 'Reports' && n) { repImgSweep_(); repAsideSweep_(); }  // the images and the aside rows of the reports that went (rule D7)
   return n;
 }
 // Renames the name in column `col` of tab `tab` (answers, reports): one write of the whole column.
@@ -5855,6 +5870,7 @@ const ONCE_ = {
       const v = re.getRange(2, 1, re.getLastRow() - 1, 2).getValues();
       for (let i = v.length - 1; i >= 0; i--) { const k = lc_(v[i][1]); if (k && gone[k] && (new Date(v[i][0]).getTime() || 0) <= gone[k]) { re.deleteRow(i + 2); b++; } }
     }
+    if (b) { repImgSweep_(); repAsideSweep_(); }  // what those reports left in the image and Events tabs (rule D7)
     return 'Replayed ' + a + ' orphan row' + (a === 1 ? '' : 's') + ' of devices with no answer left, Reports ' + b + ' row' + (b === 1 ? '' : 's') + ' of accounts deleted outright';
   },
   // removedcleanup-migration: end

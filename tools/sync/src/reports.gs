@@ -42,6 +42,21 @@ function repImgSweep_(){
   for (let i = v.length - 1; i >= 0; i--) if (!ids.has(String(v[i][0]))) { im.deleteRow(i + 2); n++; }
   return n;
 }
+// Every aside row of a report that is gone is deleted from Events (rule D7): the gate sets a report's old-spelling cell aside
+// there (kind 'aside', Detail {rep: the report's id, cell}), with the cell's text, time and page; like its image, it never
+// outlives its report (a deleted account's reports, the removed-accounts cleanup). The aside rows of the cards (Detail
+// {k, s}) are not a report's and stay. Returns how many rows went.
+function repAsideSweep_(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), ev = ss.getSheetByName('Events'); if (!ev || ev.getLastRow() < 2) return 0;
+  const re = ss.getSheetByName('Reports'), ids = new Set(re && re.getLastRow() > 1 ? re.getRange(2, REP_ID + 1, re.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : []);
+  const v = ev.getRange(2, 3, ev.getLastRow() - 1, 5).getValues(); let n = 0;  // Kind … Detail
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (v[i][0] !== 'aside') continue;
+    let d = null; try { d = JSON.parse(String(v[i][4])); } catch (e) {}
+    if (d && d.rep != null && !ids.has(String(d.rep))) { ev.deleteRow(i + 2); n++; }
+  }
+  return n;
+}
 // The image of each report in `ids` goes (its row, and the mark in the Reports row): the reports of an account deleted
 // "keeping its answers" stay without the image, which could show its owner.
 function repImgDrop_(ids){

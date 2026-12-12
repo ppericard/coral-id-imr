@@ -267,6 +267,25 @@ test('Code.gs (rule D7): an image goes with its report: account deleted with eve
   );
 });
 
+test('Code.gs (rule D7): a report cell set aside (old unit spelling) goes with its report, when its account is deleted', () => {
+  const s = signedIn();
+  s.post({name: 'Ben', pin: '5678', data: prog(1), summary: {}});
+  // Ana's report names a unit spelt as before the scheme, Ben's too: each cell is written blank and set aside in Events.
+  post(s, [rep('a1', {g: 'Acropora'}), rep('a2')]);
+  post(s, [rep('b1', {g: 'Porites'})], {rname: 'Ben', rpin: '5678'});
+  const aside = () => (s.sheets.Events ? s.sheets.Events.rows.slice(1) : []).filter(x => x[2] === 'aside').map(x => [x[9], x[3]]);
+  assert.deepStrictEqual(aside(), [
+    ['a1', 'report Expected: Acropora'],
+    ['b1', 'report Expected: Porites']
+  ]);
+  assert.strictEqual(s.post({dname: 'Ana', dpin: '1234', selfDelete: 1}).deleted, true);
+  assert.deepStrictEqual(aside(), [['b1', 'report Expected: Porites']], "Ana's aside row went with her report, Ben's stays");
+  assert.ok(
+    s.sheets.Events.rows.flat().every(c => !String(c).includes('Acropora')),
+    'nothing of the cell Ana sent is left in Events'
+  );
+});
+
 test('Code.gs (rule D7): a merge moves the images to the name they joined, no old anonymous id left', () => {
   const s = signedIn();
   post(s, [rep('m1', {img: img(40)})]);
