@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v302 (2026-12-12)
+
+The core block gains `unitSay` and `unitSayArt` (a unit's name inside a sentence: a fish family's singular, `sing` in `fish.json`, for "Find the Puffer" and "Yes, it's a Puffer") and reads that singular as one of a family's own typed names (`treeTypeNames`), and `treeGen` copies `sing` to the unit's record (REE-490, Pierre, 2026-12-11 14:36 and 14:39 Manila). Display wording and typed matching only: no answer is scored, replayed or counted differently, so every device replays as before
+
 ## v301 (2026-12-12)
 
 The Flounders and the Soles a look-alike pair (REE-514; Pierre, 2026-12-11 21:55 and 2026-12-12 06:18 Manila, with the FAO guide's Soleidae page as the public source): fish rules version 13 replays every fish player's log once, silently (rules D5, D6, D8), with the pair in the replay's units (`core.js` `treeReplayGen` over `fish.json`). The units' cache key moves to `sgen6`, so that replay reads the new `fish.json`, never units cached from the file before it

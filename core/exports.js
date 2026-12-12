@@ -4,6 +4,8 @@
     ratingAt,
     unitLabel,
     unitLabelIn,
+    unitSay,
+    unitSayArt,
     distOf,
     BENTHIC,
     BONUS,

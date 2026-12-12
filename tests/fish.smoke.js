@@ -441,7 +441,8 @@ async function findTheX(b, base, errs) {
       const [, t, ch, prompt, set] = Q,
         // answer.js: a read of a Find the X's tiles (the question checked here is that format; smokeAnswer answers it)
         tiles = [...document.querySelectorAll('#view .qstage.qfx .fxt [data-c]')];
-      ok(prompt === `Find the ${unameT(t)}`, `the prompt: ${prompt}`);
+      // a family's singular ("Find the Puffer"), a label with no singular worded around it (core.js unitSay)
+      ok(prompt === (unameMany(t) ? `Find one of the ${unameT(t)}` : `Find the ${unameSay(t).text}`), `the prompt: ${prompt}`);
       ok(ch.length === 4 && new Set(ch).size === 4 && ch.includes(t), `four units: ${ch}`);
       ok(
         ch.every(n => introReady(n) && !notMet.includes(n) && !rankOf(n)),
@@ -3574,11 +3575,11 @@ async function uiAndAccess(b, base, errs) {
       return {clown: line('clown'), clownfish: line('Clownfish'), damsel: line('damsel')};
     });
     if (
-      !/^✓ Yes, Anemonefish \(often called clownfish\): it's Damselfish/.test(oft.clown[0]) ||
+      !/^✓ Yes, Anemonefish \(often called clownfish\): it's a Damselfish/.test(oft.clown[0]) ||
       !oft.clown[1] ||
       oft.clown[2] ||
       oft.clownfish[0] !== oft.clown[0] ||
-      !/^✓ Yes, it's Damselfish/.test(oft.damsel[0]) ||
+      !/^✓ Yes, it's a Damselfish/.test(oft.damsel[0]) ||
       oft.damsel[1]
     )
       ui.push(`${width}px a name in common use typed: ${JSON.stringify(oft)}`);
@@ -3611,10 +3612,10 @@ async function uiAndAccess(b, base, errs) {
     });
     if (
       shared.sol[0] !== 'fish:family:Soldierfishes' ||
-      !/^✓ Yes, it's Soldierfishes/.test(shared.sol[1]) ||
+      !/^✓ Yes, it's a Soldierfish/.test(shared.sol[1]) ||
       shared.sol[2] !== '“Holocentridae” is also used for the Squirrelfishes.' ||
       shared.wr[0] !== '' ||
-      !/^✗ No, it's Wrasses/.test(shared.wr[1]) ||
+      !/^✗ No, it's a Wrasse/.test(shared.wr[1]) ||
       shared.wr[2] !== '“Holocentridae” names the Soldierfishes and the Squirrelfishes.' ||
       shared.wr[3] ||
       // the name index: razorfish, the Shrimpfishes' and some wrasses'; a species' name, its family's
@@ -3623,10 +3624,10 @@ async function uiAndAccess(b, base, errs) {
       shared.ini[2] !== '“razorfish” is a name of some Wrasses. It is also used for the Shrimpfishes.' ||
       shared.pipe[0] !== '' ||
       shared.pipe[2] !== '“razorfish” names the Shrimpfishes and some Wrasses.' ||
-      !/^✓ Yes, it's Wrasses/.test(shared.sp[1]) ||
+      !/^✓ Yes, it's a Wrasse/.test(shared.sp[1]) ||
       shared.sp[2] !== '“Peacock razorfish” is one of the Wrasses.' ||
       shared.cl[0] !== '' ||
-      !/^✗ No, it's Wrasses/.test(shared.cl[1]) ||
+      !/^✗ No, it's a Wrasse/.test(shared.cl[1]) ||
       shared.cl[2] !== '“razorfish” is a name of some Wrasses, not this one. It is also used for the Shrimpfishes.'
     )
       ui.push(`${width}px a shared name typed: ${JSON.stringify(shared)}`);

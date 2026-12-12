@@ -235,13 +235,15 @@ function treeTypeNamesRef(gen, drop = '', known = []) {
   // spelling step.
   Object.values(gen || {})
     .filter(g => !g.rank)
-    .forEach(g =>
+    .forEach(g => {
+      // the label's singular the record carries (sing), the unit's own name too
+      if (g.sing) add(typeNormAll(g.sing), g.id, g.sing, 0, oftOf(g, typeNormAll(g.name)), scOf(g, g.name));
       (g.names || [g.name]).forEach(
         (x, i) =>
           !(g.sciNames || []).includes(x) &&
           typeForms(x).forEach(y => add(typeNormAll(y), g.id, y, i, oftOf(g, typeNormAll(x)), scOf(g, x)))
-      )
-    );
+      );
+    });
   typeKnown(out, known);
   typeOff(out, known);
   return out;
@@ -310,13 +312,15 @@ function treeTypeNamesLen(gen, drop = '', known = []) {
   // spelling step.
   Object.values(gen || {})
     .filter(g => !g.rank)
-    .forEach(g =>
+    .forEach(g => {
+      // the label's singular the record carries (sing), the unit's own name too
+      if (g.sing) add(typeNormAll(g.sing), g.id, g.sing, 0, oftOf(g, typeNormAll(g.name)), scOf(g, g.name));
       (g.names || [g.name]).forEach(
         (x, i) =>
           !(g.sciNames || []).includes(x) &&
           typeForms(x).forEach(y => add(typeNormAll(y), g.id, y, i, oftOf(g, typeNormAll(x)), scOf(g, x)))
-      )
-    );
+      );
+    });
   typeKnown(out, known);
   typeOff(out, known);
   return out;
