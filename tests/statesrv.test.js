@@ -82,9 +82,10 @@ const rvElo = s =>
 
 test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
   // the rules versions that switched it on, and those in force (the corals' 20: a photo read down to its confirmed taxon,
-  // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md)
+  // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; the fish's 13: the Flounders and the
+  // Soles a look-alike pair, the same served model; docs/decisions/2026-12-12-flounders-soles-pair.md)
   const planned = {coral: 19, fish: 12, seaslug: 9},
-    inForce = {coral: 20, fish: 12, seaslug: 9};
+    inForce = {coral: 20, fish: 13, seaslug: 9};
   SUBJ.forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
     const on = C.rvsOf(s).filter(e => e.state === true);

@@ -15,6 +15,7 @@ import collections, concurrent.futures as cf, hashlib, json, os, re, sys, urllib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import photos
+import unitids  # the one way in to a content file: its units in the scheme (REE-256)
 
 import cliargs  # strict arguments (REE-385): --help exits 0, an unknown argument exits 2, before anything is listed, fetched or deleted
 USAGE = '''usage: python3 tools/r2_move.py [--verify | --apply] [--files PATH] [--img DIR]
@@ -31,8 +32,9 @@ IMG = arg('--img') or photos.IMG
 
 
 def kinds():
-    """{f: (kind, genus, own)} for every photo of img/ with an online original, from where data.json lists it."""
-    d = json.load(open(os.path.join(photos.ROOT, 'data.json'), encoding='utf-8'))
+    """{f: (kind, genus unit, own)} for every photo of img/ with an online original, from where data.json lists it (the genus is
+    the unit's id, coral:genus:Acropora, as the file's keys are read in the scheme)."""
+    d = unitids.load('data.json')
     out = {}
 
     def add(L, kind, g):

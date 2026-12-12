@@ -46,8 +46,34 @@ def obs_of(r):
     return int(r["o"].rsplit("/", 1)[-1]) if str(r.get("o", "")).rsplit("/", 1)[-1].isdigit() else None
 
 
-def world():
-    """(files of the repository, {subject: {observation id: reply or None}}, expected {photo: [reasons]})."""
+def scheme_spelling(files, inf):
+    """The same repository with every unit spelt as the scheme spells it (subject:rank:Key), written out here by hand, as the
+    builders will write the files: the corals' genera by their ids (each record carrying its name), the fish species by their
+    full ids, the sea slugs' families, genera and species by theirs."""
+    unit = lambda s, r, k: f"{s}:{r}:{k}"  # noqa: E731
+    out = json.loads(json.dumps(files))
+    out["data.json"]["gen"] = {unit("coral", "genus", "Acropora"): {"name": "Acropora", **out["data.json"]["gen"]["Acropora"]}}
+    for s in out["fish.json"]["species"]:
+        s["id"] = unit("fish", "species", s["id"])
+    for L in out["fish-game.json"]["photos"].values():
+        for p in L:
+            if p.get("sp"):
+                p["sp"] = unit("fish", "species", p["sp"])
+    sl = out["seaslug.json"]
+    sl["genera"] = [{"id": unit("seaslug", "genus", "Nudi"), "name": "Nudi", "family": unit("seaslug", "family", "Nudi")}]
+    key = "x" + re.sub(r"[^A-Za-z0-9]", "", inf["key"])
+    sl["species"] = [{"id": unit("seaslug", "species", "s5001"), "name": "Nudi unus", "inat": 5001},
+                     {"id": unit("seaslug", "species", key), "name": inf["name"], "inf": 1, "genus": unit("seaslug", "genus", "Nudi")}]
+    out["seaslug-game.json"]["photos"] = {unit("seaslug", "family", "Nudi"): [
+        {**p, "sp": (unit("seaslug", "genus", "Nudi") if p["sp"] == "g:Nudi" else unit("seaslug", "species", key)
+                     if p["sp"].startswith("x:") else unit("seaslug", "species", p["sp"]))}
+        for p in out["seaslug-game.json"]["photos"]["f:Nudi"]]}
+    return out
+
+
+def world(spelling="old"):  # noqa: C901
+    """(files of the repository, {subject: {observation id: reply or None}}, expected {photo: [reasons]}). The repository's
+    units are spelt as before the scheme ("old", which the tool reads through the scheme's reader) or as the scheme spells them."""
     import taxonomy
     acro, pav = taxonomy.inat_taxon("Acropora", "coral"), taxonomy.inat_taxon("Pavona", "coral")
     A, A1 = taxon(acro, "Acropora", "genus", (48460, 47534)), taxon(acro + 1, "Acropora florida", "species", (48460, 47534, acro))
@@ -146,8 +172,13 @@ def world():
         "curation.json": {"fish": {"exclude": {"fish-s001-cand-9": "excluded"}}, "seaslug": {}},
         "fish.json": {"species": [{"id": "s001", "inat": 1001}, {"id": "s002", "inat": 1002}]},
         "fish-game.json": {"photos": {"t01": fish}},
+        "seaslug.json": {"genera": [{"id": "g:Nudi", "name": "Nudi", "family": "f:Nudi"}],
+                         "species": [{"id": "s5001", "name": "Nudi unus", "inat": 5001},
+                                     {"id": "x:" + inf["key"], "name": inf["name"], "inf": 1, "genus": "g:Nudi"}]},
         "seaslug-game.json": {"photos": {"f:Nudi": slug}},
     }
+    if spelling == "scheme":
+        files = scheme_spelling(files, inf)
     replies = {"coral": C, "fish": F, "seaslug": N}
     want = {
         "acropora-wide-3": ["id_lost"], "acropora-wide-4": ["other_taxon"], "acropora-wide-5": ["deleted"],
@@ -168,8 +199,8 @@ def world():
 BASE = Path(tempfile.mkdtemp(prefix="photo-recheck-"))  # the repository, the cache and the report of a case; removed at the end
 
 
-def write_repo(files):
-    d = BASE / "repo"
+def write_repo(files, name="repo"):
+    d = BASE / name
     d.mkdir()
     for name, body in files.items():
         (d / name).write_text(json.dumps(body), encoding="utf-8")
@@ -195,9 +226,9 @@ def digest(d):
     return h.hexdigest()
 
 
-def fixture(extra=None):
-    files, replies, want = world()
-    repo = write_repo(files)
+def fixture(spelling="old", name="repo"):
+    files, replies, want = world(spelling)
+    repo = write_repo(files, name)
     cache = BASE / "cache.json"
     write_cache(cache, replies)
     return repo, cache, replies, want
@@ -222,6 +253,18 @@ def main(case):
                 "unchecked": rep["unchecked"], "primary": {x["f"]: x["primary"] for x in fail},
                 "predicates": {x["f"]: x["predicate"] for x in fail if x["f"] in ("acropora-wide-3", "fish-s001-cand-3", "fi3020",
                                                                                     "seaslug-5001-cand-3", "seaslug-Nudi-cand-6")}}
+    if case == "spellings":
+        # The same photos and replies, the repository's units spelt as before the scheme and as the scheme spells them: the same
+        # verdicts, the same report (REE-256: the tool reads either, through tools/unitids.py, and holds the scheme).
+        res = {}
+        for spelling in ("old", "scheme"):
+            repo, cache, replies, want = fixture(spelling, "repo-" + spelling)
+            out = BASE / ("out-" + spelling)
+            S, fail = pr.run(repo, out, pr.SUBJECTS, cache, "test", log=lambda m: None)
+            res[spelling] = {"got": verdicts(S, fail), "want": want, "summary": S, "md": (out / "report.md").read_text(),
+                             "tsv": (out / "failing.tsv").read_text(),
+                             "units": sorted({(r["f"], r.get("node")) for r in pr.inventory(repo)})}
+        return res
     if case == "predicates":
         # The verdict follows the fetchers' own predicates: patch one and the rows change with it.
         repo, cache, replies, want = fixture()

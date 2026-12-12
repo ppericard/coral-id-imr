@@ -449,6 +449,7 @@ def ref_play(fish, refs, codes):
     import fish_judge as J
     dim = {t['id'] for t in fish.get('teach') or [] if t.get('dimorph')}
     typ = J.typical_now()  # the typical-look families (Q456: partial and camouflage cap nothing there)
+    top = J.top_now()  # the families whose reference view is the top view (d caps nothing there, p at most 4)
     of, _ = entries(fish)
     out = []
     for sid, L in (refs or {}).items():
@@ -456,7 +457,8 @@ def ref_play(fish, refs, codes):
         for r in L:
             if not t or r.get('f') not in codes or not r.get('src'):
                 continue
-            e, jt = J.cap(codes[r['f']], t in dim or sid in J.phase_species(), r.get('rep'), typical=t in typ)
+            e, jt = J.cap(codes[r['f']], t in dim or sid in J.phase_species(), r.get('rep'), typical=t in typ,
+                          top=t in top)
             q = {k: v for k, v in r.items() if k != 'for'}
             q.update(e=e, jt=jt)
             if judged_sure(jt, e):
