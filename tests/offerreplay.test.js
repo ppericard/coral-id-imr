@@ -88,6 +88,23 @@ test("an opt-in set whose units are not met moves pl and not mt: the record's po
   setQ(q0);
   const I = OR.inputsFor(S, {mt, pl});
   assert.deepStrictEqual([I.pool, S.poolStamp(I.play), I.met], ['as is, ' + k + ' on', pl, 'as rebuilt']);
+  // the next answer on the same page: its storage brings the default settings back (Codex on #1942)
+  const {kept} = OR.keptOf({P0: P, u0: L[0], now: NOW, sl: {}, s: 'coral', TC: C});
+  OR.deviceSet(S, kept);
+  assert.strictEqual(S.pool().length, L.length, 'the set chosen for the row before is off again');
+  // a pool one unit off (an answered unit out of play) and a card shown: the card is searched on the pool the offers
+  // are made on (poolFor's, Codex on #1942)
+  const play = L.filter(n => n !== L[0]),
+    card = L[10],
+    m0 = S.introMap();
+  S.store.set(S.INTRO.KEY, {...m0, [card]: [40, 1, NOW - 1000, 's', 40]});
+  S.subjectLoad(S.SUBJ);
+  const C1 = S.offerCells(S.offerPlay(play)),
+    want = {mt: S.offerMetStamp(C1, S.offerPlay(play), S.introducedFn()), pl: S.poolStamp(play)};
+  S.store.set(S.INTRO.KEY, m0);
+  S.subjectLoad(S.SUBJ);
+  const J = OR.inputsFor(S, want);
+  assert.deepStrictEqual([J.pool, J.met, S.poolStamp(J.play)], ['one out', 'as rebuilt, one more, ready', want.pl]);
 });
 
 test('the records a device held, in the spelling of the deploy; a comeback apart', () => {
@@ -106,6 +123,10 @@ test('the records a device held, in the spelling of the deploy; a comeback apart
   assert.ok(P[C.unitIn(C.subjectOf('fish'), 'f:Angelfishes')], Object.keys(P).join(' '));
   // the answer's own unit, with no answer before, was met on its card; the first-launch answer as logged
   assert.deepStrictEqual(Object.keys(kept[C.subjKey('fish', 'intro')]), [u]);
+  // ready: it is being asked (model.js readyPart would wait INTRO.GAP answers: Codex on #1942)
+  assert.strictEqual(kept[C.subjKey('fish', 'intro')][u][1], 1);
+  // the settings written as the defaults
+  assert.deepStrictEqual(kept[C.subjKey('fish', 'quiz')], {});
   assert.strictEqual(kept[C.startKey('fish')].c, 'imr');
   // a record held for a wrong answer that named the unit counts no answer: its card is still restored (Codex on #1942)
   const held = OR.keptOf({
@@ -147,6 +168,14 @@ test('each answer replayed once by its answer id, as the sheet replays it (Codex
   );
   assert.deepStrictEqual(left, {duplicate: 1});
   assert.ok(seen[1][1] <= 1, 'the repeated answer counted once at most');
+  // in the order of the answers' time, whatever the sheet's (an offline device's answers come later: Codex on #1942)
+  const late = [];
+  await OR.replayed(
+    'fish',
+    [row('bbbbbbbbbbbbbbb1', 5), row('bbbbbbbbbbbbbbb2', 4)].map((x, i) => ({...x, r: 10 + i})),
+    (x, P0) => late.push([x.r, ((P0[C.LEVEL] || {}).ok || 0) + ((P0[C.LEVEL] || {}).ko || 0)])
+  );
+  assert.deepStrictEqual(late[0], [11, 0], 'the older answer first, with nothing before it');
 });
 
 test('a rebuilt record against the logged one, part by part', () => {

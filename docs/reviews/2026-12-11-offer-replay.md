@@ -90,8 +90,12 @@ players stopped without a word after its wait for the slot (its memory grows wit
 90 s on P14), so it was run again per player (its `players` option: P6, P14, P17), one process at a time, outside the
 slot after two long waits for it. After Codex's four findings on #1942 (the pool required before a candidate is taken, the
 IMR answer kept beside a later first-launch answer, a card for a unit only held for a wrong answer, each answer id
-replayed once), P6 and P17 were checked again and give the same figures; the extract holds no repeated answer id. P14's
-check and the rebuild were not run again.
+replayed once), P6 and P17 were checked again and give the same figures; the extract holds no repeated answer id. So
+they did after the second round (the answer's own unit ready on its card, the default settings written for each answer
+on a reused page, each player's answers in the order of their time, the met search on the pool poolFor reconciles).
+P14's check, the rebuild and #1914's reading (sections 3 and 4) were not run again after either round: their figures
+predate them. The rows those fixes can move there: first answers on a unit (its card now ready), answers after a row
+whose settings were inferred, and 7 coral rows logged after a later answer of the same player.
 
 ## 2. The check: the rows that logged their offers
 

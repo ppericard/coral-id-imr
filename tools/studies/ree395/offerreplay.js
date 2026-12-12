@@ -129,13 +129,17 @@ function keptOf({P0, u0, now, sl, v, s, TC, STM, name}) {
     u = inApp(u0),
     at = ((P[C.LEVEL] || {}).ok || 0) + ((P[C.LEVEL] || {}).ko || 0),
     // the answer's own unit, never answered before (a record held for a wrong answer naming it counts no answer: Codex
-    // on #1942), was met on its card
-    intro = P[u] && (P[u].ok || P[u].ko) ? {} : {[u]: [at, 0, now - 1000, 'c', at]};
+    // on #1942), was met on its card, and ready: it is being asked (model.js readyPart would otherwise wait INTRO.GAP
+    // answers; Codex on #1942)
+    intro = P[u] && (P[u].ok || P[u].ko) ? {} : {[u]: [at, 1, now - 1000, 'c', at]};
   return {
     u,
     kept: {
       [TC.subjKey(s, 'progress')]: P,
       [TC.subjKey(s, 'intro')]: intro,
+      // the settings: the defaults, written so a page reused for the next answer drops what inputsFor chose for this one
+      // (Codex on #1942)
+      [TC.subjKey(s, 'quiz')]: {},
       [TC.startKey(s)]: startRecOf(sl.fl, sl.im === 1),
       'reefid-anon-id': ANON,
       'reefid-account': name ? {name, pin: '0000'} : undefined,
@@ -177,13 +181,6 @@ function poolFor(app, pl) {
   if (out) return {play: play.filter(m => m !== out), how: 'one out'};
   return {play, how: 'not found'};
 }
-// The pool inputsFor reads while it looks for the units met: the page's, or the slate alone when that is the one pl names.
-const playNow = (app, pl) => {
-  const p = app.pool();
-  if (!pl || app.poolStamp(p) === pl) return p;
-  const s = slateOf(app);
-  return s && app.poolStamp(s) === pl ? s : p;
-};
 
 // The units met and ready the record names (mt): as rebuilt, else with one unit of play met more, on its card (ready at
 // once, or not yet), whose stamp is mt. The page's intro map is set and its views moved on (stateBump). {how}.
@@ -288,12 +285,15 @@ function inputsFor(app, sl) {
             if (ok()) return how('no mark');
             continue;
           }
-          const now = () => got(playNow(app, sl.pl))();
+          // the pool as reconciled with the record's pl (poolFor: the slate alone, one unit more or less), the one the
+          // offers are made on, for the stamp and the count (Codex on #1942)
+          const play = poolFor(app, sl.pl).play,
+            now = () => got(play)();
           if (now() === want && ok()) return how(name);
           // units met more: how many ready ones are missing, from the universe's size the record logs (o)
-          const k = O ? (O.N.n - app.offerCells(sorted(playNow(app, sl.pl))).n) / 4 : null;
+          const k = O ? (O.N.n - app.offerCells(sorted(play)).n) / 4 : null;
           if (k !== null && !(k >= 0 && k <= 2)) continue;
-          const one = oneMore(app, playNow(app, sl.pl), now, want, k);
+          const one = oneMore(app, play, now, want, k);
           if (one && ok()) return how(name, one.how);
         }
       }
@@ -382,14 +382,20 @@ async function replayed(s, rows, f, left = {}) {
   const LV = require(path.join(REPO, 'tools', 'studies', 'ree395', 'switchon', 'levels.js')),
     {gen, state} = LV.stateSetup(s);
   for (const p of [...new Set(rows.map(x => x.p))]) {
+    // in the order of the answers' time, the sheet's order between equal times (an offline device's answers reach the
+    // sheet after later ones: Codex on #1942)
     const seen = new Set(),
-      mine = rows.filter(x => {
-        if (x.p !== p) return false;
-        const id = x.row[C.LOG_RID];
-        if (typeof id !== 'string' || !id) return true;
-        if (seen.has(id)) return ((left.duplicate = (left.duplicate || 0) + 1), false);
-        return seen.add(id);
-      });
+      mine = rows
+        .map((x, i) => [x, i])
+        .filter(([x]) => x.p === p)
+        .sort((a, b) => a[0].row[1] - b[0].row[1] || a[1] - b[1])
+        .map(([x]) => x)
+        .filter(x => {
+          const id = x.row[C.LOG_RID];
+          if (typeof id !== 'string' || !id) return true;
+          if (seen.has(id)) return ((left.duplicate = (left.duplicate || 0) + 1), false);
+          return seen.add(id);
+        });
     let rep = null,
       done = 0;
     for (const x of mine) {
