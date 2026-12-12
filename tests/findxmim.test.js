@@ -92,6 +92,7 @@ function world({photos = FAM, e = entry(), met = () => true, bar = {}, seed = 3}
     confTerm: () => 0,
     FIND: {P: 1},
     uname: n => (G[n] || {}).name || n,
+    findAsk: n => `Find the ${(G[n] || {}).name || n}`, // the prompt's words are tests/findx.test.js's
     pick: a => a[Math.floor(rnd() * a.length)],
     shuffle: a => {
       const b = a.slice();
