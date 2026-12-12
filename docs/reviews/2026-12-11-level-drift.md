@@ -463,7 +463,7 @@ player is left out in turn. [measured]
 | Players equal, histories of 100+ | 0.00299 (0.0012 to 0.0036) | 0.000175 (0.00012 to 0.00031) |
 | Random-effects weights | 0.00186 (0.00045 to 0.0024); c = 1,551 answers | 0.000136; c infinite |
 | **The filter, judged on the rows the replay reads.** Answers pooled | 0.000168 | 0.000136 |
-| The filter fed those rows alone. Answers pooled; players equal | 0.000235; 0.000394 | the same rows |
+| The filter fed those rows alone. Answers pooled; players equal | 0.000263; 0.000175 | the same rows |
 | The filter judged on the other rows. Answers pooled | 0.0036 | none |
 | **The replay (a grid).** Answers pooled | 0.0001 | 0.0001 |
 | Players equal (every player; 100+) | 0.003; 0.003 | 0.0001; 0.0001 |
@@ -491,12 +491,12 @@ every answer). [measured]
 
 | History (answers) | Own drift | Gain, nats (per answer) | Where the gain falls | Under the counterfactuals: without the repeats, the start, the newly opened units |
 | --- | --- | --- | --- | --- |
-| Corals, 1,587 | 0.01 | 9.7 (+0.0061) | The first 100 answers hold 2.5 times their share; 43% of its answers show a colony seen before; no break | 2.4, 8.3, 11.1 |
-| Corals, 691 | 0.01 | 4.8 (+0.0069) | The first 5 answers on a unit hold 2.8 times their share (3.3 nats on 173 answers) | 6.1, 5.1, 3.4 |
-| Corals, 578 | 0.03 | 15.1 (+0.0261) | The Duel tab 8.4 nats (301 answers), four choices 5.6 (150); neither the start nor new units | 10.4, 15.5, 13.6 |
-| Corals, 136 | 0.03 | 5.7 (+0.0419) | 4.8 of the 5.7 nats in its first 100 answers | 6.1, **1.1**, **0.2** |
+| Corals, 1,587 | 0.01 | 9.7 (+0.0061) | The first 100 answers hold 2.5 times their share; 43% of its answers show a colony seen before; no break | 2.6, 8.3, 11.1 |
+| Corals, 691 | 0.01 | 4.8 (+0.0069) | The first 5 answers on a unit hold 2.8 times their share (3.3 nats on 173 answers) | 5.8, 5.1, 3.4 |
+| Corals, 578 | 0.03 | 15.1 (+0.0261) | The Duel tab 8.4 nats (301 answers), four choices 5.6 (150); neither the start nor new units | 10.3, 15.5, 13.6 |
+| Corals, 136 | 0.03 | 5.7 (+0.0419) | 4.8 of the 5.7 nats in its first 100 answers | 6.2, **1.1**, **0.2** |
 | Fish, 1,736 | 0.0003 | 2.7 (+0.0015) | Typed answers 2.0 nats | 2.0, 2.7, 2.6 |
-| Fish, 1,234 | 0.0003 | 2.2 (+0.0018) | Typed answers 3.1 nats | 2.2, 2.2, 1.8 |
+| Fish, 1,234 | 0.0003 | 2.2 (+0.0018) | Typed answers 3.1 nats | 2.1, 2.2, 1.8 |
 
 The eleven other coral histories gain 0.8 nats at most, six of them nothing; the ten other fish histories 1.3 at
 most. Of the four coral histories that ask, the replay reads 1,587, 154, 203 and 51 answers.
@@ -568,7 +568,7 @@ The players-equal estimate of the level's drift, estimated again. [measured]
 | | Corals | Fish |
 | --- | --- | --- |
 | As it is | 0.00299 | 0.000175 |
-| C1, without the repeats (they neither move the level nor are judged) | 0.00309 | 0.000154 |
+| C1, without the repeats (they neither move the level nor are judged) | 0.00381 | 0.000163 |
 | C2, without the first 100 answers in the judgment | 0.00117 | 0.000144 |
 | C3, without the newly opened units' answers in the judgment | **0.00043** | 0.000168 |
 | C3, the unit part's starting spread searched too | 0.00309 (spread 0.30; fitted 0.43) | 0.000193 (0.42; 0.46) |
@@ -578,10 +578,19 @@ The players-equal estimate of the level's drift, estimated again. [measured]
 | C7, the player's starting spread searched too | 0.00312 (0.64; fitted 0.72) | 0.000186 (0.88; 0.83) |
 | C8, judged on the rows the replay reads (answers pooled) | 0.00539 (0.000168) | the same rows |
 
+**Corrected after Codex on #1922.** An answer the filter refuses (`side.learn`: C1 and C8's "alone") grew the level's
+and the unit's variance by the drift all the same, so the refused answers widened the state they were meant to leave
+alone. The filter now leaves the state as it was for such an answer (no mean, no variance, no volatility step;
+`levelfit.py` `predict`, with a test on a filter that carries a drift). Question 1 was run again on the same rows (2 to
+16,225, cut from the sheetdata extract of rows 2 to 16,343). Only the refusing counterfactuals moved: C1 (corals 0.00309
+to 0.00381, fish 0.000154 to 0.000163; the own drifts and gains of the histories in 3.2's last column), and C8's
+"fed those rows alone" for the corals (answers pooled 0.000235 to 0.000263; players equal 0.000394 to 0.000175). Every
+other figure of question 1, and every figure of the other questions, is identical. No reading changes direction.
+
 **Reading** [inferred].
 
 - **Not the repeats, not the spreads, not the unit's drift.** C1, C3's spread, C4 and C7 leave the corals' value
-  where it was.
+  near where it was (C1 raises it from 0.00299 to 0.00381, none of them lowers it).
 - **The drift pays on the answers where only the level speaks.** Without the first answers on a unit in the
   judgment the corals' value falls sevenfold, to 2.4 times the fish's. On a unit a player has practised, the unit
   part has learned what the level got wrong; on a unit just opened the prediction is the level alone, and a level
@@ -628,8 +637,8 @@ model holds no difficulty of the photo. The unsplit figure is the one to read.
 
 ### 4.3 M3 and M4: the drift does not stand in for the memory
 
-- **M3.** Without the repeats the corals' drift is 0.00309 against 0.00299 (C1). The one history where repeats
-  hold much of the gain is the 1,587-answer one (9.7 nats with them, 2.4 without).
+- **M3.** Without the repeats the corals' drift is 0.00381 against 0.00299 (C1). The one history where repeats
+  hold much of the gain is the 1,587-answer one (9.7 nats with them, 2.6 without).
 - **M4, in the state's replay** [measured]. The drift's best value with no memory and with today's memory: answers
   pooled 0.0001 and 0.0003 (corals), 0.0001 and 0.0001 (fish); players equal 0.003 and 0.003, 0.0001 and 0.0001.
   The memory's best spread on the returns, at three drifts:

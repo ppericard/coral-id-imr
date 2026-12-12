@@ -346,13 +346,16 @@ def predict(rows, M, facs, side=None):
     a, d, vd, out = 0.0, {}, {}, []
     for i, r in enumerate(rows):
         g, u = guess(r), r['u']
-        if vol:
-            va += vol.q
+        # an answer learn refuses is predicted from the state with the drift it would add, and then leaves the state as it
+        # was: no mean, no variance (not the drift's growth either), no volatility step
+        moves = not (learn and not learn(r))
+        va0 = va + (vol.q if vol else 0.0) + q[0]
+        if moves:
+            va = va0
         ws = [w(r) for _, w, _ in slopes]
-        va += q[0]
         m = pooled_eta(r, M, facs) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
         vu = vd.get(u, vu0) + q[1]
-        V = va + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
+        V = va0 + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
         # a player's own parts (own:<key>), each [mean, variance] from 0 and its level's spread at its first answer
         mine = [st.setdefault(k, [0.0, v0]) for keys, v0, st in owns for k in keys(r)]
         m, V = m + sum(x[0] for x in mine), V + sum(x[1] for x in mine)
@@ -362,21 +365,22 @@ def predict(rows, M, facs, side=None):
         d1 = (1 - g) * s * (1 - s)
         grad = (r['y'] - p) * d1 / (p * (1 - p))
         h = d1 * d1 / (p * (1 - p))
-        if learn and not learn(r):
-            grad = h = 0.0
-        den = 1 + V * h
-        if vol:
-            vol.step(grad, h, V - vol.q)
-        a += va * grad / den
-        d[u] = d.get(u, 0.0) + vu * grad / den
-        va -= va * va * h / den
-        vd[u] = vu - vu * vu * h / den
-        for w, x in zip(ws, slopes):
-            v = x[2][1]
-            x[2][0] += w * v * grad / den
-            x[2][1] = v - w * w * v * v * h / den
-        for x in mine:
-            x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
+        if moves:
+            den = 1 + V * h
+            if vol:
+                vol.step(grad, h, V - vol.q)
+            a += va * grad / den
+            d[u] = d.get(u, 0.0) + vu * grad / den
+            va -= va * va * h / den
+            vd[u] = vu - vu * vu * h / den
+            for w, x in zip(ws, slopes):
+                v = x[2][1]
+                x[2][0] += w * v * grad / den
+                x[2][1] = v - w * w * v * v * h / den
+            for x in mine:
+                x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
+        else:
+            h = 0.0
         if trace:
             trace(i, r, {'a': a, 'va': va, 'd': d, 'vd': vd, 'slopes': {x[0]: x[2] for x in slopes}, 'h': h})
     return out

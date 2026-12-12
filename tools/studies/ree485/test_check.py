@@ -60,6 +60,22 @@ def main(seed):
     L.predict(rows, M, FACS, {'learn': lambda r: False, 'trace': lambda i, r, st: states.append((st['a'], st['va']))})
     half = []
     P = L.predict(rows, M, FACS, {'learn': lambda r: not r['odd'], 'trace': lambda i, r, st: half.append(st['a'])})
+    # with a drift on the root and the unit: a refused answer leaves every variance as it was (Codex on #1922), so a
+    # filter that refuses every answer holds its start, and one that refuses the odd answers is, after each of them, as it
+    # was before it, and gives later answers the variances of a filter that never saw the refused ones
+    qd = {'q': (0.002, 0.001)}
+    held = []
+    L.predict(rows, M, FACS, dict(qd, learn=lambda r: False, trace=lambda i, r, st: held.append((st['a'], st['va'], dict(st['vd'])))))
+    seen = []
+    L.predict(rows, M, FACS, dict(qd, learn=lambda r: not r['odd'], trace=lambda i, r, st: seen.append((st['a'], st['va'], dict(st['vd'])))))
+    accepted = [r for r in rows if not r['odd']]
+    alone = []
+    L.predict(accepted, M, FACS, dict(qd, trace=lambda i, r, st: alone.append((st['a'], st['va'], dict(st['vd'])))))
+    out['learn_drift'] = {
+        'never_moves': all(a == 0.0 and va == 0.8**2 and not vd for a, va, vd in held),
+        'odd_rows_keep_state': all(seen[i] == seen[i - 1] for i in range(1, len(seen), 2)),
+        'same_as_without_them': [s for i, s in enumerate(seen) if not rows[i]['odd']] == alone,
+    }
     out['learn'] = {
         'never_moves': all(a == 0.0 and va == 0.8**2 for a, va in states),
         'odd_rows_move_nothing': all(half[i] == half[i - 1] for i in range(1, len(half), 2)),
