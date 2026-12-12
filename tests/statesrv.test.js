@@ -23,11 +23,19 @@ const rng = seed => () => {
 const normal = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R());
 const SUBJ = ['coral', 'fish', 'seaslug'];
 
-// The served models, as the sheet's copy holds them (tools/sync/src/statemodel.gs).
+// The models the sheet holds, as its two tables hold them: the models of the switch-on (tools/sync/src/statemodel.gs,
+// STM0) and the refit's (tools/sync/src/staterefit.gs: REE-478, switched on 2026-12-11). STM: the models it serves, each
+// subject's the one its rules in force name (core.js stateServing, Code.gs stmNow_).
 const GS = fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
 const gsModels = () =>
   new Function(/\nconst STATE_MODEL_ = (\{.*\});\n$/.test(GS) ? GS.replace('\nconst STATE_MODEL_ = ', '\nreturn ') : 'throw 1')();
-const STM = gsModels();
+const STM0 = gsModels();
+const gsRefit = () =>
+  new Function(
+    fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'staterefit.gs'), 'utf8').replace('\nconst STATE_REFIT_ = ', '\nreturn ')
+  )();
+const REFIT = gsRefit();
+const STM = C.stateServing([STM0, REFIT]);
 
 // A made-up log in the replay's row layout (tests/state.test.js fixedLog's shape), on coral units, with photos.
 const UNITS = ['coral:genus:Aa', 'coral:genus:Bb', 'coral:genus:Cc', 'coral:genus:Dd'];
@@ -83,17 +91,23 @@ const rvElo = s =>
 test('the switch is on in every subject: its rules version says state, names the served model, and every replay takes it', () => {
   // the rules versions that switched it on, and those in force (the corals' 20: a photo read down to its confirmed taxon,
   // the same served model; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md; the fish's 13: the Flounders and the
-  // Soles a look-alike pair, the same served model; docs/decisions/2026-12-12-flounders-soles-pair.md)
+  // Soles a look-alike pair, the same served model; docs/decisions/2026-12-12-flounders-soles-pair.md; then the refit of
+  // REE-478, a further entry per subject naming its refitted model: core.js STATE_REFIT, tests/staterefit.test.js).
   const planned = {coral: 19, fish: 12, seaslug: 9},
-    inForce = {coral: 20, fish: 13, seaslug: 9};
+    inForce = {coral: 21, fish: 14, seaslug: 10};
+  assert.strictEqual(C.STATE_REFIT, true, 'the refit is switched on');
   SUBJ.forEach(s => {
     assert.strictEqual(C.stateOn(s), true, s);
     const on = C.rvsOf(s).filter(e => e.state === true);
     assert.deepStrictEqual(
       on.map(e => [e.v, e.sv, e.msg]),
-      [[planned[s], STM[s].v, null]],
-      s + ': one entry, the planned one, naming the served model, no card (rules D5, D6)'
+      [
+        [planned[s], STM0[s].v, null],
+        [inForce[s], REFIT[s].v, null]
+      ],
+      s + ': the planned entry, naming the model of the switch-on, then the refit’s, naming its own; no card (rules D5, D6)'
     );
+    assert.strictEqual(STM[s], REFIT[s], s + ': the sheet serves the refitted model');
     assert.strictEqual(C.rvOf(s), inForce[s], s + ': the last of its list');
     assert.strictEqual(C.stateSv(s, C.rvOf(s)), STM[s].v, s + ': the rules in force name the served model');
     assert.strictEqual(rvElo(s), planned[s] - 1, s + ': the Elo up to the version before');
@@ -172,7 +186,7 @@ test('with the switch on: every replay takes the served model, its photos named 
     assert.deepStrictEqual(G.sc, [STM.coral.c, STM.coral.sc.t0, STM.coral.sc.k]);
     assert.ok(Object.keys(G.sm).length > 3, 'the photo memory kept, by observation');
     assert.ok(Object.keys(G.sm).every(k => /^(i\d+|ph\d+\.jpg)$/.test(k)));
-    assert.deepStrictEqual(STM.coral.b[0].nodes, gsModels().coral.b[0].nodes, 'the served model never moves');
+    assert.deepStrictEqual(STM.coral.b[0].nodes, gsRefit().coral.b[0].nodes, 'the served model never moves');
   }));
 
 test('the scale: Elo-type, 174 points per logit around the typical level, the corals divided by their factor', () => {
@@ -191,8 +205,17 @@ test('the scale: Elo-type, 174 points per logit around the typical level, the co
     close(C.eloShow(t0 + 1, sc) - C.eloShow(t0, sc), 174, 1, s);
     close(C.stateLv(sc, c + 1) - C.stateLv(sc, c), 1 / k, 1e-4, s);
   });
-  close(STM.coral.sc.k, 1.1748, 1e-4, 'the corals: the photo memory factor');
-  close(C.eloShow(STM.coral.sc.t0 + 1 / STM.coral.sc.k, C.stateSc(STM.coral)) - C.eloShow(STM.coral.sc.t0, C.stateSc(STM.coral)), 148, 1);
+  // the corals' factor is their photo memory's, of the fit each model was made with
+  const mem = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/photo-memory/state.json'), 'utf8')),
+    refit = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/refit/state.json'), 'utf8'));
+  close(STM0.coral.sc.k, mem.subjects.coral.unshrunk.k, 1e-4, 'the corals of the switch-on: the photo memory factor');
+  close(STM.coral.sc.k, refit.subjects.coral.mem.k, 1e-4, 'the corals: the refit’s photo memory factor');
+  close(
+    C.eloShow(STM.coral.sc.t0 + 1 / STM.coral.sc.k, C.stateSc(STM.coral)) - C.eloShow(STM.coral.sc.t0, C.stateSc(STM.coral)),
+    174 / STM.coral.sc.k,
+    1,
+    'a logit of the corals state is 174 / k points'
+  );
   assert.strictEqual(STM.fish.sc.k, 1);
   // no scale, or a broken one: the identity
   assert.strictEqual(C.stateLv(undefined, 0.42), 0.42);
@@ -374,18 +397,18 @@ test('the served models: built from the committed studies, the corals with their
     mem = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/photo-memory/state.json'), 'utf8')),
     pri = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/studies/ree395/switchon/priors.json'), 'utf8'));
   const k = mem.subjects.coral.unshrunk.k;
-  close(STM.coral.c, pr6.subjects.coral.model.c * k, 1e-4);
-  assert.deepStrictEqual(STM.coral.p.photo, [mem.subjects.coral.unshrunk.estimate[2], mem.subjects.coral.unshrunk.estimate[3]]);
-  close(STM.coral.p.unit[0], pr6.subjects.coral.model.p.unit[0] * k, 1e-4);
-  assert.strictEqual(STM.fish.p.photo, undefined, 'the fish keep no memory');
+  close(STM0.coral.c, pr6.subjects.coral.model.c * k, 1e-4);
+  assert.deepStrictEqual(STM0.coral.p.photo, [mem.subjects.coral.unshrunk.estimate[2], mem.subjects.coral.unshrunk.estimate[3]]);
+  close(STM0.coral.p.unit[0], pr6.subjects.coral.model.p.unit[0] * k, 1e-4);
+  assert.strictEqual(STM0.fish.p.photo, undefined, 'the fish keep no memory');
   // the sea slugs: no data of their own, the coarser level's spread (the corals' and the fish's pooled)
   const sq = (a, b) => Math.sqrt((a * a + b * b) / 2);
-  close(STM.seaslug.p.unit[0], sq(STM.coral.p.unit[0], STM.fish.p.unit[0]), 1e-4);
-  close(STM.seaslug.p.root[0], sq(STM.coral.p.root[0], STM.fish.p.root[0]), 1e-4);
-  close(STM.seaslug.c, (STM.coral.c + STM.fish.c) / 2, 1e-4);
-  assert.deepStrictEqual(STM.seaslug.b, []);
+  close(STM0.seaslug.p.unit[0], sq(STM0.coral.p.unit[0], STM0.fish.p.unit[0]), 1e-4);
+  close(STM0.seaslug.p.root[0], sq(STM0.coral.p.root[0], STM0.fish.p.root[0]), 1e-4);
+  close(STM0.seaslug.c, (STM0.coral.c + STM0.fish.c) / 2, 1e-4);
+  assert.deepStrictEqual(STM0.seaslug.b, []);
   SUBJ.forEach(s => {
-    const M = STM[s];
+    const M = STM0[s];
     assert.ok(/^m[0-9a-z]+$/.test(M.v), s);
     assert.strictEqual(
       M.v,
@@ -400,6 +423,31 @@ test('the served models: built from the committed studies, the corals with their
   assert.ok(!/"dev"|kj7|"name"/i.test(txt));
 });
 
+test('the computed guess served: the corals’ class rates alone, only while their acceptance passes (REE-438)', () => {
+  const G = pass => ({
+    subjects: {
+      coral: {
+        classes: {passes: pass, q0: {all: 0.7, look: 1, form: 0.68, far: 0.22}},
+        gs: {q0: {all: 0.66}, q: {a: {b: 0.5}}, u: {a: [['b'], ['f']]}}
+      },
+      fish: {classes: {passes: true, q0: {all: 0.7}}, gs: {q0: {}, q: {}, u: {}}}
+    }
+  });
+  assert.deepStrictEqual(
+    SRV.guessOf(G(true), 'coral'),
+    {q0: {all: 0.7, look: 1, form: 0.68, far: 0.22}, u: {a: [['b'], ['f']]}},
+    'the class rates and the descriptors, no pair of its own'
+  );
+  assert.strictEqual(SRV.guessOf(G(false), 'coral'), null, 'its acceptance does not pass: none');
+  assert.strictEqual(SRV.guessOf(G(true), 'fish'), null, 'a subject the decision does not name: none, whatever its figures');
+  // the models of the switch-on carry no block; the refit's corals carry theirs, which passed (tests/staterefit.test.js)
+  SUBJ.forEach(s => assert.ok(!('gs' in STM0[s]), s));
+  assert.deepStrictEqual(
+    SUBJ.filter(s => 'gs' in STM[s]),
+    ['coral']
+  );
+});
+
 test("a rules version's model: the one its sv names, never an earlier fit's (stateModelOf, stateFor)", () => {
   const L = C.rvsOf('fish'),
     e1 = {v: C.rvOf('fish') + 1, at: '2026-12-08', why: 'test', msg: null, state: true, sv: 'mfirst'},
@@ -409,7 +457,8 @@ test("a rules version's model: the one its sv names, never an earlier fit's (sta
     const old = {fish: {...STM.fish, v: 'mfirst'}};
     assert.strictEqual(C.stateSv('fish', e1.v), 'mfirst');
     assert.strictEqual(C.stateSv('fish', e2.v), STM.fish.v);
-    assert.strictEqual(C.stateSv('fish', e1.v - 1), STM.fish.v, "the switch-on's own entry: the model served today");
+    assert.strictEqual(C.stateSv('fish', e1.v - 1), STM.fish.v, 'the entry in force before: the model served today');
+    assert.strictEqual(C.stateSv('fish', 12), STM0.fish.v, "the switch-on's own entry: the model served then");
     assert.strictEqual(C.stateSv('fish', rvElo('fish')), '', 'none before it');
     assert.strictEqual(C.stateModelOf('fish', e2.v, old), null, "the earlier fit's model under the refit's version: none");
     assert.strictEqual(C.stateFor('fish', e2.v, old, {}), undefined);
@@ -422,12 +471,12 @@ test("a rules version's model: the one its sv names, never an earlier fit's (sta
 });
 
 test('a refit is a rules version: a version that switches the state on names the model it was made with', () => {
-  // While off this holds by having no such entry; the switch-on entry carries sv: STATE_MODEL_'s v, and a refit appends a
-  // new one (rule D5), so every player is replayed with the model the sheet serves.
+  // The switch-on entry named the model served then; a refit appends a new one naming the refit's (rule D5), so every
+  // player is replayed with the model the sheet serves, and each earlier entry keeps the fit it was made with.
   SUBJ.forEach(s =>
     C.rvsOf(s)
       .filter(e => e.state)
-      .forEach(e => assert.strictEqual(e.sv, STM[s].v, s + ' rules version ' + e.v))
+      .forEach(e => assert.ok(/^m[0-9a-z]+$/.test(e.sv), s + ' rules version ' + e.v + ' names a model'))
   );
   const last = s =>
     C.rvsOf(s)

@@ -322,8 +322,12 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated parts, served only when the acceptance switches them on; none did on the log of 2026-12-09. Without the
   block, without a wrong alternative offered, or for a name typed, g is as before (1 / k, 0 typed). The rates are
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
-  block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
-  the fish's not yet).
+  block yet, and switching it on is a rules version per subject whose acceptance passes. Pierre decided the corals' at
+  the next refit, class rates only (2026-12-10, REE-438): `tools/studies/ree395/switchon/served.js` `GUESS_SERVED`
+  serves the class rates and the units' descriptors, no pair of its own, only where that form passes its test. At the
+  refit of 2026-12-11, judged on the players with 100 judged answers, it passes for the corals (+0.0061, 10 players
+  better and 3 worse, p 0.002) and is in their refitted model, switched on (below); the fish's was read and does not
+  pass (p 0.14).
 - **The photo node and its descriptor prior, switched off** (REE-494; the
   [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
   (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
@@ -336,7 +340,32 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
   logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
   predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
-  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
+  the refit of 2026-12-11 carries it, switched on (next). A replay under a model that reads descriptors takes its
+  photo records from the subject's game file too (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs`
+  `statePm_`), so the sheet reads what the game's own question reads; under any other model a replay reads the files
+  it read before.
+- **The refit of 2026-12-11, switched on** (REE-478; the
+  [decision](decisions/2026-12-11-engine-refit.md), the [note](reviews/2026-12-11-engine-refit.md),
+  `tools/studies/ree395/refit/`). The models of every subject estimated again on the whole log by player, with the
+  recipe Pierre decided: one pair of process noises for every subject, estimated with each answer weighing the same
+  (the level's 0.000125 an answer, where the corals served 0.000347 and the fish 0.00158: the band's floor goes from
+  ±70 to ±60 and from ±122 to ±65 points); the corals' photo memory kept (spread 0.643); a part per photo for the
+  corals and the fish, with the fish's descriptor prior; the corals' computed guess. Each part passed its test on
+  players left out, judged on those with 100 judged answers. The sheet holds these models in a second table
+  (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`)
+  beside `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`, true since 2026-12-11 (Pierre,
+  21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien»): each subject's rules end with a
+  version that names its refitted model (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10), and the sheet
+  serves and replays with the model each subject's rules name (`stateServing`, `Code.gs` `stmNow_`). Every player is
+  replayed from the first answer of their log, silently (`tests/staterefit.test.js`). Going back is a further
+  version that names the models of before, never a version taken away. The first-launch priors are read from the
+  model being built (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own
+  pooled mean. **The readers' scale of a refitted model is defined from the model, the same way for every subject**
+  (Pierre, 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»; the note's
+  section 17.1): a level is the log-odds of a right answer, luck aside, on the subject's median photo in the
+  standard question (one photo, four plausible names). The typical level a model serves is its pooled mean minus
+  that photo's difficulty, over k (`served.js` `typicalOf`, `refit.js` `photoRef`, `state.json` `scale`): corals
+  0.8375, fish 1.2767, sea slugs 1.1654. No player's level enters it.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
@@ -376,7 +405,12 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   curve when the fit has one. Every number is estimated from the pooled answers by the offline fits
   (`tools/studies/ree395/rewrite-pr5/params.json`, `tools/studies/ree395/rewrite-pr6/state.json`,
   `tools/studies/ree395/photo-memory/state.json`, `tools/studies/ree395/switchon/priors.json`); the sheet serves them
-  (above).
+  (above). **A refit** estimates them again and is a rules version per subject naming its model (rule D5). That of
+  2026-12-11 ([decision](decisions/2026-12-11-engine-refit.md)) read every row from the first, each answer linked to its
+  player (`tools/sheetdata/`). It estimated the two noises and the memory with each player weighing the same
+  (`tools/studies/ree395/rewrite-pr6/replay.js` `--weigh players`). The fish's root noise went from 0.00158 to 0.000148 per answer. The
+  corals' result, a noise of 0.004 that two players carry and no memory, waits on Pierre (the note's section 6). The time
+  block and the readers' scale were kept as fitted on rows 4268 to 11748.
 - **What it leaves aside, on purpose**: a smaller fault's size weighs no state step (a step size set by hand; it still
   weighs the bar). Parts keep no covariance between them.
 
