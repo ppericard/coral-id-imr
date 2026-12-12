@@ -696,7 +696,7 @@ test('the sheet: the replay units over one cache value are kept in parts; the st
     s = loadCodeGs({fetch: m.fetch, cacheMax: 100 * 1024}),
     st1 = C.structStamp(S, FK, PAIRSK),
     gen1 = C.treeReplayGen(C.contentApply(S, FK, PAIRSK)),
-    key = () => Object.keys(s.cache).filter(k => k.startsWith('sgen5:fish~s:') && !k.includes('#'));
+    key = () => Object.keys(s.cache).filter(k => k.startsWith('sgen6:fish~s:') && !k.includes('#'));
   assert.ok(JSON.stringify({gen: gen1, st: st1}).length > 100 * 1024, 'over one cache value');
   assert.strictEqual(s.ctx.subjStKept_('fish'), null, 'nothing cached yet: no stamp, nothing fetched');
   assert.strictEqual(m.n.fish, 0);

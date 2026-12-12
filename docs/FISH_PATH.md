@@ -621,7 +621,8 @@ Decided from the admin pooling study:
 - **Declared family groups** (Pierre, 2026-11-06, from experience; the IMR instance's layer `look`, ARCHITECTURE.md "Fish
   content"): Butterflyfishes ↔ Angelfishes; Snappers ↔ Coral Breams ↔ Emperors; Parrotfishes ↔ Wrasses (some wrasse
   species only: at species level the pair will hold only for those); Soldierfishes ↔ Squirrelfishes ↔ Cardinalfishes;
-  Triggerfishes ↔ Filefishes. The seeds of the traps and the confusion groups until pooled fish answers exist.
+  Triggerfishes ↔ Filefishes. Flounders ↔ Soles (Pierre, 2026-12-11 and 2026-12-12, with the FAO guide's Soleidae page:
+  [the decision](decisions/2026-12-12-flounders-soles-pair.md)). The seeds of the traps and the confusion groups until pooled fish answers exist.
 - Candidates to define at species level, no species chosen yet (never invented): some dwarf angelfish against some dark
   damselfish; some yellow butterflyfish against some yellow rabbitfish (Pierre, 2026-11-04).
 - Engine support comes with the species level and the logging of fish answers (ROADMAP).
