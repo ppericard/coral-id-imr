@@ -372,6 +372,9 @@ function statsFold_(o){
     Object.keys(S.R).forEach(x => { if (!(x in S.D)) ras[x] = [Math.round(S.R[x][0] * 100) / 100, S.R[x][1]]; });
     admin = JSON.stringify({ras: ras, skip: S.skip});
   }
+  // The reply kept by its stamp (statsKeepPlan_), prepared before the lock: a delta on the last one kept, or whole.
+  let keep = null;
+  if (served !== null) { try { keep = statsKeepPlan_(tab, served); } catch (e) { keep = null; } }
   // Written under the script lock, which every rewrite of the log and every delete, merge or archive
   // holds: one of them while this run read the log, or now, and nothing is written (what this run folded is stale; the
   // next run rebuilds), so a fold never puts back what a delete just blanked (rule D7). The lock busy: the next run.
@@ -389,6 +392,7 @@ function statsFold_(o){
       statsPut_(tab, 4, ['admin', VERSION, at, S.c, S.roster, stamp], admin);
       statsPut_(tab, 2, ['served', VERSION, at, S.c, S.roster, stamp], served);
       try { cacheBigPut_(CacheService.getScriptCache(), KEY, served, STATS.TTL); } catch (e) {}
+      if (keep) { try { statsKeepPut_(tab, keep, S.c, S.roster); } catch (e) {} }  // a failure costs the reply nothing
     }
   } finally { lock.releaseLock(); }
   tim_('stats fold', t0, read, LOG.length);
@@ -408,5 +412,160 @@ function statsFoldRun_(log){
       if (r.caught && (r.built === 'missing' || r.built === 'new version')) log('pooled stats (' + name + '): snapshot built for v' + VERSION + ' (' + r.rows + ' answer rows, ' + r.runs + ' run' + (r.runs === 1 ? '' : 's') + ', last one ' + r.ms + ' ms)');
     } catch (e) { log('pooled stats (' + name + ') fold failed: ' + e.message); }
   });
+}
+// The replies kept (REE-516; docs/decisions/2026-12-12-offer-replay-inputs-kept.md). Each reply the fold writes to be served (row 2) is
+// kept once, by its stamp (keptStamp_), in the subject's own tab from row KEPT.FROM down, so an offline replay of the
+// offers (REE-462) can give a device the pooled statistics it held: the selection record's ps (model.js statsStamp)
+// names them. Read offline only (tools/sheetdata/statskept.js): nothing served, scored or replayed reads them.
+// A kept row: Part "kept", Version, Updated (when kept, as ISO text to the millisecond, which a read of formatted
+// values keeps), Rows and Roster (the fold's, as row 2), Note (the stamp, then
+// " on <stamp>" for a delta, then the characters of its text), then from column G the text as gzip in base64 (zip64_),
+// in cells as row 2's. The text is the reply whole, or a delta on the reply kept just before it (keptDelta_: the
+// photos, pairs and unit offsets that changed or went, a photo moved only by its unit's offset as one character, the
+// rest whole) when that is under half its length and gives back the reply to the character (keptApply_); whole again
+// after KEPT.CHAIN deltas. Retention (statsKeepTrim_): KEPT.CHARS characters of text a subject, KEPT.DAYS days and
+// KEPT.MAX rows at most, the oldest dropped first, the first row left written whole. The budget keeps the rows near 8%
+// of the spreadsheet's text (docs/spec/sync.md "The replies kept"). The reply holds no
+// player (rule D2): photo ratings, pairs, offsets, photo memory and format offsets pooled over every answer; a delete,
+// merge or archive leaves the kept rows as they are (rule D7: the pooled photo statistics) and blanks rows 2 to 4.
+// Measured on the sheet: the corals' reply about 200,000 characters, the fish's about 556,000; gzip in base64 takes
+// about 23% of that (the fish's: about 127,000 characters, 3 cells; docs/spec/sync.md "The replies kept").
+const KEPT = {FROM: 5, PART: 'kept', DAYS: 30, MAX: 3000, CHARS: 300000, CHAIN: 200, HALF: 0.5};
+const keptStamp_ = json => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, json, Utilities.Charset.UTF_8)).replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+const zip64_ = t => Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(t, 'application/json')).getBytes());
+// The maps a delta names by entry; every other part of the reply is in it whole.
+const KEPT_MAPS = ['photos', 'conf', 'gd'];
+const keptMap_ = (o, k) => KEPT_MAPS.indexOf(k) >= 0 && !!o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]);
+// A photo entry whose only change is its served difficulty (its first number) moved by s hundredths: the move of its
+// unit's offset, which moves every photo of the unit (statsOut_: the offset plus the photo's residual). keptShift_: s,
+// or null when anything else changed; keptShifted_: the entry moved by s.
+const keptShifted_ = (o, s) => [Math.round(o[0] * 100 + s) / 100].concat(o.slice(1));
+function keptShift_(o, n){
+  if (!Array.isArray(o) || !Array.isArray(n) || o.length !== n.length || typeof o[0] !== 'number' || typeof n[0] !== 'number') return null;
+  const s = Math.round((n[0] - o[0]) * 100);
+  return JSON.stringify(keptShifted_(o, s)) === JSON.stringify(n) ? s : null;
+}
+// b as a delta on a (both parsed replies): {k: b's keys in order, m: {map: [entries set, keys gone, moves]}, o: the rest
+// whole}. moves, for photos only: {unit: [k, one character per photo of the unit in a's order: '-' none, '0' to '9' its
+// difficulty moved by k plus that many hundredths]}, so a unit whose offset moved costs a character a photo, not its
+// entries (the fish's reply holds about 7,000 photos; a window's answers move the offsets of the units they answer).
+function keptDelta_(a, b){
+  const d = {k: Object.keys(b), m: {}, o: {}}, has = (o, x) => Object.prototype.hasOwnProperty.call(o, x);
+  d.k.forEach(k => {
+    if (!(keptMap_(a, k) && keptMap_(b, k))) { d.o[k] = b[k]; return; }
+    const A = a[k], B = b[k], set = nul_(), gone = [], mv = nul_(), S = nul_();
+    Object.keys(B).forEach(x => {
+      if (has(A, x) && JSON.stringify(A[x]) === JSON.stringify(B[x])) return;
+      const s = k === 'photos' && has(A, x) ? keptShift_(A[x], B[x]) : null;
+      if (s === null) set[x] = B[x]; else S[x] = s;
+    });
+    Object.keys(A).forEach(x => { if (!has(B, x)) gone.push(x); });
+    if (k === 'photos') {
+      const U = nul_();  // per unit, its photos in a's order
+      Object.keys(A).forEach(x => { const u = Array.isArray(A[x]) ? String(A[x][4]) : ''; (U[u] = U[u] || []).push(x); });
+      Object.keys(U).forEach(u => {
+        const L = U[u].filter(x => x in S);
+        if (!L.length) return;
+        const k0 = Math.min.apply(null, L.map(x => S[x]));
+        mv[u] = [k0, U[u].map(x => (x in S && S[x] - k0 <= 9 ? String(S[x] - k0) : '-')).join('')];
+        L.forEach(x => { if (S[x] - k0 > 9) set[x] = B[x]; });
+      });
+    }
+    d.m[k] = Object.keys(mv).length ? [set, gone, mv] : [set, gone];
+  });
+  return d;
+}
+// The reply a delta d gives on a: each map's entries in a's order, those moved (photos), those set changed in place,
+// the new ones after them.
+function keptApply_(a, d){
+  const out = {};
+  d.k.forEach(k => {
+    if (!Object.prototype.hasOwnProperty.call(d.m, k)) { out[k] = d.o[k]; return; }
+    const x = nul_(), A = a[k] || {}, set = d.m[k][0], mv = d.m[k][2] || {}, at = nul_();
+    Object.keys(A).forEach(y => { x[y] = A[y]; });
+    Object.keys(A).forEach(y => {
+      const u = Array.isArray(A[y]) ? String(A[y][4]) : '';
+      if (!Object.prototype.hasOwnProperty.call(mv, u)) return;
+      const i = at[u] = (at[u] || 0) + 1, c = mv[u][1].charAt(i - 1);
+      if (c && c !== '-') x[y] = keptShifted_(A[y], mv[u][0] + Number(c));
+    });
+    Object.keys(set).forEach(y => { x[y] = set[y]; });
+    d.m[k][1].forEach(y => { delete x[y]; });
+    out[k] = x;
+  });
+  return out;
+}
+// The kept rows of a tab, oldest first: {at: when kept (ms), stamp, on: the stamp a delta applies to ('' when whole)}.
+function statsKeptMeta_(sh){
+  const last = sh ? sh.getLastRow() : 0;
+  if (last < KEPT.FROM) return [];
+  return sh.getRange(KEPT.FROM, 1, last - KEPT.FROM + 1, STATS_DATA).getValues().filter(m => String(m[0]) === KEPT.PART).map(m => {
+    const n = String(m[5]).split(' '), on = n[1] === 'on' ? n[2] || '' : '';
+    return {at: new Date(m[2]).getTime() || 0, v: m[1], rows: m[3], roster: m[4], stamp: n[0], on: on, size: Number(n[on ? 3 : 1]) || 0};
+  });
+}
+// What a run keeps of the reply json it is about to serve, made before the lock: null when a row has its stamp, else
+// {stamp, on, z: the text zipped, json}. A delta only on the reply row 2 serves now, when it is the last one kept.
+function statsKeepPlan_(sh, json){
+  const stamp = keptStamp_(json), K = statsKeptMeta_(sh);
+  if (K.some(m => m.stamp === stamp)) return null;
+  const last = K.length ? K[K.length - 1] : null, prev = statsGet_(sh, 2);
+  let chain = 0;
+  for (let i = K.length - 1; i >= 0 && K[i].on; i--) chain++;
+  if (last && chain < KEPT.CHAIN && prev && String(prev.meta[0]) === 'served' && keptStamp_(prev.json) === last.stamp) {
+    try {
+      const a = JSON.parse(prev.json), d = keptDelta_(a, JSON.parse(json)), t = JSON.stringify(d);
+      if (t.length < json.length * KEPT.HALF && JSON.stringify(keptApply_(a, d)) === json) return {stamp: stamp, on: last.stamp, z: zip64_(t), json: json};
+    } catch (e) {}
+  }
+  return {stamp: stamp, on: '', z: zip64_(json), json: json};
+}
+// Writes a plan below the last kept row (under the fold's lock), whole when the row its delta applies to is no longer
+// the last one kept. Note: the stamp, " on <stamp>" for a delta, then the characters of its text. The retention runs
+// first (statsKeepTrim_), so a failed write never stops it, and the grid gets the row it needs (a new tab has 1,000).
+function statsKeepPut_(sh, p, rows, roster){
+  if (statsKeptMeta_(sh).some(m => m.stamp === p.stamp)) return;
+  try { statsKeepTrim_(sh, p.z.length); } catch (e) {}
+  const K = statsKeptMeta_(sh), row = Math.max(KEPT.FROM, sh.getLastRow() + 1);
+  const delta = !!p.on && K.length > 0 && K[K.length - 1].stamp === p.on, z = delta || !p.on ? p.z : zip64_(p.json);
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), row - sh.getMaxRows());  // getRange can't reach past the grid
+  statsPut_(sh, row, [KEPT.PART, VERSION, "'" + new Date().toISOString(), rows, roster, p.stamp + (delta ? ' on ' + p.on : '') + ' ' + z.length], z);
+}
+// A kept row's text (i: its index among the kept rows), unzipped.
+const keptText_ = (sh, i) => unzip_(statsGet_(sh, KEPT.FROM + i).json);
+// Drops the oldest kept rows past the retention (before each new row, under the fold's lock): older than
+// KEPT.DAYS, beyond KEPT.MAX rows, or while the rows' text passes KEPT.CHARS characters; never the newest. The first row
+// left, when a delta, is first written whole: its reply rebuilt from the last whole row before it and the deltas
+// between, checked against its stamp (else it goes too, with the deltas after it). Returns the rows dropped.
+function statsKeepTrim_(sh, size){
+  const K = statsKeptMeta_(sh), now = Date.now(), add = size ? 1 : 0;  // size: the characters of the row about to come
+  const over = c => K.length - c + add > KEPT.MAX || now - K[c].at > KEPT.DAYS * 864e5 ||
+    K.slice(c).reduce((t, m) => t + m.size, 0) + (size || 0) > KEPT.CHARS;
+  let cut = 0;
+  // A rewrite adds characters (a delta becomes whole): the budget is checked again after each, until it holds with the
+  // first row left whole, or only the newest is left (Codex on #1943).
+  for (;;) {
+    while (cut < K.length - 1 && over(cut)) cut++;
+    if (!cut || !K[cut].on) break;
+    let ok = false;
+    try {
+      let i = cut;
+      while (i > 0 && K[i].on) i--;
+      if (!K[i].on) {
+        let json = keptText_(sh, i);
+        for (let j = i + 1; j <= cut; j++) json = JSON.stringify(keptApply_(JSON.parse(json), JSON.parse(keptText_(sh, j))));
+        if (keptStamp_(json) === K[cut].stamp) {
+          const z = zip64_(json), m = K[cut];
+          statsPut_(sh, KEPT.FROM + cut, [KEPT.PART, m.v, "'" + new Date(m.at).toISOString(), m.rows, m.roster, m.stamp + ' ' + z.length], z);
+          m.on = '';
+          m.size = z.length;
+          ok = true;
+        }
+      }
+    } catch (e) { ok = false; }
+    if (!ok) { while (cut < K.length - 1 && K[cut].on) cut++; break; }
+  }
+  if (cut) sh.deleteRows(KEPT.FROM, cut);
+  return cut;
 }
 

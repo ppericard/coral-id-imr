@@ -13,9 +13,9 @@ const test = require('node:test'),
   block = require('./block.js');
 const RW = require('../tools/ratedworld.js');
 const X = RW.fishUnits(),
-  FAM = 'f:Damselfishes',
+  FAM = 'fish:family:Damselfishes',
   GEN = X.sci.filter(n => X.gen[n].parent === FAM && !X.gen[n].imrg).slice(0, 3),
-  IMRG = 'g:Chromis',
+  IMRG = 'fish:genus:Chromis',
   // a strong player (first-launch answer know), the offer accepted, seeded draws
   eng = (choice = 'know', seed = 5) => {
     const e = RW.engine(X, RW.world(X, 1), {seed});
@@ -27,7 +27,7 @@ const X = RW.fishUnits(),
 
 test('a strong player with the offer accepted: no genus card while a family is not met', () => {
   const e = eng(),
-    fresh = ['f:Spadefishes', 'f:MoorishIdol', ...GEN];
+    fresh = ['fish:family:Spadefishes', 'fish:family:MoorishIdol', ...GEN];
   const P = picks(e, fresh);
   assert.ok(
     P.every(n => !X.gen[n].rank),
@@ -41,7 +41,8 @@ test('once no family is left to open, the genera open as before: the same draws,
   const a = eng('know', 9),
     b = eng('know', 9);
   delete b.ctx.setLater; // the engine without the rule
-  for (const fresh of [GEN, ['f:Spadefishes', 'f:MoorishIdol']]) assert.deepStrictEqual(picks(a, fresh, 50), picks(b, fresh, 50));
+  for (const fresh of [GEN, ['fish:family:Spadefishes', 'fish:family:MoorishIdol']])
+    assert.deepStrictEqual(picks(a, fresh, 50), picks(b, fresh, 50));
 });
 
 test('exempt: an IMR player’s IMR genera (auto), the set turned on by hand early (Q240), Open all', () => {
@@ -51,7 +52,7 @@ test('exempt: an IMR player’s IMR genera (auto), the set turned on by hand ear
   imr.ctx.genScore = n => (n === FAM ? 0.6 : 0);
   assert.ok(!imr.ctx.setLater(IMRG) && imr.ctx.setLater(GEN[0]));
   // The Soapfishes (not met, no IMR tag): held back, the IMR genus would yield to them; it is drawn (the IMR-tagged first).
-  const pi = picks(imr, ['f:Soapfishes', IMRG, GEN[0]], 100);
+  const pi = picks(imr, ['fish:family:Soapfishes', IMRG, GEN[0]], 100);
   assert.ok(
     pi.every(n => n === IMRG),
     [...new Set(pi)].join(' ')
@@ -60,28 +61,28 @@ test('exempt: an IMR player’s IMR genera (auto), the set turned on by hand ear
   const hand = eng();
   hand.ctx.Q.sciH = true;
   assert.ok(
-    picks(hand, ['f:Spadefishes', ...GEN], 300).some(n => GEN.includes(n)),
+    picks(hand, ['fish:family:Spadefishes', ...GEN], 300).some(n => GEN.includes(n)),
     'by hand: genera drawn'
   );
   // Open all (kind 'a'): nothing waits; closed again by "One at a time" (kind 'b'), the rule is back.
   const all = eng();
-  all.M.introAdd(['f:Angelfishes'], true, 'a');
+  all.M.introAdd(['fish:family:Angelfishes'], true, 'a');
   assert.ok(
-    picks(all, ['f:Spadefishes', ...GEN], 300).some(n => GEN.includes(n)),
+    picks(all, ['fish:family:Spadefishes', ...GEN], 300).some(n => GEN.includes(n)),
     'Open all: genera drawn'
   );
-  all.M.introMap()['f:Angelfishes'][3] = 'b';
+  all.M.introMap()['fish:family:Angelfishes'][3] = 'b';
   assert.ok(
-    picks(all, ['f:Spadefishes', ...GEN]).every(n => !GEN.includes(n)),
+    picks(all, ['fish:family:Spadefishes', ...GEN]).every(n => !GEN.includes(n)),
     'back to one at a time'
   );
 });
 
 test('app.js setLater: a unit of a set with after, not its auto units, not when on by hand', () => {
   const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8'),
-    S = {k: 'sci', after: 1, auto: () => ['g:Chromis'], units: () => []},
-    B = {k: 'bon', units: () => ['Isopora']},
-    c = {Q: {}, setOf: n => (n.startsWith('g:') ? S : n === 'Isopora' ? B : null)};
+    S = {k: 'sci', after: 1, auto: () => ['fish:genus:Chromis'], units: () => []},
+    B = {k: 'bon', units: () => ['coral:genus:Isopora']},
+    c = {Q: {}, setOf: n => (n.startsWith('fish:genus:') ? S : n === 'coral:genus:Isopora' ? B : null)};
   vm.createContext(c);
   vm.runInContext(
     block(app, 'const setAuto = ', '\n', {through: 1, file: 'app.js'}) + // a set's auto, a view (here its computation)
@@ -91,12 +92,12 @@ test('app.js setLater: a unit of a set with after, not its auto units, not when 
     c
   );
   assert.deepStrictEqual(
-    ['g:Abudefduf', 'g:Chromis', 'Isopora', 'f:Damselfishes'].map(c.setLater),
+    ['fish:genus:Abudefduf', 'fish:genus:Chromis', 'coral:genus:Isopora', 'fish:family:Damselfishes'].map(c.setLater),
     [true, false, false, false],
     'a genus waits; the IMR genus (auto), a coral bonus genus (no after) and a family never'
   );
   c.Q.sciH = true;
-  assert.strictEqual(c.setLater('g:Abudefduf'), false, 'on by hand early (Q240)');
+  assert.strictEqual(c.setLater('fish:genus:Abudefduf'), false, 'on by hand early (Q240)');
   // The fish set declares it.
   assert.ok(/after: 1,/.test(block(app, "k: 'sci',", 'page: false', {file: 'app.js'})));
 });
