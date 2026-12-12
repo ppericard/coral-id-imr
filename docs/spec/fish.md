@@ -51,7 +51,8 @@ of its PDF name (Chromis agilis stays under Chromis though WoRMS has it in Pycno
 The game's units are not the IMR entries: the IMR course is a tag ([plan](../reviews/2026-11-06-fish-units-plan.md)).
 
 - `tools/build_fish.py` `add_families` writes `families`: the identification key's family labels inside its 20
-  groups, the book's English name, `sci` the scientific names they cover; each game species is placed by walking up
+  groups, the book's English name, `sing` its singular for a sentence (`family_singular`; null for a label naming two
+  groups), `sci` the scientific names they cover; each game species is placed by walking up
   `ref` to its first label (*Amphiprion* in the Damselfishes, *Diploprion* in the Soapfishes); ids are `f:` + the
   label's letters (`f:MoorishIdol`). It writes `genera` (`g:<Genus>`, the PDF name's first word, with its `family`) and
   gives each game species its `family` and `genus`.

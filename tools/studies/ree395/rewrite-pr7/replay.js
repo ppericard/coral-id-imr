@@ -28,7 +28,9 @@
 //   dev      level with each pair's own deviation per format, their spread estimated (the negative binomial's beta);
 //   rev      guess with the Find the X's pairs read the other way round (the tile's unit asked, the unit asked offered);
 //   pooled   exploratory: the pairs shrunk toward one pooled rate (PR 1's reading 2's rule, no descriptor);
-//   classes  exploratory: each pair at its class's rate, no pair of its own;
+//   classes  each pair at its class's rate, no pair of its own: exploratory in PR 7's run; since the refit of REE-478
+//            (docs/reviews/2026-12-11-engine-refit.md section 1.4) the declared arm of the corals' switch-on, judged
+//            against state by the same rule (out.classes), its class rates on every device written with --guess;
 //   today    today's scorer, the frozen baseline (--baseline, v1 by default), read with the format's logged offset (holdE);
 //   logged   the Expected the app logged, read the same way (a reference).
 // The guess of a fold is estimated on every other device (test players or not), replayed under the fold's model without
@@ -138,7 +140,8 @@ function subject(s, rows, F, ctx) {
     pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
     ask = C.idAsk(C.idForm('')),
     asked = M => C.stateModelsAsk({[s]: M}, ask)[s],
-    servedRaw = models[s],
+    // the served model without a guess block of its own: every arm adds its own (the state arm none)
+    servedRaw = models[s] ? Object.fromEntries(Object.entries(models[s]).filter(([k]) => k !== 'gs')) : null,
     V = ((F || {}).variants || {}).pure || {folds: {}},
     test = ((F || {}).test || []).filter(p => V.folds[p]),
     out = {answers: rows.filter(x => x.fit).length, find: rows.filter(x => x.fmt === 'find').length, devices: new Set(rows.map(x => x.p)).size, test: test.length};
@@ -235,6 +238,10 @@ function subject(s, rows, F, ctx) {
   out.all = cell(xs, 1);
   const P = out.all.vsState.guess;
   out.acceptance = {gain: P.mean, p1: P.p1, passes: P.mean > 0 && P.p1 <= ALPHA_ACCEPT};
+  // the class rates alone (arm classes: each pair at its class's rate), by the same rule: the form REE-438 serves
+  // (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»: the corals' guess, class rates only)
+  const PC = out.all.vsState.classes;
+  out.classes = {gain: PC.mean, ci95: PC.ci95, p1: PC.p1, better: PC.better, worse: PC.worse, players: PC.players, passes: PC.mean > 0 && PC.p1 <= ALPHA_ACCEPT};
   out.parts = holm(PARTS.map(a => ({part: a, ...out.all.vsGuess[a]})));
   out.formats = {};
   [...new Set(xs.map(x => x.fmt))].sort().forEach(f => (out.formats[f] = cell(xs.filter(x => x.fmt === f), f === 'find' ? 1 : MIN_CELL)));
@@ -285,6 +292,7 @@ function subject(s, rows, F, ctx) {
     lv = GU.fitGuess(T, u, FITS.level),
     dv = GU.fitGuess(T, u, FITS.dev);
   out.pooledFit = {rows: all.n.rows, picks: all.n.picks, byFormat: all.n.byFormat, iter: all.iter, gs: all.gs};
+  out.classesFit = {q0: GU.fitGuess(T, u, FITS.classes).gs.q0};
   const sp = d => ({beta: d.beta, cv: d.cv, cells: d.cells, atTop: !!d.atTop, atFoot: !!d.atFoot});
   out.formatParts = {
     level: lv.gs.f || {},
@@ -356,6 +364,7 @@ function show(s, o) {
   line('all', o.all);
   Object.keys(o.formats).forEach(k => line(k, o.formats[k]));
   console.log(`   acceptance (guess over state, one-sided 5%): ${JSON.stringify(o.acceptance)}`);
+  console.log(`   acceptance of the class rates alone (classes over state, the same rule): ${JSON.stringify(o.classes)}; q0 on every device ${JSON.stringify(o.classesFit.q0)}`);
   console.log(`   format parts over guess (Holm): ${JSON.stringify(o.parts.map(x => ({part: x.part, mean: x.mean, better: x.better, worse: x.worse, p1: x.p1, holm: x.holm, passes: x.passes})))}`);
   console.log('   per player (' + ARMS.join('/') + '): ' + o.perPlayer.map(r => `${r[0]} n${r[1]} ${r.slice(2).map(f4).join('/')}`).join('; '));
   console.log(`   wrong alternative taken: ${JSON.stringify(o.wrongName)}`);
@@ -414,6 +423,7 @@ if (opt('--guess')) {
       ? {verdict: o.verdict}
       : {
           acceptance: o.acceptance,
+          classes: {...o.classes, q0: o.classesFit.q0},
           parts: o.parts.map(x => ({part: x.part, gain: x.mean, p1: x.p1, holm: x.holm, passes: x.passes})),
           rows: o.pooledFit.rows,
           picks: o.pooledFit.picks,
@@ -425,7 +435,7 @@ if (opt('--guess')) {
     .map(([s, o]) => {
       if (!o.gs) return ` ${JSON.stringify(s)}: ${JSON.stringify(o)}`;
       const blk = (k, obj) => `   ${JSON.stringify(k)}: {\n${Object.entries(obj).map(([n, v]) => `    ${JSON.stringify(n)}: ${JSON.stringify(v)}`).join(',\n')}\n   }`;
-      return ` ${JSON.stringify(s)}: {\n  "acceptance": ${JSON.stringify(o.acceptance)}, "rows": ${o.rows}, "picks": ${o.picks},\n  "parts": ${JSON.stringify(o.parts)},\n  "gs": {\n   "q0": ${JSON.stringify(o.gs.q0)},\n${blk('q', o.gs.q)},\n${blk('u', o.gs.u)}\n  }\n }`;
+      return ` ${JSON.stringify(s)}: {\n  "acceptance": ${JSON.stringify(o.acceptance)}, "rows": ${o.rows}, "picks": ${o.picks},\n  "classes": ${JSON.stringify(o.classes)},\n  "parts": ${JSON.stringify(o.parts)},\n  "gs": {\n   "q0": ${JSON.stringify(o.gs.q0)},\n${blk('q', o.gs.q)},\n${blk('u', o.gs.u)}\n  }\n }`;
     })
     .join(',\n');
   fs.writeFileSync(opt('--guess'), `{"v": 2, "log": ${JSON.stringify(G.log)}, "alpha": ${G.alpha}, "qmin": ${G.qmin}, "subjects": {\n${body}\n}}\n`);

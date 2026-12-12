@@ -9,8 +9,13 @@ const fs = require('fs'),
   path = require('path');
 const C = require('../core.js');
 
-const GS = fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-const STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+// Each subject's is the one its rules in force name, of the script's two tables (core.js stateServing, Code.gs stmNow_:
+// STATE_MODEL_, and STATE_REFIT_ since the refit of REE-478 was switched on).
+const table = (file, name) =>
+  new Function(
+    fs.readFileSync(path.join(__dirname, '..', 'tools', 'sync', 'src', file), 'utf8').replace(`\nconst ${name} = `, '\nreturn ')
+  )();
+const STM = C.stateServing([table('statemodel.gs', 'STATE_MODEL_'), table('staterefit.gs', 'STATE_REFIT_')]);
 const held = ctx => ({
   stateModels: () => STM,
   statePm: () =>

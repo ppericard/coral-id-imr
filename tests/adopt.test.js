@@ -1288,7 +1288,9 @@ test('a replay made with another first-launch history is not adopted; the next s
   assert.strictEqual(a.rvApplied(), C.RV);
   const st = s.get({stats: '1'}),
     want = C.replayProgress(
-      L.map(x => C.logRow(x, 'ana')),
+      // its rows as the sheet reads them (rplMine_, rowOf_: every id in the scheme, the choices too, which the served
+      // model's computed guess reads)
+      JSON.parse(vm.runInContext("JSON.stringify(rplMine_('Ana', 0, 'coral').map(r => rowOf_('ana', r)))", s.ctx)),
       // the sheet's replay under the rules in force: the state with the served model and data.json's photo records
       // (Code.gs statePm_), the first-launch history merged
       {
