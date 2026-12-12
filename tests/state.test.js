@@ -330,10 +330,15 @@ test('no game file and no part of the sheet script builds the state by hand: the
     /\bstate(Parts|Step|Eta|Chance)\b|\bst:\s*\{M\b|\bstate:\s*\{M\b/.test(fs.readFileSync(path.join(ROOT, f), 'utf8'))
   );
   assert.deepStrictEqual(bad, []);
-  // switched on by one rules version each (rule D5; docs/decisions/2026-12-08-player-state-switched-on.md), never by hand
-  ['coral', 'fish', 'seaslug'].forEach(s =>
-    assert.strictEqual(C.rvsOf(s).filter(e => e.state === true).length, 1, 'one rules version switches it on, ' + s)
-  );
+  // switched on by a rules version (rule D5; docs/decisions/2026-12-08-player-state-switched-on.md), each refit another
+  // naming its model (docs/decisions/2026-12-11-engine-refit.md), never by hand
+  ['coral', 'fish', 'seaslug'].forEach(s => {
+    const on = C.rvsOf(s).filter(e => e.state === true);
+    assert.ok(
+      on.length >= 1 && on.every(e => typeof e.sv === 'string' && e.sv),
+      'rules versions switch it on, each naming its model, ' + s
+    );
+  });
 });
 
 // ---- The replay tool's own arithmetic, and the estimated numbers it committed.
@@ -393,7 +398,10 @@ test('state.json: the model the state starts from, on the levels PR 5 switched o
   const dir = path.join(ROOT, 'tools', 'studies', 'ree395'),
     S = JSON.parse(fs.readFileSync(path.join(dir, 'rewrite-pr6', 'state.json'), 'utf8')),
     P5 = JSON.parse(fs.readFileSync(path.join(dir, 'rewrite-pr5', 'params.json'), 'utf8'));
-  assert.deepStrictEqual(S.log, P5.log, 'the same rows of the log as the fit it starts from');
+  // the rows of the fit it starts from, or a refit's wider log (REE-478: every row from the first, by player), whose
+  // values PR 5's own intervals and nodes, fitted on fewer rows, no longer bound
+  const same = S.log.first_row === P5.log.first_row && S.log.last_row === P5.log.last_row;
+  assert.ok(same || (S.log.first_row <= P5.log.first_row && S.log.last_row >= P5.log.last_row), "the fit's rows, or a refit holding them");
   assert.deepStrictEqual(S.rule, T.RULE, 'the acceptance rule the tool declares');
   assert.deepStrictEqual(Object.keys(S.subjects).sort(), Object.keys(P5.subjects).sort());
   const fmts = ['again', 'duel', 'exam', 'find', 'k2', 'k3', 'k4', 'live', 'qduel', 'typed', 'ultimate'];
@@ -412,7 +420,8 @@ test('state.json: the model the state starts from, on the levels PR 5 switched o
     assert.ok(typeof M.c === 'number' && isFinite(M.c));
     ['root', 'unit'].forEach(k => {
       const ci = head.player_side[k === 'root' ? 'player' : 'pu'].ci95;
-      assert.ok(M.p[k][0] >= ci[0] && M.p[k][0] <= ci[1], `${s} ${k}: a spread within PR 5's interval`);
+      if (same) assert.ok(M.p[k][0] >= ci[0] && M.p[k][0] <= ci[1], `${s} ${k}: a spread within PR 5's interval`);
+      assert.ok(M.p[k][0] > 0, `${s} ${k}: a spread`);
       assert.ok(M.p[k][1] >= 0 && M.p[k][1] <= 1, `${s} ${k}: a noise within the search's bounds`);
     });
     assert.strictEqual(!!M.prac, o.build !== 'pure', s + ': a practice curve only in a build that has it');
@@ -426,8 +435,8 @@ test('state.json: the model the state starts from, on the levels PR 5 switched o
     M.b.forEach(L => {
       assert.ok(L.sd >= T.SD_FLOOR && L.q === 0 && [1, -1].includes(L.sign), `${s} ${L.id}`);
       const p5 = on.find(x => x.id === L.id);
-      if (p5) assert.deepStrictEqual(Object.keys(L.nodes).sort(), Object.keys(p5.nodes).sort(), `${s} ${L.id}: PR 5's nodes`);
-      if (p5) assert.ok(L.sd >= p5.ci95[0] && L.sd <= p5.ci95[1], `${s} ${L.id}: a spread within PR 5's interval`);
+      if (p5 && same) assert.deepStrictEqual(Object.keys(L.nodes).sort(), Object.keys(p5.nodes).sort(), `${s} ${L.id}: PR 5's nodes`);
+      if (p5 && same) assert.ok(L.sd >= p5.ci95[0] && L.sd <= p5.ci95[1], `${s} ${L.id}: a spread within PR 5's interval`);
       Object.entries(L.nodes).forEach(([k, v]) => {
         assert.ok(!/^[DP]\d+($|\|)/.test(k), `${s} ${L.id}: ${k} is no player`);
         if (L.id === 'fmt') assert.ok(fmts.includes(k), `${s}: ${k} is a format`);

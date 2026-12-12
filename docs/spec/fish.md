@@ -51,7 +51,8 @@ of its PDF name (Chromis agilis stays under Chromis though WoRMS has it in Pycno
 The game's units are not the IMR entries: the IMR course is a tag ([plan](../reviews/2026-11-06-fish-units-plan.md)).
 
 - `tools/build_fish.py` `add_families` writes `families`: the identification key's family labels inside its 20
-  groups, the book's English name, `sci` the scientific names they cover; each game species is placed by walking up
+  groups, the book's English name, `sing` its singular for a sentence (`family_singular`; null for a label naming two
+  groups), `sci` the scientific names they cover; each game species is placed by walking up
   `ref` to its first label (*Amphiprion* in the Damselfishes, *Diploprion* in the Soapfishes); ids are `f:` + the
   label's letters (`f:MoorishIdol`). It writes `genera` (`g:<Genus>`, the PDF name's first word, with its `family`) and
   gives each game species its `family` and `genus`.
@@ -61,7 +62,9 @@ The game's units are not the IMR entries: the IMR course is a tag ([plan](../rev
   species IMR teaches under another (the Soapfishes: Groupers).
 - **Declared look-alikes beyond IMR**: the IMR instance's layer `look` ({src, key, groups of family ids, note}): the
   Butterflyfishes–Angelfishes, the Snappers–Coral Breams–Emperors, the Parrotfishes–Wrasses (some wrasse species only),
-  the Soldierfishes–Squirrelfishes–Cardinalfishes and the Triggerfishes–Filefishes. Every pair of a group is a
+  the Soldierfishes–Squirrelfishes–Cardinalfishes and the Triggerfishes–Filefishes; and the Flounders–Soles, a group of
+  its own with its own sources (Pierre, 2026-12-11 and 2026-12-12, and the FAO guide's Soleidae page:
+  [the decision](../decisions/2026-12-12-flounders-soles-pair.md)). Every pair of a group is a
   look-alike both ways, applied while its `key` is in force; each family's `lsrc` ({family id: source}, as `data.json`
   `gen` `lsrc`) names IMR's slide, then the declared source (`IMR fish presentation, slide 10 and Pierre, 2026-11-06`).
   A family id that is not a family stops the build. They seed the traps and the confusion groups until pooled fish

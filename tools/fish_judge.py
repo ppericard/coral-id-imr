@@ -52,12 +52,15 @@ NEW_COUNT = "1sokx"
 # rubrics (docs/decisions/2026-11-19-fish-rubric-gold-set.md, docs/decisions/2026-11-24-sea-slug-blur-cap-as-the-fish.md).
 # A juvenile (j) caps nothing in either rubric (docs/decisions/2026-11-19-fish-juvenile-no-cap.md). No sea slug group is typical-look:
 # tools/judging_fish.py passes them no teaching entry.
+# top4 is views4 in a group whose reference view is the top view (top_view, TOP_VIEW): the top view d is its reference and caps
+# nothing, and the side view p is the view off it, one step, as d is elsewhere (judging/FISH.md "The reference view";
+# Pierre, 2026-12-11 21:55). The sea slugs' top view is a reference view already, so their top4 is their views4.
 RUBRICS = {
-    "fish": {"code": CODE, "flags": FLAGS, "count": NEW_COUNT, "views3": "", "views4": "htd", "part4": True,
-             "blur2": "b", "typical": "0c"},
+    "fish": {"code": CODE, "flags": FLAGS, "count": NEW_COUNT, "views3": "", "views4": "htd", "top4": "htp",
+             "part4": True, "blur2": "b", "typical": "0c"},
     "seaslug": {"code": re.compile(r"^([pohtdv])([01])([gd])([0-3])([smb])([lms])([1sokx])([jcawf]*)([1-5])$"),
-                "flags": "jcawf", "count": NEW_COUNT, "views3": "v", "views4": "ht", "part4": True, "blur2": "b",
-                "typical": "0c"},
+                "flags": "jcawf", "count": NEW_COUNT, "views3": "v", "views4": "ht", "top4": "ht", "part4": True,
+                "blur2": "b", "typical": "0c"},
     # The corals' rubric (judging/BRIEF.md "Ease: 1 to 5", judging/GRID.md): the same seven positions, so core.js refScore and
     # refLevel read a coral code as they read the others. The pose is the reference or off it (p, o: a coral has no head-on,
     # rear or top view, so nothing caps by view), light g or d, the flag w only (no juvenile, camouflage nor out-of-water flag:
@@ -65,7 +68,8 @@ RUBRICS = {
     # colour loss 2 at most 3, a partial subject at most 4. No judging file takes a coral code yet; only cap and with_flag
     # read this entry until the pass's tooling lands (REE-386).
     "coral": {"code": re.compile(r"^([po])([01])([gd])([0-3])([smb])([lms])([1sokx])([w]*)([1-5])$"),
-              "flags": "w", "count": NEW_COUNT, "views3": "", "views4": "", "part4": True, "blur2": "b", "typical": "0"},
+              "flags": "w", "count": NEW_COUNT, "views3": "", "views4": "", "top4": "", "part4": True, "blur2": "b",
+              "typical": "0"},
 }
 
 
@@ -121,7 +125,7 @@ WANT = 5  # at least 5 very easy photos per circle-1 entry
 # judgement per photo: docs/decisions/2026-11-19-fish-reference-from-photo.md).
 
 
-def cap(code, phase, rep=None, subject="fish", typical=False):
+def cap(code, phase, rep=None, subject="fish", typical=False, top=False):
     """(ease after the caps, tags with the phase and reference flags): judging/FISH.md "Caps" and "Reference photos".
     A juvenile (flag j) caps nothing (Q435). rep: the photo's `rep` (a reference source shows it for the species:
     FishBase's main picture, iNaturalist's taxon photo), which adds the flag r and never changes the ease (one judgement
@@ -129,7 +133,10 @@ def cap(code, phase, rep=None, subject="fish", typical=False):
     subject: the rubric (RUBRICS), "seaslug" for judging/SEASLUG.md "Caps": a dorsal view caps nothing, a ventral view at
     most 3, strong blur at most 2, a partial animal and a head-on or rear view at most 4 as the fish's.
     typical: the photo's family has the typical look (typical_look: buried or camouflaged is how it is seen), so the
-    rubric's `typical` tags (the fish's partial 0 and camouflage c) cap nothing (Q456, Pierre, 2026-11-23)."""
+    rubric's `typical` tags (the fish's partial 0 and camouflage c) cap nothing (Q456, Pierre, 2026-11-23).
+    top: the photo's family has the top view as its reference view (top_view, TOP_VIEW), so the rubric's top4 views take the
+    one step instead of views4: a fish's top view d caps nothing there and its side view p is at most 4 (Pierre,
+    2026-12-11 21:55: «ces histoires de notes maximales, c'est par rapport à une vue de référence»)."""
     R = RUBRICS[subject]
     m = R["code"].match(code)
     if not m:
@@ -147,8 +154,9 @@ def cap(code, phase, rep=None, subject="fish", typical=False):
     part = w == "0" and "0" not in free
     if set(fl) & (set("ca") - set(free)) or light == "n" or loss == "2" or v in R["views3"] or (part and not R["part4"]):
         e = min(e, 3)
-    # A head-on, tail or top view and a partial fish: one step softer (Q458 step 1).
-    if v in R["views4"] or (part and R["part4"]):
+    # A view off the family's reference view (head-on, tail, and the top view, or the side view where the top view is
+    # the reference) and a partial fish: one step (Q458 step 1; the reference view, 2026-12-11).
+    if v in R["top4" if top else "views4"] or (part and R["part4"]):
         e = min(e, 4)
     return e, code[:7] + fl
 
@@ -157,26 +165,92 @@ def cap(code, phase, rep=None, subject="fish", typical=False):
 # camouflaged, by a declared rule, never by hand: at least TYPICAL_SHARE of its photos in play tagged partial (whole 0) or
 # camouflage (c). The rule of the REE-85 study (docs/reviews/2026-11-23-fish-ease-vs-answers.md "The typical-look
 # families"), declared on the photos in play before any answer was read; its pool is the same: the photos fish-game.json
-# lists (typical_now), whose tags never depend on the ease, so re-capping never moves the families.
+# lists (typical_now), or a family's judged photos while it has fewer than POOL_MIN in play (below); tags never depend on
+# the ease, so re-capping never moves the families.
 TYPICAL_SHARE = 0.5
-_TYPICAL = {}
+# The typical look's pool: a family's photos in play, as the rule was declared, when it has at least POOL_MIN of them;
+# else its judged photos, candidates and reference photos included, each photo once (judged_now), so a new family is seen
+# before its photos enter play (the Flounders, 2026-12-11). Declared before the shares were read: below 20 photos, one
+# photo moves a share by more than 5 points.
+POOL_MIN = 20
+_LOOKS = {}
+# The reference view (judging/FISH.md "The reference view"; the study docs/reviews/2026-11-24-reference-poses.md, REE-275):
+# the families whose reference view is the top view, declared by taxon from the external sources the study read, never
+# from our own photos (Pierre, 2026-11-24 14:06, on a pose that depends on body shape, flatfish and rays seen from above:
+# «oui!»; 2026-12-11 22:00: «On s'était basé … sur des images de référence, des sources externes»). A teaching entry
+# whose family (fish.json teach fam, or one of its wfam) is here takes the top view d as its reference (top_now); every
+# other family keeps the side view p. The Seamoths, which the study found from above in our photos with no source read,
+# are here on Pierre's own answer (2026-12-12 06:18).
+TOP_VIEW = {
+    # Flatfish: "In flatfishes, the eyed side should be shown" (FishTrace WP2 protocol, Kullander & Norén 2003; the eyed
+    # side is the upper side in the water); flounder: "one top-down view of the entire fish" (Florida FWC, "Photo Tips for
+    # Properly Identifying Your Fish").
+    "Soleidae": "FishTrace WP2 protocol (flatfishes: the eyed side); Florida FWC photo tips",
+    "Bothidae": "FishTrace WP2 protocol (flatfishes: the eyed side); Florida FWC photo tips (flounder: top-down)",
+    "Paralichthyidae": "FishTrace WP2 protocol (flatfishes: the eyed side); Florida FWC photo tips (flounder: top-down)",
+    "Pleuronectidae": "FishTrace WP2 protocol (flatfishes: the eyed side); Florida FWC photo tips (flounder: top-down)",
+    # Rays: the characters are read on the disc's upper surface ("Upper surface of disc with pronounced pattern of dark
+    # spots or reticulations": FAO species identification guide, Western Central Pacific, Dasyatidae, Last & Compagno,
+    # p. 1479); the gill openings are "not visible in lateral view".
+    "Dasyatidae": "FAO species identification guide, Western Central Pacific, Dasyatidae (Last & Compagno, p. 1479)",
+    # Seamoths: Pierre, 2026-12-12 06:18 Manila: «les Seamoths, elles sont toujours surtout de dessus dans nos photos. …
+    # la pose de référence, c'est forcément ça. … ils sont sur le fond de la mer. Donc en fait, on ne peut pas les prendre
+    # autrement que comme ça.»
+    "Pegasidae": "Pierre, 2026-12-12 06:18 Manila: seamoths lie on the bottom, so seen from above or three-quarters above",
+}
+
+
+def ref_step(code, subject="fish"):
+    """A code typed while the top view cost one step (Q458: «one step, not a ceiling»), read against a reference view
+    that is the top view: a top view d gets that step back, its typed ease one point higher, at most 5; any other code
+    as it is. The judgement (the tags) stays; only the ease is recomputed from it (Pierre, 2026-12-12 06:24: «le
+    jugement, il a déjà établi la pose. Donc là, c'est quelque chose de programmatique»). The caps then apply as usual
+    (cap, top)."""
+    m = RUBRICS[subject]["code"].match(code)
+    if not m:
+        raise ValueError(f"bad code {code!r}")
+    return code[:-1] + str(min(5, int(m.group(9)) + 1)) if m.group(1) == "d" else code
+
+
+def top_view(fish):
+    """The level-1 teaching ids whose reference view is the top view: their family or one of their wfam in TOP_VIEW."""
+    return {t["id"] for t in (fish or {}).get("teach") or [] if t.get("level") == 1
+            and ({t.get("fam")} | set(t.get("wfam") or [])) & set(TOP_VIEW)}
+
+
+def _entries(fish):
+    """({species id: its first level-1 teaching id}, the level-1 teaching ids), as tools/fish_game.py entries."""
+    of, ids = {}, set()
+    for t in (fish or {}).get("teach") or []:
+        if t.get("level") == 1:
+            ids.add(t["id"])
+            for s in t.get("species") or []:
+                of.setdefault(s, t["id"])
+    return of, ids
+
+
+def _entry(of, ids, r):
+    """The level-1 teaching id of a photo record: its species' (sp), or the entry it is filed under (t: a reference
+    photo's in tools/fish_judge.json)."""
+    return r.get("t") if r.get("t") in ids else of.get(r.get("sp"))
+
+
+def _shares(fish, recs, hit):
+    """{teaching id: (photos whose tags hit, photos)} of the level-1 entries over the photo records recs ({sp or t, jt})."""
+    of, ids = _entries(fish)
+    out = {}
+    for r in recs:
+        t, jt = _entry(of, ids, r), str(r.get("jt") or "")
+        if t and len(jt) >= 7:
+            h, n = out.get(t, (0, 0))
+            out[t] = (h + bool(hit(jt)), n + 1)
+    return out
 
 
 def typical_shares(fish, recs):
     """{teaching id: (photos tagged partial 0 or camouflage c, photos)} of the level-1 entries (fish.json teach; a species
     counts for its first level-1 entry, as tools/fish_game.py entries) over the photo records recs ({sp, jt})."""
-    of = {}
-    for t in (fish or {}).get("teach") or []:
-        if t.get("level") == 1:
-            for s in t.get("species") or []:
-                of.setdefault(s, t["id"])
-    out = {}
-    for r in recs:
-        t, jt = of.get(r.get("sp")), str(r.get("jt") or "")
-        if t and len(jt) >= 7:
-            h, n = out.get(t, (0, 0))
-            out[t] = (h + (jt[1] == "0" or "c" in jt[7:]), n + 1)
-    return out
+    return _shares(fish, recs, lambda jt: jt[1] == "0" or "c" in jt[7:])
 
 
 def typical_look(fish, recs, share=TYPICAL_SHARE):
@@ -185,17 +259,70 @@ def typical_look(fish, recs, share=TYPICAL_SHARE):
     return {t for t, (h, n) in typical_shares(fish, recs).items() if n and h >= share * n}
 
 
-def typical_now(root=None):
-    """typical_look on the photos in play as fish-game.json lists them, with fish.json's entries, read once per root
-    (the repository by default); an empty set with neither file."""
+def pool(fish, play, judged, floor=POOL_MIN):
+    """The records the typical look reads: a family's photos in play (play) when it has at least floor of them, else its judged
+    photos (judged: every judged photo, those in play included, each once)."""
+    of, ids = _entries(fish)
+    n = Counter(_entry(of, ids, r) for r in play if len(str(r.get("jt") or "")) >= 7)
+    big = {t for t, k in n.items() if t and k >= floor}
+    return [r for r in play if _entry(of, ids, r) in big] + [r for r in judged if _entry(of, ids, r) not in big]
+
+
+def judged_now(root, play):
+    """Every judged fish photo of root, each once (tools/fish_game.py pid), as records {sp or t, jt}: the photos in play
+    (play, first), the judged candidates, read from their judging files (judging/fish/<species>.json, cand_judgements:
+    the judgements an import is writing, before data/suggest.json holds them), then from data/suggest.json "fish" (their
+    species from the photo id) for any without a file, and the reference photos (tools/fish_judge.json photos, filed
+    under their teaching entry). A code counts less its ease: the tags never depend on it."""
+    import fish_game as G
+    sug = (G.load(str(root), "data/suggest.json", {}) or {}).get("fish") or {}
+    ref = (G.load(str(root), "tools/fish_judge.json", {}) or {}).get("photos") or {}
+    out, seen = [], set()
+
+    def add(f, r):
+        k = G.pid(f)
+        if k not in seen and len(str(r.get("jt") or "")) >= 7:
+            seen.add(k)
+            out.append(r)
+    for r in play:
+        add(r.get("f"), r)
+    for j in cand_judgements(root).values():
+        add(j["f"], {"sp": j["sid"], "jt": j["code"][:-1]})
+    for f, x in sug.items():
+        m = re.match(r"fish-(s\d+)-cand-", f)
+        if m and isinstance(x, dict):
+            add(f, {"sp": m.group(1), "jt": x.get("jt")})
+    for t, codes in ref.items():
+        for f, c in (codes or {}).items():
+            add(f, {"t": t, "jt": str(c)[:-1]})
+    return out
+
+
+def looks_now(root=None):
+    """{"typical": the typical-look families, from fish.json's entries over pool (the photos in play as fish-game.json
+    lists them, or a family's judged photos while it has fewer than POOL_MIN in play), "pool": the records read, "top":
+    the families whose reference view is the top view (top_view, declared)}, read once per root (the repository by
+    default)."""
     r = Path(root or ROOT)
-    if r not in _TYPICAL:
+    if r not in _LOOKS:
         import fish_game as G
         fp = r / "fish.json"
         fish = json.loads(fp.read_text(encoding="utf-8")) if fp.exists() else {}
         doc = G.load(str(r), G.OUT_FILE, {"photos": {}}) or {"photos": {}}
-        _TYPICAL[r] = typical_look(fish, [p for L in (doc.get("photos") or {}).values() for p in L])
-    return _TYPICAL[r]
+        play = [p for L in (doc.get("photos") or {}).values() for p in L]
+        P = pool(fish, play, judged_now(r, play))
+        _LOOKS[r] = {"typical": typical_look(fish, P), "top": top_view(fish), "pool": P}
+    return _LOOKS[r]
+
+
+def typical_now(root=None):
+    """The typical-look families now (looks_now); an empty set with no fish.json."""
+    return looks_now(root)["typical"]
+
+
+def top_now(root=None):
+    """The families whose reference view is the top view now (looks_now); an empty set with no fish.json."""
+    return looks_now(root)["top"]
 
 
 def load_src():
@@ -343,12 +470,16 @@ def summary(doc, fish):
         if ve < WANT and c == 1:
             short.append(f"{tid} {nm} ({ve})")
     print("circle-1 entries with fewer than %d very easy photos (better photos needed): %s" % (WANT, ", ".join(short) or "none"))
-    # The typical-look families (Q456): partial and camouflage cap nothing there.
-    sh = typical_shares(fish, allp)
+    # The typical-look families (Q456): partial and camouflage cap nothing there, on looks_now's pool.
+    L = looks_now()
+    sh = typical_shares(fish, L["pool"])
     top = sorted(sh, key=lambda t: -sh[t][0] / sh[t][1])
-    print(f"typical-look families (at least {TYPICAL_SHARE:.0%} of the photos in play partial or camouflaged): "
-          + ", ".join(f"{t} {names.get(t, ('?',))[0]} ({sh[t][0] / sh[t][1]:.0%})" for t in top
+    print(f"typical-look families (at least {TYPICAL_SHARE:.0%} of the photos in play partial or camouflaged; a "
+          f"family's judged photos while it has fewer than {POOL_MIN} in play): "
+          + ", ".join(f"{t} {names.get(t, ('?',))[0]} ({sh[t][0] / sh[t][1]:.0%} of {sh[t][1]})" for t in top
                       if sh[t][0] >= TYPICAL_SHARE * sh[t][1]))
+    # The reference view (declared from the sources, TOP_VIEW): d caps nothing there, p is at most 4.
+    print("top view as the reference view (TOP_VIEW): " + ", ".join(f"{t} {names.get(t, ('?',))[0]}" for t in sorted(L["top"])))
 
 
 def sheets(out, only=(), todo=False, refs=False):

@@ -256,7 +256,7 @@ const SUBJECTS = [
       assert.deepStrictEqual(copy(tree('new')), copy(tree('old')));
     },
     // a sheet switched in the middle of its life: the units are cached before the switch
-    warm: k => /^sgen1?5?:seaslug/.test(k),
+    warm: k => /^sgen\d*:seaslug/.test(k),
     warmMsg: 'the units are cached before the switch',
     afterFlip: () => {},
     // no unit the log holds is unknown to the alias tables, and the other subjects replay as they did (B2, B4)
@@ -475,7 +475,7 @@ const SUBJECTS = [
       );
       assert.deepStrictEqual(copy(tree('new')), copy(tree('old')));
     },
-    warm: k => /^sgen1?5?:fish/.test(k),
+    warm: k => /^sgen\d*:fish/.test(k),
     warmMsg: 'the units are cached before the switch',
     afterFlip: () => {},
     alias: h => {

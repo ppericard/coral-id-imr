@@ -206,6 +206,12 @@ is the design's shorthand, and internal identifiers may keep it.
   ("Trigger", "Trigger fish", "Triggerfishes", "Triggers"), unless that short form is within the spelling tolerance of
   another entry's name or short form (then typing it is no answer, as before). Filefishes and Pipefishes are that close,
   so "filefishes" asks the player to check the spelling.
+- **A family's singular is its own name** (REE-490, Pierre, 2026-12-11 14:36 and 14:39: "Barracuda" had read as a slip of
+  "Barracudas"): `fish.json` families `sing` (`tools/build_fish.py` `family_singular`, the label's own singular; the
+  source's `singular` for the two the rule does not read, Anthias and Sweetlips; null for a label naming two groups,
+  Tunas & Mackerels) is typed exactly, no spelling step (`core.js` `treeTypeNames`); the sentences say it too ("Find the
+  Puffer", "it's a Puffer"). A real family the app's data does not hold (flounders) still reads "check the spelling": the
+  app carries no key labels for families outside the game.
 - A name in common use, accepted as right and corrected gently (Pierre, 2026-11-06, Q164): `often` in
   `tools/fish_source.json` (copied to `fish.json`), Clownfish on Anemonefish (in Damselfish). "clown", "clownfish" typed
   read "✓ Yes, Anemonefish (often called clownfish): it's Damselfish" (`core.js` `fishOften`, `oft`; `quiz.js`
@@ -621,7 +627,8 @@ Decided from the admin pooling study:
 - **Declared family groups** (Pierre, 2026-11-06, from experience; the IMR instance's layer `look`, ARCHITECTURE.md "Fish
   content"): Butterflyfishes ↔ Angelfishes; Snappers ↔ Coral Breams ↔ Emperors; Parrotfishes ↔ Wrasses (some wrasse
   species only: at species level the pair will hold only for those); Soldierfishes ↔ Squirrelfishes ↔ Cardinalfishes;
-  Triggerfishes ↔ Filefishes. The seeds of the traps and the confusion groups until pooled fish answers exist.
+  Triggerfishes ↔ Filefishes. Flounders ↔ Soles (Pierre, 2026-12-11 and 2026-12-12, with the FAO guide's Soleidae page:
+  [the decision](decisions/2026-12-12-flounders-soles-pair.md)). The seeds of the traps and the confusion groups until pooled fish answers exist.
 - Candidates to define at species level, no species chosen yet (never invented): some dwarf angelfish against some dark
   damselfish; some yellow butterflyfish against some yellow rabbitfish (Pierre, 2026-11-04).
 - Engine support comes with the species level and the logging of fish answers (ROADMAP).

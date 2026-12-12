@@ -291,8 +291,9 @@ released.
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
   rated with no guess rate. Served from the pooled statistics' snapshot (below); `&s=<subject>` asks another subject's.
-- `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `STATE_MODEL_`;
-  LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
+- `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `stmNow_`:
+  a subject's refitted model of `STATE_REFIT_` while its rules in force name it, as they do since 2026-12-11, else `STATE_MODEL_`'s; `core.js`
+  `stateServing`; LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
   subject's rules switch the state on, and only from the script of `core.js` `STATE_SHEET` (`sync.js` `loadStm`). From
   v278 a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin
   read only from the script of `core.js` `STATE_TIME_SHEET` (`core.js` `stateServed`): an older reply's models are read
@@ -911,10 +912,12 @@ to the in-memory sheet and checks the replays it serves; the app's own units gai
 
 A subject with `SUBJECTS` `structure` (the fish) has its units made from its first pool file with `curation.json`'s
 circles and pairs laid over it by `core.js` `contentApply` (`subjRpl_`; the curation read from GitHub, its structure
-entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen5:fish:<fingerprint>`,
-6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen5`, `stree4` and `svar2` are
+entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen6:fish:<fingerprint>`,
+6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen6`, `stree4` and `svar2` are
 bumped when what they hold changes, so no cache of an older script is read, as `sgen4` and `stree3` were before the
-scientific species; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
+scientific species; `sgen` is bumped too with a rules version that replays every player for a change of `fish.json`
+itself (a look-alike pair of the instance's layer: `sgen6` with the Flounders and the Soles, `FISH_RVS` 13), so that
+replay never reads units cached from the file before it; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
 trigger reads the curation again before the leaderboard's replays (`subjStRefresh_`), and a device whose units hold a
 stamp the sheet does not (`stn`, `sn_fish`) makes it read it at once, at most once a minute (`subjStSeen_`).
 
