@@ -755,6 +755,40 @@ print(json.dumps([sorted(J.typical_look(a['fish'], a['recs'])), sorted(J.typical
   assert.deepStrictEqual(pooled, ['f']);
   assert.strictEqual(n, 6, "e's 2 photos in play and f's 4 judged photos");
 });
+// The first import of a new family (Codex on #1927): the judged photos come from the judging files themselves
+// (judging/fish/<species>.json), so the judgements being imported decide the family's look before data/suggest.json
+// holds them; a made-up repository with no photo in play, no reference photo and an empty data/suggest.json.
+test('the typical look of a new family: read from its judging files before data/suggest.json holds them', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'typical-')),
+    put = (f, x) => (fs.mkdirSync(path.dirname(path.join(dir, f)), {recursive: true}), fs.writeFileSync(path.join(dir, f), x));
+  put('fish.json', JSON.stringify({teach: [{id: 'f', level: 1, species: ['s7']}]}));
+  put(
+    'judging/fish/s7.json',
+    JSON.stringify({
+      photos: {
+        'fish-s7-cand-1': {code: 'd1g0sl1c3', keep: 'best'},
+        'fish-s7-cand-2': {code: 'd0g0sl12', keep: 'best'},
+        'fish-s7-cand-3': {code: 'd1g0sl14', keep: 'best'}
+      }
+    })
+  );
+  put('data/suggest.json', JSON.stringify({fish: {}}));
+  const r = require('child_process').spawnSync(
+    'python3',
+    [
+      '-c',
+      `import sys, json; sys.path.insert(0, ${JSON.stringify(path.join(__dirname, '..', 'tools'))})
+import fish_judge as J
+L = J.looks_now(sys.argv[1])
+print(json.dumps([sorted(L['typical']), len(L['pool'])]))`,
+      dir
+    ],
+    {encoding: 'utf8'}
+  );
+  fs.rmSync(dir, {recursive: true, force: true});
+  assert.strictEqual(r.status, 0, r.stderr);
+  assert.deepStrictEqual(JSON.parse(r.stdout), [['f'], 3], '2 of its 3 judged photos partial or camouflaged: typical');
+});
 // The reference view (judging/FISH.md "The reference view", 2026-12-11): declared by taxon from the external sources of
 // the reference poses study (tools/fish_judge.py TOP_VIEW), never from our photos; an entry takes the top view when its
 // family or one of its wfam is declared. Each declared family names a level-1 entry, so the list cannot go stale unseen.

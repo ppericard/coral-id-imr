@@ -270,8 +270,10 @@ def pool(fish, play, judged, floor=POOL_MIN):
 
 def judged_now(root, play):
     """Every judged fish photo of root, each once (tools/fish_game.py pid), as records {sp or t, jt}: the photos in play
-    (play, first), the judged candidates (data/suggest.json "fish": their species from the photo id) and the reference
-    photos (tools/fish_judge.json photos, filed under their teaching entry; the code less its ease)."""
+    (play, first), the judged candidates, read from their judging files (judging/fish/<species>.json, cand_judgements:
+    the judgements an import is writing, before data/suggest.json holds them), then from data/suggest.json "fish" (their
+    species from the photo id) for any without a file, and the reference photos (tools/fish_judge.json photos, filed
+    under their teaching entry). A code counts less its ease: the tags never depend on it."""
     import fish_game as G
     sug = (G.load(str(root), "data/suggest.json", {}) or {}).get("fish") or {}
     ref = (G.load(str(root), "tools/fish_judge.json", {}) or {}).get("photos") or {}
@@ -284,6 +286,8 @@ def judged_now(root, play):
             out.append(r)
     for r in play:
         add(r.get("f"), r)
+    for j in cand_judgements(root).values():
+        add(j["f"], {"sp": j["sid"], "jt": j["code"][:-1]})
     for f, x in sug.items():
         m = re.match(r"fish-(s\d+)-cand-", f)
         if m and isinstance(x, dict):
