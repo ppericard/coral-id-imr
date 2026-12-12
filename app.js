@@ -3940,6 +3940,7 @@ function cardShow(o) {
     );
   const key = e => {
     if (document.getElementById('tour')) return; // the card waits under the tour: the tour's keys
+    if (typeof lb !== 'undefined' && !lb.hidden) return; // a photo enlarged over the card (zoom.js opts.above): the viewer's keys
     const t = e.target,
       inside = t instanceof Element && d.contains(t);
     if (e.key === 'Tab') {
@@ -4270,7 +4271,7 @@ new MutationObserver(() => {
 document.getElementById('signb').onclick = e => {
   e.stopPropagation();
   if (syncTrouble()) setOpen(true);
-  else signinNudge(false, false);
+  else signinNudge();
 };
 {
   const rb = document.getElementById('reset');

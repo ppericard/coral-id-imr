@@ -498,13 +498,28 @@ No gate left: the app always offers it (the script kept it from v212).
 
 ## Accounts and signing in
 
-**Signing in** (`signIn()` in `sync.js`). A one-time card (`signinNudge()`, a `.tsync` box filled by `bindSync()`) offers
-the form after `NUDGE_AT` (20) answers played without an account (`reefid-nudge`; never in the admin-token browser), and
-the header's Sign in opens it at any time. The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its
-sign-in step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once, without
-using up the 20-answer one (`signinNudge(false)`); once signed in there, its button reads "Start playing" and opens the
-photo quiz. Closing the welcome card with Escape offers nothing. The account is the app's, not a subject's: the 20
-answers count in every subject (`sync.js` `answersAll`: each subject's `~level` ok + ko, which sign-out clears).
+**Signing in** (`signIn()` in `sync.js`). The header's Sign in opens the sign-in card at any time (`signinNudge()`, a
+`.tsync` box filled by `bindSync()`). The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its sign-in
+step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once
+(`signinNudge(true)`); once signed in there, its button reads "Start playing" and opens the photo quiz. Closing the welcome
+card with Escape offers nothing. **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
+not signed in, once per session, at the break at Next after the `GUEST_CARD.AT`-th answer of the session (5; the integrator's
+call, easy to correct; a later one when the next question brings a genus card): the same form in a card (`signinNudge(false,
+true)`, name and 4-digit code) with ONE argument for every guest, most of whom are not at IMR (Pierre, 2026-12-11 18:17: «Un
+seul argument pour tous! Je vois ça je zappe»): "Keep your progress. Sign in with a name and a 4-digit code: your progress is
+kept, here and on any other device." Nothing about IMR or a trainer, short enough to read in a second (`bindSync`, box class
+`guest`). A smaller "Continue as guest" under it. It is hard to skip: a tap beside it and Enter do
+nothing, its buttons take no tap for `GUEST_CARD.WAIT` ms, Escape is "Continue as guest"; whichever way it closes, the next
+question follows. The session is the app's own, the one-tap question's (`quiz.js` `pulseVisit`, `guestCardDue`: answers
+less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when the card last showed (a time; `1` from the
+one-time 20-answer card it replaced), so it is due again in the next session and not twice within a session gap (a change
+of subject starts a pulse session in the same visit). Never to a signed-in player, in the admin-token browser, with no
+sheet, before the subject's IMR question is answered (`quiz.js` `startGate`: its card comes first, even when the answers
+so far were given in another game), or with another card, the welcome card or an achievement toast up (`promptOk`). The order of a
+new player's cards is therefore the IMR question, the basics offer (asked before the first answer of a subject), the first
+cards of the path, then this card from the 5th answer of the session (REE-487; the integrator's call, easy to correct: the
+guest card is a nudge, so it waits behind the cards that start the game). The account is the app's, not a subject's: the
+session counts answers in every subject.
 
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.
@@ -1036,6 +1051,44 @@ five numbers per rated photo; row 4 the admin's part (below). A delete, merge or
 is left out and `anonDelete` blank the fold and the reply at once (rule D7, SECURITY.md "Removed accounts"). Run times
 measured in node on the in-memory sheet (Apps Script adds the Sheets reads and writes): a first build 0.2 s at 6,000
 rows and 1.2 s at 50,000; a run with a quarter hour's new rows 0.06 s and 0.3 s.
+
+**The replies kept** (REE-516; [the decision](../decisions/2026-12-12-offer-replay-inputs-kept.md)). From **row 5**
+down, each subject's tab keeps every reply the fold writes to row 2 to be served, once, by its stamp (`keptStamp_`: 12
+letters and digits of the SHA-256 of its text), so an offline replay of the offers can give a device the pooled
+statistics its selection record's `ps` names (docs/spec/answer.md "Context"). A kept row: Part `kept`, Version, Updated
+(ISO text to the millisecond), Rows and Roster (the fold's), Note (the stamp, then ` on <stamp>` for a delta, then the
+characters of its text), then the text as gzip in base64 from column G (`zip64_`). The text is the reply whole, or a
+delta on the reply kept just before it (`keptDelta_`: the entries of `photos`, `conf` and `gd` that changed or went,
+the rest whole; a photo whose only change is its difficulty moved by its unit's offset, which moves every photo of a
+unit answered, is one character of its unit's moves, not its entry) when that is under half its length and rebuilds
+the reply to the character (`keptApply_`); whole again after 200 deltas in a row, and whenever row 2 no longer holds
+the last reply kept (after a delete, merge or archive blanked it). Prepared before the fold's lock (`statsKeepPlan_`),
+written under it (`statsKeepPut_`, which adds the grid rows a new row needs: a new tab has 1,000). **Retention**
+(`statsKeepTrim_`, before each new row, so a failed write never stops it): **300,000 characters of text a
+subject** (`KEPT.CHARS`), and 30 days and 3,000 rows at most, the oldest dropped first; the first row left, when a
+delta, is first written whole from the rows before it (checked against its stamp); the newest is always kept. The kept
+rows hold no player: a delete, merge or archive blanks rows 2 to 4 and leaves them (rule D7's pooled photo
+statistics). Not kept: a reply `stats_` makes from the whole log while no snapshot may be served (after a new script
+version, until the next trigger run; usually the same text, which the next fold keeps).
+
+**Their size.** Measured read-only on the sheet of 2026-12-12: the corals' reply about 200,000 characters, the fish's
+about 556,000; gzip in base64 takes about 23% of it (the fish's about 127,000 characters, 3 cells). The fold's history
+is not kept, so how often row 2 changes is read from the Answers tab: a reply changes in each 15-minute run with new
+answers of its subject, which over the 30 days to 2026-12-12 gives 78 windows for the fish (14 active days, 47 in the
+last 7 days), 81 for the corals (19 active days) and 3 for the sea slugs. A delta then holds the answered photos'
+entries, one character per photo of each unit answered, the pairs offered and the unit offsets: about 2,000 to 5,000
+characters once zipped [estimated]. With whole rows only (the first version of this design) 30 days would have kept
+about 7 million characters, near the Answers tab's whole text (about 7.2 million: 6.84 million measured over every
+column but the name, typed-text and device columns), so the budget was set to 300,000 a subject: about 620,000 in
+all, under 8% of the sheet's text (Answers and the Stats tabs' served rows alone hold about 8 million). It keeps about
+a week of the fish (one whole row and some 40 deltas) and about three to four weeks of the corals: the replay's
+extraction (`statskept.js --plan`) is run within a week to lose none. Cells: the rows fit inside the Stats tabs'
+existing grids (1,000 rows each), so the spreadsheet's 1.33 million grid cells (of Google Sheets' 10 million) do not
+grow, and no cell passes 45,000 characters (Sheets' limit is 50,000). Read offline only by
+`tools/sheetdata/statskept.js` (its plan of ranges, the rows rebuilt and checked against their stamps, and the device's
+set of replies found by `ps`); nothing served, scored or replayed reads them. The reply a device stored is the kept one
+translated into the unit ids it held (`core.js` `idStats` with its `idform`): the reader leaves that to the caller.
+Tests: `tests/statskept.test.js`.
 
 **Per subject.** Every subject with game photos (`SUBJECTS` `pool`: the corals, the fish, the sea slugs) has its own
 fold, snapshot and reply, made by the same rules over its own answers (`stats_(read, sid)`, `statsFold_({sid})`,
