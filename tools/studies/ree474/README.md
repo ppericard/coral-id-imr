@@ -19,17 +19,22 @@ this tool calls instead of copying, and its own figures and `params.json` are un
   does. `side.trace` receives the filter's own state after each answer. A player's own slopes are filtered like their
   level.
 
-    node tools/studies/ree395/rewrite-pr6/prep.js <raw dir> <export.json>
+    node tools/sheetdata/extract.js <raw dir> <extract.json> --names <private names.json>
+    node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     node tools/studies/ree474/served.js <export.json> <rows.json> [--json <served.json>] [--long 500]
     python3 tools/studies/ree474/learnfit.py run <rows.json> <report.json> --subject <id> --out tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py r1 <served.json> tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py sim tools/studies/ree474/results.json
     python3 tools/studies/ree474/learnfit.py --check [results.json]
+    python3 tools/studies/ree474/studyb.py run <rows.json> <report.json> --subject <id> --out tools/studies/ree474/results-b.json
+    python3 tools/studies/ree474/studyb.py --check [results-b.json]
 
 **Inputs, private (rules D1, D2, L12).** The Answers tab of the sync sheet, read-only through the Google Sheets
-connector: columns B to O (`bo-*.json`), R to W (`rw-*.json`) and Y (`y-*.json`), saved in a folder outside the
-repository and deleted after the runs. Never read: column A (Name), P, Q, X, the Activity tab. Devices stand in for
-players, as D1, D2... in memory only; no label is printed or written.
+connector by the fixed plan of [../../sheetdata/](../../sheetdata/README.md), turned into its canonical extract outside
+the repository and deleted after the runs. **The player is the unit** (REE-481, REE-482): each name a pseudonym P1,
+P2..., a player's devices joined, every row from the tab's first answer, never P, Q or X; no label is printed or
+written. (The first run, before REE-481, read
+devices from row 4268; the note's sections 2 to 9 are that run's, section 10 the re-run's.)
 
 - `served.js`: the rows the fit reads, with what the scoring record logged (`rows.json`, private); and reading R1:
   each long device's served curve at answers 50, 100, 200, 500, 1,000, 1,500, 2,000 and the last: the root's level as
@@ -43,8 +48,16 @@ players, as D1, D2... in memory only; no label is printed or written.
 - `learnfit.py run`: one subject per run (one clock each, at rule L11's cap; it takes the machine slot). The gate:
   each family of `PARTS` through `levelfit.py` `select` (`prac`, `grow_u`, `grow_s`; `noise`; `served`). The readings
   beside it: R0, R2, R4a, R4b, R4c, R5 and R6, as the note's sections 1.6 and 1.9 define them. R6 is the filter's own
-  certainty, not its accuracy. The two noises are the pair that predicts the other players best per answer, not per
-  player (as `../ree395/rewrite-pr6/replay.js` `noises`): the long devices decide them.
+  certainty, not its accuracy. The two noises of `noise` are the pair that predicts the other players best per answer
+  (as `../ree395/rewrite-pr6/replay.js` `noises`): the long players decide them. `noise_p` is the same search with
+  each player weighing the same (the note's 1.11), gated as a family of its own. R2 also reads each curve's mean over
+  answers 201 to 300 and over the last 100 (`WINDOWS`), and the rise between them; `served.js` the same on the served
+  curve.
+- `studyb.py`: REE-480, study B's growth model against the no-growth recipe by study B's own rule
+  ([../../docs/reviews/2026-12-11-growth-test-study-b.md](../../../docs/reviews/2026-12-11-growth-test-study-b.md),
+  section 1): each held-out player's comparator and challenger chosen on the others (noise and spread multipliers, and
+  the two slopes on a grid), the growth as `levelfit.py` `predict`'s `side.grow`; the record in `results-b.json`
+  (`studyb.py --check`: each gain, the mean, the counts, the p and the verdict again; no label).
 - `learnfit.py sim`: reading R7 (the note's 1.10), simulated: players of constant, known level through the fit's own
   filter (`recognise`), asked at the aim or capped at what suits a typical player, at each subject's spreads as the
   record's `base_fit` holds them. When the filter is sure of a level (`known`) against when it is within half a logit
@@ -66,7 +79,7 @@ alone fails, each for its own reason) and `learnfit.test.js`, tagged slow (with 
 filter without a side is unchanged; planted learning passes the gate and raises the level; nothing passes when nobody
 learns; R7's reading of a run, a typical player found at once, an expert sure before right and later when capped).
 
-**Limits.** The device is the players' stand-in, and rows before the Device column (sheet row 4268) are not read: a
-player who used several devices, or played before that row, is cut into pieces here. The noises are estimated with the
+**Limits.** The first run read devices from row 4268 (a player with several devices, or who played before it, cut into
+pieces); the re-run reads players from the first row. The noises are estimated with the
 pooled side held, on players whose answers are already in it. A part with pooled slopes only has no spread, so the
 fit's spread rule does not apply to it.

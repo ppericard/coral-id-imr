@@ -16,7 +16,11 @@ and PR 6's tools.
     node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export-ob.json> <folds.json>
     node tools/studies/ree395/photo-memory/replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>]
-         [--baseline v1|live]
+         [--baseline v1|live] [--weigh answers|players]
+
+`--weigh` (PR 6's `meanLoss`): how the search weighs the others' answers, pooled (`answers`, the default) or each
+player's mean then the mean over the players (`players`, the first run of REE-478's refit, never served). `state.json`'s `unshrunk`
+records the weighting (`weigh`) and the other weighting's four numbers on every player (`other`).
 
 - `prep.js`: what each answer's memory is of. A photo's record names its observation (a colony, an iNaturalist
   observation); a question shows one observation, in one to three photos, and a memory is of it, as the draw counts a

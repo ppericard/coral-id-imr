@@ -460,7 +460,7 @@ async function overlays(b, base) {
     await c.close();
   }
   // C7: Escape closes the welcome card (welcome.js) with nothing answered, and no sign-in card follows it (that card has its
-  // own moments: 20 answers, the header's Sign in); the card's Sign in link opens the sign-in card in its place.
+  // own moments: the guest card, the header's Sign in); the card's Sign in link opens the sign-in card in its place.
   for (const link of [false, true]) {
     const [c, p] = await open({viewport: {width: 1280, height: 860}}, () => localStorage.setItem('reefid-nudge', '1'));
     await p.goto(base);
@@ -477,25 +477,29 @@ async function overlays(b, base) {
       fails.push(`${link ? 'Sign in link' : 'Escape'} on the welcome card: ${JSON.stringify(r)}`);
     await c.close();
   }
-  // Out-of-game prompts take turns, counted in answers: the sign-in card at 20 answers (not before), the one-tap
-  // question first at 35 (a card at Next, never inline in the feedback), at least 10 answers between two of them, never
-  // with an achievement toast or another card on screen. A new player, mostly right, 60 answers; toasts closed by a tap
-  // as they come. The one-tap question comes at exactly 35, or later only while an achievement toast that came with an
-  // answer holds it. Then the queued events: the one-tap question's (the first ever is the plain one, core.js PULSE0,
-  // logged with its item id), an error from one of the app's files, and no noise. A genus can pass TYPED.from within
-  // these 60 answers, so a typed question may come: the questions after answers 5, 19 and 34 (a miss,
-  // the sign-in card's answer, the one-tap question's) are made typed (model.js TYPED forced from the answer before, as
+  // Out-of-game prompts take turns, counted in answers: the guest card at the 5th answer of the session (not before; a card
+  // at Next, REE-487), the one-tap question first at 35 (a card at Next, never inline in the feedback), at least 10 answers
+  // between two of them, never with an achievement toast or another card on screen. A new player, mostly right, 60 answers;
+  // toasts closed by a tap as they come. The one-tap question comes at exactly 35, or later only while an achievement toast
+  // that came with an answer holds it. Then the queued events: the one-tap question's (the first ever is the plain one,
+  // core.js PULSE0, logged with its item id), an error from one of the app's files, and no noise. A genus can pass
+  // TYPED.from within these 60 answers, so a typed question may come: the questions after answers 5 and 34 (a miss, the
+  // guest card's answer, the one-tap question's) are made typed (model.js TYPED forced from the answer before, as
   // the next question is planned then, until a typed one is on screen), so typed answers meet the prompts every run.
   {
     const [c, p] = await open(
       {viewport: {width: 390, height: 844}},
-      () => (localStorage.setItem('reefid-tour', '"done"'), localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}'))
+      () => (
+        (window.keepGuestCard = true),
+        localStorage.setItem('reefid-tour', '"done"'),
+        localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}')
+      )
     );
     await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
     const seenP = [],
       toastAt = new Set(), // the answers that came with an achievement toast (it holds a prompt due then)
-      FORCE = [5, 19, 34],
+      FORCE = [5, 34],
       typedAt = [];
     for (let i = 0; i < 60; i++) {
       await qa.ready(p);
@@ -517,14 +521,14 @@ async function overlays(b, base) {
           // original rule back once they all came.
           window.TY0 = window.TY0 || {from: TYPED.from, at: TYPED.at};
           Object.assign(TYPED, due > met + (fmt === 'typed') ? {from: 0, at: [[0, 1]]} : TY0);
+          // The guest card comes at Next, not in the answer's feedback (REE-487): no card is up now.
           const card = document.querySelector('.unlock'),
             toast = !!document.querySelector('.achpop') || achBusy;
           return {
             fmt,
             a: answersSoFar(),
-            sign: !!document.querySelector('.unlock.signnudge'),
             inline: !!document.querySelector('#after [data-pulse]'),
-            other: !!card && !card.matches('.signnudge'),
+            other: !!card,
             toast
           };
         },
@@ -532,12 +536,24 @@ async function overlays(b, base) {
       );
       if (r.fmt === 'typed') typedAt.push(i);
       if (r.toast) toastAt.add(r.a);
-      if (r.sign || r.inline) seenP.push({...r, k: r.sign ? 'sign-in' : 'pulse'});
-      // Next: the one-tap question, when due, comes as a card before the next question; "Not now" (Escape) closes it and
-      // the next question is drawn.
+      if (r.inline) seenP.push({...r, k: 'pulse'});
+      // Next: the guest card or the one-tap question, when due, comes as a card before the next question; Escape closes it
+      // ("Continue as guest", "Not now") and the next question is drawn.
       const n = await p.evaluate(() => {
         document.querySelectorAll('.unlock').forEach(x => (x.ulClose ? x.ulClose() : x.remove()));
         document.getElementById('next').click();
+        const gc = document.querySelector('.unlock.guestnudge');
+        if (gc) {
+          const out = {
+            a: answersSoFar(),
+            other: [...document.querySelectorAll('.unlock')].some(x => x !== gc),
+            toast: !!document.querySelector('.achpop') || achBusy,
+            k: 'guest card'
+          };
+          document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+          out.gone = !document.querySelector('.unlock.guestnudge');
+          return out;
+        }
         const pc = document.querySelector('.unlock.pulsecard');
         if (!pc) return null;
         const out = {
@@ -549,17 +565,17 @@ async function overlays(b, base) {
         out.gone = !document.querySelector('.unlock.pulsecard');
         return out;
       });
-      if (n) seenP.push({...n, k: 'pulse'});
+      if (n) seenP.push({k: 'pulse', ...n});
     }
     if (typedAt.length < FORCE.length) fails.push(`typed questions forced after answers ${FORCE}: met at ${JSON.stringify(typedAt)}`);
-    const sign = seenP.find(x => x.k === 'sign-in'),
+    const sign = seenP.find(x => x.k === 'guest card'),
       pulse = seenP.find(x => x.k === 'pulse'),
       gaps = seenP.slice(1).map((x, k) => x.a - seenP[k].a);
     if (
       !sign ||
       !pulse ||
-      sign.a < 20 ||
-      sign.a > 25 ||
+      sign.a < 5 ||
+      sign.a > 10 ||
       pulse.a < 35 ||
       pulse.a > 45 ||
       gaps.some(g => g < 10) ||
@@ -1779,13 +1795,14 @@ async function signin(base) {
       await p.waitForSelector('.signnudge form.sform', {timeout: 5000});
     }
   );
-  // The sign-in card is the app's, not a subject's: a player who plays only fish meets it at their 20th answer, as a coral
-  // player does (the fish answers count among those queued for the sheet). Fish is opened to this player in the
-  // page, as the admin's group will (core.js SUBJECTS beta).
+  // The guest card is the app's, not a subject's: a player who plays only fish meets it at the 5th answer of their session, at
+  // Next, as a coral player does (the fish answers count among those queued for the sheet), once. Fish is opened to this
+  // player in the page, as the admin's group will (core.js SUBJECTS beta).
   // Fish opens to all: the page starts on the corals (no saved choice), so Fish is switched on
   // Tools below.
   await run(
     () => (
+      (window.keepGuestCard = true),
       localStorage.setItem('reefid-tour', '"done"'),
       localStorage.setItem('reefid-sync-fish-start', '{"c":"new","t":1}') // the fish welcome question answered
     ),
@@ -1806,18 +1823,16 @@ async function signin(base) {
       await p.waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#view .q'), null, {timeout: 15000});
       await qa.install(p);
       const r = await p.evaluate(async SEL => {
-        // The fish achievements already held: their pop-ups (First families at about 20 answers) would hold the card a few
-        // answers (quiz.js promptOk: no prompt with an achievement toast), which is not what this checks.
+        // The fish achievements already held: their pop-ups would hold the card a few answers (quiz.js promptOk: no prompt
+        // with an achievement toast), which is not what this checks.
         store.set(ACHK, {_v: ACH_V, ...Object.fromEntries(FISH_ACH.map(a => [a.id, 1]))});
-        // The Scientific names offer answered too: it may come inside these 20 answers (a family at Advanced),
-        // and an offer card holds the sign-in card the same way.
+        // The Scientific names offer answered too: an offer card holds the guest card the same way.
         Q.sci = false;
         stateBump();
         saveQ();
         // The juvenile and colour-phase cards already seen: the first such photo (an angelfish juvenile, early class, can come
-        // at any answer) arms its card for the break at Next and that answer gives the sign-in card its turn (quiz.js answer,
-        // phaseArm). Leaving by route(), not Next, the phase card never showed, so the sign-in card came one answer late:
-        // CI saw it at 21, about 3 runs in 100 locally.
+        // at any answer) arms its card for the break at Next and that answer gives the guest card its turn (quiz.js answer,
+        // phaseArm): it would come one answer late.
         ['juvenile', 'phase'].forEach(k => store.set(subjDev(SUBJ.id, PHASEC.KEY + k), Date.now()));
         // Waits on what the app draws, never a fixed sleep (a loaded machine runs it slower).
         const at = [],
@@ -1825,27 +1840,180 @@ async function signin(base) {
             for (let k = 0; k < 300 && !f(); k++) await new Promise(ok => setTimeout(ok, 10));
             return f();
           };
-        for (let i = 0; i < 40 && answersSoFar() < 22; i++) {
+        for (let i = 0; i < 40 && answersSoFar() < 9; i++) {
           document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
           if (!document.querySelector('#view .q:not(.done)')) quizPhoto();
           // a Find the X's tiles counted in first (tests/answer.js smokeTiles: the photos' host is out of reach here)
           if (!(await until(() => (window.smokeTiles && smokeTiles(), document.querySelector(SEL))))) break;
           const n0 = answersSoFar();
           smokeAnswer();
-          // The answer's feedback drawn (or the wink's): the sign-in card, when due, is up by then (quiz.js answer).
+          // The answer's feedback drawn (or the wink's); the guest card, when due, comes at Next (quiz.js answer, guestCardArm).
           await until(() => document.querySelector('#view .q.done') && document.getElementById('next'));
-          if (document.querySelector('.unlock.signnudge')) at.push(answersSoFar());
+          const nb = document.getElementById('next');
+          if (nb) nb.click();
+          const card = document.querySelector('.unlock.guestnudge');
+          if (card) at.push(answersSoFar());
           document.querySelectorAll('.unlock').forEach(d => (d.ulClose ? d.ulClose() : d.remove()));
           if (answersSoFar() === n0 && !document.querySelector('#view .q.wink')) break; // no answer taken: stop, reported below
-          route();
+          if (card) route();
         }
-        return {at, n: answersSoFar(), subj: SUBJ.id, used: localStorage.getItem('reefid-nudge'), log0: store.get(LOG0, []).length};
+        return {
+          at,
+          AT: GUEST_CARD.AT,
+          n: answersSoFar(),
+          subj: SUBJ.id,
+          used: Number(localStorage.getItem('reefid-nudge')),
+          log0: store.get(LOG0, []).length
+        };
       }, qa.SEL);
       // Its fish answers wait on the device for the sheet like coral ones (LOG0; the sheet logs every subject's).
-      if (r.subj !== 'fish' || r.at.length !== 1 || r.at[0] !== 20 || r.used !== '1' || r.log0 !== r.n)
-        fails.push('sign-in card for a fish-only player: ' + JSON.stringify(r));
+      if (r.subj !== 'fish' || r.at.length !== 1 || r.at[0] !== r.AT || !(r.used > 1) || r.log0 !== r.n)
+        fails.push('guest card for a fish-only player: ' + JSON.stringify(r));
     }
   );
+  // The guest card (REE-487; Pierre, 2026-12-11 14:05 and 14:07): a player not signed in meets it at Next after the
+  // GUEST_CARD.AT-th answer of the session (a later one only when the next question brings a genus card), once per session
+  // and again in the next, never signed in. A card of the quiz flow, not a toast: a dialog with the sign-in form in it (name
+  // and 4-digit code) and a smaller "Continue as guest"; hard to skip: the reflex tap, Enter and a tap beside it do
+  // nothing, Escape leaves it; the next question is drawn only when it closes. Signing in from it uses the one form.
+  {
+    const guestInit = () => {
+      window.keepGuestCard = true;
+      if (!localStorage.getItem('reefid-tour')) localStorage.setItem('reefid-tour', '"done"');
+      localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
+      localStorage.setItem('reefid-recalc', '"typed-questions-2026-11"'); // the last update note: seen
+    };
+    // Answers, a Next at each, until the guest card is up (at most `max`); the answers played, or 0 when it never came.
+    const toCard = async (p, max) => {
+      for (let i = 0; i < max; i++) {
+        await qa.ready(p);
+        const r = await p.evaluate(() => {
+          document.querySelectorAll('.unlock.intro').forEach(x => (x.ulClose ? x.ulClose() : x.remove())); // read and closed
+          // An achievement toast holds a prompt (quiz.js promptOk): tapped away, as a player does, so it is not what this checks.
+          document.querySelectorAll('.achpop').forEach(x => x.remove());
+          achQ.length = 0;
+          achBusy = false;
+          smokeAnswer(true);
+          const inFeedback = !!document.querySelector('.unlock.guestnudge'); // never in the answer's feedback
+          document.getElementById('next').click();
+          return {a: answersSoFar(), inFeedback, card: !!document.querySelector('.unlock.guestnudge')};
+        });
+        if (r.inFeedback) return -1;
+        if (r.card) return r.a;
+      }
+      return 0;
+    };
+    await run(guestInit, async p => {
+      await p.evaluate(() => go('quiz'));
+      const AT = await p.evaluate(() => GUEST_CARD.AT);
+      await p.evaluate(() => (GUEST_CARD.WAIT = 3000)); // the reflex tap below falls surely within the wait
+      const a = await toCard(p, AT + 6);
+      if (a < AT || a > AT + 5)
+        return fails.push(`guest card: shown after ${a} answers (from the ${AT}th, at Next, a genus card may delay it a little)`);
+      const s = await p.evaluate(() => {
+        const d = document.querySelector('.unlock.guestnudge');
+        d.getAnimations({subtree: true}).forEach(x => x.finish());
+        const g = d.querySelector('[data-guest]'),
+          sb = d.querySelector('form.sform button[type=submit]'),
+          R = d.querySelector('.ulcard').getBoundingClientRect();
+        return {
+          dialog: d.getAttribute('role') === 'dialog' && d.getAttribute('aria-modal') === 'true',
+          title: (d.querySelector('h3') || {}).textContent,
+          // one argument for every guest (Pierre, 2026-12-11 18:17): the progress kept on every device, short, nothing about IMR
+          // or a trainer
+          why:
+            /device/.test(d.textContent) &&
+            !/IMR|trainer|train/i.test(d.textContent) &&
+            ((d.querySelector('h3 + p') || {}).textContent || '').length < 120,
+          fields: !!d.querySelector('input[name=n]') && !!d.querySelector('input[name=p]') && !!sb,
+          guest: g && g.textContent,
+          smaller: !!g && !!sb && g.getBoundingClientRect().height < sb.getBoundingClientRect().height,
+          waiting: !!g && g.disabled,
+          focus: document.activeElement === d.querySelector('h3') || !!(document.activeElement && d.contains(document.activeElement)),
+          held: !!document.querySelector('#view .q.done'), // the next question is not drawn
+          inView: R.top >= 0 && R.left >= 0 && R.bottom <= innerHeight + 1 && R.right <= innerWidth + 1,
+          wide: document.documentElement.scrollWidth > innerWidth,
+          mark: Number(localStorage.getItem('reefid-nudge')) > 1
+        };
+      });
+      if (!s.dialog || s.title !== 'Keep your progress' || !s.why || !s.fields || s.guest !== 'Continue as guest' || !s.smaller)
+        fails.push('guest card, its content: ' + JSON.stringify(s));
+      if (!s.waiting || !s.held || !s.inView || s.wide || !s.mark) fails.push('guest card, its state: ' + JSON.stringify(s));
+      // Hard to skip: a tap beside it, Enter, and a real tap on its guest button within the wait do nothing.
+      await p.mouse.click(4, 4);
+      await p.keyboard.press('Enter');
+      const gb = await p.locator('.unlock.guestnudge [data-guest]').boundingBox();
+      await p.mouse.click(gb.x + gb.width / 2, gb.y + gb.height / 2);
+      const still = await p.evaluate(() => ({
+        card: !!document.querySelector('.unlock.guestnudge'),
+        held: !!document.querySelector('#view .q.done')
+      }));
+      if (!still.card || !still.held)
+        fails.push('guest card: a tap beside it, Enter or a tap within its wait closed it: ' + JSON.stringify(still));
+      // Continue as guest: closed, the next question drawn.
+      await p.waitForSelector('.unlock.guestnudge [data-guest]:not([disabled])', {timeout: 8000});
+      await p.click('.unlock.guestnudge [data-guest]');
+      await p.waitForSelector('#view .q:not(.done)', {timeout: 8000});
+      if (await p.$('.unlock.guestnudge')) fails.push('guest card: Continue as guest left it up');
+      // Once per session: the answers that follow bring none.
+      await p.evaluate(() => (GUEST_CARD.WAIT = 700));
+      const again = await toCard(p, 8);
+      if (again !== 0) fails.push(`guest card: shown a second time in the session (answer ${again})`);
+      // The next session (a session gap later: the pulse's record and the card's mark moved back, the real code deciding).
+      await p.evaluate(() => {
+        const g = SESSION.GAP + 5000,
+          st = store.get(PULSEK, {});
+        if (st.v) store.set(PULSEK, {...st, v: {...st.v, t0: st.v.t0 - g, t: st.v.t - g}});
+        store.set(NUDGE, store.get(NUDGE, 0) - g);
+        store.set(PROMPT.KEY, null);
+      });
+      const b = await toCard(p, AT + 6);
+      if (b < 1) {
+        const why = await p.evaluate(() => ({
+          v: pulseV(),
+          shown: store.get(NUDGE, null),
+          now: Date.now(),
+          promptOk: promptOk(),
+          due: guestCardNow(),
+          cards: [...document.querySelectorAll('.unlock, .achpop')].map(d => d.className),
+          hash: location.hash
+        }));
+        return fails.push('guest card: not shown again in the next session: ' + JSON.stringify({...why, b}));
+      }
+      await p.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})));
+      await p
+        .waitForSelector('#view .q:not(.done)', {timeout: 8000})
+        .catch(() => fails.push('guest card: Escape did not go on to the next question'));
+      if (await p.$('.unlock.guestnudge')) fails.push('guest card: Escape left it up');
+    });
+    // Signing in from the card: the one form, the card then "Done", and a signed-in player never meets it again.
+    await run(guestInit, async p => {
+      await p.evaluate(() => go('quiz'));
+      const a = await toCard(p, 12);
+      if (a < 1) return fails.push('guest card: not shown (second scenario)');
+      await p.fill('.guestnudge input[name=n]', 'Mia K.');
+      await p.fill('.guestnudge input[name=p]', '4321');
+      await p.click('.guestnudge form.sform button[type=submit]');
+      await p.waitForFunction(() => !!localStorage.getItem('reefid-account'), null, {timeout: 10000}).catch(() => {});
+      const n = await state(p);
+      if (!n.sync || JSON.parse(n.sync).name !== 'Mia K.')
+        return fails.push('guest card: the form in it did not sign in: ' + JSON.stringify(n));
+      await p
+        .waitForFunction(() => /Done/.test((document.querySelector('.guestnudge [data-guest]') || {}).textContent || ''), null, {
+          timeout: 5000
+        })
+        .catch(() => {});
+      const label = await p.evaluate(() => (document.querySelector('.guestnudge [data-guest]') || {}).textContent);
+      if (label !== 'Done') fails.push(`guest card: once signed in its button reads "${label}", not Done`);
+      await p.evaluate(() => (document.querySelector('.guestnudge [data-guest]').disabled = false));
+      await p.click('.guestnudge [data-guest]');
+      await p
+        .waitForSelector('#view .q:not(.done)', {timeout: 8000})
+        .catch(() => fails.push('guest card: Done did not go on to the next question'));
+      const more = await toCard(p, 12);
+      if (more !== 0) fails.push(`guest card: shown to a signed-in player (answer ${more})`);
+    });
+  }
   // The apology card greets a signed-in player by the first word of their sign-in name (core.js sorryText); asked here
   // with the clock on the morning after, the device's own answer in the window, the account from the stub sheet.
   await run(
@@ -3247,7 +3415,9 @@ async function tipsCheck(b, base) {
       ([u, x]) => {
         localStorage.setItem('reefid-tour', '"done"');
         localStorage.setItem('reefid-sync-coral-start', x.start || '{"c":"new","t":1}');
-        localStorage.setItem('reefid-nudge', '1');
+        // The guest card (quiz.js guestCardArm) is shown in this session already: it takes the break at the 5th answer of a
+        // session, and these checks name the one Next a tip or the one-tap question must take. It has its own checks (signin).
+        localStorage.setItem('reefid-nudge', String(Date.now()));
         if (x.basics) localStorage.setItem('reefid-basics', x.basics);
         if (x.ach) localStorage.setItem('reefid-sync-ach', x.ach);
         if (!localStorage.getItem('reefid-tips'))
@@ -5965,7 +6135,7 @@ async function newPlayer(b, base) {
       .then(() => true)
       .catch(() => false);
     if (!nx) fails.push(`new player: no Next after answer ${i}`);
-    // A card that came with the answer (the sign-in card at 20 answers) is answered first: a player cannot reach Next
+    // A card that came with the answer (the guest card at the 5th) is answered first: a player cannot reach Next
     // behind it (the card is modal, the quiz's keys wait for it). Clicking Next through it in the page would draw the
     // next question and its genus card under it: two cards at once that no player can get.
     if (!(await close(`after answer ${i}`))) break;

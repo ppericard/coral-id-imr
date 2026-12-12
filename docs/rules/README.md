@@ -50,6 +50,7 @@ The rules are written for every subject (corals, fish…) unless they say otherw
 - **P5** Credits in the lightbox and after the answer, never giving the answer away.
 - **P6** Corals: no photo of a coral skeleton anywhere.
 - **P7** No judging or re-judging by agents over more than 100 photos without Pierre's explicit OK.
+- **P8** Two example photos side by side on a card are chosen to compare (judged ease, then the closest tags), enlarge on a tap and are large on a computer.
 
 **Learning** ([learning.md](learning.md))
 - **L1** Time between sessions never decays progress, mastery or ability.

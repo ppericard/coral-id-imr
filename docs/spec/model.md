@@ -444,7 +444,8 @@ observations at full weight. "Learned" asks a right answer on each variant group
 `examSet`, `examPassed`); the sheet's replay from the answer log applies the same rule to every player, the leaderboards
 included (`core.js` `treeVarTable`, `replayProgress` `vars`, `replayedOf`, `Code.gs` `subjVar_`). The first juvenile and
 the first sex or colour phase a player meets bring a card at Next (`quiz.js` `phaseArm`, `phaseCardFor`, `juvCard`,
-`phaseShow`: the photo beside one of its species in another phase, `core.js` `phasePair`; once per kind and subject,
+`phaseShow`: a photo beside one of its species in another phase, the two chosen to compare, `core.js` `phaseExamples` and
+`comparePair`, rule P8, each enlarging on a tap in the one viewer; once per kind and subject,
 `TOLD` `phase:<subject>-<kind>`). The juvenile card has no words of its own (its title names the two photos, "Juvenile and
 adult"): one rule for a young photo, juvenile or sub-adult (the phase intermediate, no phase flag), which brings it only
 where a source says its species' young look clearly different (`fish.json` species `jd.d`; `jd.sub` is information

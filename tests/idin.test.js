@@ -261,7 +261,7 @@ test('admin.html loads idin.js after core.js and before admin.js; the file runs 
   const ctx = vm.createContext({});
   vm.runInContext(text('core.js'), ctx);
   vm.runInContext(text('idin.js'), ctx);
-  for (const f of ['idRowIn', 'idRowsIn', 'idAnswersIn', 'idStatsIn', 'idReportRowsIn', 'idSavedIn'])
+  for (const f of ['idRowIn', 'idRowsIn', 'idAnswersIn', 'idStatsIn', 'idReportRowsIn', 'idSavedIn', 'doorIn', 'doorOut'])
     assert.strictEqual(typeof ctx[f], 'function', f);
   assert.deepStrictEqual(
     copy(

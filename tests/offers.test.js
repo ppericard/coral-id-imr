@@ -710,7 +710,7 @@ test('the marks in the record: checked by the sheet, a bad one refusing the reco
     ['im', true]
   ].forEach(([k, bad]) => assert.strictEqual(C.selCheck({...rec, [k]: bad}), null, k + ' ' + JSON.stringify(bad)));
   // the keys in their order, o then vd last
-  assert.deepStrictEqual(C.SEL_KEYS.slice(-8), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'o', 'vd']);
+  assert.deepStrictEqual(C.SEL_KEYS.slice(-9), ['pl', 'ps', 'mt', 'md', 'fl', 'im', 'ck', 'o', 'vd']);
   assert.strictEqual(C.selStamp('x').length, 6);
   // what they add to an answer: 61 characters at most (pl already in a draw's record; 16 more on another route)
   const marks = {ps: 'a1b2c3', mt: '00zz99', md: 'q1w2e3', fl: 'know', im: 1};

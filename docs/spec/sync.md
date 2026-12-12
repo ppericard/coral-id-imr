@@ -291,8 +291,9 @@ released.
   genus offsets `gd` of the hierarchical photo Elo (`{genus: [offset, weighed answers]}`, `photos` carrying each photo's
   total), the per-format offsets `fmt` (`{format: [offset, answers]}`, `core.js` `fmtOffsetsOf`); typed answers `|t`
   rated with no guess rate. Served from the pooled statistics' snapshot (below); `&s=<subject>` asks another subject's.
-- `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `STATE_MODEL_`;
-  LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
+- `GET ?stm=1` the player state's model of every subject, `{ok, stm: {subject: model}}` (`Code.gs` `stmNow_`:
+  a subject's refitted model of `STATE_REFIT_` while its rules in force name it, as they do since 2026-12-11, else `STATE_MODEL_`'s; `core.js`
+  `stateServing`; LEARNING.md "The player state"), its unit ids in the form `idform` asks. The app and the admin ask it only while a
   subject's rules switch the state on, and only from the script of `core.js` `STATE_SHEET` (`sync.js` `loadStm`). From
   v278 a model may carry its time block `t` (REE-406; its unit nodes in the same form), which the app and the admin
   read only from the script of `core.js` `STATE_TIME_SHEET` (`core.js` `stateServed`): an older reply's models are read
@@ -366,7 +367,7 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   surprise cards met (`wink`, keyed by unit, the earlier count kept), under the key's name and the one from before the
   rename: `idCopy`), its summary (`genera`, `review`, the leaderboard units or
   tree of each subject: `idSummary`, `idBoard`; the summary's own units, `genera` and `review`, are the summary subject's,
-  `sumSubj_`, the corals', whose old ids are bare names: read with that subject), a report's units (`idReport`), the live game's choice ids (`lvQ_`), an
+  `sumSubj_`, the corals', whose old ids are bare names: read with that subject), an
   admin merge's copy, an answer on an old IMR entry of the fish (`t01`, which an old app may still send: `renameLogEntry`
   takes it to its family, the species shown picking it for `t13` and `t46`, in the scheme), and every content file read
   from `main` (`mainJson_`: `data.json`, `fish.json`, `seaslug.json`,
@@ -375,8 +376,24 @@ the sheet keeps and computes in the scheme's ids for a switched subject and in t
   old one, and returns the file itself when no id moves). A save's delta (`dz`) is applied to the saved copy as the app
   holds it, the checksum is checked there, and the result goes back to the form kept. A copy that holds one unit under
   both forms keeps the record with more answers and adds the count maps. The Pages tab holds page names and genus names,
-  never a unit id. The Reports tab, the admin's and the tools' readers stay in the old form (`idIn`), and so does the live
-  game's question (it is kept for the length of a game).
+  never a unit id. The Reports tab, the Cards tab and the live game's question (kept for the length of a game) keep each
+  unit as it is sent, in the scheme, never respelt (the gate, below); the admin's and the tools' readers stay in the old
+  form (`idIn`).
+- **The gate** ([REE-256](https://linear.app/reef-id/issue/REE-256) S2; [the plan](../reviews/2026-12-11-id-scheme-plan.md)
+  §3): a request from an app shell that still holds the ids of before the scheme is refused whole with
+  `{ok: false, error: 'update'}` only (never `input` or `busy`, no `log`, `rep` or `ev`: the device keeps every queue),
+  before anything is counted, logged or written, and logged once a sender in 6 hours in Events (kind `gate`). Refused: a
+  request of a kind that always carries `idform` (below) whose `idform` lacks a switched subject, by the count's rule
+  (`events.gs` `idfOld_`: an app build's `av` only, so the admin, the monitors and the tools are outside); a save or an
+  anonymous send of an app build whose answers, saved copy or summary hold a unit spelt as before the scheme
+  (`idAnswerOld_`, `idOld_`: one subject's own reading, `core.js` `unitIn`, would respell it); a live question whose
+  choices are no units of the scheme (`lvOld_`). Reports and card events are taken item by item, never their batch
+  refused: a report's Expected, Answered or Mode cell spelt as before the scheme is written blank and set aside in Events
+  (kind `aside`, Id the report's); a card or comparison whose message is no unit of the scheme goes to Events as kind
+  `aside`; the reply carries `rep` or `ev`, and `aside` with how many. A report's suggested genus (`fix`) is the name the
+  player typed, never checked as a unit; a species sheet's report keeps the Key today's app sends (`s091`) until its
+  sheets spell their unit (A2). Tests: `tests/idgate.test.js`; the old shells' proof:
+  `tools/studies/ree256-gate/oldshells.js`.
 - **What it computes with** is one form per subject whatever the log holds: every Answers row of a switched subject is
   read in the scheme (`idRowKept`: the tab keeps the rows as they were logged, an old row is read as the scheme's, so the
   replays, the pooled statistics and their fold, the hold's ids and the exposure see one form), and what it caches for the
@@ -482,13 +499,28 @@ No gate left: the app always offers it (the script kept it from v212).
 
 ## Accounts and signing in
 
-**Signing in** (`signIn()` in `sync.js`). A one-time card (`signinNudge()`, a `.tsync` box filled by `bindSync()`) offers
-the form after `NUDGE_AT` (20) answers played without an account (`reefid-nudge`; never in the admin-token browser), and
-the header's Sign in opens it at any time. The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its
-sign-in step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once, without
-using up the 20-answer one (`signinNudge(false)`); once signed in there, its button reads "Start playing" and opens the
-photo quiz. Closing the welcome card with Escape offers nothing. The account is the app's, not a subject's: the 20
-answers count in every subject (`sync.js` `answersAll`: each subject's `~level` ok + ko, which sign-out clears).
+**Signing in** (`signIn()` in `sync.js`). The header's Sign in opens the sign-in card at any time (`signinNudge()`, a
+`.tsync` box filled by `bindSync()`). The welcome card (`welcome.js`, since REE-488 step 2; the guided tour and its sign-in
+step are gone) has one line, "Already playing on another device? Sign in", which opens the same card at once
+(`signinNudge(true)`); once signed in there, its button reads "Start playing" and opens the photo quiz. Closing the welcome
+card with Escape offers nothing. **The guest card** (REE-487; Pierre, 2026-12-11 14:05 and 14:07) offers it again, to a player
+not signed in, once per session, at the break at Next after the `GUEST_CARD.AT`-th answer of the session (5; the integrator's
+call, easy to correct; a later one when the next question brings a genus card): the same form in a card (`signinNudge(false,
+true)`, name and 4-digit code) with ONE argument for every guest, most of whom are not at IMR (Pierre, 2026-12-11 18:17: «Un
+seul argument pour tous! Je vois ça je zappe»): "Keep your progress. Sign in with a name and a 4-digit code: your progress is
+kept, here and on any other device." Nothing about IMR or a trainer, short enough to read in a second (`bindSync`, box class
+`guest`). A smaller "Continue as guest" under it. It is hard to skip: a tap beside it and Enter do
+nothing, its buttons take no tap for `GUEST_CARD.WAIT` ms, Escape is "Continue as guest"; whichever way it closes, the next
+question follows. The session is the app's own, the one-tap question's (`quiz.js` `pulseVisit`, `guestCardDue`: answers
+less than `SESSION.GAP` apart, counted in every game); `reefid-nudge` keeps when the card last showed (a time; `1` from the
+one-time 20-answer card it replaced), so it is due again in the next session and not twice within a session gap (a change
+of subject starts a pulse session in the same visit). Never to a signed-in player, in the admin-token browser, with no
+sheet, before the subject's IMR question is answered (`quiz.js` `startGate`: its card comes first, even when the answers
+so far were given in another game), or with another card, the welcome card or an achievement toast up (`promptOk`). The order of a
+new player's cards is therefore the IMR question, the basics offer (asked before the first answer of a subject), the first
+cards of the path, then this card from the 5th answer of the session (REE-487; the integrator's call, easy to correct: the
+guest card is a nudge, so it waits behind the cards that start the game). The account is the app's, not a subject's: the
+session counts answers in every subject.
 
 Answers played before signing in wait in `reefid-log0` (outside the `reefid-sync-*` keys, so never in the progress data)
 and join `SYNC.log` at sign-in, so the `Answers` tab gets them too. A new name keeps the device's progress and sends it.
@@ -896,10 +928,12 @@ to the in-memory sheet and checks the replays it serves; the app's own units gai
 
 A subject with `SUBJECTS` `structure` (the fish) has its units made from its first pool file with `curation.json`'s
 circles and pairs laid over it by `core.js` `contentApply` (`subjRpl_`; the curation read from GitHub, its structure
-entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen5:fish:<fingerprint>`,
-6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen5`, `stree4` and `svar2` are
+entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen6:fish:<fingerprint>`,
+6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen6`, `stree4` and `svar2` are
 bumped when what they hold changes, so no cache of an older script is read, as `sgen4` and `stree3` were before the
-scientific species; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
+scientific species; `sgen` is bumped too with a rules version that replays every player for a change of `fish.json`
+itself (a look-alike pair of the instance's layer: `sgen6` with the Flounders and the Soles, `FISH_RVS` 13), so that
+replay never reads units cached from the file before it; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
 trigger reads the curation again before the leaderboard's replays (`subjStRefresh_`), and a device whose units hold a
 stamp the sheet does not (`stn`, `sn_fish`) makes it read it at once, at most once a minute (`subjStSeen_`).
 
@@ -1021,6 +1055,44 @@ is left out and `anonDelete` blank the fold and the reply at once (rule D7, SECU
 measured in node on the in-memory sheet (Apps Script adds the Sheets reads and writes): a first build 0.2 s at 6,000
 rows and 1.2 s at 50,000; a run with a quarter hour's new rows 0.06 s and 0.3 s.
 
+**The replies kept** (REE-516; [the decision](../decisions/2026-12-12-offer-replay-inputs-kept.md)). From **row 5**
+down, each subject's tab keeps every reply the fold writes to row 2 to be served, once, by its stamp (`keptStamp_`: 12
+letters and digits of the SHA-256 of its text), so an offline replay of the offers can give a device the pooled
+statistics its selection record's `ps` names (docs/spec/answer.md "Context"). A kept row: Part `kept`, Version, Updated
+(ISO text to the millisecond), Rows and Roster (the fold's), Note (the stamp, then ` on <stamp>` for a delta, then the
+characters of its text), then the text as gzip in base64 from column G (`zip64_`). The text is the reply whole, or a
+delta on the reply kept just before it (`keptDelta_`: the entries of `photos`, `conf` and `gd` that changed or went,
+the rest whole; a photo whose only change is its difficulty moved by its unit's offset, which moves every photo of a
+unit answered, is one character of its unit's moves, not its entry) when that is under half its length and rebuilds
+the reply to the character (`keptApply_`); whole again after 200 deltas in a row, and whenever row 2 no longer holds
+the last reply kept (after a delete, merge or archive blanked it). Prepared before the fold's lock (`statsKeepPlan_`),
+written under it (`statsKeepPut_`, which adds the grid rows a new row needs: a new tab has 1,000). **Retention**
+(`statsKeepTrim_`, before each new row, so a failed write never stops it): **300,000 characters of text a
+subject** (`KEPT.CHARS`), and 30 days and 3,000 rows at most, the oldest dropped first; the first row left, when a
+delta, is first written whole from the rows before it (checked against its stamp); the newest is always kept. The kept
+rows hold no player: a delete, merge or archive blanks rows 2 to 4 and leaves them (rule D7's pooled photo
+statistics). Not kept: a reply `stats_` makes from the whole log while no snapshot may be served (after a new script
+version, until the next trigger run; usually the same text, which the next fold keeps).
+
+**Their size.** Measured read-only on the sheet of 2026-12-12: the corals' reply about 200,000 characters, the fish's
+about 556,000; gzip in base64 takes about 23% of it (the fish's about 127,000 characters, 3 cells). The fold's history
+is not kept, so how often row 2 changes is read from the Answers tab: a reply changes in each 15-minute run with new
+answers of its subject, which over the 30 days to 2026-12-12 gives 78 windows for the fish (14 active days, 47 in the
+last 7 days), 81 for the corals (19 active days) and 3 for the sea slugs. A delta then holds the answered photos'
+entries, one character per photo of each unit answered, the pairs offered and the unit offsets: about 2,000 to 5,000
+characters once zipped [estimated]. With whole rows only (the first version of this design) 30 days would have kept
+about 7 million characters, near the Answers tab's whole text (about 7.2 million: 6.84 million measured over every
+column but the name, typed-text and device columns), so the budget was set to 300,000 a subject: about 620,000 in
+all, under 8% of the sheet's text (Answers and the Stats tabs' served rows alone hold about 8 million). It keeps about
+a week of the fish (one whole row and some 40 deltas) and about three to four weeks of the corals: the replay's
+extraction (`statskept.js --plan`) is run within a week to lose none. Cells: the rows fit inside the Stats tabs'
+existing grids (1,000 rows each), so the spreadsheet's 1.33 million grid cells (of Google Sheets' 10 million) do not
+grow, and no cell passes 45,000 characters (Sheets' limit is 50,000). Read offline only by
+`tools/sheetdata/statskept.js` (its plan of ranges, the rows rebuilt and checked against their stamps, and the device's
+set of replies found by `ps`); nothing served, scored or replayed reads them. The reply a device stored is the kept one
+translated into the unit ids it held (`core.js` `idStats` with its `idform`): the reader leaves that to the caller.
+Tests: `tests/statskept.test.js`.
+
 **Per subject.** Every subject with game photos (`SUBJECTS` `pool`: the corals, the fish, the sea slugs) has its own
 fold, snapshot and reply, made by the same rules over its own answers (`stats_(read, sid)`, `statsFold_({sid})`,
 `statsServed_(sid)`; `statsSid_`, the corals by default). The fish's are in the tab `Stats Fish` (`statsTab_`), their
@@ -1109,8 +1181,9 @@ shown before the answers that followed (REE-41; `docs/decisions/2026-12-02-cards
   `s`: the subject), whatever opened it.
 
 The sheet keeps them in the **Cards** tab, same columns as Events (`events_`, `cardClean_`): Message the unit, or the
-pair with each unit as the sheet keeps it (`core.js` `idIn`, at most 64 characters, only the characters of an id), Detail
-`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; a message that reads as no unit is dropped. The tab
+pair, each a unit of the scheme as it is sent (`core.js` `idParts`, at most 64 characters), the smaller first, Detail
+`{s, st}` (`{s}` for a comparison), Device the device's anonymous id; an empty message is dropped, and one that names no
+unit of the scheme is set aside in Events (kind `aside`, see "Unit ids in both forms", the gate). The tab
 is apart from Events so the 3,000-row window of the Errors page is never pushed out. `readEvents` with `cards: 1` serves
 the last 10,000 rows (`CARDS_READ`), newest first, as the Pages read does, audited as `readCards` under the players right.
 - **The join**: a Cards row's Device is the Device of the answers that device sent (`readAnswers` with `devs: 1`, index 25).

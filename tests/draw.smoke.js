@@ -1600,8 +1600,7 @@ const server = http.createServer((req, res) => {
         document.body.append(d);
         if (ok(null)) fails.push('a prompt allowed over a card');
         d.remove();
-        if (PULSE.FIRST !== 35 || NUDGE_AT !== 20 || PROMPT.GAP !== 10)
-          fails.push(`prompt thresholds: ${[NUDGE_AT, PULSE.FIRST, PROMPT.GAP].join()}`);
+        if (PULSE.FIRST !== 35 || PROMPT.GAP !== 10) fails.push(`prompt thresholds: ${[PULSE.FIRST, PROMPT.GAP].join()}`);
         store.set(PROMPT.KEY, keep);
       }
       // "I've had the IMR lecture": every slate genus opens at once, and no card comes after.

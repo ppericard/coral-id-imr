@@ -86,12 +86,12 @@ function offersOf(s, keys = []) {
     })
   };
 }
-// The observation keys of unit n in a subject's committed data, every view: n as the log holds it (subject:rank:Key) or
-// as the files do, brought to the files' spelling by the app's own helper (core.js idDown).
+// The observation keys of unit n in a subject's committed data, every view: n as the log holds it, subject:rank:Key, which is
+// how the rated world's units are spelt (tools/ratedworld.js reads the files as the app does, REE-256).
 function unitKeys(subject, n) {
   const RW = require('../../ratedworld.js'),
     U = RW.treeUnits(subject);
-  return Object.values(U.views(C.idDown(n)))
+  return Object.values(U.views(n))
     .flat()
     .map(p => p.o || p.f);
 }

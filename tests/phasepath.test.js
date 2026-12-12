@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
 // Juveniles and colour phases on their unit's mastery: never at the very start of a unit, then in stages, with the card
 // that explains them and no wall; one rule for every level, the variants on a ramp of their own unit's mastery;
-// "Learned" asks each variant group. core.js phaseOf, varKindOf, varRamp, VAR_AT, phaseKind, phaseCardOf, phasePair,
+// "Learned" asks each variant group. core.js phaseOf, varKindOf, varRamp, VAR_AT, phaseKind, phaseCardOf, phaseExamples,
 // and model.js photoSet, varLeft, examSet, examPassed run in Node on fish-like pools (tests/rareease.js).
 // docs/LEARNING.md "Juveniles and colour phases on their unit's mastery".
 const test = require('node:test'),
@@ -101,15 +101,23 @@ test('the card pairs: a juvenile beside an adult of its species, a male beside a
     {f: 'mal', sp: 's1', ph: 'male'},
     {f: 'juv', sp: 's1', ph: 'juvenile'}
   ];
-  assert.strictEqual(C.phasePair(L[4], L).f, 'ad');
-  assert.strictEqual(C.phasePair(L[3], L).f, 'fem');
-  assert.strictEqual(C.phasePair(L[1], L).f, 'mal');
-  assert.strictEqual(C.phasePair({f: 'int', sp: 's1', ph: 'intermediate'}, L).f, 'mal');
+  const other = p => C.phaseExamples(p, L)[1];
+  assert.strictEqual(other(L[4]).f, 'ad');
+  assert.strictEqual(other(L[3]).f, 'fem');
+  assert.strictEqual(other(L[1]).f, 'mal');
+  assert.strictEqual(other({f: 'int', sp: 's1', ph: 'intermediate'}).f, 'mal');
   // No adult judged: a juvenile is paired with a male, then a female; a species alone in the pool: no pair.
   const noAdult = L.filter(p => p.f !== 'ad');
-  assert.strictEqual(C.phasePair(L[4], noAdult).f, 'mal');
-  assert.strictEqual(C.phasePair({f: 'j2', sp: 's9', ph: 'juvenile'}, L), null);
-  assert.strictEqual(C.phasePair(L[4], [L[4]]), null);
+  assert.strictEqual(C.phaseExamples(L[4], noAdult)[1].f, 'mal');
+  assert.strictEqual(other({f: 'j2', sp: 's9', ph: 'juvenile'}), null);
+  assert.strictEqual(C.phaseExamples(L[4], [L[4]])[1], null);
+  // The photo that brought the card stays when nothing compares better (tests/comparephotos.test.js: the choice), and
+  // takes part even when it is not in the pool (filtered since it was shown).
+  assert.strictEqual(C.phaseExamples(L[4], L)[0], L[4]);
+  assert.deepStrictEqual(
+    C.phaseExamples(L[4], [L[2]]).map(p => p.f),
+    ['juv', 'ad']
+  );
 });
 
 // A fish unit's pool: 40 observations with no phase (ease 4) and 40 variant photos at ease 5 with the reference look, so
@@ -558,7 +566,11 @@ test('the phase card shows its lines under their recorded source, else IMR', () 
         TREEU: {sps},
         safeUrl: u => u,
         GX: () => g,
-        phasePair: () => null,
+        phaseExamples: x => [x, null],
+        srcset: () => '',
+        ZOOMI: '',
+        tipZoomed: () => {},
+        zoom: () => {},
         phasePool: () => [],
         gamePhotoOk: () => true,
         photoTaxon: () => null,

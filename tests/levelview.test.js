@@ -355,6 +355,6 @@ test('VIEW_CHECK off: the value kept until the next bump; each view computed onc
   assert.strictEqual(trees, 2);
   // a unit with no record is at 0 without a computation
   const l1 = levels;
-  assert.strictEqual(T.lvStep('g:no such unit'), 0);
+  assert.strictEqual(T.lvStep('fish:genus:no such unit'), 0);
   assert.strictEqual(levels, l1);
 });

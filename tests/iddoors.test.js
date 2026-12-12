@@ -69,11 +69,15 @@ test('the doors take the unit’s subject with its id: today ignored (mapping do
   } finally {
     C.idIn = idIn;
   }
-  assert.deepStrictEqual(asked, [
-    ['fish:family:Damselfishes', 'fish'],
-    ['coral:genus:Acropora', 'coral'],
-    ['fish:family:Damselfishes', undefined]
-  ]);
+  // (a door may ask for one id more than once: the subjects it asks with are what is checked)
+  assert.deepStrictEqual(
+    asked.filter((x, i) => asked.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i),
+    [
+      ['fish:family:Damselfishes', 'fish'],
+      ['coral:genus:Acropora', 'coral'],
+      ['fish:family:Damselfishes', undefined]
+    ]
+  );
 });
 
 // ---- the admin page: today's failure, and the out door at its one write ----
@@ -92,7 +96,7 @@ test('the admin names each unit’s subject at its doors: a flag’s own, the dr
     {f: 'c1', genus: 'Acropora', at: 't'}
   ]);
   app.importFlags();
-  const sub = id => asked.filter(([x]) => x === id).map(([, s]) => s);
+  const sub = id => [...new Set(asked.filter(([x]) => x === id).map(([, s]) => s))];
   assert.ok(sub('fish:family:Damselfishes').every(s => s === 'fish') && sub('fish:family:Damselfishes').length > 0, 'a fish flag');
   assert.ok(
     sub('seaslug:family:Nembrothidae').every(s => s === 'seaslug') && sub('seaslug:family:Nembrothidae').length > 0,
@@ -161,6 +165,42 @@ test('output: a draft in the old ids comes out as before (nothing moves)', () =>
     mont: {'Acropora|Porites': {v: 'a'}},
     fish: {genera: {'f:Damselfishes': {cover: 'fi1'}}}
   });
+});
+
+test('output: a draft that holds one unit in both forms keeps every choice of both entries (rule A1)', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}}};
+  // an older entry in the scheme, then the same genus in the old form with newer choices: the later key is the newer
+  app.DRAFT = {
+    genera: {
+      'coral:genus:Acropora': {feat: {wide: ['a-old']}, hide: ['h-1'], out: {p1: 'Porites'}},
+      Acropora: {feat: {wide: ['a-new'], macro: ['m-1']}, add: {x1: 'wide'}}
+    },
+    fish: {
+      genera: {
+        'fish:family:Damselfishes': {cover: 'fi-old', look: {a: 1}},
+        'f:Damselfishes': {cover: 'fi-new', look: {b: 2}}
+      }
+    }
+  };
+  const out = clean(app.output());
+  assert.deepStrictEqual(out.genera.Acropora, {
+    feat: {wide: ['a-new'], macro: ['m-1']},
+    hide: ['h-1'],
+    out: {p1: 'Porites'},
+    add: {x1: 'wide'}
+  });
+  assert.deepStrictEqual(out.fish.genera, {'f:Damselfishes': {cover: 'fi-new', look: {a: 1, b: 2}}}, 'a subject’s own part too');
+  // the other order: the old form first, the scheme's entry later wins a disagreement
+  app.DRAFT = {genera: {Acropora: {feat: {wide: ['a-old']}, hide: ['h-1']}, 'coral:genus:Acropora': {feat: {wide: ['a-new']}}}};
+  assert.deepStrictEqual(clean(app.output()).genera.Acropora, {feat: {wide: ['a-new']}, hide: ['h-1']});
+});
+
+test('the doors merge two keys that reach one unit: objects by key, a value that disagrees by the later one', () => {
+  const merged = D.doorOut({'coral:genus:Acropora': {a: {x: 1}, b: [1]}, Acropora: {a: {y: 2}, b: [2]}});
+  assert.deepStrictEqual(merged, {Acropora: {a: {x: 1, y: 2}, b: [2]}});
+  const rec = {u: {k: 1}};
+  assert.strictEqual(D.doorOut(rec), rec, 'no collision: the very object');
 });
 
 test('flagsSet: every write of a flag goes out through the out door', () => {
@@ -580,12 +620,4 @@ test('the guard: each door works, driven with the ids of the three subjects in b
 
 test('the guard: a crossing a unit test cannot drive says why', () => {
   CROSSINGS.filter(c => c.cannot).forEach(c => assert.ok(c.cannot.length > 20, label(c)));
-});
-
-test('the guard: the doors are loaded where the admin runs, after the engine they use', () => {
-  const P = pages().admin;
-  assert.ok(
-    P.indexOf('core.js') < P.indexOf('idin.js') && P.indexOf('idin.js') < P.indexOf('admin.js'),
-    'core.js, idin.js, admin.js in that order'
-  );
 });

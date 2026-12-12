@@ -473,14 +473,20 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   the scheme, a key no unit has and an empty one pass unchanged) and `idDown(id)` its inverse. One to one over the ids in
   use, round trip and no collision (`tests/idcontract.test.js`). `FISH_RENAMED`, the fish's `t01` entries, stays a step of
   its own in front.
+- **`core/ids.js`** builds an id from its three parts: `idOf(subject, rank, key)`, the inverse of `idParts`, throws on a
+  part that breaks the grammar (it names the subject, the rank or the Key) and never returns null. A file path or an
+  address spells the same three parts with `/` (fish/species/s091): `idPath(id)` gives that form,
+  `idOfPath(path)` reads it back, null for anything else. Not exported by `core.js` yet; the Python tools reach them
+  through `tools/unitids.py` ([tools.md](tools.md)). `tests/ids.test.js`.
 - **`data/units.json`**, the registry: `{"v": 1, "units": [entry, …]}`, one entry per line in id order, one entry for each
   unit id ever minted: `{id, name, taxon: {name, rank, authority, authorityId}, since, status, to, old}`. `name` is the unit's
   name as shown, `taxon` the taxon it stands for (`authority` the source naming it, WoRMS `ref` else iNaturalist `inat`, with
   `authorityId` its id there; null when the content has none, as for a coral genus), `since` the day the entry was added,
   `status` `active` or `retired` (`to`: the unit or units it went to, set by hand), `old` its ids before the scheme.
 - **`node tools/units.js`** builds it from the content files and the file before it (the units are the families, the genera
-  and each `names` kind of species of a tree subject, the genus keys of a flat one; each id is `idUp` of the old id). It
-  never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
+  and each `names` kind of species of a tree subject, the genera of a flat one; each id is the unit's id as the content spells
+  it, read as the app reads it, `idsOfFile`: the tool converts nothing, and a unit met since the switch has an empty `old`).
+  It never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
   contract. A change that adds a unit (a species, a genus) runs it. `tests/units.test.js` also fails when an entry on `main`
   is missing from the file, and a retired id in use fails the build.
 - **The admin and the tools read both forms** (`idin.js`, loaded by `admin.html` after `core.js` and required by the
@@ -498,7 +504,9 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   the form kept until the builders write the new ids; `tests/idin.test.js` holds all of it on old, new and mixed fixtures.
 - **The admin's two doors** (`idin.js` `doorIn`, `doorOut`; REE-503, phase A1 of the id-scheme plan, PR #1928). Both are `core.js` `idsRead` over `idIn`, so a unit, a pair, a list or a whole record goes through the one
   mapper, and what holds no unit of the other form comes back as the very object. Both take `(value, subject)`: mapping
-  down to the old ids ignores the subject, mapping up needs it, so the call sites name it now. **In**: what the app or the
+  down to the old ids ignores the subject, mapping up needs it, so the call sites name it now. Two keys of one map that
+  reach one unit (a draft holding `coral:genus:Acropora` and `Acropora`) are merged, never one dropped: maps by key, a
+  value that disagrees by the later key's, the draft's own order saying which is newer (rule A1). **In**: what the app or the
   sheet hands over (`admin.js` `importFlags` reads the flags the app wrote to `reefid-photo-flags`; `anLoad`,
   `loadUsers`). **Out**: what goes into the draft or a file: `admin.js` `flagsSet` for a flag, and `output` (through
   `draftOut`, each part with its subject), the one body of `curation.json` (Publish and Download), so a draft that holds

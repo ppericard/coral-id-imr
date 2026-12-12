@@ -666,7 +666,7 @@ test("the replays read the snapshot: each player's record and the admin's list a
   // (under the keys of the form the sheet keeps the corals in, the scheme's, and with their units in it: step 6c)
   const U = n => 'coral:genus:' + n;
   s.cache['scur1:coral~s'] = JSON.stringify({fp: '', c: {}});
-  s.cache['sgen5:coral~s:'] = JSON.stringify({
+  s.cache['sgen6:coral~s:'] = JSON.stringify({
     gen: {
       [U('Acropora')]: {look: [U('Porites')], fam: 'Acroporidae'},
       [U('Porites')]: {look: [U('Acropora')]},
@@ -756,7 +756,7 @@ test("the admin's every-player replay under rules that switch the player state o
   const {s, now} = adminLog(43);
   const U = n => 'coral:genus:' + n;
   s.cache['scur1:coral~s'] = JSON.stringify({fp: '', c: {}});
-  s.cache['sgen5:coral~s:'] = JSON.stringify({
+  s.cache['sgen6:coral~s:'] = JSON.stringify({
     gen: {[U('Acropora')]: {look: [U('Porites')]}, [U('Porites')]: {look: [U('Acropora')]}, [U('Favia')]: {}},
     st: ''
   });

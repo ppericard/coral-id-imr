@@ -92,7 +92,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import genera  # noqa: E402  (the game genera, defined once in core.js)
 import inat  # noqa: E402  (the one paced, retried client, rule C7: WoRMS 0.3 s, iNaturalist 1 s between requests)
-from datajson import load_all  # noqa: E402  (data.json with the candidates of data/cand.json)
+import unitids  # noqa: E402  (a content file with its units in the scheme, whichever spelling it holds: REE-256)
+from idkey import key_of  # noqa: E402  (the Key two files meet at, for the length of the switch)
 
 OUT = ROOT / "tools" / "taxonomy.json"
 NAMES = ROOT / "data/names.json"  # the admin's extract (names_extract)
@@ -110,19 +111,29 @@ IMR_SAYS = re.compile(r"\bformerly\b|\bnow includes?\b", re.I)  # the IMR lectur
 def coral_inputs():
     """The coral subject's inputs: its genera (data.json gen + x.gen, role from core.js through tools/genera.py, `app`
     verbatim), the photo names (data.json views and more, and every candidate, approved or waiting in data/cand.json: the
-    admin flags a candidate's name too, data/names.json), the checklist (Corals of the World's Philippine list)."""
-    d = load_all(str(ROOT / "data.json"), str(ROOT / "data/cand.json"))
+    admin flags a candidate's name too, data/names.json), the checklist (Corals of the World's Philippine list).
+    The files are read in the scheme (tools/unitids.py load): a genus is its unit id there and its record carries its name.
+    taxonomy.json is a reference of taxa: its genera stay keyed by the genus's name (a name is not an id), which is read
+    from the record."""
+    d = unitids.load("data.json", root=ROOT)
+    # A genus's candidates are in data.json and in data/cand.json: the two files meet at the genus's Key (idkey.py),
+    # whichever spelling each holds until the switch is done.
+    waiting = {}
+    for src in (d, unitids.load("data/cand.json", root=ROOT) if (ROOT / "data/cand.json").exists() else {}):
+        for k, L in (src.get("cand") or {}).items():
+            waiting.setdefault(key_of(k), []).extend(L)
     X = (d.get("x") or {}).get("gen") or {}
-    benthic, bonus = genera.lists()
+    benthic, bonus = ({key_of(x) for x in L} for L in genera.lists())
     gen, names = {}, set()
-    for n, g in [*d["gen"].items(), *X.items()]:
-        role = "slate" if n not in X else "benthic" if n in benthic else "bonus" if n in bonus else "key"
+    for uid, g in [*d["gen"].items(), *X.items()]:
+        n = g["name"]
+        role = "slate" if uid not in X else "benthic" if n in benthic else "bonus" if n in bonus else "key"
         app = {"fam": g.get("fam")}
-        says = [s for s in g.get("imr") or [] if n not in X and IMR_SAYS.search(s)]
+        says = [s for s in g.get("imr") or [] if uid not in X and IMR_SAYS.search(s)]
         if says:
             app["imr"] = says
         gen[n] = {"role": role, "app": app}
-        for v in [*(g.get("views") or {}).values(), *(g.get("more") or {}).values(), (d.get("cand") or {}).get(n) or []]:
+        for v in [*(g.get("views") or {}).values(), *(g.get("more") or {}).values(), waiting.get(key_of(n)) or []]:
             for p in v:
                 w = (p.get("t") or "").split()
                 if len(w) >= 2 and w[1][:1].islower():
@@ -132,13 +143,14 @@ def coral_inputs():
             "checklist": {"names": c["names"], "decided": c.get("decided") or {}, "date": c.get("date")}}
 
 
-def photo_names(paths):
-    """{species name: [the unit ids its photos are filed under]} from photo files {"cand" | "photos": {unit: [photo]}}:
-    a photo's name (t, iNaturalist's or FishBase's at fetch time), its first two words when the second is an epithet;
-    the unit is the photo's own `sp` when it has one (fish-game.json files photos by teaching entry)."""
+def photo_names(files):
+    """{species name: [the unit ids its photos are filed under]} from photo files {"cand" | "photos": {unit: [photo]}}
+    (their names in the repository, read in the scheme): a photo's name (t, iNaturalist's or FishBase's at fetch time),
+    its first two words when the second is an epithet; the unit is the photo's own `sp` when it has one (fish-game.json
+    files photos by teaching entry)."""
     out = {}
-    for path in paths:
-        d = json.loads(Path(path).read_text(encoding="utf-8"))
+    for name in files:
+        d = unitids.load(name, root=ROOT)
         for unit, ps in [*(d.get("cand") or {}).items(), *(d.get("photos") or {}).items()]:
             for p in ps if isinstance(ps, list) else []:
                 w = (p.get("t") or "").split() if isinstance(p, dict) else []
@@ -153,7 +165,7 @@ def fish_inputs():
     WoRMS AphiaID `ref`, iNaturalist taxon `inat` and WoRMS name `now` as tools/build_fish.py last wrote them; `game`
     = in the game, for the report), the photo names (every candidate, data/fish-cand.json, and every photo in play,
     fish-game.json: the admin flags their names, data/names.json) and the checklist (FishBase's Philippine Table 1)."""
-    F = json.loads((ROOT / "fish.json").read_text(encoding="utf-8"))
+    F = unitids.load("fish.json", root=ROOT)
     sci = {f["id"]: f.get("sci") or [] for f in F.get("families") or []}
     rank = {r["name"]: r.get("rank") for r in (F.get("ref") or {}).values()}
     gen = {}
@@ -170,7 +182,7 @@ def fish_inputs():
         species[s["name"]] = {"app": app, "game": bool(s.get("circle")) and not s.get("out")}
     c = json.loads(CHECKLISTS.read_text(encoding="utf-8"))["fishbase"]
     return {"genera": gen, "species": species,
-            "photos": photo_names([ROOT / "data/fish-cand.json", ROOT / "fish-game.json"]),
+            "photos": photo_names(["data/fish-cand.json", "fish-game.json"]),
             "checklist": {"names": {n: [] for n in c["names"]}, "decided": {}, "date": c.get("date")}}
 
 
@@ -758,7 +770,9 @@ def build_species(sub, inp, get, prev, dates):
             row(n, acc, aid, "app")
     for name, units in inp["photos"].items():
         r = best(W.get(name) or [], "Species")
-        mine = sorted({acc_of[x][0] for x in S if S[x]["app"].get("id") in units and x in acc_of})
+        # a photo's unit and a species record meet at the species' Key: fish.json and the photo files are respelt apart
+        keys = {key_of(u) for u in units}
+        mine = sorted({acc_of[x][0] for x in S if key_of(S[x]["app"].get("id")) in keys and x in acc_of})
         if r:
             v = r.get("valid_name") or name
             if v != name and v in sp_of_acc:

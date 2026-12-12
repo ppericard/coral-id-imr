@@ -25,16 +25,16 @@ const F = json('fish.json'),
   BY = Object.fromEntries(F.species.map(s => [s.name, s])),
   SPS = Object.fromEntries(F.species.map(s => [s.id, s]));
 const QUIZ = src('quiz.js');
-// quiz.js juvCard and phaseWord, on core.js phaseOf, phaseKind and phasePair.
+// quiz.js juvCard and phaseWord, on core.js phaseOf, phaseKind and phaseExamples.
 const gate = new Function(
   'phaseOf',
   'phaseKind',
-  'phasePair',
+  'phaseExamples',
   'PHASEC',
   block(QUIZ, 'function juvCard(', '\n}\n', {through: 1, file: 'quiz.js'}) +
     block(QUIZ, 'const phaseWord = ', ';\n', {through: 1, file: 'quiz.js'}) +
     '\nreturn {juvCard, phaseWord};'
-)(C.phaseOf, C.phaseKind, C.phasePair, {WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}});
+)(C.phaseOf, C.phaseKind, C.phaseExamples, {WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}});
 
 test('tools/fish_juv_differs.json: every value with its https sources and their quote, every species in fish.json', () => {
   const vals = Object.values(J.species);
@@ -253,7 +253,9 @@ test('the juvenile card says nothing of its own: its title names the two photos,
       TREEU: {sps: {}},
       safeUrl: u => u,
       GX: () => g,
-      phasePair: () => null,
+      phaseExamples: p => [p, null],
+      cardFig: (x, i, alt, cap) => `<figure data-z="${i}">${cap}</figure>`,
+      cardZoom: () => {},
       phasePool: () => [],
       gamePhotoOk: () => true,
       photoTaxon: () => null,
@@ -277,7 +279,7 @@ test('the juvenile card says nothing of its own: its title names the two photos,
   let o = show({p: j, k: 'juvenile', q: a}, g);
   assert.strictEqual(o.title, 'Juvenile and adult');
   assert.ok(!/phlines|different|careful/i.test(o.body + o.title), o.body);
-  assert.strictEqual((o.body.match(/<figure>/g) || []).length, 2);
+  assert.strictEqual((o.body.match(/<figure/g) || []).length, 2);
   o = show({p: {f: 's', jt: 'p1g0sl1', ph: 'intermediate'}, k: 'juvenile', q: a}, g);
   assert.strictEqual(o.title, 'Sub-adult and adult');
   // the sex or colour phase card keeps its lines

@@ -42,6 +42,21 @@ function repImgSweep_(){
   for (let i = v.length - 1; i >= 0; i--) if (!ids.has(String(v[i][0]))) { im.deleteRow(i + 2); n++; }
   return n;
 }
+// Every aside row of a report that is gone is deleted from Events (rule D7): the gate sets a report's old-spelling cell aside
+// there (kind 'aside', Detail {rep: the report's id, cell}), with the cell's text, time and page; like its image, it never
+// outlives its report (a deleted account's reports, the removed-accounts cleanup). The aside rows of the cards (Detail
+// {k, s}) are not a report's and stay. Returns how many rows went.
+function repAsideSweep_(){
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), ev = ss.getSheetByName('Events'); if (!ev || ev.getLastRow() < 2) return 0;
+  const re = ss.getSheetByName('Reports'), ids = new Set(re && re.getLastRow() > 1 ? re.getRange(2, REP_ID + 1, re.getLastRow() - 1, 1).getValues().map(r => String(r[0])) : []);
+  const v = ev.getRange(2, 3, ev.getLastRow() - 1, 5).getValues(); let n = 0;  // Kind … Detail
+  for (let i = v.length - 1; i >= 0; i--) {
+    if (v[i][0] !== 'aside') continue;
+    let d = null; try { d = JSON.parse(String(v[i][4])); } catch (e) {}
+    if (d && d.rep != null && !ids.has(String(d.rep))) { ev.deleteRow(i + 2); n++; }
+  }
+  return n;
+}
 // The image of each report in `ids` goes (its row, and the mark in the Reports row): the reports of an account deleted
 // "keeping its answers" stay without the image, which could show its owner.
 function repImgDrop_(ids){
@@ -61,8 +76,9 @@ function repImgRelabel_(from, into){
   return n;
 }
 function logReports_(p){
-  // The units a report names (the expected, the answered, the suggested, a duel's mode) in the form the sheet keeps (core.js idReport).
-  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50).map(r => CORE_.idReport(r, CORE_.idIn));
+  // The units a report names (the expected, the answered, a duel's mode) are written as the app sends them, never respelt
+  // (REE-256 S2): see rows below. The suggested genus (fix) is a name the player typed or picked, never a unit: text.
+  const L = p.reports.filter(r => r && /^[a-z0-9]{1,20}$/.test(String(r.id)) && WHY[r.why]).slice(0, 50);
   if (!L.length) return {ok: true, rep: true};
   const lock = lock_();
   try {
@@ -101,17 +117,28 @@ function logReports_(p){
       // Written before the report's row, and refused (not thrown) when the tab cannot take it: a report is never lost nor
       // its retry made to skip the image (an image row left by a failed report is replaced by the retry, same id).
       try { repImgPut_(r.id, who, d, size); keep[r.id] = 1; imgs[r.id] = 1; } catch (e) {} });
-    // A unit is a genus name, a scientific genus (g:Platax) or a family (f:Damselfishes; an old entry id renamed to
-    // it): letters first, then letters, digits, spaces or dashes.
-    const G = /^([fg]:)?[A-Za-z][A-Za-z0-9 -]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/;
-    const un = x => CORE_.SUBJECTS.reduce((y, S) => CORE_.renamedId(S, y), x);
-    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], whole_(un(r.g), G, CAP_.unit), whole_(un(r.a), G, CAP_.unit),
-      text_(r.fix, CAP_.unit), text_(r.note, 1000), word_(r.m, M, 40), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
+    // A unit cell (Expected, Answered) holds a unit of the scheme (fish:family:Damselfishes), or what today's app sends from
+    // a species' sheet, the species' Key alone (s091), until its sheets spell their unit (REE-256 A2): letters first, then
+    // letters, digits, colons or dashes, kept whole (whole_). The Mode is a word, or a duel's words and units joined by |,
+    // kept whole up to the Answers tab's cap for a mode (CAP_.mode: a duel's two units in the scheme pass 40 characters).
+    // A cell spelt as before the scheme (idOld_: an app shell from before the switches, or a queue its move could not
+    // respell) is not placed: the report is written with that cell blank, and the cell as sent is set aside in the Events
+    // tab (kind 'aside': the cell's name and the text, Id the report's), counted in the reply (aside). The report is never
+    // held back for it, nor its batch refused: sync.js sendReports sends the same first batch until it is answered rep.
+    const G = /^[A-Za-z][A-Za-z0-9:-]*$/, M = /^[A-Za-z0-9:|-]*$/, PH = /^[A-Za-z0-9_. -]*$/, off = [];
+    const cell = (r, k, f) => { const v = r[k], t = v == null ? '' : String(v), w = idOld_(t) || (k === 'm' && t.split('|').some(x => idOld_(x))) ? '' : f(t);
+      if (t && !w) off.push([r, k, t]);
+      return w; };
+    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], cell(r, 'g', t => whole_(t, G, CAP_.unit)), cell(r, 'a', t => whole_(t, G, CAP_.unit)),
+      text_(r.fix, CAP_.unit), text_(r.note, 1000), cell(r, 'm', t => whole_(t, M, CAP_.mode)), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
+    if (off.length) { const ev = sheet_('Events', EVH), NAME = {g: 'Expected', a: 'Answered', m: 'Mode'}, at = ev.getLastRow() + 1, extra = at + off.length - 1 - ev.getMaxRows();
+      if (extra > 0) ev.insertRowsAfter(ev.getMaxRows(), extra);
+      ev.getRange(at, 1, off.length, EVH.length).setValues(off.map(([r, k, t]) => [new Date(r.t || Date.now()), '', 'aside', text_('report ' + NAME[k] + ': ' + t, 300), '', text_(r.w, 80), JSON.stringify({rep: String(r.id), cell: NAME[k]}), '', '', String(r.id)])); }
     if (rows.length) { const at = sh.getLastRow() + 1, extra = at + rows.length - 1 - sh.getMaxRows();
       if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);  // getRange can't reach past the grid
       if (Object.keys(keep).length && sh.getLastColumn() < REP.length) sh.getRange(1, REP.length).setValue(REP[REP_IMG]).setFontWeight('bold');  // a tab from before the Image column
       sh.getRange(at, 1, rows.length, REP.length).setValues(rows); }
-    return Object.keys(imgs).length ? {ok: true, rep: true, img: imgs} : {ok: true, rep: true};
+    return Object.assign({ok: true, rep: true}, Object.keys(imgs).length ? {img: imgs} : {}, off.length ? {aside: off.length} : {});
   } finally { lock.releaseLock(); }
 }
 // For "Your feedback helped" (core.js helpedDue: the player who sent a report the admin marks done is told once):

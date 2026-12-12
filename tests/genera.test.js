@@ -7,7 +7,7 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path'),
   {execFileSync} = require('child_process');
-const {BENTHIC, BONUS, slateOf, gameOf, CAP, lectureGroup, starRefs, starAfter, afterWaits} = require('../core.js');
+const {BENTHIC, BONUS, slateOf, gameOf, CAP, lectureGroup, starRefs, starAfter, afterWaits, flatUnits} = require('../core.js');
 const ROOT = path.join(__dirname, '..');
 const RAW = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8'));
 const py = (code, ...args) =>
@@ -226,9 +226,11 @@ test('the ★ rule as data: on the real data, after equals starRefs on every cor
   Object.keys(d.x.gen).forEach(n => assert.ok(!('after' in d.x.gen[n]), n));
   // the tools' coral units (the rated world, learnsim's rated mode) are built as the app builds them, the field included
   const {d: W} = require('../tools/ratedworld.js').coralUnits();
-  star.forEach(n => assert.deepStrictEqual(W.gen[n].after, starRefs(W, n), n));
+  // (the rated world's units are the scheme's, as the app's: coral:genus:Name, flatUnits)
+  const U = flatUnits(star);
+  U.forEach(n => assert.deepStrictEqual(W.gen[n].after, starRefs(W, n), n));
   assert.ok(
-    star.every(n => W.gen[n].after.length),
+    U.every(n => W.gen[n].after.length),
     'every starred genus waits in the rated world too'
   );
   // the app's build: starAfter after the x genera's slots, before DATA is set; the opening reads GX, not DATA

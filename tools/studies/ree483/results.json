@@ -1,0 +1,475 @@
+{
+ "v": 1,
+ "log": {
+  "tab": "Answers",
+  "first_row": 2,
+  "last_row": 16225
+ },
+ "read": {
+  "extract": {
+   "rows": 16224,
+   "kept": 16137,
+   "dropped": {
+    "noname": 0,
+    "anon": 87,
+    "deleted": 0
+   },
+   "players": 17,
+   "devices": 17
+  },
+  "prep": {
+   "rows": 16137,
+   "kept": 16121,
+   "dropped": {
+    "noname": 0,
+    "subject": 0,
+    "wink": 16
+   },
+   "players": 17,
+   "keyed_by": "name",
+   "counts": {
+    "noname": 0,
+    "wink": 16,
+    "subject": 0
+   }
+  },
+  "window": 299
+ },
+ "subjects": {
+  "fish": {
+   "model": "m13pdeql",
+   "answers": 8523,
+   "playersInSubject": 13,
+   "window": 299,
+   "left": {
+    "comeback": 8,
+    "unmatched": 0,
+    "unscored": 0
+   },
+   "pool": {
+    "verified": 0,
+    "unverified": 291
+   },
+   "players": {
+    "P17": {
+     "rows": 494,
+     "window": 18,
+     "faithful": 18,
+     "fidelity": {
+      "offerMedian": 0.0046,
+      "offerMax": 0.005,
+      "sdMax": 0.005,
+      "servedMedian": 0.0611
+     },
+     "far": 0.2626,
+     "start": [
+      1.5704,
+      1.4487
+     ],
+     "faithfulRows": {
+      "n": 18,
+      "T": 0.75,
+      "arms": {
+       "vd": {
+        "dP": 0.031,
+        "h": 0.1063,
+        "j": 0.0983,
+        "U": 0.1757,
+        "spread": 0.051,
+        "nHalf": 21.067
+       },
+       "bo": {
+        "dP": 0.034,
+        "h": 0.1043,
+        "j": 0.0968,
+        "U": 0.1722,
+        "spread": 0.0427,
+        "nHalf": 21.3935
+       },
+       "served": {
+        "dP": 0.0891,
+        "h": 0.0987,
+        "j": 0.0912,
+        "U": 0.1663,
+        "dPp": 0.0756,
+        "dPd": 0.09,
+        "right": 0.8889,
+        "rightMinusP": 0.0498,
+        "nHalf": 22.7071
+       },
+       "base": {
+        "dP": 0.0891,
+        "h": 0.0987,
+        "j": 0.0912,
+        "U": 0.1663,
+        "dPlogged": 0.0917,
+        "nHalf": 22.7071
+       },
+       "vdWide": {
+        "dP": 0.031,
+        "h": 0.1062,
+        "j": 0.0982,
+        "spread": 0.0507
+       }
+      },
+      "fb": {
+       "one": 10,
+       "nv": 0
+      },
+      "boFb": 11,
+      "vdFormats": {
+       "0": 0.107,
+       "1": 0.0313,
+       "2": 0.0241,
+       "3": 0.0339,
+       "a": 0.3507,
+       "d": 0.1252,
+       "f": 0.173,
+       "t": 0.1549
+      },
+      "servedFormats": {
+       "k4": 11,
+       "typed": 5,
+       "again": 1,
+       "qduel": 1
+      },
+      "sameUnit": 0,
+      "baseIsS0": 0,
+      "selV": {
+       "4": 18
+      }
+     },
+     "allRows": {
+      "n": 18,
+      "T": 0.75,
+      "arms": {
+       "vd": {
+        "dP": 0.031,
+        "h": 0.1063,
+        "j": 0.0983,
+        "U": 0.1757,
+        "spread": 0.051,
+        "nHalf": 21.067
+       },
+       "bo": {
+        "dP": 0.034,
+        "h": 0.1043,
+        "j": 0.0968,
+        "U": 0.1722,
+        "spread": 0.0427,
+        "nHalf": 21.3935
+       },
+       "served": {
+        "dP": 0.0891,
+        "h": 0.0987,
+        "j": 0.0912,
+        "U": 0.1663,
+        "dPp": 0.0756,
+        "dPd": 0.09,
+        "right": 0.8889,
+        "rightMinusP": 0.0498,
+        "nHalf": 22.7071
+       },
+       "base": {
+        "dP": 0.0891,
+        "h": 0.0987,
+        "j": 0.0912,
+        "U": 0.1663,
+        "dPlogged": 0.0917,
+        "nHalf": 22.7071
+       },
+       "vdWide": {
+        "dP": 0.031,
+        "h": 0.1062,
+        "j": 0.0982,
+        "spread": 0.0507
+       }
+      },
+      "fb": {
+       "one": 10,
+       "nv": 0
+      },
+      "boFb": 11,
+      "vdFormats": {
+       "0": 0.107,
+       "1": 0.0313,
+       "2": 0.0241,
+       "3": 0.0339,
+       "a": 0.3507,
+       "d": 0.1252,
+       "f": 0.173,
+       "t": 0.1549
+      },
+      "servedFormats": {
+       "k4": 11,
+       "typed": 5,
+       "again": 1,
+       "qduel": 1
+      },
+      "sameUnit": 0,
+      "baseIsS0": 0,
+      "selV": {
+       "4": 18
+      }
+     }
+    },
+    "P14": {
+     "rows": 1730,
+     "window": 273,
+     "faithful": 273,
+     "fidelity": {
+      "offerMedian": 0.0046,
+      "offerMax": 0.006,
+      "sdMax": 0.005,
+      "servedMedian": 0.0394
+     },
+     "far": -0.6987,
+     "start": [
+      1.5704,
+      1.4487
+     ],
+     "faithfulRows": {
+      "n": 273,
+      "T": 0.8357,
+      "arms": {
+       "vd": {
+        "dP": -0.0052,
+        "h": 0.0894,
+        "j": 0.0857,
+        "U": 0.0646,
+        "spread": 0.0506,
+        "nHalf": 24.1644
+       },
+       "bo": {
+        "dP": -0.0072,
+        "h": 0.0921,
+        "j": 0.088,
+        "U": 0.0671,
+        "spread": 0.024,
+        "nHalf": 23.5328
+       },
+       "served": {
+        "dP": -0.0713,
+        "h": 0.1097,
+        "j": 0.103,
+        "U": 0.0802,
+        "dPp": -0.0768,
+        "dPd": -0.0715,
+        "right": 0.7692,
+        "rightMinusP": 0.0049,
+        "nHalf": 20.1057
+       },
+       "base": {
+        "dP": -0.0783,
+        "h": 0.1037,
+        "j": 0.0972,
+        "U": 0.0773,
+        "dPlogged": -0.1098,
+        "nHalf": 21.3054
+       },
+       "vdWide": {
+        "dP": -0.0052,
+        "h": 0.0894,
+        "j": 0.0857,
+        "spread": 0.0504
+       }
+      },
+      "fb": {
+       "one": 43,
+       "nv": 0
+      },
+      "boFb": 69,
+      "vdFormats": {
+       "0": 0.1074,
+       "1": 0.0875,
+       "2": 0.0685,
+       "3": 0.0488,
+       "a": 0.4278,
+       "d": 0.1713,
+       "f": 0.0218,
+       "t": 0.0669
+      },
+      "servedFormats": {
+       "k4": 138,
+       "again": 61,
+       "k2": 35,
+       "typed": 24,
+       "qduel": 10,
+       "k3": 3,
+       "find": 2
+      },
+      "sameUnit": 0.0293,
+      "baseIsS0": 33,
+      "selV": {
+       "4": 273
+      }
+     },
+     "allRows": {
+      "n": 273,
+      "T": 0.8357,
+      "arms": {
+       "vd": {
+        "dP": -0.0052,
+        "h": 0.0894,
+        "j": 0.0857,
+        "U": 0.0646,
+        "spread": 0.0506,
+        "nHalf": 24.1644
+       },
+       "bo": {
+        "dP": -0.0072,
+        "h": 0.0921,
+        "j": 0.088,
+        "U": 0.0671,
+        "spread": 0.024,
+        "nHalf": 23.5328
+       },
+       "served": {
+        "dP": -0.0713,
+        "h": 0.1097,
+        "j": 0.103,
+        "U": 0.0802,
+        "dPp": -0.0768,
+        "dPd": -0.0715,
+        "right": 0.7692,
+        "rightMinusP": 0.0049,
+        "nHalf": 20.1057
+       },
+       "base": {
+        "dP": -0.0783,
+        "h": 0.1037,
+        "j": 0.0972,
+        "U": 0.0773,
+        "dPlogged": -0.1098,
+        "nHalf": 21.3054
+       },
+       "vdWide": {
+        "dP": -0.0052,
+        "h": 0.0894,
+        "j": 0.0857,
+        "spread": 0.0504
+       }
+      },
+      "fb": {
+       "one": 43,
+       "nv": 0
+      },
+      "boFb": 69,
+      "vdFormats": {
+       "0": 0.1074,
+       "1": 0.0875,
+       "2": 0.0685,
+       "3": 0.0488,
+       "a": 0.4278,
+       "d": 0.1713,
+       "f": 0.0218,
+       "t": 0.0669
+      },
+      "servedFormats": {
+       "k4": 138,
+       "again": 61,
+       "k2": 35,
+       "typed": 24,
+       "qduel": 10,
+       "k3": 3,
+       "find": 2
+      },
+      "sameUnit": 0.0293,
+      "baseIsS0": 33,
+      "selV": {
+       "4": 273
+      }
+     }
+    }
+   },
+   "reading": {
+    "players": 1,
+    "served": {
+     "aim": {
+      "better": 1,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "h": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "U": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "j": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     }
+    },
+    "base": {
+     "aim": {
+      "better": 1,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "h": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "U": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "j": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     }
+    },
+    "bo": {
+     "aim": {
+      "better": 1,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "h": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "U": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     },
+     "j": {
+      "better": 0,
+      "of": 1,
+      "p": 1,
+      "verdict": "the measure cannot tell"
+     }
+    },
+    "gate": {
+     "answers": 291,
+     "players": 2,
+     "each": 1,
+     "reached": false
+    }
+   }
+  }
+ },
+ "seconds": 3
+}

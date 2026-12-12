@@ -190,6 +190,7 @@ function card(G, seenIds = []) {
     subjDev: (s, k) => s + k,
     toldHas: t => seenIds.some(id => t.endsWith('-' + id)),
     phaseOf: C.phaseOf,
+    comparePair: C.comparePair,
     GX: n => G[n],
     mimOf: (n, p) => ((G[n] || {}).mim || []).find(m => m.sp === p.sp && (m.st !== 'juvenile' || C.phaseOf(p) === 'juvenile')) || null
   };

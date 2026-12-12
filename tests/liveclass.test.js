@@ -29,10 +29,11 @@ const grant = (s, account, role) => {
 const Q = (k = 1, f = 'acropora-1') => ({
   ph: [{f, u: `img/${f}-m.webp`, v: 'wide'}],
   ch: [
-    ['Montipora', 'Montipora'],
-    ['Acropora', 'Acropora'],
-    ['Porites', 'Porites'],
-    ['Pocillopora', 'Pocillopora']
+    // (each choice's id a unit of the scheme, as today's page sends it: the sheet's gate, REE-256 S2)
+    ['coral:genus:Montipora', 'Montipora'],
+    ['coral:genus:Acropora', 'Acropora'],
+    ['coral:genus:Porites', 'Porites'],
+    ['coral:genus:Pocillopora', 'Pocillopora']
   ],
   k
 });
@@ -121,7 +122,7 @@ test('a session runs lobby, question, reveal, next, end; students get no right a
   const p1 = poll(J[0]);
   assert.strictEqual(p1.ph, 'q');
   assert.strictEqual(p1.left, 20000);
-  assert.deepStrictEqual(p1.q.ch[1], ['Acropora', 'Acropora']);
+  assert.deepStrictEqual(p1.q.ch[1], ['coral:genus:Acropora', 'Acropora']);
   assert.ok(!('k' in p1.q) && !('rev' in p1) && !JSON.stringify(p1).includes('"k"'), JSON.stringify(p1));
   // Answers: Mia right after 5 s of her own clock; Leo wrong; one answer each, the second ignored.
   poll(J[1]);
@@ -159,7 +160,7 @@ test('a session runs lobby, question, reveal, next, end; students get no right a
   assert.strictEqual(e.ph, 'end');
   assert.strictEqual(e.hist.length, 3);
   assert.deepStrictEqual(e.hist[0].d, [0, 1, 0, 1]);
-  assert.strictEqual(e.hist[0].t, 'Acropora');
+  assert.strictEqual(e.hist[0].t, 'Acropora', "the right choice's label");
   assert.deepStrictEqual(e.stand[0], ['Mia', 175, 1]);
   assert.strictEqual(poll(J[2]).ph, 'end');
   assert.strictEqual(host({act: 'end'}).error, 'phase');
@@ -282,7 +283,13 @@ test('a student is sent their accepted answers once revealed, a reveal missed or
   assert.strictEqual(p1.ph, 'q');
   assert.strictEqual(p1.hn, 1);
   assert.deepStrictEqual(p1.past, [
-    {qi: 0, t: 'Acropora', c: 'Porites', ch: ['Montipora', 'Acropora', 'Porites', 'Pocillopora'], f: ['acropora-1']}
+    {
+      qi: 0,
+      t: 'coral:genus:Acropora',
+      c: 'coral:genus:Porites',
+      ch: ['coral:genus:Montipora', 'coral:genus:Acropora', 'coral:genus:Porites', 'coral:genus:Pocillopora'],
+      f: ['acropora-1']
+    }
   ]);
   // Once the page has gone through it (hx), not again.
   assert.ok(!('past' in poll(1)));

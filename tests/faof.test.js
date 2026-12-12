@@ -16,9 +16,15 @@ const C = require('../core.js'),
   seaslugU = require('./seaslugunits.js');
 
 // The scanning faOf (before the counters), verbatim but for LEVEL and rankKey written out; with a Find the X's share
-// (fc, fo; REE-26 point 11 a) taken off, which a record without them never reads.
+// (fc, fo; REE-26 point 11 a) taken off, which a record without them never reads. rankKey: the key the player's record
+// keeps a rank under (the level's tyk), which a unit of the scheme says by its rank word: f family, g genus, s species,
+// sci scientific species, none for a coral genus (core.js rankKey).
 const LEVEL = '~level';
-const rankKey = n => (/^([a-z]+):/.exec(String(n || '')) || [])[1] || '';
+const RANK_KEY = {family: 'f', genus: 'g', species: 's', sciname: 'sci'};
+const rankKey = n => {
+  const p = C.idParts(n);
+  return p && p.subject !== 'coral' ? RANK_KEY[p.rank] : '';
+};
 function faOfRef(P, n) {
   if (!P || !n) return 0;
   let fa = 0,
@@ -36,16 +42,25 @@ function faOfRef(P, n) {
 
 const rng = seed => () => ((seed = (seed * 16807) % 2147483647), seed / 2147483647);
 const copy = P => JSON.parse(JSON.stringify(P));
-// Units of every rank the engine names: coral genera (no prefix), fish families f:, scientific genera g:, species s:.
+// Units of every rank the engine names, under the key the player's record keeps their rank by (rankKey): coral genera (none),
+// fish families f, scientific genera g, species s.
 const RANKS = {
-  '': ['Acropora', 'Montipora', 'Porites', 'Pocillopora', 'Favites', 'Goniastrea', 'Millepora'],
-  f: ['f:Damselfishes', 'f:Angelfishes', 'f:Wrasses', 'f:Gobies', 'f:Butterflyfishes'],
-  g: ['g:Chromis', 'g:Pomacentrus', 'g:Halichoeres', 'g:Chaetodon'],
-  s: ['s:s001', 's:s002', 's:s003', 's:s004', 's:s005', 's:s006']
+  '': [
+    'coral:genus:Acropora',
+    'coral:genus:Montipora',
+    'coral:genus:Porites',
+    'coral:genus:Pocillopora',
+    'coral:genus:Favites',
+    'coral:genus:Goniastrea',
+    'coral:genus:Millepora'
+  ],
+  f: ['fish:family:Damselfishes', 'fish:family:Angelfishes', 'fish:family:Wrasses', 'fish:family:Gobies', 'fish:family:Butterflyfishes'],
+  g: ['fish:genus:Chromis', 'fish:genus:Pomacentrus', 'fish:genus:Halichoeres', 'fish:genus:Chaetodon'],
+  s: ['fish:species:s001', 'fish:species:s002', 'fish:species:s003', 'fish:species:s004', 'fish:species:s005', 'fish:species:s006']
 };
 const ALL = Object.values(RANKS).flat();
 // Ids no record holds, or that only the unit itself names: the counters must give the scan's 0 for them too.
-const ASK = [...ALL, 'Seriatopora', 'f:Groupers', 'g:none', 's:s999'];
+const ASK = [...ALL, 'coral:genus:Seriatopora', 'fish:family:Groupers', 'fish:genus:none', 'fish:species:s999'];
 const KS = [2, 3, 4, Infinity];
 // One answer as quiz.js hands it to scoreAnswer: on t, among k choices of its rank (typed: none), right or not; a wrong
 // answer names another unit of the rank, or nothing ("I don't know", typed only), or now and then t itself (a log row
@@ -218,18 +233,36 @@ test('scoreAnswer keeps the counters at every count it writes; one that throws d
   C.scoreAnswer(P, answer(rng(5), 'f'));
   same(P, 'first');
   // A typed miss on a family names another family: its chances come from the typed questions (tyk) and the ty it wrote.
-  C.scoreAnswer(P, {t: 'f:Damselfishes', c: 'f:Angelfishes', ok: false, k: Infinity, chs: [], cv: true, d0: 0, mu: 0});
-  assert.ok(C.faOf(P, 'f:Angelfishes') > 0);
+  C.scoreAnswer(P, {t: 'fish:family:Damselfishes', c: 'fish:family:Angelfishes', ok: false, k: Infinity, chs: [], cv: true, d0: 0, mu: 0});
+  assert.ok(C.faOf(P, 'fish:family:Angelfishes') > 0);
   same(P, 'typed');
   // An offer of the unit shown beside itself and a mix-up with itself: never in the scan, never in the counters.
-  C.scoreAnswer(P, {t: 'f:Wrasses', c: 'f:Wrasses', ok: false, k: 3, chs: ['f:Wrasses', 'f:Wrasses', 'f:Gobies'], cv: false, d0: 0, mu: 0});
+  C.scoreAnswer(P, {
+    t: 'fish:family:Wrasses',
+    c: 'fish:family:Wrasses',
+    ok: false,
+    k: 3,
+    chs: ['fish:family:Wrasses', 'fish:family:Wrasses', 'fish:family:Gobies'],
+    cv: false,
+    d0: 0,
+    mu: 0
+  });
   same(P, 'its own id');
   // A step that throws after a count was written: the counters dropped, the next read counts the records.
   // (ph not a list: the photos' loop throws, after the offers and the mix-up are counted)
   assert.throws(() =>
-    C.scoreAnswer(P, {t: 'f:Gobies', c: 'f:Wrasses', ok: false, k: 3, chs: ['f:Gobies', 'f:Wrasses'], d0: 0, mu: 0, ph: 5})
+    C.scoreAnswer(P, {
+      t: 'fish:family:Gobies',
+      c: 'fish:family:Wrasses',
+      ok: false,
+      k: 3,
+      chs: ['fish:family:Gobies', 'fish:family:Wrasses'],
+      d0: 0,
+      mu: 0,
+      ph: 5
+    })
   );
-  P['f:Wrasses'].conf = {...P['f:Wrasses'].conf, 'f:Angelfishes': 4};
+  P['fish:family:Wrasses'].conf = {...P['fish:family:Wrasses'].conf, 'fish:family:Angelfishes': 4};
   same(P, 'after a throw');
 });
 
@@ -327,7 +360,9 @@ test('FA_CHECK: counters that disagreed with the scan would throw (a refill with
 // (the planner's bars, the exam's entry, the learned mark) is checked against the scan on the way, and the run's
 // records are those of the same run with FA_CHECK off.
 function played(U, profile, seed, N, st) {
-  const ids = P => [...new Set([...U.slate, ...U.extra, ...(U.sp || []), ...(U.ssp || []), ...Object.keys(P), 'g:none', 's:s999'])];
+  const ids = P => [
+    ...new Set([...U.slate, ...U.extra, ...(U.sp || []), ...(U.ssp || []), ...Object.keys(P), 'fish:genus:none', 'fish:species:s999'])
+  ];
   const run = check => {
     const W = RW.world(U, seed),
       pl = RW.playerOf(U, W, {profile, seed, N, cps: [N], keep: true, beyond: U.subject === 'seaslug' ? 'yes' : ''}),

@@ -148,8 +148,8 @@ for (const subject of ['coral', 'fish', 'seaslug'])
     const E = engine(subject),
       {F, ctx} = E,
       n = held(E, subject),
-      // the unit as the log holds it (subject:rank:Key)
-      keys = R.unitKeys(subject, C.idUp(n, subject));
+      // the unit as the log holds it (subject:rank:Key), which is how the rated world spells it
+      keys = R.unitKeys(subject, n);
     let cal = 0;
     for (let i = 0; i < 60; i++) {
       const set = F.photoSet(n, null, 0, 4, 'k4', null, F.SHADOW_OBS),
@@ -292,7 +292,7 @@ test("the generator's text of the first rows, 3 digits a chance, still reads", (
 });
 
 // Codex on #1830 (comment 4829602096): the reader takes the unit as the log holds it, subject:rank:Key, and finds its
-// observations through the app's own id helper (core.js idDown), in every subject (rule S1).
+// observations of the rated world, whose units are spelt the same way (tools/ratedworld.js), in every subject (rule S1).
 test('the reader takes the logged unit ids of every subject', () => {
   for (const id of ['coral:genus:Acropora', 'fish:family:Wrasses', 'seaslug:genus:Chromodoris']) {
     const keys = R.unitKeys(id.split(':')[0], id);
@@ -307,7 +307,7 @@ test('the reader takes the logged unit ids of every subject', () => {
 test("the generator's record costs little on the largest pool (the Wrasses)", () => {
   const E = engine('fish'),
     {F} = E,
-    n = 'f:Wrasses';
+    n = 'fish:family:Wrasses';
   assert.ok(Object.values(E.U.views(n)).flat().length >= 3600);
   F.introAdd([n], true);
   E.ctx.P[n] = {ok: 40, ko: 8, th: 0.8, h: '1101101111', ps: {}};
