@@ -51,15 +51,66 @@ function oldApp_(what, who){
 // newest IDF.KEEP windows, the copy never lowers a number). The admin reads the days from readInfra_ (idfDays_).
 const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, APP: /^\d{1,9}-[0-9a-f]{6,64}$/};
 const idfKey_ = (w, old) => 'idf:' + w + (old ? ':o' : ':n');
+// The one rule of an old shell (S1: the count above and the gate below read it alike): a request from an app build (its av
+// in IDF.APP's form) whose idform (core.js idForm) lacks any subject switched today.
+const idfApp_ = p => IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av));
+const idfOld_ = (p, form) => idfApp_(p) && CORE_.idSwitchedList().some(id => form.indexOf(id) < 0);
 function idformSeen_(p){
   const form = CORE_.idForm(p.idform);
   try {
-    if (!IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av))) return form;
-    const old = CORE_.idSwitchedList().some(id => form.indexOf(id) < 0), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
+    if (!idfApp_(p)) return form;
+    const old = idfOld_(p, form), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
     c.put(k, String(Number(c.get(k) || 0) + 1), IDF.TTL);
   } catch (e) {}
   return form;
 }
+// The gate (REE-256 S2; docs/reviews/2026-12-11-id-scheme-plan.md §3): every row the sheet writes from now on spells its units
+// subject:rank:Key, so a request from an app shell that still holds the ids of before the scheme is refused whole, before
+// anything is counted, logged or written, with UPDATE_ only: never 'input' or 'busy', on which sync.js sendEvents drops a
+// batch for good, and no log, rep or ev, so the app keeps every queue whole (sync.js drops an answer only on log, a report
+// only on rep). Its worker reloads it onto the current shell within minutes, whose one-time moves (core.js idsMove,
+// queuesMove) respell the device's stores and queues; that shell sends them once. Two checks:
+// - idform, on the kinds that always carry it (a load, a save, an anonymous send, a subject's statistics, the player-state
+//   models, a live game's start, host and join): refused when the request is old by the count's rule (idfOld_). Reports and
+//   events never carry idform and never meet it; nor do the admin's requests (av=admin, or a token) until it holds the scheme
+//   (REE-256 R4), nor the monitors and tools (any other av).
+// - the grammar, on the units a request carries: refused when one is spelt as before the scheme (idOld_, idAnswerOld_ and the
+//   save's own checks in doPost_). On a save and an anonymous send it reads the same requests as the idform check, an app
+//   build's (idfApp_): any other caller (a tool, a test, a shell too old to send its build) is no app shell, and its units
+//   are still brought to the scheme on receipt (core.js idKept) until the sheet reads one spelling (REE-256 S4, whose gate
+//   is the grammar alone, for every caller), so the rows it writes are in the scheme either way. A live question is checked
+//   whoever sends it (live requests carry no av; lvOld_). Reports and card events are taken item by item instead
+//   (logReports_, events_), whoever sends them.
+// Each refused request is logged once a device (or sender) in 6 hours in Events, kind 'gate', with what was refused and why.
+const UPDATE_ = {ok: false, error: 'update'};
+// Is x spelt as before the scheme? A text one of the subjects' own readings (core.js unitIn: the old entry table, then the
+// alias table) would respell: the subject s's when known, else any subject's. A unit of the scheme, a word that names no
+// unit ('', a mode, quiz) and a species' Key alone (s091) are not. This only tells: nothing is respelt here.
+function idOld_(x, s){
+  if (typeof x !== 'string' || !x) return false;
+  const S = s ? CORE_.subjectOf(s) : null;
+  return (S ? [S] : CORE_.SUBJECTS).some(T => CORE_.unitIn(T, x) !== x);
+}
+// Is an answer (a save's or an anonymous send's, as logAnswers_ reads it) spelt as before the scheme, anywhere its units
+// sit (core.js idEntry: shown, answered, the choices, a duel's mode, what was offered; renameLogEntry: an old fish entry)?
+// Read with its subject (s; none: the first subject's, as logAnswers_ reads an old app's).
+function idAnswerOld_(a){
+  if (!a || typeof a !== 'object') return false;
+  const sj = word_(a.s, /^[a-z]{1,20}$/, 20) || CORE_.SUBJECTS[0].id, a0 = CORE_.idEntry(a, id => CORE_.idKept(id, sj));
+  return a0 !== a || CORE_.renameLogEntry(CORE_.subjectOf(sj), a0) !== a0;
+}
+// The Events line of a refusal: once per sender (dev, else what) in 6 hours, under the old apps' cap. Never throws.
+function gateLog_(p, what, why){
+  try {
+    const dev = typeof p.dev === 'string' && /^[a-z0-9]{8,16}$/.test(p.dev) ? p.dev : '', c = CacheService.getScriptCache(), k = 'gate:' + (dev || what) + ':' + why;
+    if (c.get(k)) return;
+    c.put(k, '1', 21600);
+    if (over_('old', 300, 1)) return;
+    sheet_('Events', EVH).appendRow([new Date(), dev, 'gate', safe_('refused, update: ' + what + ' (' + why + ')'), '', '', '', text_(p.av, 20), '', 'gate' + Date.now().toString(36)]);
+  } catch (e) {}
+}
+// The refusal of a request p of kind what (its words in Events), for why: UPDATE_, logged (gateLog_).
+const gateNo_ = (p, what, why) => { gateLog_(p, what, why); return Object.assign({}, UPDATE_); };
 // The stored windows, {window: [old, new]}; {} when none or unreadable.
 function idfStored_(){
   try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty(IDF.PROP) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; }
@@ -132,11 +183,11 @@ function behind_(p){
 // tab's read window.
 const CARD_K = {card: 1, cmp: 1}, CARDS_TAB = 'Cards', CARDS_READ = 10000;
 const EVK = {err: 1, photo: 1, sync: 1, pulse: 1, load: 1, pages: 1, fromhome: 1, card: 1, cmp: 1};
-// What the sheet keeps of a card or cmp event: [Message, Detail]. A unit id as the sheet keeps it (core.js idIn, 64
-// characters at most, only the characters an id has), a pair's two sorted; the subject's id and the start flag, nothing
-// else. A message that reads as no unit leaves the event out ('').
+// What the sheet keeps of a card or cmp event: [Message, Detail]. A unit id of the scheme as it is sent (core.js idParts:
+// subject:rank:Key, 64 characters at most; REE-256 S2), a pair's two sorted; the subject's id and the start flag, nothing
+// else. A message that reads as no unit of the scheme gives '' (events_ sets the event aside). Nothing is respelt.
 function cardClean_(x){
-  const u = v => { const t = String(v == null ? '' : v); return t.length > CAP_.unit ? '' : word_(CORE_.idIn(t), /^[a-zA-Z0-9_.:~ -]+$/, CAP_.unit); };
+  const u = v => { const t = String(v == null ? '' : v); return t.length <= CAP_.unit && CORE_.idParts(t) ? t : ''; };
   const s = word_(x.s, /^[a-z0-9-]*$/, 20);
   if (x.k === 'cmp') {
     const L = String(x.msg == null ? '' : x.msg).split('|');
@@ -238,8 +289,12 @@ function events_(p){
   const dev = String(p.dev || '');
   if (!/^[a-z0-9]{8,16}$/.test(dev)) return {ok: false, error: 'input'};
   let L = p.events.filter(x => x && EVK[x.k] && /^[a-z0-9]{1,20}$/.test(String(x.id))).slice(0, 50);
-  // A cards-seen event that names no unit is dropped before it counts.
-  L = L.filter(x => !CARD_K[x.k] || cardClean_(x)[0]);
+  // A cards-seen event with no message is dropped before it counts. One whose message is no unit of the scheme (cardClean_:
+  // an app shell that still holds the ids of before it; REE-256 S2) is set aside, never refused with its batch: it goes to
+  // the Events tab as kind 'aside', its message as sent and {k, s} in Detail, for the admin, and the reply says how many
+  // (aside); the batch's other events are logged as ever.
+  L = L.filter(x => !CARD_K[x.k] || (x.msg != null && String(x.msg) !== ''));
+  const aside = x => !!CARD_K[x.k] && !cardClean_(x)[0];
   if (!L.length) return {ok: true, ev: true};
   const lock = lock_();
   try {
@@ -253,6 +308,7 @@ function events_(p){
     const num = (x, lo, hi) => { const v = Number(x); return isFinite(v) ? Math.max(lo, Math.min(hi, Math.round(v * 100) / 100)) : ''; };
     const row = x => {
       const pg = v => word_(v, /^[a-zA-Z0-9~|_.-]*$/, 40);
+      if (aside(x)) return [new Date(x.t || Date.now()), dev, 'aside', text_(x.msg, 300), '', text_(x.pg, 80), JSON.stringify({k: x.k, s: word_(x.s, /^[a-z0-9-]*$/, 20)}), text_(x.av, 20), text_(x.ua, 40), String(x.id)];
       const det = x.k === 'pulse'
         ? JSON.stringify({r: ['easy', 'ok', 'hard'].indexOf(x.r) >= 0 ? x.r : '', m: word_(x.m, /^[a-z-]*$/, 20), n: num(x.n, 0, 10000), rr: num(x.rr, 0, 100), lv: num(x.lv, -5, 5), met: num(x.met, 0, 100)})
         : x.k === 'load'
@@ -264,7 +320,8 @@ function events_(p){
     // The pages summaries in their own tab, the other events in Events; an id already in its tab is skipped. The ids are
     // read from the last EV_WINDOW rows; a request with an id made before the window began (a retry from a device that
     // stayed offline after a lost reply) reads the rows before it too, so the tab's whole id column.
-    [['Events', L.filter(x => x.k !== 'pages' && !CARD_K[x.k])], [PAGES_TAB, L.filter(x => x.k === 'pages')], [CARDS_TAB, L.filter(x => CARD_K[x.k])]].forEach(([tab, M]) => {
+    const off = L.filter(aside).length;
+    [['Events', L.filter(x => (x.k !== 'pages' && !CARD_K[x.k]) || aside(x))], [PAGES_TAB, L.filter(x => x.k === 'pages')], [CARDS_TAB, L.filter(x => CARD_K[x.k] && !aside(x))]].forEach(([tab, M]) => {
       if (!M.length) return;
       const sh = sheet_(tab, EVH), n = sh.getLastRow() - 1, from = Math.max(2, n - EV_WINDOW + 2);
       const ids = n > 0 ? sh.getRange(from, EVH.length, Math.min(n, EV_WINDOW), 1).getValues().map(r => String(r[0])) : [], seen = new Set(ids);
@@ -275,7 +332,7 @@ function events_(p){
         if (extra > 0) sh.insertRowsAfter(sh.getMaxRows(), extra);
         sh.getRange(at, 1, rows.length, EVH.length).setValues(rows); }
     });
-    return {ok: true, ev: true};
+    return off ? {ok: true, ev: true, aside: off} : {ok: true, ev: true};
   } finally { lock.releaseLock(); }
 }
 // POST {readEvents: 1, token} → {ok, rows: [[id, time ms, device, kind, message, where, page, detail, app, browser]]},

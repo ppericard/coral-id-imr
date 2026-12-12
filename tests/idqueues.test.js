@@ -229,8 +229,17 @@ test('at start the app moves the queues, and a request the sheet refuses leaves 
       .slice(1)
       .map(r => r[9])
       .sort(),
-    ['e1', 'e2', 'e3', 'e4', 'e7', 'e8'],
+    ['e1', 'e2', 'e3', 'e4', 'e7'],
     'every card and comparison logged once'
+  );
+  // e8 names no subject, so its move kept it as written: the sheet sets it aside (Events, kind aside), never refuses its
+  // batch (REE-256 S2).
+  assert.deepStrictEqual(
+    s.sheets.Events.rows
+      .slice(1)
+      .filter(r => r[2] === 'aside')
+      .map(r => [r[9], r[3]]),
+    [['e8', 'Acropora']]
   );
   assert.deepStrictEqual(q(B, REP), [], 'the queues are empty');
   assert.deepStrictEqual(q(B, EVQ), []);

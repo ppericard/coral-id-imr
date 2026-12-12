@@ -6,6 +6,10 @@ function anon_(p){  // also p.pt (replay_) and p.reset: the device's progress re
   const id = String(p.anon || '');
   if (!/^[a-z0-9]{8,16}$/.test(id)) return {ok: false, error: 'input'};
   const L = p.anonAnswers.slice(0, 100), form = idformSeen_(p);
+  // The gate (events.gs UPDATE_): an old shell, or an answer spelt as before the scheme, refuses the send whole, before
+  // anything is counted or logged; the device keeps its queue.
+  if (idfOld_(p, form)) return gateNo_(p, 'anonymous answers', 'idform');
+  if (idfApp_(p) && L.some(idAnswerOld_)) return gateNo_(p, 'anonymous answers', 'answers');
   // Counters are read and written under the script lock, so concurrent requests cannot both pass a cap.
   const lock = lock_();
   try {
