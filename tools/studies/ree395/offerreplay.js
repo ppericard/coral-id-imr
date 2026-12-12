@@ -175,6 +175,9 @@ function deviceSet(app, kept) {
   Object.entries(kept || {})
     .filter(([k]) => k !== 'reefid-account' && k !== 'reefid-anon-id')
     .forEach(([k, v]) => app.store.set(k, v === undefined ? null : v));
+  // the state's served models are read from their kept copy once (model.js pstm: PSTM) and subjectLoad leaves them: set
+  // to read again, as a fresh page reads the storage (Codex on #1942: rows on either side of STATE_SHEET)
+  if (kept && 'reefid-state-models' in kept) app.PSTM = undefined;
   app.subjectLoad(app.SUBJ);
 }
 

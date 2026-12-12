@@ -135,6 +135,21 @@ test('the band "imr" in force with no IMR answer is kept as a band, no membershi
   assert.deepStrictEqual([member.fl, member.said, member.m.fl, member.m.im], ['imr', true, 'imr', 1]);
 });
 
+test("a page given a device's next moment reads its state models again, on either side of the script version (Codex on #1942)", async () => {
+  const {app} = await OR.pageOf(ROOT, 'fish', {'reefid-anon-id': 'abcde12345'}, NOW),
+    models = {fish: {p: {}, c: 0}},
+    at = v => {
+      OR.deviceSet(app, {'reefid-state-models': v === null ? undefined : {v, m: models}});
+      return app.stateModels();
+    };
+  assert.strictEqual(app.stateModels(), null, 'a fresh page without the models');
+  // a row of the script that serves the models (model.js pstm keeps what it read once), then one of an earlier script
+  assert.ok(at(C.STATE_TIME_SHEET), 'the models served');
+  assert.strictEqual(at(C.STATE_SHEET - 1), null, 'before the script that serves them');
+  assert.ok(at(C.STATE_TIME_SHEET), 'served again');
+  assert.strictEqual(at(null), null, 'a device with none');
+});
+
 test('the records a device held, in the spelling of the deploy; a comeback apart', () => {
   const {u, kept} = OR.keptOf({
     P0: {[C.LEVEL]: {ok: 3, ko: 1}, 'f:Angelfishes': {ok: 3, ko: 1}},
