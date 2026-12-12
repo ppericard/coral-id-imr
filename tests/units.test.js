@@ -66,14 +66,13 @@ test('an entry has the shape of the plan, one per line, in id order, and one ent
     assert.ok(C.idParts(e.id), e.id);
     assert.ok(e.name && e.taxon.name, e.id + ' has a name and a taxon name');
     assert.match(e.since, /^\d{4}-\d{2}-\d{2}$/, e.id);
-    assert.ok(Array.isArray(e.old) && e.old.length, e.id + ' lists its id before the scheme');
-    e.old.forEach(o => assert.strictEqual(C.idUp(o, C.idParts(e.id).subject), e.id, `${o} is ${e.id}`));
+    assert.ok(Array.isArray(e.old), e.id + ' keeps its ids before the scheme as history (empty for a unit met since)');
     assert.ok((e.taxon.authority === null) === (e.taxon.authorityId === null), e.id + ': an authority comes with its id');
   }
   const units = U.unitsOf(),
     ids = new Set(E.map(e => e.id));
   assert.ok(units.length > 1900);
-  for (const u of units) assert.ok(ids.has(C.idUp(u.old, u.subject)), u.old);
+  for (const u of units) assert.ok(ids.has(u.id), u.id);
 });
 
 test('a species the subject asks by common name only has its common-name unit, and its scientific-name unit when asked so', () => {
@@ -113,7 +112,7 @@ test('the check names what is wrong: a unit with no entry, a duplicate, a retire
     keep = id => all.filter(e => e.id !== id),
     set = (id, f) => all.map(e => (e.id === id ? {...e, ...f} : e));
   assert.deepStrictEqual(run(all), []);
-  assert.match(run(keep('coral:genus:Acropora')).join('\n'), /no entry for coral:genus:Acropora \(Acropora\)/);
+  assert.match(run(keep('coral:genus:Acropora')).join('\n'), /no entry for coral:genus:Acropora:/);
   assert.match(run([...all, all[0]]).join('\n'), /an id is there twice/);
   assert.match(
     run(set('coral:genus:Acropora', {status: 'retired', to: 'coral:genus:Isopora'})).join('\n'),
@@ -184,21 +183,65 @@ test('the builder never drops an entry, keeps what is hand set, refreshes a name
   );
 });
 
-test('each id of a unit is its id before the scheme read through idUp, with no collision and no loss', () => {
+test('each unit is its id of the scheme as the content spells it, with no collision and no loss', () => {
   const {rows, bad} = U.rowsOf(U.unitsOf());
   assert.deepStrictEqual(bad, []);
   assert.strictEqual(new Set(rows.map(u => u.id)).size, rows.length);
   assert.strictEqual(new Set(rows.map(u => u.id.toLowerCase())).size, rows.length);
-  // a planted collision and a planted failure to give an id back are named
+  // a planted collision and a planted wrong id are named
   const twice = U.rowsOf([
-    {subject: 'coral', old: 'Acropora', name: 'a', taxon: {}},
-    {subject: 'coral', old: 'Acropora', name: 'a', taxon: {}}
+    {subject: 'coral', id: 'coral:genus:Acropora', name: 'a', taxon: {}},
+    {subject: 'coral', id: 'coral:genus:Acropora', name: 'a', taxon: {}}
   ]);
-  assert.match(twice.bad.join(), /the id of Acropora and of Acropora/);
+  assert.match(twice.bad.join(), /coral:genus:Acropora: the id of two units/);
   const cased = U.rowsOf([
-    {subject: 'coral', old: 'Acropora', name: 'a', taxon: {}},
-    {subject: 'coral', old: 'ACROPORA', name: 'a', taxon: {}}
+    {subject: 'coral', id: 'coral:genus:Acropora', name: 'a', taxon: {}},
+    {subject: 'coral', id: 'coral:genus:ACROPORA', name: 'a', taxon: {}}
   ]);
   assert.match(cased.bad.join(), /equal but for case/);
-  assert.match(U.rowsOf([{subject: 'coral', old: 'a-b', name: 'a', taxon: {}}]).bad.join(), /is not an id of the scheme/);
+  assert.match(U.rowsOf([{subject: 'coral', id: 'Acropora', name: 'a', taxon: {}}]).bad.join(), /not an id of the scheme/);
+  assert.match(U.rowsOf([{subject: 'coral', id: 'fish:genus:Naso', name: 'a', taxon: {}}]).bad.join(), /not an id of the scheme/);
+});
+
+// The proof of the switch for this tool (REE-256, plan §4 F5): the content files in the spelling of before the scheme and in the
+// scheme's give the same units, one to one, and a registry built from either is the one in the repository.
+test('the units are the same from the content files in either spelling, and the registry comes out as it is', () => {
+  const have = U.unitsOf();
+  assert.ok(
+    have.every(u => C.idParts(u.id)),
+    'every unit is an id of the scheme'
+  );
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'units-spell-'));
+  try {
+    // the scheme's spelling of each file, as the app and the sheet read it (idsOfFile), written out
+    for (const S of C.SUBJECTS) {
+      const f = (S.replayed && S.replayed.file) || S.pool.files[0];
+      fs.writeFileSync(path.join(dir, f), JSON.stringify(C.idsOfFile(JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')), f, true)));
+    }
+    const was = U.unitsOf(ROOT),
+      now = U.unitsOf(dir);
+    assert.deepStrictEqual(now, was, 'the same units, in the same order, with the same names and taxa');
+    // no unit lost and none renamed but in its spelling: each family, genus and coral genus the files hold as written is
+    // listed, one to one, in the `old` of the entry of the unit it became (the registry keeps the history)
+    const entries = new Map(U.load().map(e => [e.id, e]));
+    for (const S of C.SUBJECTS) {
+      const f = (S.replayed && S.replayed.file) || S.pool.files[0],
+        raw = JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+        written = S.flat
+          ? [...Object.keys(raw.gen), ...Object.keys((raw.x || {}).gen || {})]
+          : [...raw.families.map(x => x.id), ...raw.genera.map(x => x.id)],
+        units = was.filter(u => u.subject === S.id).slice(0, written.length);
+      assert.strictEqual(units.length, written.length, S.id);
+      // (a file already respelt holds the id itself: it is the entry's id)
+      written.forEach((w, i) =>
+        assert.ok(C.idParts(w) ? w === units[i].id : entries.get(units[i].id).old.includes(w), `${w} is listed under ${units[i].id}`)
+      );
+      assert.strictEqual(new Set(units.map(u => u.id)).size, written.length, S.id + ': one unit for each, none twice');
+    }
+    // a second reading of the scheme's own spelling moves nothing (idempotent)
+    assert.deepStrictEqual(U.unitsOf(dir), now);
+    assert.deepStrictEqual(U.merge(U.load(), U.rowsOf(now).rows, '2099-01-01'), U.load(), 'the registry is the one in the repository');
+  } finally {
+    fs.rmSync(dir, {recursive: true, force: true});
+  }
 });

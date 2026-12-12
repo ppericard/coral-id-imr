@@ -57,6 +57,16 @@ test('every reason is found on its photo, and only there: the rest of the game p
   assert.deepStrictEqual(R.unchecked, []);
 });
 
+test('the repository in either spelling of its units gives the same verdicts and the same report (REE-256: the scheme is read, never converted)', () => {
+  const R = check('spellings');
+  assert.deepStrictEqual(R.old.got, R.old.want);
+  assert.deepStrictEqual(R.scheme, R.old, 'the verdicts, the summary, the report and the units of every photo');
+  // every unit a photo is filed under reads in the scheme, in both (the corals' genus, the fish and sea slugs' entries)
+  assert.ok(R.scheme.units.some(([f, node]) => f === 'acropora-wide-1' && node === 'coral:genus:Acropora'));
+  assert.ok(R.old.units.some(([f, node]) => f === 'acropora-wide-1' && node === 'coral:genus:Acropora'));
+  assert.ok(R.scheme.units.some(([f, node]) => f === 'seaslug-5001-cand-1' && node === 'seaslug:family:Nudi'));
+});
+
 test('the primary reason is the first in the order: deleted, casual, other taxon, ID lost, captive, dead, egg, rule', () => {
   const R = reasons();
   assert.strictEqual(R.primary['acropora-wide-5'], 'deleted');
