@@ -30,7 +30,10 @@ function makeSheet(name) {
           return n;
         })
       ),
-    getMaxRows: () => Math.max(1000, rows.length),
+    // The grid's height: unbounded unless a test sets maxRows (a new Sheets tab has 1,000); then writing below it throws
+    // as in Sheets, insertRowsAfter adds rows, and a deleted row leaves the grid.
+    maxRows: Infinity,
+    getMaxRows: () => (isFinite(sheet.maxRows) ? sheet.maxRows : Math.max(1000, rows.length)),
     // The grid's width: unbounded unless a test sets maxCols (a new Sheets tab has 26); writing past it throws as in Sheets.
     maxCols: Infinity,
     getMaxColumns: () => sheet.maxCols,
@@ -40,12 +43,16 @@ function makeSheet(name) {
     appendRow(vals) {
       rows[sheet.getLastRow()] = vals.slice();
     },
-    insertRowsAfter() {},
+    insertRowsAfter(r, n) {
+      if (isFinite(sheet.maxRows)) sheet.maxRows += n;
+    },
     deleteRow(r) {
       rows.splice(r - 1, 1);
+      if (isFinite(sheet.maxRows)) sheet.maxRows--;
     },
     deleteRows(r, n) {
       if (n < 1) throw new Error('Those rows are out of bounds.');
+      if (isFinite(sheet.maxRows)) sheet.maxRows -= n;
       rows.splice(r - 1, n);
     },
     setFrozenRows() {},
@@ -68,7 +75,7 @@ function makeSheet(name) {
         },
         setValue: v => range.setValues([[v]]),
         setValues(vals) {
-          if (c - 1 + nc > sheet.maxCols) throw new Error('Range not found');
+          if (c - 1 + nc > sheet.maxCols || r - 1 + nr > sheet.maxRows) throw new Error('Range not found');
           if (vals.length !== nr || vals.some(x => x.length !== nc))
             throw new Error('The number of columns in the data does not match the range.');
           vals.forEach((row, i) =>
@@ -149,6 +156,11 @@ function loadCodeGs(opts = {}) {
         typeof bytes === 'string'
           ? {text: bytes, type, name, getBytes: () => [...Buffer.from(bytes)]}
           : {bytes, type, name, getBytes: () => bytes},
+      // Utilities.gzip: a blob of the gzip of a blob's bytes (signed, as Apps Script gives them).
+      gzip: blob => {
+        const z = [...require('zlib').gzipSync(Buffer.from(blob.getBytes().map(b => b & 255)))].map(b => (b > 127 ? b - 256 : b));
+        return {bytes: z, type: 'application/x-gzip', getBytes: () => z};
+      },
       ungzip: blob => {
         const out = require('zlib').gunzipSync(Buffer.from(blob.bytes.map(b => b & 255)));
         return {getBytes: () => [...out], getDataAsString: () => out.toString('utf8')};
