@@ -318,6 +318,11 @@ def pooled_eta(r, M, facs):
     return eta
 
 
+# Two more keys of predict's side (REE-485, ../../ree485/README.md), each off when absent (the filter is then what it
+# was, to the last digit). vol: the level's drift learned per player, an object with q (the drift added to the level's
+# variance before this answer) and step(surprise, information, the variance of the answer's logit without q), called
+# after the answer, whose new q is read from the next answer on (../../ree485/drift.py Vol: Glicko-2's volatility, one
+# answer a rating period). learn: a function of the row; an answer it refuses is predicted and moves no part.
 def predict(rows, M, facs, side=None):
     """The next-answer chance of each row of one held-out player, in their order. Their level a (variance SD_player^2)
     and unit deviations d_u (SD_pu^2) start at 0; after each answer each moves by its variance times the surprise,
@@ -336,6 +341,7 @@ def predict(rows, M, facs, side=None):
     computed once by the caller (the same numbers, faster when one player is filtered many times)}."""
     va = M['sd'].get('player', 0.0) ** 2
     vu0 = M['sd'].get('pu', 0.0) ** 2
+    vol, learn = (side or {}).get('vol'), (side or {}).get('learn')
     q = (side or {}).get('q') or (0.0, 0.0)
     trace = (side or {}).get('trace')
     bs, bu = (side or {}).get('grow') or (0.0, 0.0)
@@ -345,11 +351,16 @@ def predict(rows, M, facs, side=None):
     a, d, vd, out, nu = 0.0, {}, {}, [], {}
     for i, r in enumerate(rows):
         g, u = guess(r), r['u']
+        # an answer learn refuses is predicted from the state with the drift it would add, and then leaves the state as it
+        # was: no mean, no variance (not the drift's growth either), no volatility step
+        moves = not (learn and not learn(r))
+        va0 = va + (vol.q if vol else 0.0) + q[0]
+        if moves:
+            va = va0
         ws = [w(r) for _, w, _ in slopes]
-        va += q[0]
         m = (pooled_eta(r, M, facs) if eta0 is None else eta0[i]) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
         vu = vd.get(u, vu0) + q[1]
-        V = va + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
+        V = va0 + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
         # a player's own parts (own:<key>), each [mean, variance] from 0 and its level's spread at its first answer
         mine = [st.setdefault(k, [0.0, v0]) for keys, v0, st in owns for k in keys(r)]
         m, V = m + sum(x[0] for x in mine), V + sum(x[1] for x in mine)
@@ -359,22 +370,27 @@ def predict(rows, M, facs, side=None):
         d1 = (1 - g) * s * (1 - s)
         grad = (r['y'] - p) * d1 / (p * (1 - p))
         h = d1 * d1 / (p * (1 - p))
-        den = 1 + V * h
-        a += va * grad / den
-        d[u] = d.get(u, 0.0) + vu * grad / den
-        va -= va * va * h / den
-        vd[u] = vu - vu * vu * h / den
-        for w, x in zip(ws, slopes):
-            v = x[2][1]
-            x[2][0] += w * v * grad / den
-            x[2][1] = v - w * w * v * v * h / den
-        if bs or bu:
-            n = nu.get(u, 0)
-            a += bs * math.log((i + 2) / (i + 1))
-            d[u] += bu * math.log((n + 2) / (n + 1))
-            nu[u] = n + 1
-        for x in mine:
-            x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
+        if moves:
+            den = 1 + V * h
+            if vol:
+                vol.step(grad, h, V - vol.q)
+            a += va * grad / den
+            d[u] = d.get(u, 0.0) + vu * grad / den
+            va -= va * va * h / den
+            vd[u] = vu - vu * vu * h / den
+            for w, x in zip(ws, slopes):
+                v = x[2][1]
+                x[2][0] += w * v * grad / den
+                x[2][1] = v - w * w * v * v * h / den
+            if bs or bu:
+                n = nu.get(u, 0)
+                a += bs * math.log((i + 2) / (i + 1))
+                d[u] += bu * math.log((n + 2) / (n + 1))
+                nu[u] = n + 1
+            for x in mine:
+                x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
+        else:
+            h = 0.0
         if trace:
             trace(i, r, {'a': a, 'va': va, 'd': d, 'vd': vd, 'slopes': {x[0]: x[2] for x in slopes}, 'h': h})
     return out
