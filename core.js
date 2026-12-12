@@ -1561,18 +1561,62 @@
     }
     return null;
   };
-  // The photo shown beside phase photo p on its card (adult and juvenile, male and female, or the phases): among L, its
-  // unit's photos in easyRank order, one of the same species (sp, else the taxon t) in the first phase of PHASE_PAIR that
-  // has one ('' an adult with no phase judged); null when there is none.
+  // How far apart two photos' tags are (judging/FISH.md "Tags", every subject's photos carry them): the view, whether the
+  // whole animal shows, the light, the colour loss, the clarity and the size, each step on a scale counting one (the colour
+  // loss 0-3, the clarity s m b, the size l m s) and a different letter on the others counting one, and one more for each
+  // of the flags camouflage, out of water and watermark that only one of them has. No weight of our own: a photo with no
+  // tags is far from every other, so a tagged pair always beats it.
+  const LOOK_SCALES = [null, null, null, '0123', 'smb', 'lms'];
+  const lookFlags = c => c.slice(7).replace(/\d+$/, '');
+  function lookGap(x, y) {
+    const a = String(x.jt || ''),
+      b = String(y.jt || '');
+    if (a.length < 7 || b.length < 7) return 99;
+    let d = 0;
+    LOOK_SCALES.forEach((s, i) => {
+      const u = s ? s.indexOf(a[i]) : -1,
+        v = s ? s.indexOf(b[i]) : -1;
+      d += u < 0 || v < 0 ? (a[i] === b[i] ? 0 : 1) : Math.abs(u - v);
+    });
+    for (const f of 'cwa') d += lookFlags(a).includes(f) !== lookFlags(b).includes(f) ? 1 : 0;
+    return d;
+  }
+  // The two photos a card shows side by side, chosen to compare so that the difference seen is the phase or the species and
+  // not the photo (rule P8; the juveniles and phases card and the look-alikes card, quiz.js): [a, b], a one of A and b one
+  // of B (each a list in its easy order, none empty, a photo once). Read from the records, with no threshold of our own:
+  // each side keeps its photos at least as easy (the judged ease e, a photo with none a middle 3) as the best photo of the
+  // side whose best is the harder one, then, of those, the pair whose tags differ least (lookGap), then the pair that keeps
+  // `keep` (the photo that brought the card) as a, then the pair first in its sides' order. The colour is the judged
+  // colour loss, a tag of every photo: the measured cast (data/metrics.json) is the admin's and never reaches a player.
+  function comparePair(A, B, keep = null) {
+    const ease = q => q.e || 3,
+      uniq = L => L.filter((q, i) => L.findIndex(x => x.f === q.f) === i),
+      As = uniq(A),
+      Bs = uniq(B),
+      floor = Math.min(Math.max(...As.map(ease)), Math.max(...Bs.map(ease))),
+      pairs = [];
+    As.forEach((a, i) =>
+      Bs.forEach((b, j) => {
+        if (ease(a) >= floor && ease(b) >= floor) pairs.push({a, b, g: lookGap(a, b), k: a.f === (keep && keep.f) ? 0 : 1, r: i + j});
+      })
+    );
+    pairs.sort((u, v) => u.g - v.g || u.k - v.k || u.r - v.r);
+    return [pairs[0].a, pairs[0].b];
+  }
+  // The photos the phase card shows, one per phase (rule P8): [a, b], a in the phase of p (the photo that brought the
+  // card, kept when it is as good as another), b one of the same species (sp, else the taxon t) in the first phase of
+  // PHASE_PAIR that has one ('' an adult with no phase judged), the two chosen by comparePair among L, its unit's photos
+  // in play in their easy order; [p, null] when the species has none.
   const PHASE_PAIR = {juvenile: ['', 'male', 'female'], male: ['female', ''], female: ['male', ''], intermediate: ['male', 'female', '']};
-  function phasePair(p, L) {
+  function phaseExamples(p, L) {
     const w = phaseOf(p),
-      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t));
+      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t)),
+      A = [p, ...S.filter(q => phaseOf(q) === w)];
     for (const want of PHASE_PAIR[w] || ['']) {
-      const q = S.find(x => phaseOf(x) === want);
-      if (q) return q;
+      const B = S.filter(q => phaseOf(q) === want);
+      if (B.length) return comparePair(A, B, p);
     }
-    return null;
+    return [p, null];
   }
   // lic false leaves the rights out: the order the game's draw reads (views.wide), whose ties decide model.js photoSet's
   // variety cut, so the draw never reads a licence; the card photo is the first of the order with them (easyCover).
@@ -3262,6 +3306,35 @@
     out[11] = o.ch;
     if (o.of !== e.of) out[28] = JSON.stringify(o.of);
     return out;
+  }
+  // A unit id built from its three parts, and its path form (docs/spec/data.md "Unit ids and the registry"): the one place
+  // that writes <subject>:<rank>:<Key>, so no code or tool spells an id or a prefix by hand. The grammar (ID_RE, ID_RANKS)
+  // and its reader idParts sit beside LEVELS in tree.js; idOf is idParts' inverse and refuses what idParts would not read:
+  // a subject SUBJECTS lacks, a rank word ID_RANKS lacks, a Key that breaks the grammar. It throws, never returns null, so
+  // a writer cannot mint a wrong id quietly. Not in CORE yet (exports.js is held by other open changes, rule W27): the
+  // tests reach these through tests/load.js, and tools/unitids.py checks what it joins with idParts until they are.
+  function idOf(subject, rank, key) {
+    const bad = what => {
+      throw new RangeError(`idOf: ${what} breaks the id grammar: ${JSON.stringify([subject, rank, key])}`);
+    };
+    if (typeof subject !== 'string' || !SUBJECTS.some(S => S.id === subject)) bad('the subject');
+    if (typeof rank !== 'string' || !Object.values(ID_RANKS).includes(rank)) bad('the rank');
+    const id = `${subject}:${rank}:${key}`;
+    if (typeof key !== 'string' || !idParts(id)) bad('the Key');
+    return id;
+  }
+  // The path form: the same three parts joined by '/', for a file path and an address, where a colon is not safe
+  // (judging/fish/species/s091.json, #fish/learn/family/Damselfishes). idPath gives it for an id of the scheme, null for
+  // anything else; idOfPath reads it back, the three parts alone (the caller takes off a folder before them or an extension
+  // after), and gives null for anything that is not one id's path.
+  const idPath = id => {
+    const p = idParts(id);
+    return p ? `${p.subject}/${p.rank}/${p.key}` : null;
+  };
+  function idOfPath(path) {
+    const L = typeof path === 'string' ? path.split('/') : [],
+      id = L.join(':');
+    return L.length === 3 && idParts(id) ? id : null;
   }
   // ---- The device's ids moved once (rule W3; docs/reviews/2026-11-23-one-id-scheme.md §2.9; Pierre, 2026-12-01 13:48) ----
   // A subject switched to the id scheme (SUBJECTS renamed scheme) has its units spelt subject:rank:Key, so the ids a device
@@ -9144,7 +9217,9 @@
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -9175,6 +9250,7 @@
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -9183,7 +9259,10 @@
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -9343,6 +9422,7 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -9357,6 +9437,8 @@
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -11179,7 +11261,8 @@
     treeVarTable,
     phaseKind,
     phaseCardOf,
-    phasePair,
+    comparePair,
+    phaseExamples,
     licOf,
     rightsClass,
     rightsRank,

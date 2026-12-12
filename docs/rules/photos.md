@@ -145,3 +145,22 @@ série de rejugement ou de jugement que tu envisages pour … plus que 100 photo
 explicite de ma part dans laquelle tu me présentes le nombre de photos, qu'est-ce que tu vas chercher à refaire comme
 jugement, pourquoi est-ce qu'on a besoin de le refaire, et de justifier proprement l'utilisation d'un agent parfois
 coûteux sur des grandes quantités de photos».
+
+### P8
+
+**Two example photos shown side by side on a card (the juveniles and phases card, the look-alikes card, any card built
+like them) are chosen to compare, enlarge on a tap and are large on a computer, for every subject.** The two photos
+come from one place (`core.js` `comparePair`; the phase card's partner phase `phaseExamples`, the look-alikes card
+`quiz.js` `mimPics`), read from what the photo records carry, with no threshold of our own: each side keeps its photos
+at least as easy (the judged ease) as the best photo of the side whose best is the harder one; of those, the pair whose
+tags differ least (`lookGap`: view, whole animal, light, colour loss, clarity, size; one for each step on a scale, one
+for a camouflage, out-of-water or watermark flag only one has); then the photo that brought the card, then the easy
+order. The colour is the judged colour loss, a tag of every photo; the measured cast (`data/metrics.json`) is the
+admin's and never reaches a player. A photo that brought the card is replaced when another compares better. Each photo
+opens the app's one enlarging view (`zoom.js`, over the card: `quiz.js` `cardFig`, `cardZoom`), and the card is wider
+from tablets up, so the photos are larger on a computer (`app.css` `.phvis`). Tested by `tests/comparephotos.test.js`.
+*Why:* a blue photo beside a normal one shows the light, not the phase or the species.
+*Source:* Pierre, 2026-12-11 14:15 Manila, on the males and females card (Parapercis clathrata): «Pas super exemple pour
+comparer, avec une photo bleue et une photo plus "normale". Et en plus je ne peux même pas cliquer sur les photos pour
+les agrandir. Elles sont minuscules sur mon écran d'ordi» (REE-489); 14:37, on the look-alikes card: «Même remarque
+que tout à l'heure».
