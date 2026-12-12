@@ -8987,6 +8987,13 @@
       msg: null,
       state: true,
       sv: 'm13pdeql'
+    },
+    {
+      v: 13,
+      at: '2026-12-12',
+      why: "The Flounders and the Soles a look-alike pair (REE-514; docs/decisions/2026-12-12-flounders-soles-pair.md; Pierre, 2026-12-11 21:55 Manila and 2026-12-12 06:18, the FAO guide's Soleidae page): the instance's layer declares the pair, so fish.json gives each family the other as a look-alike, the sheet's replay counts a wrong pick of one for the other as a look-alike mix-up (treeReplayGen), and a change to an instance's look-alike pairs replays every player's progress (docs/rules/sheet.md D5, its look-alike pairs line). The state and its served model stay those of rules version 12. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     }
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list

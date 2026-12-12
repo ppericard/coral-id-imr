@@ -58,9 +58,11 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 
 | Date | Record | PR |
 |---|---|---|
+| 2026-12-12 | [The Flounders and the Soles: a declared look-alike pair, sourced, with a replay of every player](2026-12-12-flounders-soles-pair.md) | #1945 |
 | 2026-12-12 | [The offer replay's two missing inputs kept: each pooled-statistics reply by its stamp, and a comeback's clock](2026-12-12-offer-replay-inputs-kept.md) | #1943 |
 | 2026-12-11 | [The two photos of a card compare, enlarge on a tap and are large on a computer](2026-12-11-card-photos-compare.md) | #1918 |
 | 2026-12-11 | [Coral ease grid: the pose, whole and key-character lines follow the view, with one mushroom-coral line](2026-12-11-coral-grid-by-view.md) | #1934 |
+| 2026-12-11 | [Fish caps: flatfish, stingrays and seamoths are judged against the top view, their reference view](2026-12-11-fish-reference-view.md) | #1927 |
 | 2026-12-11 | [A sign-in card for guests at the 5th answer of each session, with one argument for everyone](2026-12-11-guest-signin-card.md) | #1924 |
 | 2026-12-11 | [Home puts the quiz first: one Play door for every player, the tour replaced by one welcome card](2026-12-11-home-quiz-first.md) | #1931 |
 | 2026-12-11 | [The first-launch level question is removed, with its replacements](2026-12-11-level-question-removed.md) | #1909 |
