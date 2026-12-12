@@ -27,12 +27,17 @@ Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only),
   other way round) are options the judge tests.
 - `replay.js`: the judge. T3's held-out models (`../rewrite-pr6/timereplay.js` `foldModel`), each test player's
   guess estimated on every other device; the arms state, guess (declared), level, dev and rev (the format parts, each
-  against guess, Holm), pooled and classes (exploratory), today (the frozen baseline, `--baseline v1` by default:
-  [tools/baseline/](../../../baseline/README.md)) and the logged Expected; it judges the answers PR 5's fit reads and
-  the Find the X. Its header holds the rules, declared before the real run. It takes the machine slot (rule W24).
+  against guess, Holm), pooled (exploratory) and classes (each pair at its class's rate: since REE-478's refit the
+  declared arm of the corals' switch-on, judged against state by the same rule, `out.classes`), today (the frozen
+  baseline, `--baseline v1` by default: [tools/baseline/](../../../baseline/README.md)) and the logged Expected; it
+  judges the answers PR 5's fit reads and the Find the X. A served model's own `gs` is set aside, so every arm adds its
+  own. Its header holds the rules, declared before the real run. It takes the machine slot (rule W24).
 - `guess.json` (`--guess`): the shared block estimated on every device under the served models, per subject, in the
-  scheme's ids, with the acceptance figures (the guess's, and each format part's): what a switch-on would serve.
-  Aggregates only, no player data. Not served.
+  scheme's ids, with the acceptance figures (the guess's, the class rates' with their rates on every device, `classes`,
+  and each format part's). Aggregates only, no player data. `../switchon/served.js` serves the corals' class rates from
+  it only while `classes` passes (`GUESS_SERVED`). The committed record is the run of 2026-12-09, which holds no
+  `classes`: today's models carry no guess. The refit of REE-478 judges the class rates in its own tool
+  (`../refit/refit.js`) and keeps them in `../refit/state.json`.
 
 Tests: `tests/guess.test.js` (the core's arithmetic, a pair's class, the switch off, the served ids, the estimate on
 simulated answers, the judge's helpers).

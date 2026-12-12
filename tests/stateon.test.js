@@ -104,6 +104,13 @@ test('levels.js: the level each device sees before and after, aggregates only, o
   );
   const o = L.subject('fish', xs);
   assert.strictEqual(o.rv, C.rvOf('fish'));
+  assert.strictEqual(
+    o.rvElo,
+    C.rvsOf('fish')
+      .filter(e => !C.rvState('fish', e.v))
+      .pop().v,
+    'the last rules version before the state'
+  );
   // before: the last rules version with the state off, the one before the switch (later versions keep it on)
   assert.ok(!C.rvState('fish', o.rvElo) && C.rvState('fish', o.rvElo + 1), 'the rules version before the switch');
   assert.strictEqual(o.shown.devices, 2, 'from 200 answers');
@@ -112,6 +119,28 @@ test('levels.js: the level each device sees before and after, aggregates only, o
   assert.ok(o.changes.every(Number.isInteger));
   assert.deepStrictEqual(o.shown.pct, [0, 0, 0], 'the progress % does not read the ability');
   assert.ok(!/D[0-9]/.test(JSON.stringify(o)), 'no device id in the report');
+});
+
+test("levels.js stateSetup: the photo records are the ones the served model's files give, descriptors included (REE-478)", () => {
+  const L = require('../tools/studies/ree395/switchon/levels.js');
+  SUBJ.forEach(s => {
+    const {pm, state} = L.stateSetup(s),
+      S = C.subjectOf(s),
+      M = state.M,
+      files = C.statePmFiles(S, M),
+      want = C.statePhotoMapFor(S, M, f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+    assert.ok(files.length >= 1, s + ': a file to read');
+    // (a tree subject's units hold no photo records: its map is empty unless its model's levels start from descriptors)
+    assert.deepStrictEqual(Object.keys(pm).sort(), Object.keys(want).sort(), s + ': the files the model asks for');
+    // a model with a descriptor prior (a level with weights w) reads the descriptors of the game file: a record holding
+    // them has them third, and the state's descriptors of a question are not empty
+    if (M.b.some(lv => lv && lv.w)) {
+      const rec = Object.keys(pm).filter(f => pm[f][2]);
+      assert.ok(rec.length > 0, s + ': photos with descriptors');
+      const d = state.desc([null, null, null, null, null, null, rec.slice(0, 5).join(' ')]);
+      assert.ok(d && d.k > 0 && Object.keys(d.z).length > 0, s + ': the descriptors of photos that describe something');
+    }
+  });
 });
 
 test("a returning device with an earlier fit's model: refused until the model its rules version names is in", () => {

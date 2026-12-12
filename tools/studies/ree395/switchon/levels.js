@@ -30,8 +30,10 @@ const SHOW = 200, // progress.js ELO_MIN
   SOME = 30,
   FRESH = [0, 0.32, 0.8];
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const GS = fs.readFileSync(path.join(REPO, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-const STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+// The models the sheet serves: each subject's the one its rules in force name, of the script's two tables (core.js
+// stateServing; the refit's, STATE_REFIT_, since it was switched on: REE-478).
+const table = (file, name) => new Function(fs.readFileSync(path.join(REPO, 'tools', 'sync', 'src', file), 'utf8').replace(`\nconst ${name} = `, '\nreturn '))();
+const STM = C.stateServing([table('statemodel.gs', 'STATE_MODEL_'), table('staterefit.gs', 'STATE_REFIT_')]);
 const median = a => (a.length ? (s => (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2))([...a].sort((x, y) => x - y)) : null);
 
 // The last rules version of subject s that does not switch the state on (the Elo's rules).
@@ -49,9 +51,15 @@ function stateSetup(s) {
     // the units and the photo records as ../rewrite-pr6/timereplay.js reads them
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
-    pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
+    // the photo records as the sheet's replay reads them (replay.gs statePm_): the files the served model asks for
+    // (core.js statePmFiles: under a model with a descriptor prior, the game file too), each in the sheet's form
+    pm = C.statePhotoMapFor(S, STM[s], f => {
+      const p = path.join(REPO, f);
+      return fs.existsSync(p) ? C.idsOfFile(read(p), f) : null;
+    }),
     rv = C.rvOf(s),
     asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm('')));
+  if (!pm) throw new Error(s + ': a content file of the served model is missing');
   if (!C.rvState(s, rv)) throw new Error(s + ': the rules in force do not switch the state on');
   const state = C.stateFor(s, rv, asked, pm);
   if (!state) throw new Error(s + ': no model for rules version ' + rv);

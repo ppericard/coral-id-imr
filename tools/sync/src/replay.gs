@@ -171,7 +171,7 @@ function rplMake_(who, mine, since, start, sid, g){
   // another replays without. photos: the photos' time terms for an answer logged without its own (core.js replayProgress
   // photos, rtWeight ti; rules version 13).
   // The player state (core.js stateFor): under a rules version that switches it on (core.js rvState), the served model
-  // (STATE_MODEL_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
+  // (stmNow_) with the subject's photo records (statePm_); none, and no replay, when they cannot be read then.
   const sv = stateRpl_(sid);
   if (sv === null) return null;
   const st = S.offsets ? statsServed_(sid) || stats_(undefined, sid) : {}, rep =CORE_.replayProgress(rows, Object.assign({gen: gen, mem: st.mem, conf: st.conf, fmt: st.fmt || {}, gd: st.gd, photos: st.photos, starts: start ? {[who]: start} : {}}, vars && Object.keys(vars).length ? {vars: vars} : {}, sv ? {state: sv} : {}))[who];
@@ -187,18 +187,26 @@ function rplMake_(who, mine, since, start, sid, g){
 function stateRpl_(sid){
   if (!CORE_.rvState(sid, rplTop_(sid))) return undefined;
   const pm = statePm_(sid);
-  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: STATE_MODEL_[sid]}, CORE_.idKept), pm) : null;
+  return pm ? CORE_.stateFor(sid, rplTop_(sid), CORE_.stateModelsAsk({[sid]: stmNow_()[sid]}, CORE_.idKept), pm) : null;
 }
+// The models the script serves and replays with now ({subject: model}): STATE_MODEL_, and for a subject whose rules in
+// force name its refitted model, that model of STATE_REFIT_ (core.js stateServing, STATE_REFIT: the refit of REE-478,
+// switched on by RVS 21, FISH_RVS 14 and SEASLUG_RVS 10). A subject whose rules name the model of STATE_MODEL_ gets that one.
+function stmNow_(){ return CORE_.stateServing([STATE_MODEL_, STATE_REFIT_]); }
 // A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon
-// down to its confirmed one, stateTaxon), from its first content file on GitHub main (the corals' data.json, another
-// subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when it cannot be read. spm2: the
-// map since only a confirmed taxon is read (REE-395, 2026-12-09), so a map cached before it is never read again.
+// down to its confirmed one, stateTaxon), from its content files on GitHub main (core.js statePmFiles: the corals'
+// data.json, another subject's replayed file), cached 6 hours in parts (about 100 KB for the corals); null when one
+// cannot be read. spm2: the map since only a confirmed taxon is read (REE-395, 2026-12-09), so a map cached before it is
+// never read again. Under a model one of whose levels starts a photo from its descriptors (core.js statePriored), the
+// subject's game file is read too, which holds a tree subject's photo records with their judged ease and tags: the
+// replay then reads the descriptors the game's own question read (spm3, a key of its own: about 2.3 MB for the fish, in
+// parts). No served model has such a level until a refit that carries one is switched on, so until then this reads and
+// caches exactly what it did.
 function statePm_(sid){
-  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), k = 'spm2:' + ckey_(S);
+  const S = CORE_.subjectOf(sid), c = CacheService.getScriptCache(), files = CORE_.statePmFiles(S, stmNow_()[sid]), k = (files.length > 1 ? 'spm3:' : 'spm2:') + ckey_(S);
   try { const hit = cacheBigGet_(c, k); if (hit) return JSON.parse(hit); } catch (e) {}
-  const d = mainJson_(S.replay ? 'data.json' : subjFile_(S));
-  if (!d) return null;
-  const pm = CORE_.statePhotoMap([d]);
+  const pm = CORE_.statePhotoMapFor(S, stmNow_()[sid], mainJson_);
+  if (!pm) return null;
   try { cacheBigPut_(c, k, JSON.stringify(pm), 21600); } catch (e) {}
   return pm;
 }

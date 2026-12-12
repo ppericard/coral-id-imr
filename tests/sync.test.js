@@ -3043,7 +3043,7 @@ test('v36: the stored replay is not reused when the first-launch history changes
   const {STM, sheetState} = require('./stm.stub.js'),
     know = [1.9, 1.2],
     models = {...STM, coral: {...STM.coral, pr: {...STM.coral.pr, know}}};
-  vm.runInContext(`STATE_MODEL_.coral.pr = Object.assign({}, STATE_MODEL_.coral.pr, {know: ${JSON.stringify(know)}})`, s.ctx);
+  vm.runInContext(`stmNow_().coral.pr = Object.assign({}, stmNow_().coral.pr, {know: ${JSON.stringify(know)}})`, s.ctx);
   const r1 = s.post({name: 'Ana', pin: '1234', data: data('new'), summary: {}, answers: L, rv: 0});
   const st = s.get({stats: '1'}),
     want = c =>

@@ -14,12 +14,25 @@ connector from row 2: column J (Ability), R (Subject) and Y (Device), one reply 
 folder outside the repository, deleted after the run. Never column A (Name). The device is the unit; no device id is
 written. **Public inputs**: PR 6's `../rewrite-pr6/state.json`, the photo memory's `../photo-memory/state.json`.
 
-- **The models** (`served.js` `served`). Corals: PR 6's fit times the photo memory's factor k = 1.1748, every node's
-  variance times k², with the memory's unshrunk spread and rate (Pierre, 2026-12-08 07:39, «Ok pour b»; the photo
-  memory README, "To take the arm without the shrinkage"). Fish: PR 6's fit, no memory (k = 1). Sea slugs: nothing of
-  their own is measured, so every part comes from the coarser level above, the corals' and the fish's pooled with equal
-  weight (the mean of the two means, the root of the mean of the two variances): root 1.088, root spread 1.152, unit
-  spread 0.599, no pooled level. Each model carries `v`, its numbers' fingerprint.
+- **The models** (`served.js` `served`, `assemble`). Corals: PR 6's fit times the photo memory's factor k = 1.1748,
+  every node's variance times k², with the memory's unshrunk spread and rate and the two noises it was estimated with
+  (Pierre, 2026-12-08 07:39, «Ok pour b»; the photo memory README, "To take the arm without the shrinkage"). Fish: PR
+  6's fit, no memory (k = 1). Sea slugs: nothing of their own is measured, so every part comes from the coarser level
+  above, the corals' and the fish's pooled with equal weight (the mean of the two means, the root of the mean of the
+  two variances), no pooled level. Each model carries `v`, its numbers' fingerprint.
+- **The refit of 2026-12-11, switched on** (`served.js` `servedRefit`, `buildRefit`; REE-478,
+  [../refit/README.md](../refit/README.md)). The same functions build a second set of models from
+  `../refit/state.json`: each subject's refitted fit, its photo memory, its photo level (`photoOf`) and its computed
+  guess. `--fix` writes them to `tools/sync/src/staterefit.gs` (`STATE_REFIT_`), which the sheet holds beside
+  `STATE_MODEL_` and serves while a subject's rules in force name its model (`core.js` `STATE_REFIT`,
+  `stateServing`). Their typical level is read from the model itself (`typicalOf`: the pooled mean above the
+  subject's median photo, over k), not from the players' levels as `priors.json` `t0` was.
+- **The first-launch priors follow the model** (`prOf`). `priors.json` records that the answers' means keep nothing
+  (shrink 0), so each answer starts at the pooled mean with the root's spread as its variance. Those are the model's
+  own two numbers, read from the model being built: a refit moves them.
+- **The computed guess** (`served.js` `GUESS_SERVED`, `guessOf`; REE-438). The corals' class rates and the units'
+  descriptors, no pair of its own (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»), served only where that form
+  passed its test: today's models carry none.
 - **The time block** (`t`; REE-406, lane T4; `served.js` `timeOf`), from the offline fit's block in
   `../rewrite-pr5/params.json` (its README, "The time block"), in the form `core.js` `stateObs` and `stateTime` read.
   Only what the fit judged is served (Pierre, 2026-12-08, REE-406 Q1: «ok», the time observed from day one, its links at

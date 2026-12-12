@@ -82,7 +82,7 @@ function sheetOn(own = true) {
       `(L => L.push({v: CORE_.rvOf('${sid}') + 1, at: '2026-12-08', why: 'test', msg: null, state: true}))(CORE_.rvsOf('${sid}'))`,
       s.ctx
     );
-    if (own) vm.runInContext(`STATE_MODEL_.${sid}.t = ${JSON.stringify(timeBlock(sid))}`, s.ctx);
+    if (own) vm.runInContext(`stmNow_().${sid}.t = ${JSON.stringify(timeBlock(sid))}`, s.ctx);
   }
   // Every replayProgress the sheet runs, kept with its rows and options.
   vm.runInContext(
@@ -242,7 +242,7 @@ test('switched off again by a further rules version: every replay, the sheet rep
   return offHere(s, () => switchedOff(s));
 });
 function switchedOff(s) {
-  const M = {coral: wire(vm.runInContext('STATE_MODEL_.coral', s.ctx)), fish: wire(vm.runInContext('STATE_MODEL_.fish', s.ctx))};
+  const M = {coral: wire(vm.runInContext('stmNow_().coral', s.ctx)), fish: wire(vm.runInContext('stmNow_().fish', s.ctx))};
   const gens = {coral: wire(s.ctx.subjGen_('coral')), fish: wire(s.ctx.subjGen_('fish'))};
   for (const sid of Object.keys(SUBJ)) {
     assert.strictEqual(C.stateOn(sid), false, 'the switch is off');
@@ -264,7 +264,7 @@ function switchedOff(s) {
     JSON.stringify(rep.rec),
     JSON.stringify(wire(s.ctx.rplMake_('ana', s.ctx.rplMine_('Ana', 0, 'coral'), 0, null, 'coral')).rec)
   );
-  const all = wire(vm.runInContext('STATE_MODEL_', s.ctx));
+  const all = wire(vm.runInContext('stmNow_()', s.ctx));
   assert.strictEqual(JSON.stringify(C.stateModelsAsk(all, C.idKept)), JSON.stringify(all), "the model in the rows' form is the model");
 }
 
@@ -272,7 +272,7 @@ test('switched on: the sheet replay and the app replay of the same answers give 
   onHere(() => {
     const s = sheetOn();
     for (const sid of Object.keys(SUBJ)) {
-      const served = wire(vm.runInContext(`STATE_MODEL_.${sid}`, s.ctx)),
+      const served = wire(vm.runInContext(`stmNow_().${sid}`, s.ctx)),
         // the model as the app holds it: ?stm=1 asked in its form (sync.js idformParam)
         appM = C.stateModelsAsk({[sid]: served}, C.idAsk(C.idSwitchedList()))[sid],
         I = sheetInputs(s, sid),
@@ -315,7 +315,7 @@ test("the served time block (#1843): its cells, keyed by the rank asked, found b
   onHere(() => {
     const s = sheetOn(false);
     for (const sid of Object.keys(SUBJ)) {
-      const served = wire(vm.runInContext(`STATE_MODEL_.${sid}`, s.ctx)),
+      const served = wire(vm.runInContext(`stmNow_().${sid}`, s.ctx)),
         appM = C.stateModelsAsk({[sid]: served}, C.idAsk(C.idSwitchedList()))[sid],
         I = sheetInputs(s, sid),
         {P, log} = session(sid, appM, I.gen, 160, 17);
@@ -353,7 +353,7 @@ test("the served time block (#1843): its cells, keyed by the rank asked, found b
 test("live scoring and the replay of the device's own answers: byte-identical records, tp and zh included, whatever the stats", () =>
   onHere(() => {
     const s = loadCodeGs({fetch: fetchOf(FILES)});
-    const M = {...wire(vm.runInContext('STATE_MODEL_.coral', s.ctx)), t: timeBlock('coral')},
+    const M = {...wire(vm.runInContext('stmNow_().coral', s.ctx)), t: timeBlock('coral')},
       gen = wire(s.ctx.subjGen_('coral')),
       pm = C.statePhotoMap([D]);
     for (const seed of [3, 29]) {
@@ -378,7 +378,7 @@ test("live scoring and the replay of the device's own answers: byte-identical re
 test("the admin's replay reads the model in the form its pages compute in (idin.js idStmIn): every row on its unit node", () =>
   onHere(() => {
     const s = loadCodeGs({fetch: fetchOf(FILES)});
-    const models = wire(vm.runInContext('STATE_MODEL_', s.ctx)),
+    const models = wire(vm.runInContext('stmNow_()', s.ctx)),
       M = {...models.coral, t: timeBlock('coral')},
       gen = wire(s.ctx.subjGen_('coral')),
       pm = C.statePhotoMap([D]),
