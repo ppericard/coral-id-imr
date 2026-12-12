@@ -1601,6 +1601,12 @@ async function freshSeed(b, base, errs, seed, fresh) {
       ok(/^Juvenile and /.test(d.querySelector('h3').textContent), `its title: ${d.querySelector('h3').textContent}`);
       const caps = [...d.querySelectorAll('.phvis figcaption')].map(x => x.textContent);
       ok(caps[0] === 'Juvenile' && caps[1] && caps[1] !== 'Juvenile', `labelled by phase: ${caps}`);
+      // Each photo enlarges in the one viewer, over the card; Escape closes the viewer, not the card (rule P8).
+      d.querySelector('.phvis .zoom').click();
+      ok(!lb.hidden && lb.classList.contains('above'), 'a tap on the card’s photo opens the viewer over the card');
+      ok(getComputedStyle(lb).zIndex > getComputedStyle(d).zIndex, 'the viewer is above the card');
+      document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}));
+      ok(lb.hidden && !lb.classList.contains('above') && d.isConnected, 'Escape closes the viewer and leaves the card');
       d.close(1);
       ok(phaseSeen('juvenile') && !phaseSeen('phase'), 'marked shown for juveniles only');
       ok(phaseCardFor([{n: nJ, p: pJ}], phaseSeen) === null, 'a second juvenile brings no card');
