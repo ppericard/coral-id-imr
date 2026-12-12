@@ -52,6 +52,10 @@ const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 // (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
 // the file is required.
 let TODAY = C;
+// How the search weighs the others' answers (PR 6's meanLoss): --weigh, 'answers' by default (the runs of 2026-12-08);
+// 'players' is the weighting the first run of REE-478's refit tried, which nothing serves; the other weighting is
+// estimated on every player beside it for the record.
+let WEIGH = 'answers';
 
 const BAR = {back: 30, alpha: 0.05};
 const MIN_CELL = 20; // a player informs a format from this many answers in it (exploratory rows)
@@ -125,27 +129,47 @@ function replays(rows, gen, T = C, genT = gen) {
 // T: the scorer whose holdE reads it (today's). PR 6's.
 const full = T6.full;
 
+// The search on one number: a golden section of f over [lo, hi], twelve steps (PR 6's, with its bounds given). Returns
+// [the point, f there]. The refit's joint search (../refit/refit.js) uses it too.
+const GOLD = (Math.sqrt(5) - 1) / 2;
+function golden(f, [lo, hi]) {
+  let a = lo,
+    b = hi,
+    c = b - GOLD * (b - a),
+    d = a + GOLD * (b - a),
+    fc = f(c),
+    fd = f(d);
+  for (let i = 0; i < 12; i++) {
+    if (fc < fd) {
+      b = d;
+      d = c;
+      fd = fc;
+      c = b - GOLD * (b - a);
+      fc = f(c);
+    } else {
+      a = c;
+      c = d;
+      fc = fd;
+      d = a + GOLD * (b - a);
+      fd = f(d);
+    }
+  }
+  return fc < fd ? [c, fc] : [d, fd];
+}
+
 // ---- The memory's spread and rate, estimated with the two process noises: the four numbers that give the others'
 // answers the lowest next-answer log-loss, the pooled side held (those players' answers are already in it). PR 6's
 // search with two more coordinates: a golden section on log10 of each in turn, ESTIMATE.rounds times, 0 tried for each;
 // from no memory, so the first pass finds the noises PR 6 finds. A spread that ends under Q316's boundary is 0.
-function estimate(R, train, fold, judged, unshrunk = false) {
+function estimate(R, train, fold, judged, unshrunk = false, weigh = WEIGH) {
   const run = q => {
     const out = new Map();
     train.forEach(p => R.state(p, modelOf(fold, q), true, out));
     return out;
   };
-  // back: only the answers that show an observation the player had met (the only ones a memory speaks of)
-  const loss = (q, back) => {
-    let s = 0,
-      n = 0;
-    run(q).forEach((e, x) => {
-      if (!judged(x) || typeof e !== 'number' || (back && !x.met)) return;
-      s += logloss(e, x.y);
-      n++;
-    });
-    return s / Math.max(1, n);
-  };
+  // back: only the answers that show an observation the player had met (the only ones a memory speaks of); the loss
+  // weighed as weigh says (PR 6's meanLoss: pooled over the answers, or each player's mean then the mean over them)
+  const loss = (q, back) => T6.meanLoss(run(q), x => judged(x) && (!back || x.met), weigh);
   // What is kept of a spread (the header's shrinkage): from each player's own gain on their returns, the memory against
   // none. {keep, t, players}.
   const kept = q => {
@@ -165,31 +189,6 @@ function estimate(R, train, fold, judged, unshrunk = false) {
         .filter(p => a[p][1] >= ESTIMATE.min)
         .map(p => (a[p][0] - b[p][0]) / a[p][1]);
     return {...shrink(g), players: g.length};
-  };
-  const G = (Math.sqrt(5) - 1) / 2;
-  const golden = (f, [lo, hi]) => {
-    let a = lo,
-      b = hi,
-      c = b - G * (b - a),
-      d = a + G * (b - a),
-      fc = f(c),
-      fd = f(d);
-    for (let i = 0; i < 12; i++) {
-      if (fc < fd) {
-        b = d;
-        d = c;
-        fd = fc;
-        c = b - G * (b - a);
-        fc = f(c);
-      } else {
-        a = c;
-        c = d;
-        fc = fd;
-        d = a + G * (b - a);
-        fd = f(d);
-      }
-    }
-    return fc < fd ? [c, fc] : [d, fd];
   };
   let q = [1e-3, 1e-3, 0, 0],
     raw = 0,
@@ -321,7 +320,7 @@ function subject(s, rows, F) {
   out.folds = {};
   F.test.forEach(p => {
     const others = R.players.filter(x => x !== p),
-      N = T6.noises(R, others, V.folds[p], judgedRow),
+      N = T6.noises(R, others, V.folds[p], judgedRow, WEIGH),
       E = estimate(R, others, V.folds[p], judgedRow),
       U = estimate(R, others, V.folds[p], judgedRow, true);
     out.folds[p] = {noises: N.q, q: E.q, raw: U.q, keep: E.keep, t: E.t, players: E.players, gain: U.back.none - U.back.loss, fade: U.back.stay - U.back.loss};
@@ -331,8 +330,12 @@ function subject(s, rows, F) {
   });
   const all = estimate(R, R.players, V.full, judgedRow),
     allRaw = estimate(R, R.players, V.full, judgedRow, true);
+  const other = T6.WEIGHS.find(w => w !== WEIGH);
   out.every = {
-    noises: T6.noises(R, R.players, V.full, judgedRow).q,
+    weigh: WEIGH,
+    // the arm without the shrinkage on every player under the other weighting, for the record (not served)
+    rawOther: {weigh: other, q: estimate(R, R.players, V.full, judgedRow, true, other).q},
+    noises: T6.noises(R, R.players, V.full, judgedRow, WEIGH).q,
     q: all.q,
     raw: allRaw.q,
     keep: all.keep,
@@ -346,7 +349,8 @@ function subject(s, rows, F) {
   xs.forEach(x => (x.pred = {photo: preds.photo.get(x), raw: preds.raw.get(x), base: preds.base.get(x), today: full(today.get(x), x, T), logged: full(x.e, x, T)}));
   out.all = cell(xs, 1);
   out.warm = cell(xs.filter(x => x.nth > BURST.skip), 1);
-  out.perPlayer = F.test.map(p => {
+  // the test players with a judged answer (one whose answers all predate the logged Expected is never judged: PR 6's)
+  out.perPlayer = F.test.filter(p => xs.some(x => x.p === p)).map(p => {
     const mine = xs.filter(x => x.p === p);
     return [p, mine.length, ...ARMS.map(a => mean(mine.map(x => logloss(x.pred[a], x.y))))];
   });
@@ -377,7 +381,8 @@ function show(s, o) {
   if (o.verdict) return console.log('   ' + o.verdict);
   console.log(`   the fit: c ${o.c} sd ${JSON.stringify(o.sd)}`);
   const est = e => `[root noise, unit noise, spread, rate] kept ${JSON.stringify(e.q)}, as it comes ${JSON.stringify(e.raw)}, the share kept ${f4(e.keep)} (t ${f4(e.t)} over ${e.players} players); on the returns, as it comes: gained over no memory ${f5(e.gain)}, over a memory that never fades ${f5(e.fade)}`;
-  console.log(`   on every player: PR 6's noises ${JSON.stringify(o.every.noises)}; ${est(o.every)}`);
+  console.log(`   on every player, weighed by ${o.every.weigh}: PR 6's noises ${JSON.stringify(o.every.noises)}; ${est(o.every)}`);
+  console.log(`   as it comes, weighed by ${o.every.rawOther.weigh}: ${JSON.stringify(o.every.rawOther.q)}`);
   Object.keys(o.folds).forEach(p => console.log(`   without ${p}: ${est(o.folds[p])}`));
   const vs = (name, d) => ` | ${name} ${f4(d.mean)} [${f4(d.ci95[0])}, ${f4(d.ci95[1])}] p ${f4(d.p)} ${d.better}/${d.worse}`;
   const line = (name, c) =>
@@ -418,15 +423,17 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {modelOf, stateModel, estimate, shrink, replays, cell, surprise, bar, hasPhoto, BAR, ESTIMATE, SD_FLOOR, signFlip};
+  module.exports = {modelOf, stateModel, estimate, golden, shrink, replays, cell, surprise, bar, hasPhoto, BAR, ESTIMATE, SD_FLOOR, signFlip};
   return;
 }
 const argv = process.argv.slice(2);
 const opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null);
 const [EXPORT, FOLDS] = argv;
 if (!EXPORT || !FOLDS)
-  throw new Error('usage: replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live]');
+  throw new Error('usage: replay.js <export-ob.json> <folds.json> [--json <report.json>] [--state <state.json>] [--baseline v1|live] [--weigh answers|players]');
 const BASE = opt('--baseline') || 'v1';
+WEIGH = opt('--weigh') || 'answers';
+if (!T6.WEIGHS.includes(WEIGH)) throw new Error('--weigh: ' + T6.WEIGHS.join(' or '));
 TODAY = BL.scorer(BASE, C);
 const inside = f => {
   const rel = path.relative(REPO, path.resolve(f));
@@ -469,6 +476,8 @@ if (opt('--state')) {
       // spread and from what, the factor k its model is PR 6's times, and the same reading of the bar
       unshrunk: (u => ({
         estimate: u,
+        weigh: o.every.weigh,
+        other: o.every.rawOther,
         kept: {share: r4(o.every.keep), t: r4(o.every.t), players: o.every.players},
         k: r4(hasPhoto(u) ? Math.sqrt(1 + C.ST_LN * u[2] * u[2]) : 1),
         bar: (x => ({
