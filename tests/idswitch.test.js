@@ -12,9 +12,11 @@ const test = require('node:test'),
   vm = require('vm');
 const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
+const {curationOldText} = require('./curationold.js');
 
 const ROOT = path.join(__dirname, '..'),
-  text = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
+  // (curation.json is respelt, REE-256 lane F4; this suite is about reading the old spelling, so it reads it back: tests/curationold.js)
+  text = f => (f === 'curation.json' ? curationOldText() : fs.readFileSync(path.join(ROOT, f), 'utf8')),
   J = f => JSON.parse(text(f)),
   copy = o => JSON.parse(JSON.stringify(o));
 const SS = C.subjectOf('seaslug'),

@@ -1,0 +1,52 @@
+{
+  "v": 1,
+  "genera": {
+    "Acropora": {"cover": "imr-p15_i4", "feat": {"wide": ["imrl-p8_g36"]}, "add": {"acropora-cand-1": "wide"}, "out": {"acropora-cand-2": "Porites", "acropora-cand-3": "cmp"}},
+    "Porites": {"hide": ["porites-macro-9"], "lv": 2},
+    "Montipora": {"move": {"montipora-cand-4": "medium"}}
+  },
+  "quality": {"acropora-cand-1": 2},
+  "exclude": {"acropora-cand-2": "excluded"},
+  "flag": {"astrea-medium-550371649": {"genus": "Astrea", "view": "medium", "where": "quiz · level auto", "at": "2026-11-05T11:56:18.516Z"}},
+  "seen": {"cand:acropora-cand-1": 1},
+  "mont": {
+    "Acropora|Cyphastrea": {"v": "medium", "a": "imr-p15_i4", "b": "cyphastrea-medium-249833926", "hide": true},
+    "Montipora|Porites": {"v": "macro"}
+  },
+  "content": {
+    "nodes": {"Acropora": {"title": "A", "lsrc/Montipora": "x"}},
+    "pairs": {"Acropora|Porites": {"note": "n"}}
+  },
+  "auto": {"2026-12-11": {"acropora-cand-1": "aw2T"}},
+  "fish": {
+    "add": {"fish-s001-cand-1": "s001", "fish-s070-cand-2": "s070"},
+    "auto": {"2026-11-04": {"fish-s001-cand-1": "ate"}},
+    "crop": {"fish-s027-cand-3": [0, 0.1, 1, 1]},
+    "ease": {"fi918784": 4, "fish-s001-cand-1": 4},
+    "exclude": {"fish-s113-cand-4": "x"},
+    "flag": {
+      "i453501896": {"file": "fish-s070-cand-453501896", "unit": "f:Damselfishes", "sp": "s070", "view": "wide", "where": "fish/practice/quiz", "at": "2026-12-11T06:10:19.847Z"}
+    },
+    "genera": {
+      "f:Angelfishes": {"cover": "fi255709733"},
+      "f:Damselfishes": {"cover": "fi489211132", "feat": {"s070": ["fish-s070-cand-2"]}, "ok": 1},
+      "g:Chromis": {"cover": "fi1"}
+    },
+    "mont": {"f:Damselfishes|f:Wrasses": {"v": "wide"}},
+    "out": {"fish-s070-cand-5": "s070"},
+    "cn": {"s001": ["Alpha", "Beta"]},
+    "names": {"Blue": {"f:Damselfishes": "off", "f:Wrasses": "on"}},
+    "content": {"nodes": {"f:Damselfishes": {"look": ["f:Wrasses", "f:Angelfishes"], "note": "Note: a b"}}},
+    "phase": {"fish-s029-cand-6": "subadult"},
+    "rot": {"fish-s430-cand-7": 90},
+    "seen": {"fish-s001-cand-1": 1},
+    "tags": {"fish-s001-cand-1": "p1g1sm1"}
+  },
+  "seaslug": {
+    "flag": {
+      "i360176587": {"file": "seaslug-49904-cand-360176587", "unit": "f:Pleurobranchidae", "sp": "s49904", "view": "wide", "where": "seaslug/progress", "at": "2026-11-20T06:32:58.451Z"}
+    }
+  },
+  "review": {"what-makes-a-5": {"1": {"l": {"C1": [1, "tpfzxd"]}}}},
+  "reps": {"mw5oze0ikpnw": "drop"}
+}

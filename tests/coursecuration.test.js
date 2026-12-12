@@ -8,8 +8,9 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path');
 const {applyCuration, applySlots} = require('../core.js');
+const {curationOld} = require('./curationold.js');
 const ROOT = path.join(__dirname, '..'),
-  read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  read = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
   clone = o => JSON.parse(JSON.stringify(o));
 const RAW = read('data.json'),
   CUR = read('curation.json'),

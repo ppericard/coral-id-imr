@@ -8,8 +8,9 @@ const test = require('node:test'),
   path = require('path');
 const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
+const {curationOld, curationOldText} = require('./curationold.js');
 const ROOT = path.join(__dirname, '..'),
-  read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  read = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
   filesOf = S => S.pool.files.map(read);
 
 // A pool by hand: unit A has 3 colonies (the first with two views), unit B one colony.
@@ -93,7 +94,8 @@ const site = (n = {}) => ({
     const m = /raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/(.+)$/.exec(url);
     if (!m || !fs.existsSync(path.join(ROOT, m[1]))) return null;
     n[m[1]] = (n[m[1]] || 0) + 1;
-    const t = fs.readFileSync(path.join(ROOT, m[1]), 'utf8');
+    // (curation.json is served in the old spelling, as the content files it is read with are: tests/curationold.js)
+    const t = m[1] === 'curation.json' ? curationOldText() : fs.readFileSync(path.join(ROOT, m[1]), 'utf8');
     return {getResponseCode: () => 200, getContentText: () => t};
   }
 });

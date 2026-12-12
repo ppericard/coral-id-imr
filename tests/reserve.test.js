@@ -11,10 +11,11 @@ const test = require('node:test'),
 const C = require('../core.js');
 const cut = require('./block.js');
 const {engine} = require('./rareease.js');
+const {curationOld} = require('./curationold.js');
 
 const ROOT = path.join(__dirname, '..'),
   read = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
-  json = f => JSON.parse(read(f));
+  json = f => (f === 'curation.json' ? curationOld() : JSON.parse(read(f)));
 
 test('treeObs: a photo’s observation, an iNaturalist one by its id alone', () => {
   assert.strictEqual(C.treeObs({f: 'x', o: 'https://www.inaturalist.org/observations/123'}), '123');

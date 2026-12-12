@@ -7,9 +7,10 @@ const test = require('node:test'),
   fs = require('fs'),
   path = require('path');
 const C = require('../core.js');
+const {curationOld} = require('./curationold.js');
 
 const ROOT = path.join(__dirname, '..'),
-  J = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8')),
+  J = f => (f === 'curation.json' ? curationOld() : JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'))),
   {SUBJECTS, LEVELS, ID_RE, ID_RANKS, ID_ALIASES, idParts, idUp, idDown, spUnitId} = C;
 
 // Every spelling the scheme must take, [subject, id before it]: a flat subject's keys, a tree subject's families and genera,
