@@ -3482,6 +3482,17 @@ const unitsNamed = () => !!(UNITS[SUBJ.id] || {}).named;
 const uplain = n => unitLabel(GX(n), n, unitsNamed()).plain;
 const unameIn = (n, h) => unitLabelIn(unitLabel(GX(n), n, unitsNamed()), h);
 const uname = n => unameIn(n, esc(unameT(n)));
+// A unit's name inside a sentence (core.js unitSay: a fish family's label is a plural, its singular is `sing`): unameOne is
+// the name to put after "the" ("Find the Puffer"), unameArt the words before it in a verdict ("a ", "an ", or, for a label
+// with no singular, "one of the ": "Yes, it's one of the Tunas & Mackerels"), '' for a name that needs none (a genus). A
+// label with no singular stays as it is in unameOne, so one function reads every unit of every subject (rule S1).
+const unameSay = n => unitSay(GX(n), n, unitsNamed());
+const unameOne = n => {
+  const s = unameSay(n);
+  return unitLabelIn(s, esc(s.text));
+};
+const unameArt = n => unitSayArt(unameSay(n));
+const unameMany = n => unameSay(n).how === 'many';
 // The common name of a unit whose own label is a scientific name (a coral genus, a fish scientific genus, a sea slug
 // genus), for its first-meeting card, right under its name: its record's `cname` (fish.json common), else its first
 // English name (vernFirst); '' for a unit labelled by its common name already, or one with none. Any subject (rule S1).
