@@ -740,6 +740,7 @@ const DOC_MARKS = {
   'tools/studies/ree395/photo-part/README.md': [11, 480], // new, 2026-12-10: REE-437's photo part of the offline fit; its levels' table has long rows
   'tools/studies/ree395/photo-prior/README.md': [9, 130], // new, 2026-12-11: REE-494's descriptor prior of the offline fit, its family, record and runs
   'tools/studies/ree458/README.md': [4, 150], // new, 2026-12-10: REE-458, the level from the first answers, its inputs and arms
+  'tools/studies/ree483/README.md': [4, 130], // new, 2026-12-11: REE-483, PR 9's value draw on the players' histories, its inputs and arms
   'tools/studies/ree474/README.md': [9, 160], // new, 2026-12-11: REE-474, learning in the player state: the gate's parts, the readings, R7 and what --check holds; + the re-run by player and REE-480's studyb.py
   'tools/studies/ree485/README.md': [8, 130], // new, 2026-12-11: REE-485, the level's drift: the filter's two new keys, the parts of the run and what --check holds
   'tools/studies/ree395/refit/README.md': [7, 160], // new, 2026-12-11: REE-478, the refit built switched off: its commands, the recipe, the record, the switch

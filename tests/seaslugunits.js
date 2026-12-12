@@ -9,7 +9,8 @@ const C = require('../core.js'),
   block = require('./block.js');
 const ROOT = path.join(__dirname, '..'),
   src = f => fs.readFileSync(path.join(ROOT, f), 'utf8'),
-  json = f => JSON.parse(src(f));
+  // each file as the app reads it, its units in the scheme (core.js idsOfFile; tools/ratedworld.js readIn)
+  json = f => C.idsOfFile(JSON.parse(src(f)), f, true);
 
 function seaslugU() {
   const SEA = C.subjectOf('seaslug'),

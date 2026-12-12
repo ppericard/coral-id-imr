@@ -548,7 +548,9 @@
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -579,6 +581,7 @@
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -587,7 +590,10 @@
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -747,6 +753,7 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -761,6 +768,8 @@
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at

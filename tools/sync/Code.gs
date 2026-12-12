@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 299 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 300 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 299;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 300;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -1877,6 +1877,9 @@ function statsFold_(o){
     Object.keys(S.R).forEach(x => { if (!(x in S.D)) ras[x] = [Math.round(S.R[x][0] * 100) / 100, S.R[x][1]]; });
     admin = JSON.stringify({ras: ras, skip: S.skip});
   }
+  // The reply kept by its stamp (statsKeepPlan_), prepared before the lock: a delta on the last one kept, or whole.
+  let keep = null;
+  if (served !== null) { try { keep = statsKeepPlan_(tab, served); } catch (e) { keep = null; } }
   // Written under the script lock, which every rewrite of the log and every delete, merge or archive
   // holds: one of them while this run read the log, or now, and nothing is written (what this run folded is stale; the
   // next run rebuilds), so a fold never puts back what a delete just blanked (rule D7). The lock busy: the next run.
@@ -1894,6 +1897,7 @@ function statsFold_(o){
       statsPut_(tab, 4, ['admin', VERSION, at, S.c, S.roster, stamp], admin);
       statsPut_(tab, 2, ['served', VERSION, at, S.c, S.roster, stamp], served);
       try { cacheBigPut_(CacheService.getScriptCache(), KEY, served, STATS.TTL); } catch (e) {}
+      if (keep) { try { statsKeepPut_(tab, keep, S.c, S.roster); } catch (e) {} }  // a failure costs the reply nothing
     }
   } finally { lock.releaseLock(); }
   tim_('stats fold', t0, read, LOG.length);
@@ -1913,6 +1917,161 @@ function statsFoldRun_(log){
       if (r.caught && (r.built === 'missing' || r.built === 'new version')) log('pooled stats (' + name + '): snapshot built for v' + VERSION + ' (' + r.rows + ' answer rows, ' + r.runs + ' run' + (r.runs === 1 ? '' : 's') + ', last one ' + r.ms + ' ms)');
     } catch (e) { log('pooled stats (' + name + ') fold failed: ' + e.message); }
   });
+}
+// The replies kept (REE-516; docs/decisions/2026-12-12-offer-replay-inputs-kept.md). Each reply the fold writes to be served (row 2) is
+// kept once, by its stamp (keptStamp_), in the subject's own tab from row KEPT.FROM down, so an offline replay of the
+// offers (REE-462) can give a device the pooled statistics it held: the selection record's ps (model.js statsStamp)
+// names them. Read offline only (tools/sheetdata/statskept.js): nothing served, scored or replayed reads them.
+// A kept row: Part "kept", Version, Updated (when kept, as ISO text to the millisecond, which a read of formatted
+// values keeps), Rows and Roster (the fold's, as row 2), Note (the stamp, then
+// " on <stamp>" for a delta, then the characters of its text), then from column G the text as gzip in base64 (zip64_),
+// in cells as row 2's. The text is the reply whole, or a delta on the reply kept just before it (keptDelta_: the
+// photos, pairs and unit offsets that changed or went, a photo moved only by its unit's offset as one character, the
+// rest whole) when that is under half its length and gives back the reply to the character (keptApply_); whole again
+// after KEPT.CHAIN deltas. Retention (statsKeepTrim_): KEPT.CHARS characters of text a subject, KEPT.DAYS days and
+// KEPT.MAX rows at most, the oldest dropped first, the first row left written whole. The budget keeps the rows near 8%
+// of the spreadsheet's text (docs/spec/sync.md "The replies kept"). The reply holds no
+// player (rule D2): photo ratings, pairs, offsets, photo memory and format offsets pooled over every answer; a delete,
+// merge or archive leaves the kept rows as they are (rule D7: the pooled photo statistics) and blanks rows 2 to 4.
+// Measured on the sheet: the corals' reply about 200,000 characters, the fish's about 556,000; gzip in base64 takes
+// about 23% of that (the fish's: about 127,000 characters, 3 cells; docs/spec/sync.md "The replies kept").
+const KEPT = {FROM: 5, PART: 'kept', DAYS: 30, MAX: 3000, CHARS: 300000, CHAIN: 200, HALF: 0.5};
+const keptStamp_ = json => Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, json, Utilities.Charset.UTF_8)).replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
+const zip64_ = t => Utilities.base64Encode(Utilities.gzip(Utilities.newBlob(t, 'application/json')).getBytes());
+// The maps a delta names by entry; every other part of the reply is in it whole.
+const KEPT_MAPS = ['photos', 'conf', 'gd'];
+const keptMap_ = (o, k) => KEPT_MAPS.indexOf(k) >= 0 && !!o[k] && typeof o[k] === 'object' && !Array.isArray(o[k]);
+// A photo entry whose only change is its served difficulty (its first number) moved by s hundredths: the move of its
+// unit's offset, which moves every photo of the unit (statsOut_: the offset plus the photo's residual). keptShift_: s,
+// or null when anything else changed; keptShifted_: the entry moved by s.
+const keptShifted_ = (o, s) => [Math.round(o[0] * 100 + s) / 100].concat(o.slice(1));
+function keptShift_(o, n){
+  if (!Array.isArray(o) || !Array.isArray(n) || o.length !== n.length || typeof o[0] !== 'number' || typeof n[0] !== 'number') return null;
+  const s = Math.round((n[0] - o[0]) * 100);
+  return JSON.stringify(keptShifted_(o, s)) === JSON.stringify(n) ? s : null;
+}
+// b as a delta on a (both parsed replies): {k: b's keys in order, m: {map: [entries set, keys gone, moves]}, o: the rest
+// whole}. moves, for photos only: {unit: [k, one character per photo of the unit in a's order: '-' none, '0' to '9' its
+// difficulty moved by k plus that many hundredths]}, so a unit whose offset moved costs a character a photo, not its
+// entries (the fish's reply holds about 7,000 photos; a window's answers move the offsets of the units they answer).
+function keptDelta_(a, b){
+  const d = {k: Object.keys(b), m: {}, o: {}}, has = (o, x) => Object.prototype.hasOwnProperty.call(o, x);
+  d.k.forEach(k => {
+    if (!(keptMap_(a, k) && keptMap_(b, k))) { d.o[k] = b[k]; return; }
+    const A = a[k], B = b[k], set = nul_(), gone = [], mv = nul_(), S = nul_();
+    Object.keys(B).forEach(x => {
+      if (has(A, x) && JSON.stringify(A[x]) === JSON.stringify(B[x])) return;
+      const s = k === 'photos' && has(A, x) ? keptShift_(A[x], B[x]) : null;
+      if (s === null) set[x] = B[x]; else S[x] = s;
+    });
+    Object.keys(A).forEach(x => { if (!has(B, x)) gone.push(x); });
+    if (k === 'photos') {
+      const U = nul_();  // per unit, its photos in a's order
+      Object.keys(A).forEach(x => { const u = Array.isArray(A[x]) ? String(A[x][4]) : ''; (U[u] = U[u] || []).push(x); });
+      Object.keys(U).forEach(u => {
+        const L = U[u].filter(x => x in S);
+        if (!L.length) return;
+        const k0 = Math.min.apply(null, L.map(x => S[x]));
+        mv[u] = [k0, U[u].map(x => (x in S && S[x] - k0 <= 9 ? String(S[x] - k0) : '-')).join('')];
+        L.forEach(x => { if (S[x] - k0 > 9) set[x] = B[x]; });
+      });
+    }
+    d.m[k] = Object.keys(mv).length ? [set, gone, mv] : [set, gone];
+  });
+  return d;
+}
+// The reply a delta d gives on a: each map's entries in a's order, those moved (photos), those set changed in place,
+// the new ones after them.
+function keptApply_(a, d){
+  const out = {};
+  d.k.forEach(k => {
+    if (!Object.prototype.hasOwnProperty.call(d.m, k)) { out[k] = d.o[k]; return; }
+    const x = nul_(), A = a[k] || {}, set = d.m[k][0], mv = d.m[k][2] || {}, at = nul_();
+    Object.keys(A).forEach(y => { x[y] = A[y]; });
+    Object.keys(A).forEach(y => {
+      const u = Array.isArray(A[y]) ? String(A[y][4]) : '';
+      if (!Object.prototype.hasOwnProperty.call(mv, u)) return;
+      const i = at[u] = (at[u] || 0) + 1, c = mv[u][1].charAt(i - 1);
+      if (c && c !== '-') x[y] = keptShifted_(A[y], mv[u][0] + Number(c));
+    });
+    Object.keys(set).forEach(y => { x[y] = set[y]; });
+    d.m[k][1].forEach(y => { delete x[y]; });
+    out[k] = x;
+  });
+  return out;
+}
+// The kept rows of a tab, oldest first: {at: when kept (ms), stamp, on: the stamp a delta applies to ('' when whole)}.
+function statsKeptMeta_(sh){
+  const last = sh ? sh.getLastRow() : 0;
+  if (last < KEPT.FROM) return [];
+  return sh.getRange(KEPT.FROM, 1, last - KEPT.FROM + 1, STATS_DATA).getValues().filter(m => String(m[0]) === KEPT.PART).map(m => {
+    const n = String(m[5]).split(' '), on = n[1] === 'on' ? n[2] || '' : '';
+    return {at: new Date(m[2]).getTime() || 0, v: m[1], rows: m[3], roster: m[4], stamp: n[0], on: on, size: Number(n[on ? 3 : 1]) || 0};
+  });
+}
+// What a run keeps of the reply json it is about to serve, made before the lock: null when a row has its stamp, else
+// {stamp, on, z: the text zipped, json}. A delta only on the reply row 2 serves now, when it is the last one kept.
+function statsKeepPlan_(sh, json){
+  const stamp = keptStamp_(json), K = statsKeptMeta_(sh);
+  if (K.some(m => m.stamp === stamp)) return null;
+  const last = K.length ? K[K.length - 1] : null, prev = statsGet_(sh, 2);
+  let chain = 0;
+  for (let i = K.length - 1; i >= 0 && K[i].on; i--) chain++;
+  if (last && chain < KEPT.CHAIN && prev && String(prev.meta[0]) === 'served' && keptStamp_(prev.json) === last.stamp) {
+    try {
+      const a = JSON.parse(prev.json), d = keptDelta_(a, JSON.parse(json)), t = JSON.stringify(d);
+      if (t.length < json.length * KEPT.HALF && JSON.stringify(keptApply_(a, d)) === json) return {stamp: stamp, on: last.stamp, z: zip64_(t), json: json};
+    } catch (e) {}
+  }
+  return {stamp: stamp, on: '', z: zip64_(json), json: json};
+}
+// Writes a plan below the last kept row (under the fold's lock), whole when the row its delta applies to is no longer
+// the last one kept. Note: the stamp, " on <stamp>" for a delta, then the characters of its text. The retention runs
+// first (statsKeepTrim_), so a failed write never stops it, and the grid gets the row it needs (a new tab has 1,000).
+function statsKeepPut_(sh, p, rows, roster){
+  if (statsKeptMeta_(sh).some(m => m.stamp === p.stamp)) return;
+  try { statsKeepTrim_(sh, p.z.length); } catch (e) {}
+  const K = statsKeptMeta_(sh), row = Math.max(KEPT.FROM, sh.getLastRow() + 1);
+  const delta = !!p.on && K.length > 0 && K[K.length - 1].stamp === p.on, z = delta || !p.on ? p.z : zip64_(p.json);
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), row - sh.getMaxRows());  // getRange can't reach past the grid
+  statsPut_(sh, row, [KEPT.PART, VERSION, "'" + new Date().toISOString(), rows, roster, p.stamp + (delta ? ' on ' + p.on : '') + ' ' + z.length], z);
+}
+// A kept row's text (i: its index among the kept rows), unzipped.
+const keptText_ = (sh, i) => unzip_(statsGet_(sh, KEPT.FROM + i).json);
+// Drops the oldest kept rows past the retention (before each new row, under the fold's lock): older than
+// KEPT.DAYS, beyond KEPT.MAX rows, or while the rows' text passes KEPT.CHARS characters; never the newest. The first row
+// left, when a delta, is first written whole: its reply rebuilt from the last whole row before it and the deltas
+// between, checked against its stamp (else it goes too, with the deltas after it). Returns the rows dropped.
+function statsKeepTrim_(sh, size){
+  const K = statsKeptMeta_(sh), now = Date.now(), add = size ? 1 : 0;  // size: the characters of the row about to come
+  const over = c => K.length - c + add > KEPT.MAX || now - K[c].at > KEPT.DAYS * 864e5 ||
+    K.slice(c).reduce((t, m) => t + m.size, 0) + (size || 0) > KEPT.CHARS;
+  let cut = 0;
+  // A rewrite adds characters (a delta becomes whole): the budget is checked again after each, until it holds with the
+  // first row left whole, or only the newest is left (Codex on #1943).
+  for (;;) {
+    while (cut < K.length - 1 && over(cut)) cut++;
+    if (!cut || !K[cut].on) break;
+    let ok = false;
+    try {
+      let i = cut;
+      while (i > 0 && K[i].on) i--;
+      if (!K[i].on) {
+        let json = keptText_(sh, i);
+        for (let j = i + 1; j <= cut; j++) json = JSON.stringify(keptApply_(JSON.parse(json), JSON.parse(keptText_(sh, j))));
+        if (keptStamp_(json) === K[cut].stamp) {
+          const z = zip64_(json), m = K[cut];
+          statsPut_(sh, KEPT.FROM + cut, [KEPT.PART, m.v, "'" + new Date(m.at).toISOString(), m.rows, m.roster, m.stamp + ' ' + z.length], z);
+          m.on = '';
+          m.size = z.length;
+          ok = true;
+        }
+      }
+    } catch (e) { ok = false; }
+    if (!ok) { while (cut < K.length - 1 && K[cut].on) cut++; break; }
+  }
+  if (cut) sh.deleteRows(KEPT.FROM, cut);
+  return cut;
 }
 
 // Players' reports: from a game, after the answer, a player says the expected genus is probably wrong (and may say
@@ -7559,18 +7718,62 @@ const CORE_ = (function () { const module = {exports: {}};
     }
     return null;
   };
-  // The photo shown beside phase photo p on its card (adult and juvenile, male and female, or the phases): among L, its
-  // unit's photos in easyRank order, one of the same species (sp, else the taxon t) in the first phase of PHASE_PAIR that
-  // has one ('' an adult with no phase judged); null when there is none.
+  // How far apart two photos' tags are (judging/FISH.md "Tags", every subject's photos carry them): the view, whether the
+  // whole animal shows, the light, the colour loss, the clarity and the size, each step on a scale counting one (the colour
+  // loss 0-3, the clarity s m b, the size l m s) and a different letter on the others counting one, and one more for each
+  // of the flags camouflage, out of water and watermark that only one of them has. No weight of our own: a photo with no
+  // tags is far from every other, so a tagged pair always beats it.
+  const LOOK_SCALES = [null, null, null, '0123', 'smb', 'lms'];
+  const lookFlags = c => c.slice(7).replace(/\d+$/, '');
+  function lookGap(x, y) {
+    const a = String(x.jt || ''),
+      b = String(y.jt || '');
+    if (a.length < 7 || b.length < 7) return 99;
+    let d = 0;
+    LOOK_SCALES.forEach((s, i) => {
+      const u = s ? s.indexOf(a[i]) : -1,
+        v = s ? s.indexOf(b[i]) : -1;
+      d += u < 0 || v < 0 ? (a[i] === b[i] ? 0 : 1) : Math.abs(u - v);
+    });
+    for (const f of 'cwa') d += lookFlags(a).includes(f) !== lookFlags(b).includes(f) ? 1 : 0;
+    return d;
+  }
+  // The two photos a card shows side by side, chosen to compare so that the difference seen is the phase or the species and
+  // not the photo (rule P8; the juveniles and phases card and the look-alikes card, quiz.js): [a, b], a one of A and b one
+  // of B (each a list in its easy order, none empty, a photo once). Read from the records, with no threshold of our own:
+  // each side keeps its photos at least as easy (the judged ease e, a photo with none a middle 3) as the best photo of the
+  // side whose best is the harder one, then, of those, the pair whose tags differ least (lookGap), then the pair that keeps
+  // `keep` (the photo that brought the card) as a, then the pair first in its sides' order. The colour is the judged
+  // colour loss, a tag of every photo: the measured cast (data/metrics.json) is the admin's and never reaches a player.
+  function comparePair(A, B, keep = null) {
+    const ease = q => q.e || 3,
+      uniq = L => L.filter((q, i) => L.findIndex(x => x.f === q.f) === i),
+      As = uniq(A),
+      Bs = uniq(B),
+      floor = Math.min(Math.max(...As.map(ease)), Math.max(...Bs.map(ease))),
+      pairs = [];
+    As.forEach((a, i) =>
+      Bs.forEach((b, j) => {
+        if (ease(a) >= floor && ease(b) >= floor) pairs.push({a, b, g: lookGap(a, b), k: a.f === (keep && keep.f) ? 0 : 1, r: i + j});
+      })
+    );
+    pairs.sort((u, v) => u.g - v.g || u.k - v.k || u.r - v.r);
+    return [pairs[0].a, pairs[0].b];
+  }
+  // The photos the phase card shows, one per phase (rule P8): [a, b], a in the phase of p (the photo that brought the
+  // card, kept when it is as good as another), b one of the same species (sp, else the taxon t) in the first phase of
+  // PHASE_PAIR that has one ('' an adult with no phase judged), the two chosen by comparePair among L, its unit's photos
+  // in play in their easy order; [p, null] when the species has none.
   const PHASE_PAIR = {juvenile: ['', 'male', 'female'], male: ['female', ''], female: ['male', ''], intermediate: ['male', 'female', '']};
-  function phasePair(p, L) {
+  function phaseExamples(p, L) {
     const w = phaseOf(p),
-      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t));
+      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t)),
+      A = [p, ...S.filter(q => phaseOf(q) === w)];
     for (const want of PHASE_PAIR[w] || ['']) {
-      const q = S.find(x => phaseOf(x) === want);
-      if (q) return q;
+      const B = S.filter(q => phaseOf(q) === want);
+      if (B.length) return comparePair(A, B, p);
     }
-    return null;
+    return [p, null];
   }
   // lic false leaves the rights out: the order the game's draw reads (views.wide), whose ties decide model.js photoSet's
   // variety cut, so the draw never reads a licence; the card photo is the first of the order with them (easyCover).
@@ -15223,7 +15426,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -15254,6 +15459,7 @@ const CORE_ = (function () { const module = {exports: {}};
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -15262,7 +15468,10 @@ const CORE_ = (function () { const module = {exports: {}};
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -15422,6 +15631,7 @@ const CORE_ = (function () { const module = {exports: {}};
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -15436,6 +15646,8 @@ const CORE_ = (function () { const module = {exports: {}};
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -17288,7 +17500,8 @@ const CORE_ = (function () { const module = {exports: {}};
     treeVarTable,
     phaseKind,
     phaseCardOf,
-    phasePair,
+    comparePair,
+    phaseExamples,
     licOf,
     rightsClass,
     rightsRank,
