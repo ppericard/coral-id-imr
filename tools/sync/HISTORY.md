@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v298 (2026-12-12)
+
+The core block gains `idOf`, which builds a unit id `subject:rank:Key` from its three parts and refuses a part that breaks the id grammar, and the id's path form, `idPath` and `idOfPath` (the three parts joined by `/`, for a file path or an address): the first step of the switch to the new ids everywhere, the tools included (REE-256; Pierre, 2026-12-11 21:55 Manila: «il faut que ça soit les nouveaux identifiants partout pareil»). New functions only: the sheet script calls none of them, and nothing it does changes. No rules version (rule D5), no gate (rule D4)
+
 ## v297 (2026-12-12)
 
 The embedded `core.js` gains the device's second one-time move, `queuesMove`, run at the top of `idsMove`: the players' reports and the events an app still holds queued (`reefid-reports`, `reefid-evq`) are respelt to `subject:rank:Key`, each entry with its own subject (a report's address, a card or comparison event's `s`), under their own marker `reefid-queues-moved` (REE-256 A1, docs/reviews/2026-12-11-id-scheme-plan.md §4.3; Pierre, 2026-12-11 21:55 Manila: «il faut que ça soit les nouveaux identifiants partout pareil»). The script calls neither function: nothing it does changes. No rules version (rule D5), no gate (rule D4)
