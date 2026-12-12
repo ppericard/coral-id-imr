@@ -147,8 +147,10 @@ const rep = (id, extra = {}) => ({
   id,
   t: '2026-11-01T00:00:00Z',
   why: 'wrong',
-  g: 'Acropora',
-  a: 'Montipora',
+  // the units in the scheme, as today's app sends them (the Reports tab keeps them as sent: REE-256 S2); fix is the name
+  // the player typed or picked, never a unit
+  g: 'coral:genus:Acropora',
+  a: 'coral:genus:Montipora',
   fix: 'Montipora',
   note: 'corallites',
   m: 'quiz',
@@ -164,7 +166,13 @@ test('reports: logged once, reporter verified by code, never mistaken for a prog
   s.post({rname: 'Bob', rpin: '', reports: [rep('r3', {why: 'bogus'}), rep('r4', {why: 'photo', note: '=HYPERLINK("x")'})]});
   const R = s.sheets.Reports;
   assert.strictEqual(R.getLastRow(), 4, 'r1 once, r2, r4; r3 has no valid reason');
-  assert.deepStrictEqual(R.getRange(2, 2, 1, 5).getValues()[0], ['Ana', 1, 'Wrong answer', 'Acropora', 'Montipora']);
+  assert.deepStrictEqual(R.getRange(2, 2, 1, 5).getValues()[0], [
+    'Ana',
+    1,
+    'Wrong answer',
+    'coral:genus:Acropora',
+    'coral:genus:Montipora'
+  ]);
   assert.deepStrictEqual(R.getRange(4, 2, 1, 2).getValues()[0], ['Bob', 0]);
   assert.deepStrictEqual(s.get({name: 'Ana', pin: '1234'}).data, prog(3), 'progress untouched');
   s.post({rname: 'Ana', rpin: '1234', reports: [rep('r5', {why: 'idea', g: '', a: '', fix: '', ph: '', m: 'page', w: 'idkey|form=M'})]});
@@ -215,16 +223,25 @@ test('reports list: only a GitHub token that can write to the repo, checked once
   const a = s.post({readReports: 1, token: 'ghp_write000000000000000000'});
   assert.strictEqual(a.rows.length, 2);
   assert.strictEqual(a.rows[0][0], 'r2', 'newest first');
-  assert.deepStrictEqual(a.rows[1].slice(2, 9), ['Ana', 1, 'wrong', 'Acropora', 'Montipora', 'Montipora', 'corallites']);
+  assert.deepStrictEqual(a.rows[1].slice(2, 9), [
+    'Ana',
+    1,
+    'wrong',
+    'coral:genus:Acropora',
+    'coral:genus:Montipora',
+    'Montipora',
+    'corallites'
+  ]);
   assert.strictEqual(a.rows[0][11], '', 'where (v8)');
-  // A fish report keeps its units (ids with their digits) and its photo; an old entry id is stored as its family.
-  s.post({rname: 'Ana', rpin: '1234', reports: [rep('r3', {g: 't01', a: 't05', fix: '', ph: 'fi464458713'})]});
+  // A fish report keeps its units and its photo, as sent; an old entry id is no unit of the scheme: its cell is blank and
+  // the id set aside in Events (REE-256 S2).
+  s.post({rname: 'Ana', rpin: '1234', reports: [rep('r3', {g: 'fish:family:Damselfishes', a: 't05', fix: '', ph: 'fi464458713'})]});
   const f = s.post({readReports: 1, token: 'ghp_write000000000000000000'}).rows.find(r => r[0] === 'r3');
-  assert.deepStrictEqual([f[5], f[6], f[10]], ['f:Damselfishes', 'f:MoorishIdol', 'fi464458713']);
-  // A scientific-genus question's units (g:Platax) are kept too, never stored empty.
-  s.post({rname: 'Ana', rpin: '1234', reports: [rep('r4', {g: 'g:Platax', a: 'g:Chromis', fix: '', ph: 'fi1'})]});
+  assert.deepStrictEqual([f[5], f[6], f[10]], ['fish:family:Damselfishes', '', 'fi464458713']);
+  // A scientific-genus question's units are kept too, never stored empty.
+  s.post({rname: 'Ana', rpin: '1234', reports: [rep('r4', {g: 'fish:genus:Platax', a: 'fish:genus:Chromis', fix: '', ph: 'fi1'})]});
   const gq = s.post({readReports: 1, token: 'ghp_write000000000000000000'}).rows.find(r => r[0] === 'r4');
-  assert.deepStrictEqual([gq[5], gq[6]], ['g:Platax', 'g:Chromis']);
+  assert.deepStrictEqual([gq[5], gq[6]], ['fish:genus:Platax', 'fish:genus:Chromis']);
   const n = s.fetched.length;
   s.post({readReports: 1, token: 'ghp_write000000000000000000'});
   assert.strictEqual(s.fetched.length, n, 'remembered for 10 minutes');
@@ -4070,10 +4087,17 @@ test('v69 fish units: old entry ids logged as families (one map per row), report
   const P = s.sheets.Reports;
   assert.deepStrictEqual(
     P.rows[1].slice(4, 6),
-    ['f:Groupers', 'f:Damselfishes'],
-    'the units of a report renamed as they come (the Reports tab keeps the ids before the scheme, as the admin reads them)'
+    ['', ''],
+    'a report naming old entries: never renamed as it comes, its cells set aside (REE-256 S2)'
   );
-  P.rows[1][4] = 't13';
+  assert.deepStrictEqual(
+    s.sheets.Events.rows
+      .slice(1)
+      .filter(x => x[2] === 'aside')
+      .map(x => x[3]),
+    ['report Expected: t13', 'report Answered: t01']
+  );
+  P.rows[1][4] = 't13'; // a row logged before (the one-shot's own case)
   assert.strictEqual(
     vm.runInContext('ONCE_.fishunits()', s.ctx),
     'units renamed (fish entries → families): Answers 2 fish rows, Reports 1 cell'

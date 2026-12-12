@@ -422,38 +422,72 @@ test('a light save in the new form: the delta applies to the copy as the app hol
   assert.deepStrictEqual([r.ok, r.error], [false, 'delta']);
 });
 
-test('reports: the units a report names are stored as the same rows, whichever the spelling', () => {
+// The Reports tab keeps a report's units as sent, in the scheme, and never respells one (REE-256 S2): a cell in the old
+// spelling is written blank and set aside in Events. The report contract's one home (tests/idgate.test.js holds the gate's
+// refusals).
+test('reports: the units a report names are kept as sent in the scheme; one in the old spelling is set aside, never respelt', () => {
   const run = form => {
     const S = speller(form),
       s = loadCodeGs();
     s.post({name: 'Ana', pin: '1234', data: {}, summary: {}});
     const rep = (id, extra) => ({id, t: '2026-11-01T00:00:00Z', why: 'wrong', note: 'n', ph: 'fi100', ...extra});
-    const r = s.post({
-      rname: 'Ana',
-      rpin: '1234',
-      reports: [
-        rep('p1', {g: S('Acropora'), a: S('Montipora'), fix: S('Porites'), m: 'quiz'}),
-        rep('p2', {
-          g: S('f:Damselfishes'),
-          a: S('f:Wrasses'),
-          fix: S('g:Chromis'),
-          m: 'quiz-duel|' + S('f:Damselfishes') + '|' + S('f:Wrasses')
-        }),
-        rep('p3', {g: S('g:Chromis'), a: S('s:s091'), fix: 'a free note', m: 'quiz'})
-      ]
-    });
-    assert.strictEqual(r.rep, true);
-    return s;
+    const B = [
+      rep('p1', {g: S('Acropora'), a: S('Montipora'), fix: 'Porites', m: 'quiz'}),
+      rep('p2', {
+        g: S('f:Damselfishes'),
+        a: S('f:Wrasses'),
+        fix: 'Chromis',
+        m: 'quiz-duel|' + S('f:Damselfishes') + '|' + S('f:Wrasses')
+      }),
+      rep('p3', {g: S('g:Chromis'), a: S('s:s091'), fix: 'a free note', m: 'quiz'}),
+      // a species' sheet, as today's app sends it: the species' Key alone (learn.js sheetRep), until REE-256 A2
+      rep('p4', {why: 'info', g: 's091', fix: '', m: 'sheet'})
+    ];
+    const r = s.post({rname: 'Ana', rpin: '1234', reports: B});
+    assert.strictEqual(r.rep, true, form + ': the batch is confirmed');
+    const R = s.sheets.Reports,
+      H = n => R.rows[0].indexOf(n),
+      aside = () => (s.sheets.Events ? s.sheets.Events.rows.slice(1) : []).filter(x => x[2] === 'aside').map(x => [x[9], x[3]]),
+      out = {
+        rows: R.rows.slice(1).map(x => [x[H('Expected')], x[H('Answered')], x[H('Suggested genus')], x[H('Mode')]]),
+        aside: aside(),
+        r
+      };
+    // The same batch again (a lost reply): nothing written twice, nothing set aside twice.
+    assert.strictEqual(s.post({rname: 'Ana', rpin: '1234', reports: B}).rep, true);
+    assert.strictEqual(R.rows.length - 1, 4, form + ': sent again, written once');
+    assert.deepStrictEqual(aside(), out.aside, form + ': sent again, set aside once');
+    return out;
   };
   const [old, neu, mixed] = FORMS.map(run);
-  sameState(neu, old, 'new');
-  sameState(mixed, old, 'mixed');
-  const R = old.sheets.Reports,
-    H = n => R.rows[0].indexOf(n);
+  assert.deepStrictEqual(neu.rows, [
+    ['coral:genus:Acropora', 'coral:genus:Montipora', 'Porites', 'quiz'],
+    ['fish:family:Damselfishes', 'fish:family:Wrasses', 'Chromis', 'quiz-duel|fish:family:Damselfishes|fish:family:Wrasses'],
+    ['fish:genus:Chromis', 'fish:species:s091', 'a free note', 'quiz'],
+    ['s091', '', '', 'sheet']
+  ]);
+  assert.deepStrictEqual(neu.aside, []);
+  assert.deepStrictEqual(old.rows, [
+    ['', '', 'Porites', 'quiz'],
+    ['', '', 'Chromis', ''],
+    ['', '', 'a free note', 'quiz'],
+    ['s091', '', '', 'sheet']
+  ]);
   assert.deepStrictEqual(
-    [R.rows[2][H('Expected')], R.rows[2][H('Answered')], R.rows[2][H('Suggested genus')], R.rows[2][H('Mode')]],
-    ['f:Damselfishes', 'f:Wrasses', 'g:Chromis', 'quiz-duel|f:Damselfishes|f:Wrasses']
+    old.aside,
+    [
+      ['p1', 'report Expected: Acropora'],
+      ['p1', 'report Answered: Montipora'],
+      ['p2', 'report Expected: f:Damselfishes'],
+      ['p2', 'report Answered: f:Wrasses'],
+      ['p2', 'report Mode: quiz-duel|f:Damselfishes|f:Wrasses'],
+      ['p3', 'report Expected: g:Chromis'],
+      ['p3', 'report Answered: s:s091']
+    ],
+    'every old cell set aside, by its report, none lost'
   );
+  assert.deepStrictEqual(old.r.aside, 7);
+  mixed.rows.flat().forEach(c => assert.ok(!c || !/^[fgs]:|^sci:/.test(c), c + ': no old spelling written'));
 });
 
 test('answers of a device not signed in: the same rows and the same reply, whichever the spelling', () => {
@@ -472,7 +506,7 @@ test('answers of a device not signed in: the same rows and the same reply, which
   assert.ok(Object.keys(old.r.replays.fish.rec).every(k => !/^fish:/.test(k)));
 });
 
-test('the live game: a question’s choice ids are kept in the old form, and a reply is given in the new one for an app that names the subject', () => {
+test('the live game: a question’s choice ids are kept in the scheme as sent; one in the old form is the gate’s (update)', () => {
   const s = loadCodeGs(),
     q = S => ({
       ph: [{f: 'fi100', u: 'img/fi100-m.webp', v: 'wide'}],
@@ -484,44 +518,35 @@ test('the live game: a question’s choice ids are kept in the old form, and a r
       ],
       k: 1
     }),
-    lvQ = o => copy(vm.runInContext('lvQ_(' + JSON.stringify(o) + ')', s.ctx));
-  const base = lvQ(q(speller('old')));
+    lvQ = o => copy(vm.runInContext('lvQ_(' + JSON.stringify(o) + ')', s.ctx)),
+    lvOld = o => copy(vm.runInContext('lvOld_(' + JSON.stringify(o) + ')', s.ctx));
+  const base = lvQ(q(speller('new')));
   assert.deepStrictEqual(
     base.ch.map(c => c[0]),
-    ['f:Damselfishes', 'f:Butterflyfishes', 'f:Angelfishes', 'f:Wrasses']
+    ['fish:family:Damselfishes', 'fish:family:Butterflyfishes', 'fish:family:Angelfishes', 'fish:family:Wrasses']
   );
-  FORMS.forEach(f => assert.deepStrictEqual(lvQ(q(speller(f))), base, f));
+  assert.deepStrictEqual(
+    base.ch.map(c => c[1]),
+    ['A', 'B', 'C', 'D'],
+    'the labels are untouched'
+  );
+  assert.strictEqual(lvOld(q(speller('new'))), false);
+  // The old form, whole or in part: never respelt; the trainer's action is refused with update (lvAct_).
+  ['old', 'mixed'].forEach(f => {
+    assert.strictEqual(lvOld(q(speller(f))), true, f);
+    assert.strictEqual(lvQ(q(speller(f))), null, f);
+  });
   const view = {
     ok: true,
     ph: 'rev',
     s: 'fish',
     q: {ph: base.ph, ch: base.ch},
-    past: [{qi: 0, t: 'f:Damselfishes', c: 'f:Wrasses', ch: base.ch.map(c => c[0]), f: ['fi100']}],
+    past: [{qi: 0, t: base.ch[0][0], c: base.ch[3][0], ch: base.ch.map(c => c[0]), fs: ['fi100']}],
     hist: [{qi: 0, t: 'A', ids: base.ch.map(c => c[0]), fs: ['fi100']}]
   };
   const as = form => copy(vm.runInContext('liveAs_(' + JSON.stringify(view) + ', ' + JSON.stringify(form) + ')', s.ctx));
   assert.deepStrictEqual(as([]), view, 'no subject named: the reply as it is');
-  assert.deepStrictEqual(as(['coral', 'seaslug']), view, 'another subject named: as it is');
-  const neu = as(['fish']);
-  assert.deepStrictEqual(
-    neu.q.ch.map(c => c[0]),
-    ['fish:family:Damselfishes', 'fish:family:Butterflyfishes', 'fish:family:Angelfishes', 'fish:family:Wrasses']
-  );
-  assert.deepStrictEqual([neu.past[0].t, neu.past[0].c], ['fish:family:Damselfishes', 'fish:family:Wrasses']);
-  assert.deepStrictEqual(
-    neu.hist[0].ids,
-    neu.q.ch.map(c => c[0])
-  );
-  assert.deepStrictEqual(
-    neu.q.ch.map(c => c[1]),
-    ['A', 'B', 'C', 'D'],
-    'the labels are untouched'
-  );
-  const back = copy(neu);
-  back.q.ch = back.q.ch.map(c => [C.idIn(c[0]), c[1]]);
-  back.past = back.past.map(p => ({...p, t: C.idIn(p.t), c: C.idIn(p.c), ch: p.ch.map(C.idIn)}));
-  back.hist = back.hist.map(h => ({...h, ids: h.ids.map(C.idIn)}));
-  assert.deepStrictEqual(back, view, 'idDown of it is the old reply');
+  assert.deepStrictEqual(as(['fish']), view, 'the subject named: already in the scheme, as it is');
 });
 
 // ---- the replies ----
