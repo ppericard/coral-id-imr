@@ -67,6 +67,19 @@ function treeOf(sha, dir) {
   }
   fs.mkdirSync(path.join(out, 'tests'), {recursive: true});
   for (const f of ['load.js', 'kept.js', 'block.js']) fs.copyFileSync(path.join(REPO, 'tests', f), path.join(out, 'tests', f));
+  // the loader reads the core's parts list (core/parts.txt), and core/ is not served (.gitattributes export-ignore): the
+  // commit's own list, none before the parts existed
+  const parts = path.join(out, 'core', 'parts.txt');
+  if (!fs.existsSync(parts)) {
+    fs.mkdirSync(path.dirname(parts), {recursive: true});
+    let list = '';
+    try {
+      list = cp.execFileSync('git', ['-C', REPO, 'show', sha + ':core/parts.txt'], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']});
+    } catch (e) {
+      list = '';
+    }
+    fs.writeFileSync(parts, list);
+  }
   return out;
 }
 
@@ -119,9 +132,15 @@ async function pageOf(T, s, kept, now) {
 const ANON = 'replay0000';
 // The first-launch record of answer fl (the one in force: model.js startEff) with the IMR answer im (model.js imrSaid
 // reads any IMR answer in the history): two marks of their own, so an IMR answer given before a later "know" is kept as
-// an earlier event (Codex on #1942). None with neither.
+// an earlier event (Codex on #1942). None with neither. The band "imr" in force without an IMR answer is a "know" answer
+// silently eased one band down (core.js startEvents; model.js imrOf leaves the ease out): the band is kept, and no
+// membership answer is made up (Codex on #1942).
 const startRecOf = (fl, im) =>
-  fl || im ? {c: fl || 'imr', h: [...(im && fl !== 'imr' ? [['imr', 0, 0]] : []), ...(fl ? [[fl, 0, 1]] : [])]} : undefined;
+  fl === 'imr' && !im
+    ? {c: 'know', h: [['know', 0, 0]], ease: ['imr', 0, 1]}
+    : fl || im
+      ? {c: fl || 'imr', h: [...(im && fl !== 'imr' ? [['imr', 0, 0]] : []), ...(fl ? [[fl, 0, 1]] : [])]}
+      : undefined;
 function keptOf({P0, u0, now, sl, v, s, TC, STM, name}) {
   const S = TC.subjectOf(s),
     inApp = id => TC.unitIn(S, id),
@@ -258,8 +277,17 @@ function inputsFor(app, sl) {
   // IMR genera, app.js UNITS sets auto)
   const sk = app.startK(),
     st0 = app.store.get(sk, null),
-    fls = sl.fl || v2 ? [null] : [null, 'imr', 'know', 'new'],
-    setFl = fl => fl !== null && (app.store.set(sk, startRecOf(fl, sl.im === 1)), app.subjectLoad(app.SUBJ));
+    fls = sl.fl || v2 ? [null] : [null, 'imr', 'know', 'new'];
+  // null is the device's first-launch record as reconstructed (st0), also after a candidate was tried: a second search
+  // starts from it, not from the last candidate left in storage (Codex on #1942). A candidate "imr" is an IMR answer (the
+  // record has no im to say otherwise: model.js imrSaid brings the IMR genera in).
+  let flNow = null;
+  const setFl = fl => {
+    if (fl === null && flNow === null) return;
+    flNow = fl;
+    app.store.set(sk, fl === null ? st0 : startRecOf(fl, sl.im === 1 || fl === 'imr'));
+    app.subjectLoad(app.SUBJ);
+  };
   // The units in play the record names, where it logs them (pl): a candidate is taken only with them (Codex on #1942: an
   // opt-in set whose units are not met moves pl and not mt), then, if none has them, without them.
   const poolOk = () => !sl.pl || poolFor(app, sl.pl).how !== 'not found';
@@ -491,7 +519,7 @@ async function rebuild(SRC, {T, out, names = {}, players = null, subjects = null
         // today's device: the models from the sheet's latest script in the log; each player's first-launch answer, the
         // latest their records logged (fl, from 2026-12-10), for the answers before it
         vNow = Math.max(0, ...[...cx.values()].map(c => c.v || 0)),
-        flOf = new Map(rows.filter(x => ((cx.get(x.r) || {}).sl || {}).fl).map(x => [x.p, cx.get(x.r).sl.fl])),
+        flOf = new Map(rows.filter(x => ((cx.get(x.r) || {}).sl || {}).fl).map(x => [x.p, cx.get(x.r).sl])),
         pages = new Map(),
         line = o => fs.writeSync(fd, JSON.stringify({s, ...o}) + '\n');
       await replayed(s, rows, async (x, P0) => {
@@ -499,7 +527,7 @@ async function rebuild(SRC, {T, out, names = {}, players = null, subjects = null
         const c = cx.get(x.r) || {},
           sl = c.sl || {};
         if (comeback(sl, x.row[5])) return (S.left.comeback++, line({r: x.r, p: x.p, left: 'comeback'}));
-        const {kept, u} = keptOf({P0, u0: x.u, now: x.row[1], sl: {...sl, fl: sl.fl || flOf.get(x.p) || ''}, v: vNow, s, TC, STM: LV.STM, name: names[x.p]});
+        const {kept, u} = keptOf({P0, u0: x.u, now: x.row[1], sl: sl.fl ? sl : {...sl, fl: (flOf.get(x.p) || {}).fl || '', im: (flOf.get(x.p) || {}).im}, v: vNow, s, TC, STM: LV.STM, name: names[x.p]});
         if (!pages.has(x.p)) {
           try {
             pages.set(x.p, await pageOf(T, s, kept, x.row[1]));

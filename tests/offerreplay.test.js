@@ -107,6 +107,34 @@ test("an opt-in set whose units are not met moves pl and not mt: the record's po
   assert.deepStrictEqual([J.pool, J.met, S.poolStamp(J.play)], ['one out', 'as rebuilt, one more, ready', want.pl]);
 });
 
+test("a search that fails starts the next one from the device's own first-launch record (Codex on #1942)", async () => {
+  // an IMR member: no mark in the record, a pool stamp no unit can match, so the search with the pool finds nothing and
+  // the one without it starts from the first candidate (the device's record as rebuilt), not from the last one tried
+  const start = {c: 'imr', h: [['imr', 0, 1]]},
+    {app} = await OR.pageOf(ROOT, 'fish', {[C.startKey('fish')]: start, 'reefid-anon-id': 'abcde12345'}, NOW);
+  assert.strictEqual(app.imrSaid(), true);
+  const I = OR.inputsFor(app, {pl: 'zzzzzzzz'});
+  assert.strictEqual(JSON.stringify(app.store.get(app.startK(), null)), JSON.stringify(start), 'the record as it was: ' + I.pool);
+  assert.strictEqual(app.imrSaid(), true, 'still an IMR member');
+});
+
+test('the band "imr" in force with no IMR answer is kept as a band, no membership made up (Codex on #1942)', async () => {
+  // a "know" answer silently eased one band down (tests/start.test.js): effective imr, imrSaid false
+  assert.deepStrictEqual(OR.startRecOf('imr', false), {c: 'know', h: [['know', 0, 0]], ease: ['imr', 0, 1]});
+  assert.deepStrictEqual(OR.startRecOf('imr', true), {c: 'imr', h: [['imr', 0, 1]]});
+  const {app} = await OR.pageOf(ROOT, 'fish', {'reefid-anon-id': 'abcde12345'}, NOW),
+    L = app.pool(),
+    marks = sl => {
+      const {kept} = OR.keptOf({P0: device(L)[C.subjKey('fish', 'progress')], u0: L[0], now: NOW, sl, s: 'fish', TC: C});
+      OR.deviceSet(app, kept);
+      return {fl: app.startEff(app.store.get(app.startK(), null)), said: app.imrSaid(), m: OR.offersNow(app).marks};
+    },
+    eased = marks({fl: 'imr'}),
+    member = marks({fl: 'imr', im: 1});
+  assert.deepStrictEqual([eased.fl, eased.said, eased.m.fl, eased.m.im], ['imr', false, 'imr', '']);
+  assert.deepStrictEqual([member.fl, member.said, member.m.fl, member.m.im], ['imr', true, 'imr', 1]);
+});
+
 test('the records a device held, in the spelling of the deploy; a comeback apart', () => {
   const {u, kept} = OR.keptOf({
     P0: {[C.LEVEL]: {ok: 3, ko: 1}, 'f:Angelfishes': {ok: 3, ko: 1}},
