@@ -1561,18 +1561,62 @@
     }
     return null;
   };
-  // The photo shown beside phase photo p on its card (adult and juvenile, male and female, or the phases): among L, its
-  // unit's photos in easyRank order, one of the same species (sp, else the taxon t) in the first phase of PHASE_PAIR that
-  // has one ('' an adult with no phase judged); null when there is none.
+  // How far apart two photos' tags are (judging/FISH.md "Tags", every subject's photos carry them): the view, whether the
+  // whole animal shows, the light, the colour loss, the clarity and the size, each step on a scale counting one (the colour
+  // loss 0-3, the clarity s m b, the size l m s) and a different letter on the others counting one, and one more for each
+  // of the flags camouflage, out of water and watermark that only one of them has. No weight of our own: a photo with no
+  // tags is far from every other, so a tagged pair always beats it.
+  const LOOK_SCALES = [null, null, null, '0123', 'smb', 'lms'];
+  const lookFlags = c => c.slice(7).replace(/\d+$/, '');
+  function lookGap(x, y) {
+    const a = String(x.jt || ''),
+      b = String(y.jt || '');
+    if (a.length < 7 || b.length < 7) return 99;
+    let d = 0;
+    LOOK_SCALES.forEach((s, i) => {
+      const u = s ? s.indexOf(a[i]) : -1,
+        v = s ? s.indexOf(b[i]) : -1;
+      d += u < 0 || v < 0 ? (a[i] === b[i] ? 0 : 1) : Math.abs(u - v);
+    });
+    for (const f of 'cwa') d += lookFlags(a).includes(f) !== lookFlags(b).includes(f) ? 1 : 0;
+    return d;
+  }
+  // The two photos a card shows side by side, chosen to compare so that the difference seen is the phase or the species and
+  // not the photo (rule P8; the juveniles and phases card and the look-alikes card, quiz.js): [a, b], a one of A and b one
+  // of B (each a list in its easy order, none empty, a photo once). Read from the records, with no threshold of our own:
+  // each side keeps its photos at least as easy (the judged ease e, a photo with none a middle 3) as the best photo of the
+  // side whose best is the harder one, then, of those, the pair whose tags differ least (lookGap), then the pair that keeps
+  // `keep` (the photo that brought the card) as a, then the pair first in its sides' order. The colour is the judged
+  // colour loss, a tag of every photo: the measured cast (data/metrics.json) is the admin's and never reaches a player.
+  function comparePair(A, B, keep = null) {
+    const ease = q => q.e || 3,
+      uniq = L => L.filter((q, i) => L.findIndex(x => x.f === q.f) === i),
+      As = uniq(A),
+      Bs = uniq(B),
+      floor = Math.min(Math.max(...As.map(ease)), Math.max(...Bs.map(ease))),
+      pairs = [];
+    As.forEach((a, i) =>
+      Bs.forEach((b, j) => {
+        if (ease(a) >= floor && ease(b) >= floor) pairs.push({a, b, g: lookGap(a, b), k: a.f === (keep && keep.f) ? 0 : 1, r: i + j});
+      })
+    );
+    pairs.sort((u, v) => u.g - v.g || u.k - v.k || u.r - v.r);
+    return [pairs[0].a, pairs[0].b];
+  }
+  // The photos the phase card shows, one per phase (rule P8): [a, b], a in the phase of p (the photo that brought the
+  // card, kept when it is as good as another), b one of the same species (sp, else the taxon t) in the first phase of
+  // PHASE_PAIR that has one ('' an adult with no phase judged), the two chosen by comparePair among L, its unit's photos
+  // in play in their easy order; [p, null] when the species has none.
   const PHASE_PAIR = {juvenile: ['', 'male', 'female'], male: ['female', ''], female: ['male', ''], intermediate: ['male', 'female', '']};
-  function phasePair(p, L) {
+  function phaseExamples(p, L) {
     const w = phaseOf(p),
-      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t));
+      S = (L || []).filter(q => q && q.f !== p.f && (p.sp ? q.sp === p.sp : !!p.t && q.t === p.t)),
+      A = [p, ...S.filter(q => phaseOf(q) === w)];
     for (const want of PHASE_PAIR[w] || ['']) {
-      const q = S.find(x => phaseOf(x) === want);
-      if (q) return q;
+      const B = S.filter(q => phaseOf(q) === want);
+      if (B.length) return comparePair(A, B, p);
     }
-    return null;
+    return [p, null];
   }
   // lic false leaves the rights out: the order the game's draw reads (views.wide), whose ties decide model.js photoSet's
   // variety cut, so the draw never reads a licence; the card photo is the first of the order with them (easyCover).
@@ -3263,6 +3307,35 @@
     if (o.of !== e.of) out[28] = JSON.stringify(o.of);
     return out;
   }
+  // A unit id built from its three parts, and its path form (docs/spec/data.md "Unit ids and the registry"): the one place
+  // that writes <subject>:<rank>:<Key>, so no code or tool spells an id or a prefix by hand. The grammar (ID_RE, ID_RANKS)
+  // and its reader idParts sit beside LEVELS in tree.js; idOf is idParts' inverse and refuses what idParts would not read:
+  // a subject SUBJECTS lacks, a rank word ID_RANKS lacks, a Key that breaks the grammar. It throws, never returns null, so
+  // a writer cannot mint a wrong id quietly. Not in CORE yet (exports.js is held by other open changes, rule W27): the
+  // tests reach these through tests/load.js, and tools/unitids.py checks what it joins with idParts until they are.
+  function idOf(subject, rank, key) {
+    const bad = what => {
+      throw new RangeError(`idOf: ${what} breaks the id grammar: ${JSON.stringify([subject, rank, key])}`);
+    };
+    if (typeof subject !== 'string' || !SUBJECTS.some(S => S.id === subject)) bad('the subject');
+    if (typeof rank !== 'string' || !Object.values(ID_RANKS).includes(rank)) bad('the rank');
+    const id = `${subject}:${rank}:${key}`;
+    if (typeof key !== 'string' || !idParts(id)) bad('the Key');
+    return id;
+  }
+  // The path form: the same three parts joined by '/', for a file path and an address, where a colon is not safe
+  // (judging/fish/species/s091.json, #fish/learn/family/Damselfishes). idPath gives it for an id of the scheme, null for
+  // anything else; idOfPath reads it back, the three parts alone (the caller takes off a folder before them or an extension
+  // after), and gives null for anything that is not one id's path.
+  const idPath = id => {
+    const p = idParts(id);
+    return p ? `${p.subject}/${p.rank}/${p.key}` : null;
+  };
+  function idOfPath(path) {
+    const L = typeof path === 'string' ? path.split('/') : [],
+      id = L.join(':');
+    return L.length === 3 && idParts(id) ? id : null;
+  }
   // ---- The device's ids moved once (rule W3; docs/reviews/2026-11-23-one-id-scheme.md §2.9; Pierre, 2026-12-01 13:48) ----
   // A subject switched to the id scheme (SUBJECTS renamed scheme) has its units spelt subject:rank:Key, so the ids a device
   // stores for it move ONCE, at the first start of the app that knows the switch (app.js unitsRenamed, sync.js storesIn),
@@ -3326,12 +3399,70 @@
     });
     return left;
   }
+  // ---- The device's two queues moved once, with their own marker (REE-256 A1; docs/reviews/2026-12-11-id-scheme-plan.md
+  // §4.3 "The queues' own marker") ----
+  // The players' reports waiting to be sent (sync.js REPK) and the events waiting to be sent (sync.js EVQ) were left out of
+  // the move above: the sheet translated what they held. A phone that has run the move above for every subject never runs
+  // it again, so these two get a move of their own, run at every start until done, whatever IDS_MOVED says. Its marker,
+  // QUEUES_MOVED, is a version number (QUEUES_V): a later queue is added by raising it. An entry is mapped with its own
+  // subject, and only the fields that hold a unit id move; everything else, and the entry's place in its queue, is kept.
+  const QUEUES_MOVED = 'reefid-queues-moved',
+    QUEUES_V = 1;
+  const queueSubj = S => (S && S.renamed && S.renamed.scheme ? S : null);
+  const queueList = f => L => {
+    if (!Array.isArray(L)) return L;
+    const M = L.map(f);
+    return M.every((x, i) => x === L[i]) ? L : M;
+  };
+  // A report (sync.js reportDialog): its subject is the one its address names (w, the address it was sent from: routeIn;
+  // an address with no subject's prefix is the corals', as routeIn reads it). The unit expected and the one answered (g,
+  // a) and the game's mode (m) move, as the sheet's idReport reads them; the right answer the player suggested (fix) is a
+  // name picked or typed, never an id, so it is kept as written.
+  const queueReport = r => {
+    if (!isObj(r)) return r;
+    const S = queueSubj(routeIn(typeof r.w === 'string' ? r.w : '').S);
+    if (!S) return r;
+    const o = idReport(r, x => (typeof x === 'string' && x ? unitIn(S, x) : x));
+    if (o === r || ['g', 'a', 'm'].every(k => o[k] === r[k])) return r;
+    return o.fix === r.fix ? o : {...o, fix: r.fix};
+  };
+  // An event (sync.js ev): only a card seen (k 'card', msg its unit) and a comparison opened (k 'cmp', msg its two units
+  // joined by |, the smaller first, as learn.js writes it) hold units; s is their subject. Every other event as it is.
+  const queueEvent = x => {
+    if (!isObj(x) || (x.k !== 'card' && x.k !== 'cmp') || typeof x.msg !== 'string') return x;
+    const S = queueSubj(SUBJECTS.find(s => s.id === x.s));
+    if (!S) return x;
+    if (x.k === 'card') {
+      const n = unitIn(S, x.msg);
+      return n === x.msg ? x : {...x, msg: n};
+    }
+    const L = x.msg.split('|');
+    if (L.length !== 2) return x;
+    const P = L.map(u => unitIn(S, u));
+    return P[0] === L[0] && P[1] === L[1] ? x : {...x, msg: P[0] < P[1] ? P[0] + '|' + P[1] : P[1] + '|' + P[0]};
+  };
+  // Both queues moved, then read back: marked only when nothing is left to move (a refused write leaves it unmarked, tried
+  // again at the next start). Whether it marked them now.
+  function queuesMove(store) {
+    const v = store.get(QUEUES_MOVED, 0);
+    if (typeof v === 'number' && v >= QUEUES_V) return false;
+    const jobs = [
+      ['reefid-reports', queueList(queueReport)],
+      ['reefid-evq', queueList(queueEvent)]
+    ];
+    moveJobs(store, jobs, true);
+    if (moveJobs(store, jobs, false)) return false;
+    store.set(QUEUES_MOVED, QUEUES_V);
+    return true;
+  }
   // The whole move for every subject switched and not marked yet. K names the stores the sync keeps: log0 and anonq (the
   // answers queued signed out, and sent anonymously), acked (the answers kept for a restore), anonBase (the progress before
   // the first anonymous answer), account (the sign-in record: its queue, its merge baselines, the text of a send on its way
   // and the copy a light save's delta is against); the sheet's pooled statistics kept per subject are 'reefid-photo-stats-'
-  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked.
+  // and its id. Done when every store is read back moved: then marked. Returns the subjects it marked. The two queues'
+  // move (queuesMove) runs first, whatever this one has done before.
   function idsMove(store, K) {
+    queuesMove(store);
     const R = SUBJECTS.filter(S => S.renamed && S.renamed.scheme && !idsMoved(store, S));
     if (!R.length) return [];
     const ids = R.map(S => S.id),
@@ -7714,17 +7845,92 @@
       ct = p && typeof p.ct === 'string' ? p.ct : '';
     return ct && (ct === t || t.startsWith(ct + ' ')) ? ct : '';
   };
-  function stateKeys(t, fmt, taxa) {
-    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '';
-    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {})};
+  // photo: the photos shown as one node (shown: their files), a photo alone itself, the set a question shows together
+  // one node of its own, sorted and joined: one set of parameters for what is shown (the offline fit's photo level).
+  function stateKeys(t, fmt, taxa, shown) {
+    const sp = (taxa || []).map(binomOf).filter(Boolean)[0] || '',
+      ph = (shown || [])
+        .filter(f => typeof f === 'string' && f)
+        .sort()
+        .join(' ');
+    return {fmt: String(fmt || ''), unit: String(t || ''), ...(sp ? {species: sp} : {}), ...(ph ? {photo: ph} : {})};
   }
+  // A photo's descriptors as a pooled level's prior reads them (docs/reviews/2026-12-11-photo-prior-part.md; the
+  // offline fit's columns, which its loader reads through here): {column: value} from its record's own fields. ease: its
+  // judged ease 1 to 5 (e), counted against; one column per value of each of the seven judged tags (jt, in the code's
+  // order: judging/GRID.md), of its view (vw) and of its quality (ql) where a record names them; cropped: 1 when it is a
+  // crop of its original (cr). A record with none of these fields describes nothing: {}.
+  const ST_TAGS = ['pose', 'whole', 'light', 'colour', 'clarity', 'size', 'count'];
+  function statePhotoDesc(p) {
+    const out = {};
+    if (!isObj(p)) return out;
+    const e = Number(p.e),
+      jt = typeof p.jt === 'string' ? p.jt : '',
+      tag = (k, v) => {
+        if (/^[a-z0-9]+$/i.test(v)) out[k + '=' + v] = 1;
+      };
+    if (e >= 1 && e <= 5) out.ease = -e;
+    if (jt.length >= ST_TAGS.length) ST_TAGS.forEach((t, i) => tag(t, jt[i]));
+    if (typeof p.vw === 'string') tag('view', p.vw);
+    if (p.ql >= 1 && p.ql <= 3) tag('quality', String(p.ql));
+    if (Object.keys(out).length) out.cropped = p.cr ? 1 : 0;
+    return out;
+  }
+  // The descriptor fields of a photo record, alone (what a replay's photo map keeps of it: statePhotoMap), null when it
+  // has none.
+  const ST_DESC = ['e', 'jt', 'cr', 'vw', 'ql'];
+  function statePhotoRec(p) {
+    if (!isObj(p) || !['e', 'jt', 'vw', 'ql'].some(k => p[k] !== undefined && p[k] !== null && p[k] !== '')) return null;
+    const out = {};
+    ST_DESC.forEach(k => {
+      if (p[k] !== undefined && p[k] !== null && p[k] !== '') out[k] = k === 'cr' ? 1 : p[k];
+    });
+    return out;
+  }
+  // The descriptors of a question from its photos' records (seen): {z: each column's mean over the photos shown, a photo
+  // that describes nothing counting 0; k: the share of the photos shown that describe something}. A level's prior takes
+  // w . z less k times its unit's centre (stateParts), so a photo without a descriptor falls back to its unit.
+  function stateDesc(seen) {
+    const L = Array.isArray(seen) ? seen : [],
+      z = {};
+    let n = 0;
+    L.forEach(p => {
+      const d = statePhotoDesc(p);
+      if (!Object.keys(d).length) return;
+      n++;
+      Object.keys(d).forEach(c => (z[c] = (z[c] || 0) + d[c] / L.length));
+    });
+    return {z, k: L.length ? n / L.length : 0};
+  }
+  // Where a pooled node its level does not hold starts, its mean: 0, its parent's value. A level with a descriptor prior
+  // (L.w: {column: weight}, fitted; L.c: {unit: the weights times the mean descriptors of that unit's photos}) starts it
+  // at what the descriptors of the photos shown give, centred on the unit asked: a photo is placed among its unit's
+  // photos, never the unit among the others. No served model carries such a level yet.
+  function statePrior(L, st) {
+    if (!isObj(L.w) || !isObj(st.desc) || !isObj(st.desc.z)) return 0;
+    const u = (st.keys || {}).unit,
+      c = isObj(L.c) && typeof u === 'string' && Object.prototype.hasOwnProperty.call(L.c, u) ? Number(L.c[u]) || 0 : 0,
+      m = Object.keys(st.desc.z).reduce(
+        (s, k) => s + (Object.prototype.hasOwnProperty.call(L.w, k) ? Number(L.w[k]) || 0 : 0) * st.desc.z[k],
+        0
+      );
+    return r4(m - (Number(st.desc.k) || 0) * c);
+  }
+  // Whether a model has a level with a descriptor prior: only then does a question carry its photos' descriptors.
+  const statePriored = M => isObj(M) && Array.isArray(M.b) && M.b.some(L => isObj(L) && isObj(L.w));
   // The state's inputs of a question the game asks (scoreInputs, model.js stateQ): the served model M, its keys, the
-  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), the player's first-launch answer c; the pooled side
-  // read as served (fix).
+  // observations it shows (obsKey of each photo seen: {f, o, t, cs}), its photos' descriptors when a level of the model
+  // reads them (stateDesc, statePriored), the player's first-launch answer c; the pooled side read as served (fix).
   const stateQuestion = (M, t, fmt, seen, c) => ({
     M,
-    keys: stateKeys(t, fmt, (seen || []).map(stateTaxon)),
+    keys: stateKeys(
+      t,
+      fmt,
+      (seen || []).map(stateTaxon),
+      (seen || []).map(p => p && p.f)
+    ),
     ph: [...new Set((seen || []).map(p => obsKey(p && p.o, p && p.f)))],
+    ...(statePriored(M) ? {desc: stateDesc(seen)} : {}),
     c: String(c || ''),
     fix: true
   });
@@ -7751,7 +7957,8 @@
   // The parts of a question on unit t for the player's records P: [[part, weight, noise, fixed]], the weight signed (a
   // difficulty counts against). st: {M, keys: the
   // pooled node of the question at each level ({level id: key}; a level without one is left out), ph: its memory keys
-  // (the photos or the observation shown; read only by a model with a photo memory), c: the player's first-launch answer
+  // (the photos or the observation shown; read only by a model with a photo memory), desc: its photos' descriptors
+  // (stateDesc; read only by a level with a descriptor prior, statePrior), c: the player's first-launch answer
   // in force (the root's start, M.pr, when the root is made), fix: the pooled
   // parts are read with their uncertainty and never moved (a device reads what the sheet serves)}. make: a part met
   // for the first time is kept (in the record, in the level's nodes); without it nothing is written. counted: 1 when
@@ -7779,7 +7986,7 @@
     (M.b || []).forEach(L => {
       const k = (st.keys || {})[L.id];
       if (typeof k !== 'string' || !k) return;
-      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [0, L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
+      parts.push([at(st.fix ? {[k]: L.nodes[k]} : L.nodes, k, [statePrior(L, st), L.sd * L.sd]), L.sign, st.fix ? 0 : L.q || 0, !!st.fix]);
     });
     if (isObj(M.t))
       stateTime(
@@ -9003,7 +9210,9 @@
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -9034,6 +9243,7 @@
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -9042,7 +9252,10 @@
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -9202,6 +9415,7 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -9216,6 +9430,8 @@
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at
@@ -9390,14 +9606,17 @@
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
   // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
-  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning. A record that
+  // carries descriptor fields has them third (ability.js statePhotoRec: what a level's descriptor prior reads).
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
-      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__') {
+        const d = statePhotoRec(x);
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : '', ...(d ? [d] : [])];
+      }
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -9462,9 +9681,11 @@
         stateKeys(
           String(r[2]),
           fmtOf(String(r[5] || ''), split(r[10]).length),
-          split(r[6]).map(f => rec(f)[0])
+          split(r[6]).map(f => rec(f)[0]),
+          split(r[6])
         ),
-      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))],
+      ...(statePriored(M) ? {desc: r => stateDesc(split(r[6]).map(f => rec(f)[2]))} : {})
     };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
@@ -9712,6 +9933,7 @@
             M: o.state.M,
             keys: o.state.keys ? o.state.keys(r) : {},
             ph: o.state.ph ? o.state.ph(r) : fs,
+            ...(o.state.desc ? {desc: o.state.desc(r)} : {}),
             c: startChoiceAt(own(starts, id), r[1]),
             fix: !!o.state.fix,
             cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),
@@ -10703,6 +10925,8 @@
     stateLv,
     stateRoot,
     stateKeys,
+    statePhotoDesc,
+    stateDesc,
     stateFmt,
     stateTaxon,
     stateQuestion,
@@ -11030,7 +11254,8 @@
     treeVarTable,
     phaseKind,
     phaseCardOf,
-    phasePair,
+    comparePair,
+    phaseExamples,
     licOf,
     rightsClass,
     rightsRank,

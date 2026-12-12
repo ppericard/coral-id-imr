@@ -51,7 +51,8 @@
  "inat": "iNaturalist, Research Grade observations within 40 km of Dauin (species kept: at least 2)",
  "q216": "Pierre, 2026-11-08 (Q216): families added after a search of every species confirmed near Dauin (rule C8) in the families in play and in these",
  "q217": "Pierre, 2026-11-08 (Q217): the dartfishes (WoRMS: subfamily Ptereleotrinae of Gobiidae), a family label of the identification key in force, in circle 3",
- "gobies": "Pierre, 2026-11-08: \"the gobies are indeed in circle 3 ... we said we would put them in circle 3\" (the key's Gobies label, Gobiidae and Oxudercidae; this replaces the leftOut entry of 2026-11-03 that kept them out of circle 3)"
+ "gobies": "Pierre, 2026-11-08: \"the gobies are indeed in circle 3 ... we said we would put them in circle 3\" (the key's Gobies label, Gobiidae and Oxudercidae; this replaces the leftOut entry of 2026-11-03 that kept them out of circle 3)",
+ "flounders": "Pierre, 2026-12-11 15:04 (REE-493): \"oui pour les flounders\": the key's Flounders label in circle 3, the three families its family page (p. 378) groups, Bothidae, Pleuronectidae and Paralichthyidae, with their species confirmed near Dauin (rule C8)"
  },
 "leftOut": {"Gobiesocidae": "Clingfishes: taken out of circle 3 (Pierre, 2026-11-04): not among the family labels of the identification key in force (rule S3). No PDF species; their two Dauin species were retired with them."},
 "retired": {"teach": ["t30", "t31", "t32", "t33", "t34", "t35", "t36", "t37", "t38", "t39", "t40", "t41", "t53", "t55", "t56", "t62"], "species": ["s404", "s405", "s406", "s407", "s411", "s412", "s413", "s460", "s461", "s471", "s476", "s477"]},
@@ -72,7 +73,7 @@
     {"n": 13, "title": "Elongate Sand & Burrow Dwellers", "pages": [284, 303], "labels": [["Dartfishes", ["Ptereleotrinae"], "WoRMS: a subfamily of Gobiidae"], ["Wormfishes", ["Microdesminae"], "WoRMS: a subfamily of Gobiidae"], ["Sand Divers", ["Trichonotidae"]], ["Bandfishes", ["Cepolidae"]], ["Convict Blennies", ["Pholidichthyidae"]], ["Tilefishes", ["Malacanthidae"]], ["Dragonets", ["Callionymidae"]], ["Sandperches", ["Pinguipedidae"]], ["Lizardfishes", ["Synodontidae", "Harpadontidae"], "WoRMS files Saurida in Harpadontidae"], ["Jawfishes", ["Opistognathidae"]], ["Pearl Fishes", ["Carapidae"]]]},
     {"n": 14, "title": "Small, Elongate Bottom Dwellers – Gobies", "pages": [304, 351], "labels": [["Gobies", ["Gobiidae", "Oxudercidae"], "WoRMS splits the gobies into Gobiidae and Oxudercidae"]]},
     {"n": 15, "title": "Small, Elongate Bottom Dwellers – Blennies", "pages": [352, 375], "labels": [["Blennies", ["Blenniidae"]], ["Triplefins", ["Tripterygiidae"]]]},
-    {"n": 16, "title": "Odd-Shaped Bottom Dwellers", "pages": [376, 407], "labels": [["Frogfishes", ["Antennariidae"]], ["Batfishes", ["Ogcocephalidae"], "the seabed batfishes (Ogcocephalidae), not the Platax batfishes (Ephippidae, group 1)"], ["Sea Moths", ["Pegasidae"]], ["Flying Gurnards", ["Dactylopteridae"]], ["Lionfishes", ["Pteroinae"]], ["Scorpionfishes", ["Scorpaenidae"]], ["Stonefishes", ["Synanceiidae"]], ["Waspfishes", ["Tetrarogidae"]], ["Flatheads", ["Platycephalidae"]], ["Velvetfishes", ["Aploactinidae"]], ["Coral Crouchers", ["Caracanthinae"], "WoRMS: a subfamily of Scorpaenidae"], ["Stargazers", ["Uranoscopidae"]], ["Flounders", ["Bothidae"], "the lefteye flounders; to check whether the book includes other flounder families"], ["Soles", ["Soleidae"]]]},
+    {"n": 16, "title": "Odd-Shaped Bottom Dwellers", "pages": [376, 407], "labels": [["Frogfishes", ["Antennariidae"]], ["Batfishes", ["Ogcocephalidae"], "the seabed batfishes (Ogcocephalidae), not the Platax batfishes (Ephippidae, group 1)"], ["Sea Moths", ["Pegasidae"]], ["Flying Gurnards", ["Dactylopteridae"]], ["Lionfishes", ["Pteroinae"]], ["Scorpionfishes", ["Scorpaenidae"]], ["Stonefishes", ["Synanceiidae"]], ["Waspfishes", ["Tetrarogidae"]], ["Flatheads", ["Platycephalidae"]], ["Velvetfishes", ["Aploactinidae"]], ["Coral Crouchers", ["Caracanthinae"], "WoRMS: a subfamily of Scorpaenidae"], ["Stargazers", ["Uranoscopidae"]], ["Flounders", ["Bothidae", "Pleuronectidae", "Paralichthyidae"], "the book's family page (p. 378) groups the three families under Flounders: «Flounders – Bothidae/Pleuronectidae/Paralichthyidae & Soles – Soleidae» (Pierre's screenshots, 2026-12-11, REE-493)"], ["Soles", ["Soleidae"]]]},
     {"n": 17, "title": "Odd-Shaped Swimmers", "pages": [408, 439], "labels": [["Boxfishes", ["Ostraciidae"]], ["Goatfishes", ["Mullidae"]], ["Cornetfishes", ["Fistulariidae"]], ["Trumpetfishes", ["Aulostomidae"]], ["Shrimpfishes", ["Centriscidae"]], ["Flashlightfishes", ["Anomalopidae"]], ["Eel-tailed Catfishes", ["Plotosidae"]], ["Remoras", ["Echeneidae"]], ["Cobias", ["Rachycentridae"]], ["Sweepers", ["Pempheridae"]], ["Triggerfishes", ["Balistidae"]], ["Filefishes", ["Monacanthidae"]], ["Puffers", ["Tetraodontidae"]], ["Porcupinefishes", ["Diodontidae"]], ["Molas", ["Molidae"]], ["Dolphinfishes", ["Coryphaenidae"]]]},
     {"n": 18, "title": "Pipefishes & Seahorses", "pages": [440, 451], "labels": [["Ghost Pipefishes", ["Solenostomidae"]], ["Seahorses", ["Hippocampus"]], ["Pipefishes", ["Syngnathidae"]]]},
     {"n": 19, "title": "Eels", "pages": [452, 465], "labels": [["Morays", ["Muraenidae"]], ["Snake Eels", ["Ophichthidae"]], ["Conger Eels", ["Congridae"]], ["Garden Eels", ["Heterocongrinae"]]]},
@@ -145,7 +146,8 @@
   {"id": "t78", "name": "Dottybacks", "fam": "Pseudochromidae", "src": "diver", "ref": ["Pseudochromidae"], "why": "Pierre's pick after the search of every species confirmed near Dauin (Q216)", "srcs": ["q216"]},
   {"id": "t79", "name": "Convict blennies", "fam": "Pholidichthyidae", "src": "diver", "ref": ["Pholidichthyidae"], "why": "Pierre's pick after the search of every species confirmed near Dauin (Q216)", "srcs": ["q216"]},
   {"id": "t80", "name": "Triplefins", "fam": "Tripterygiidae", "src": "diver", "ref": ["Tripterygiidae"], "why": "Pierre's pick after the search of every species confirmed near Dauin (Q216)", "srcs": ["q216"]},
-  {"id": "t82", "name": "Gobies", "fam": "Gobiidae", "src": "diver", "ref": ["Gobiidae", "Oxudercidae"], "not": ["Microdesminae"], "why": "Pierre, 2026-11-08: the gobies are in circle 3 (the dartfishes have their own key label; the wormfishes are not decided)", "srcs": ["gobies"]}
+  {"id": "t82", "name": "Gobies", "fam": "Gobiidae", "src": "diver", "ref": ["Gobiidae", "Oxudercidae"], "not": ["Microdesminae"], "why": "Pierre, 2026-11-08: the gobies are in circle 3 (the dartfishes have their own key label; the wormfishes are not decided)", "srcs": ["gobies"]},
+  {"id": "t83", "name": "Flounders", "fam": "Bothidae", "src": "diver", "ref": ["Bothidae", "Pleuronectidae", "Paralichthyidae"], "why": "Pierre, 2026-12-11 (REE-493): the key's Flounders label, the three families its family page groups", "srcs": ["flounders"]}
 ],
 "species": [
   {"id": "s001", "name": "Chaetodon vagabundus"},
@@ -818,6 +820,10 @@
   {"id": "s680", "name": "Hazeus profusus", "common": "", "src": "dauin"},
   {"id": "s681", "name": "Hazeus maculipinna", "common": "", "src": "dauin"},
   {"id": "s682", "name": "Grammistes sexlineatus", "common": "Lined soapfish", "src": "dauin"},
-  {"id": "s683", "name": "Pogonoperca punctata", "common": "Spotted soapfish", "src": "dauin"}
+  {"id": "s683", "name": "Pogonoperca punctata", "common": "Spotted soapfish", "src": "dauin"},
+  {"id": "s684", "name": "Bothus pantherinus", "common": "Panther flounder", "src": "dauin"},
+  {"id": "s685", "name": "Pseudorhombus dupliciocellatus", "common": "Three twinspot flounder", "src": "dauin"},
+  {"id": "s686", "name": "Bothus mancus", "common": "Pacific peacock flounder", "src": "dauin"},
+  {"id": "s687", "name": "Engyprosopon macrolepis", "common": "Largescale dwarf flounder", "src": "dauin"}
 ]
 }

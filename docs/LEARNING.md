@@ -252,7 +252,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   `stateRpl_`; the admin's with `idIn`, `idin.js` `idStmIn`; the app's as `?stm=1` answers its `idform`), and each row
   carries what the game gives the time block, the enlarging mark and the rank asked (`core.js` `logRow`, `logRank`;
   `Code.gs` `rowOf_`), so a replay keeps the records the device made (REE-395, the T3 replay study). A question's
-  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species) and its memories,
+  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species, the photos shown) and its memories,
   one per observation shown (`core.js` `obsKey`).
 - **A photo counts down to the deepest taxon confirmed on it, at every rank**
   ([the decision](decisions/2026-12-09-taxon-counts-when-confirmed.md)). The state reads a photo's taxon only down to
@@ -324,6 +324,19 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
   block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
   the fish's not yet).
+- **The photo node and its descriptor prior, switched off** (REE-494; the
+  [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
+  (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
+  them, carries their descriptors (`stateDesc`: from each record's own fields, `statePhotoDesc`: the judged ease, one column per value of the seven
+  judged tags, a view and a quality where a record names them, the crop). A pooled level that carries a descriptor
+  prior (weights `w`, each unit's centre `c`) starts a photo it holds no node for at what its descriptors give,
+  centred on the unit asked (`statePrior`); a photo with no descriptor starts at its unit's value, and a node the
+  level holds is read as served. It is the Elo engine's judged-ease prior (`model.js` `photoDiff`) in the state's
+  form, the weights fitted instead of 0.3 a point. On the whole log (2026-12-11, held-out players): the fish's photo
+  part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
+  logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
+  predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
+  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
@@ -889,7 +902,8 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   over seeds 1-8: the sea slugs' 0.053 on seed 7); the baseline serves some under the band and the
   Again 0.02 to 0.11 under the aim (seeds 1-8). After a miss, the offer served sits nearer the aim than the first offer of
   the same question, which the baseline would have served. The test plays frozen data only (`tests/fixtures/bracket/`,
-  written by `tools/bracket_fixture.js`), so no Publish and no refill of the candidate photos moves its one seed. The
+  written by `tools/bracket_fixture.js`, its files respelt in the id scheme on 2026-12-11 and checked one to one against
+  what they were by `tests/bracketfixture.test.js`), so no Publish and no refill of the candidate photos moves its one seed. The
   simulated player is the model's own: this says what follows from the rule, not what players learn. Regression: the unit
   tests, the draw and fish smokes and the answer cost. `SEL_V` 5 (regression, one seed, the state scoring every answer):
   every question is planned and served, the chance the bracket picks on is the scorer's `e` to 1e-9 (reading
@@ -1195,8 +1209,8 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), on the welcome card before the first question, or on a
+card before the next quiz question for a player who skipped the welcome: "Are you in IMR's Research Assistant programme?"
 (rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
 answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
 `reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at
@@ -1695,8 +1709,9 @@ so the trap arrives with its explanation. Why and who decided: the
   cleared at sign-out (rule D7).
 - **The out-of-region warning** (`fish.json` species `region`: why and its sources; `tools/fish_lookalikes.json`
   `regional`): a photo of a species whose look varies by region, taken outside the Philippines (`loc` `world`), never
-  shows on the card; the card takes the form met here first (near Dauin, then the Philippines, the larger views first),
-  or waits. Every card photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
+  shows on the card; the card takes the form met here first (near Dauin, then the Philippines), or waits, and shows the
+  two photos that compare best (`core.js` `comparePair`, rule P8), each enlarging on a tap in the one viewer. Every card
+  photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
 - **The pair drilled** (FISH_PATH.md "Look-alikes at any rank", view 2; the build's choices:
   [decision](decisions/2026-11-19-mimicry-pairs-drilled.md)), per photo, never a declared pair of the two whole units
   (no `look`, no confusion prior, no opening group); a mix-up there counts in the player's own record of the two units,
@@ -2756,7 +2771,13 @@ player's π (each genus's and species' μ on a stream of its own, keyed by its i
 plays the same photos and the same other units, so the arms stay paired; each photo file's ε, judged ease and time
 intensity likewise, keyed by its file id, since 2026-11-27, REE-281: a refill of the candidate photos moves no other
 photo's draw, where one stream over the sorted files moved them all); the same seed gives the same world, so two
-versions of the app compare on it. `model.js` runs whole in a Node vm, with
+versions of the app compare on it. Since 2026-12-11 (REE-256, Pierre: the new ids everywhere, the tools that read the old
+ones included) the tool reads each data file as the app reads it (`core.js` `idsOfFile`), so its units are the ids of the
+scheme (`fish:genus:Chromis`, `coral:genus:Acropora`) and the stream of a genus or a species is keyed by that id: **the
+world was drawn again once**, each fish genus's and species' μ another draw of the same distribution (1,558 of them),
+where the families', the corals', each photo's ε and judged ease and the player's π are the same as before. A run made
+before that day does not pair with one made after it on the fish's genera and species. `tests/bracket.test.js` plays
+families and corals only, and prints the same runs as before the change. `model.js` runs whole in a Node vm, with
 the app's globals it reads written around it (the units, the photos, `pool`, the circles' gates, the scientific
 genera's set, an in-memory store), and `core.js` `scoreAnswer` scores each answer as the game does (the Elo, the
 domain-score bar, the global level, rule L2), so the aim, the start's lean, `photoSet` (Gaussian choice, `RARE`, the

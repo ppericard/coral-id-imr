@@ -3179,6 +3179,12 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-11
 
+- **15:04, the Flounders in circle 3 (REE-493).** To the integrator's 14:31 proposal (one family "Flounders" in circle 3,
+  the key's own label, grouping the families its family page names): «oui pour les flounders». Settles the ROADMAP
+  point of 2026-11-04 "Flounders (lefteye flounders only?)": the book's family page (p. 378) groups Bothidae,
+  Pleuronectidae and Paralichthyidae under Flounders (Q216's rule: a label of the book is a family of its own).
+  Applied: `tools/fish_source.json` (the key's label, teaching node t83), its species confirmed near Dauin (rule C8);
+  the soles' eye side, which the book and the FAO guide give differently, waits in the admin's Points (rule C5).
 - **09:11 to 09:27, removing the first-launch level question (REE-475; study #1902, REE-456).** On the study's choices:
   the fallback check at 40 and 60 answers, «ca on n'a plus besoin du coup»; the first cards' "Had the IMR lecture? Open
   all" box, «ca c'est independant»; the coral mystery tiles for "new" only, «C'est quoi cette exception a la noix?»;
@@ -3207,6 +3213,16 @@ his remarks that answer no question are left out (the report keeps them).
   are a declared subject-path exception (rule S1) that the Scientific names row's Off does not take away. Applied:
   docs/spec/cards.md "The names step"; spec/fish-game.md; FISH_PATH.md "Which names a player learns"; DESIGN.md;
   tests/scigenera.test.js lists the exception; record: docs/decisions/2026-12-11-level-question-removed.md.
+- **14:05 to 14:49, the quiz first and central; one Home for every player (REE-488, step 2).** At 14:05 (voice), on a dive
+  master who went into Learn and Fish basics and never reached the quiz: «il faut pas que la première étape ça soit learn
+  … il faut mettre en avant le quiz, parce que c'est ça l'élément central de l'app. Et la partie learn … elle est là en
+  support». At 14:07: «En fait c'est vrai pour tous les joueurs, incluant IMR. On ne va pas faire de page d'accueil
+  spécifique pour les RAs de IMR (du moins pas encore)». At 14:49, to the integrator's recommendation of mockup A (#1917):
+  «Je suis d'accord avec toi». Decides: Home is one big "Play the quiz" door with Learn, Identify and My progress as small
+  tiles one tap away; Quiz first in the tab bar; the eight-step tour replaced by one welcome card that leads into the quiz;
+  #1909's basics offer kept; one Home for every player, IMR's Research Assistants included. Changes rule U12 (the two
+  doors of 2026-11-03 are replaced). Applied: rules/ui.md U12; DESIGN.md "Home hierarchy", "The welcome card";
+  docs/spec/cards.md "The welcome card"; spec/front-end.md; record: docs/decisions/2026-12-11-home-quiz-first.md; PR #1931.
 - **22:00, the coral grid by view (REE-386, option 1 of the 2026-12-04 proposal).** To "the rewrite by view, plus one
   line: a mushroom coral close-up with only a few teeth in frame and no landmark is one mild shortfall, because the
   tooth size its cues rest on cannot be read there": «Oui, si tu veux, je suis pas complètement convaincu, mais ok,
@@ -3214,3 +3230,13 @@ his remarks that answer no question are left out (the report keeps them).
   with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
   mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
   to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
+
+## 2026-12-12
+
+- **06:24, the offer replay's two missing inputs (REE-516, REE-517).** To "should the sheet keep each pooled-statistics
+  reply it serves, by its stamp?" and "should the answer record add a mark for a comeback's clock?": «si c'est garder
+  des infos en plus … pour permettre de reconstruire mieux les questions passées, oui, il faut le faire». Decides: both
+  are kept. Applied: the Stats tabs keep each reply served from row 5 (`tools/sync/src/stats.gs` `statsKeepPut_`;
+  docs/spec/sync.md "Pooled photo statistics"); the selection record's `ck` (`core.js` `selCheck`; docs/spec/answer.md
+  "Context"); record: docs/decisions/2026-12-12-offer-replay-inputs-kept.md.
+- **06:54, the model table: Fable is not for writing code (REE-518).** After the integrator ran three engine build agents on Fable (Pierre, 06:52: «Je croyais qu'on implémentait que avec Opus et que fable on l'utilisait seulement pour les questions de conception, donc les études en gros.»), to the proposal to say it in the table's row: «Oui, on peut changer effectivement le tableau pour lever l'incertitude. De manière générale, l'écriture du code, Opus est largement capable de faire ça. Fable, c'est vraiment sur soit des études, soit de la lecture du code pour essayer de comprendre des problèmes complexes, voilà. Mais c'est surtout Fable, c'est surtout sa réflexion qui nous intéresse. Mais l'écriture du code, Opus est plus que capable de faire le boulot. voire Sonnet, hein, comme on avait dit, hein, c'est-à-dire qu'en fait on doit s'adapter à la difficulté.» Decides: the Fable rows say Fable is for studies, design choices and reading code to understand complex problems, never for writing code; writing code follows the code rows (Opus 5.5 for the engine and hard code, Sonnet 5.5 where the change is ordinary or well specified), matched to the difficulty. Applied: docs/INTEGRATOR.md, the model and effort table.

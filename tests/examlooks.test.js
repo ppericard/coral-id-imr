@@ -67,7 +67,7 @@ function same(A, n, label) {
 const sample = (U, G, r, k = Infinity) => {
   const others = Object.keys(G).filter(n => !U.slate.includes(n)),
     pick = k >= others.length ? others : others.filter(() => r() < k / others.length);
-  return [...U.slate, ...pick, ...U.slate.slice(0, 3).map(n => n + 'x'), 'g:none', 's:s999', ''];
+  return [...U.slate, ...pick, ...U.slate.slice(0, 3).map(n => n + 'x'), 'fish:genus:none', 'fish:species:s999', ''];
 };
 // The checks on one state (its bars read P's false-alarm counters, core.js faOf; nothing written).
 const checkAll = (A, P, L, label) => L.reduce((t, n) => t + (same(A, n, label) ? 0 : 1), 0);

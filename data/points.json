@@ -1455,6 +1455,26 @@
         {"t": "Gosliner and Behrens 1998, Proc. Calif. Acad. Sci. 50(11): 279-293, abstract", "u": "https://archive.org/details/biostor-3261"},
         {"t": "CIESM Atlas of Exotic Species, Caloria indica page", "u": "https://www.ciesm.org/atlas/Caloriaindica.html"}
       ]
+    },
+    {
+      "id": "fish-soles-eye-side",
+      "kind": "sources",
+      "subj": "fish",
+      "at": "2026-12-11",
+      "title": "Soles and flounders: which side the eyes are on",
+      "q": "The identification key's book says soles have their eyes on the left. The FAO identification guide says soles (Soleidae) have them on the right, the tonguesoles (Cynoglossidae) on the left. Among the flounders it groups, it gives the left side for Bothidae and Paralichthyidae and the right side for Pleuronectidae. No player text states an eye side until this is settled. Which wording should the sheets use, if any?",
+      "ctx": [
+        "Found while adding the Flounders family (REE-493, 2026-12-11). The book's line is from Pierre's screenshots of the family page (p. 378). Nothing settled (rule C5): the Soles and Flounders sheets say only that both eyes are on the same side of the head.",
+        "FAO, Soleidae (Munroe 2001, p. 3878): \"flatfishes with eyes on right side of body\"; on the similar family Cynoglossidae: \"eyes on left side of body (on right side in Soleidae)\".",
+        "FAO, Bothidae (Hensley and Amaoka 2001, p. 3799): \"Eyes on left side of head, reversals rare\"; Paralichthyidae (Amaoka and Hensley 2001, p. 3842): \"eyes on left side of head\"; Pleuronectidae (Hensley 2001, p. 3863): \"Eyes on right side of head; reversals rare\"."
+      ],
+      "src": [
+        {"t": "Allen et al. 2015, Reef Fish Identification – Tropical Pacific, 2nd ed., p. 378 (Pierre's screenshots, REE-493)"},
+        {"t": "FAO species identification guide, Western Central Pacific, vol. 6: Soleidae (Munroe 2001)", "u": "https://www.fao.org/4/y0870e/y0870e51.pdf"},
+        {"t": "FAO species identification guide, Western Central Pacific, vol. 6: Bothidae (Hensley and Amaoka 2001)", "u": "https://www.fao.org/4/y0870e/y0870e44.pdf"},
+        {"t": "FAO species identification guide, Western Central Pacific, vol. 6: Paralichthyidae (Amaoka and Hensley 2001)", "u": "https://www.fao.org/4/y0870e/y0870e48.pdf"},
+        {"t": "FAO species identification guide, Western Central Pacific, vol. 6: Pleuronectidae (Hensley 2001)", "u": "https://www.fao.org/4/y0870e/y0870e49.pdf"}
+      ]
     }
   ]
 }

@@ -30,6 +30,75 @@ function oldApp_(what, who){
     sheet_('Events', EVH).appendRow([new Date(), '', 'old', safe_('app before 2026-11-03: ' + what + (who ? ' (' + who + ')' : '')), '', '', '', '', '', 'old' + Date.now().toString(36)]);
   } catch (e) {}
 }
+// The count of old app shells (the waiting window of the unit-id switches: docs/spec/sync.md "Unit ids in both forms").
+// Every request that carries units names the subjects whose ids the app holds in the scheme's spelling (idform). One that
+// lacks any subject switched today (core.js idSwitchedList) is an old shell: it builds those units from the ids of before
+// the scheme, so it is counted "old"; one that names every switched subject is counted "new". A build from between two
+// switches names only some of them and is old for the rest. idformSeen_ is the one place every reader of idform goes
+// through (doGet_, loadPost_, doPost_, anon_, lv_): given the request's fields p, it returns core.js idForm of p.idform and
+// counts once. Only the kinds that always carry idform reach it: a load, a save, an anonymous send, a subject's statistics,
+// the player-state models and a live game's start, host and join (events and reports never carry it, and never call it).
+// Only a request whose av is an app build is counted (IDF.APP: "<build>-<hash>", the form sync.js appVer sends, the
+// deploy's run number and the stamp of app.js). Every other caller is left out, whatever it sends: the admin's reads
+// (av=admin), the monitors and tools that read the public statistics (av=health, av=brief, av=learnsim…), a request with
+// no av. None of them is an app shell, and a plain ?stats=1 from one would otherwise count as an old app for ever. An app
+// shell old enough to send no build never reaches the count either way (oldApp_ logs those). The player-state models and a
+// live game's requests carry no av today, so they add nothing; the same shell's statistics, load and save do.
+// Never throws.
+// The count is a gauge, not an audit: it is kept per 4-hour window (the Manila day is six windows) as two numbers in the
+// script cache (a counter per window, read and written without the lock, so two requests landing together may count one),
+// and the 15-minute trigger copies the last two windows into the Script Property IDFORM_COUNT ({window: [old, new]}, the
+// newest IDF.KEEP windows, the copy never lowers a number). The admin reads the days from readInfra_ (idfDays_).
+const IDF = {WIN: 144e5, KEEP: 180, DAYS: 30, PROP: 'IDFORM_COUNT', TTL: 21600, TZ: 288e5, APP: /^\d{1,9}-[0-9a-f]{6,64}$/};
+const idfKey_ = (w, old) => 'idf:' + w + (old ? ':o' : ':n');
+function idformSeen_(p){
+  const form = CORE_.idForm(p.idform);
+  try {
+    if (!IDF.APP.test(String(p.av === undefined || p.av === null ? '' : p.av))) return form;
+    const old = CORE_.idSwitchedList().some(id => form.indexOf(id) < 0), c = CacheService.getScriptCache(), k = idfKey_(Math.floor(Date.now() / IDF.WIN), old);
+    c.put(k, String(Number(c.get(k) || 0) + 1), IDF.TTL);
+  } catch (e) {}
+  return form;
+}
+// The stored windows, {window: [old, new]}; {} when none or unreadable.
+function idfStored_(){
+  try { const s = JSON.parse(PropertiesService.getScriptProperties().getProperty(IDF.PROP) || '{}'); return s && typeof s === 'object' && !Array.isArray(s) ? s : {}; } catch (e) { return {}; }
+}
+// The counts of the windows w (numbers) in the cache: {window: [old, new]}, the windows with none left out.
+function idfCached_(ws){
+  const c = CacheService.getScriptCache(), keys = [];
+  ws.forEach(w => keys.push(idfKey_(w, true), idfKey_(w, false)));
+  const got = c.getAll(keys) || {}, out = {};
+  ws.forEach(w => { const o = Number(got[idfKey_(w, true)] || 0), n = Number(got[idfKey_(w, false)] || 0); if (o || n) out[w] = [o, n]; });
+  return out;
+}
+// The 15-minute trigger (autoUpdate): the cache's counts of this window and the one before it into the property, each
+// number the larger of the two. Writes only when something rose. Never throws.
+function idfFlush_(){
+  try {
+    const now = Math.floor(Date.now() / IDF.WIN), have = idfCached_([now - 1, now]), S = idfStored_();
+    let up = false;
+    Object.keys(have).forEach(w => {
+      const s = S[w] || [0, 0], m = [Math.max(s[0] || 0, have[w][0]), Math.max(s[1] || 0, have[w][1])];
+      if (!S[w] || m[0] !== s[0] || m[1] !== s[1]) { S[w] = m; up = true; }
+    });
+    if (!up) return;
+    Object.keys(S).map(Number).sort((a, b) => b - a).slice(IDF.KEEP).forEach(w => { delete S[w]; });
+    PropertiesService.getScriptProperties().setProperty(IDF.PROP, JSON.stringify(S));
+  } catch (e) {}
+}
+// The days counted, newest first, as [{day: 'YYYY-MM-DD' (Manila), old, new}], at most IDF.DAYS, and since: the start (ms) of
+// the first window counted (null when none). The property and the cache's current windows, each number the larger.
+function idfDays_(){
+  const now = Math.floor(Date.now() / IDF.WIN), S = idfStored_(), cur = idfCached_([now - 1, now]), by = {};
+  Object.keys(cur).forEach(w => { const s = S[w] || [0, 0]; S[w] = [Math.max(s[0] || 0, cur[w][0]), Math.max(s[1] || 0, cur[w][1])]; });
+  const ws = Object.keys(S).map(Number).filter(w => w >= 0 && isFinite(w)).sort((a, b) => a - b);
+  ws.forEach(w => {
+    const d = new Date(w * IDF.WIN + IDF.TZ).toISOString().slice(0, 10), x = by[d] = by[d] || {day: d, old: 0, new: 0};
+    x.old += Number(S[w][0]) || 0; x.new += Number(S[w][1]) || 0;
+  });
+  return {days: Object.keys(by).sort().reverse().slice(0, IDF.DAYS).map(d => by[d]), since: ws.length ? ws[0] * IDF.WIN : null};
+}
 // The app's photo stats request (at launch, every 10 minutes while in view) carries its version (av:
 // "<build>-<hash>", the deploy's build number first), its anonymous device id (dev, the Device of its events, which the
 // Pages tab ties to the player's answers) and the minutes its page has been open (up). The newest build reported is kept
@@ -285,6 +354,8 @@ function alertIds_(salt){
 //   median, 90th percentile and maximum of Ms (timSum_), slowest p90 first. A row stands for Weight calls (TIM.EVERY).
 // - backup: the Deploy log's last "pCloud backup:" line (backupLog_): when, whether it saved, and its text (a file name
 //   or why not; the log never holds the token or the code: backup_ scrubs them), and the last one that saved.
+// - idform: the requests per Manila day that name every switched subject (new) and those that lack one (old), the newest
+//   day first, and since (ms): the first window counted (idformSeen_, idfDays_).
 const INFRA = {CELLS: 10000000, TOP: 5, DAYS: 7, OPS: 8, LOG: 500};
 function readInfra_(token){
   if (!gate_(token, 'players', 'readInfra')) return {ok: false, error: 'token'};
@@ -299,7 +370,8 @@ function readInfra_(token){
   });
   tabs.sort((a, b) => b[1] * b[2] - a[1] * a[2]);
   const out = {ok: true, cells: {total: total, limit: INFRA.CELLS, tabs: tabs.length, top: tabs.slice(0, INFRA.TOP)}, answers: answers,
-    tim: {days: INFRA.DAYS, ops: []}, backup: {saved: null, last: null}};
+    tim: {days: INFRA.DAYS, ops: []}, backup: {saved: null, last: null}, idform: {days: [], since: null}};
+  try { out.idform = idfDays_(); } catch (e) {}
   try {
     const t = ss.getSheetByName(TIM.TAB), n = t ? t.getLastRow() - 1 : 0;
     if (n > 0) out.tim.ops = timSum_(t.getRange(2, 1, n, 7).getValues(), now - INFRA.DAYS * 864e5).slice(0, INFRA.OPS);

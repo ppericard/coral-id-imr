@@ -67,7 +67,7 @@ test('taxonomy.json fish: every fish.json genus and species with its WoRMS and i
   }
   // A former combination, a lump, a spelling WoRMS has no record of: reported as flags, the name kept (rules C1, C5).
   assert.deepStrictEqual(F.species['Chromis agilis'].flags, ['WoRMS: unaccepted -> Pycnochromis agilis (genus)']);
-  assert.match(F.species['Siganus margaritiferus'].flags.join('; '), /-> Siganus fuscescens \(species\)/);
+  assert.match(F.species['Pomacentrus armillatus'].flags.join('; '), /-> Pomacentrus opisthostigma \(species\)/);
   assert.ok(
     J.species.some(s => s.name === 'Chromis agilis'),
     'the game keeps its name'
