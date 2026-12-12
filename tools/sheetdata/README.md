@@ -36,8 +36,8 @@ The replies, the extract and the name map stay outside the repository (the tool 
 deleted after the runs. A study reads the extract through `blocks` (the cells by the column groups the studies index:
 `bo`, `rw`, `cg` C to G, `l` L, `rv` R to V, `ab` AB, the player `p` and the device `y`); today
 `../studies/ree395/rewrite-pr5/prep.js` (`blocksOf`), and through it `rewrite-pr6/prep.js`, `rewrite-pr5/timeprep.js`,
-`photo-part/prep.js` and `rt-dimension/prep.js`; the Context (`ab`) by `../studies/ree395/offerreplay.js`. A study that
-needs another column adds it to the plan here.
+`photo-part/prep.js` and `rt-dimension/prep.js`; and `../studies/ree395/bracket-real/read.js` and
+`../studies/ree395/offerreplay.js` (the Context, `ab`). A study that needs another column adds it to the plan here.
 
 Tests: `tests/sheetdata.test.js` (the plan's ranges, P, Q and X never in it; the extract on made-up replies: a row
 before the Device column kept, one player on two devices one player, the counts, the name map apart; `--check`).
