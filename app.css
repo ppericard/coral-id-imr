@@ -2928,6 +2928,10 @@ td i {
 #lightbox[hidden] {
   display: none;
 }
+/* Opened from a card (zoom.js opts.above: the juveniles and phases card, the look-alikes card): over the card, which is z-index 60. */
+#lightbox.above {
+  z-index: 70;
+}
 .lb-in {
   position: relative;
   max-width: min(1600px, 100%);
@@ -6224,8 +6228,9 @@ button.setlink {
   bottom: 6px;
   box-shadow: 0 0 0 3px var(--k);
 }
-/* The juveniles and phases card (quiz.js phaseShow): the photo just answered beside one of the same species in another
-   phase, each with its phase under it. */
+/* The juveniles and phases card (quiz.js phaseShow) and the look-alikes card (mimShow): two photos of one species in two
+   phases, or of two species, side by side, each with its caption under it and each enlarging on a tap (quiz.js cardFig).
+   The card is wider from tablets up (the 380 px of a phone leaves a computer screen two thumbnails), the photos with it. */
 .phvis {
   display: flex;
   justify-content: center;
@@ -6234,16 +6239,39 @@ button.setlink {
 }
 .phvis figure {
   margin: 0;
-  width: 132px;
+  flex: 0 1 132px;
+  min-width: 0;
+}
+.phvis .zoom {
+  position: relative;
 }
 .phvis img {
   display: block;
   width: 100%;
-  height: 99px;
+  aspect-ratio: 4/3;
   object-fit: cover;
   border-radius: var(--r-sm);
   background: var(--photo-bg);
   box-shadow: var(--shadow);
+}
+@media (min-width: 600px) {
+  .phasecard .ulcard {
+    width: min(600px, 100%);
+  }
+  .phvis {
+    gap: 16px;
+  }
+  .phvis figure {
+    flex-basis: 260px;
+  }
+}
+@media (min-width: 1024px) {
+  .phasecard .ulcard {
+    width: min(760px, 100%);
+  }
+  .phvis figure {
+    flex-basis: 330px;
+  }
 }
 .phvis figcaption {
   margin-top: 4px;
