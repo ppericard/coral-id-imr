@@ -441,7 +441,8 @@ async function findTheX(b, base, errs) {
       const [, t, ch, prompt, set] = Q,
         // answer.js: a read of a Find the X's tiles (the question checked here is that format; smokeAnswer answers it)
         tiles = [...document.querySelectorAll('#view .qstage.qfx .fxt [data-c]')];
-      ok(prompt === `Find the ${unameT(t)}`, `the prompt: ${prompt}`);
+      // a family's singular ("Find the Puffer"), a label with no singular worded around it (core.js unitSay)
+      ok(prompt === (unameMany(t) ? `Find one of the ${unameT(t)}` : `Find the ${unameSay(t).text}`), `the prompt: ${prompt}`);
       ok(ch.length === 4 && new Set(ch).size === 4 && ch.includes(t), `four units: ${ch}`);
       ok(
         ch.every(n => introReady(n) && !notMet.includes(n) && !rankOf(n)),

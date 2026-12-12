@@ -25,3 +25,14 @@
   }
   // A label's text as HTML h (escaped by the caller): italic unless the label is plain (unitLabel).
   const unitLabelIn = (label, h) => (label.plain ? h : `<i>${h}</i>`);
+  // A unit's name inside a sentence, one for every subject and every format ("Find the Puffer", "Yes, it's a Puffer"): the
+  // label of unitLabel with `how`: 'name' for a unit whose name needs no change (a coral genus, a species), 'one' with the
+  // record's singular as text (a fish family's label is a plural: its `sing`, fish.json), 'many' for a plural label with no
+  // singular (rec.sing null: Tunas & Mackerels), whose sentence is worded around it ("one of the Tunas & Mackerels").
+  function unitSay(rec, id, named) {
+    const label = unitLabel(rec, id, named);
+    if (!rec || rec.sing === undefined) return {...label, how: 'name'};
+    return typeof rec.sing === 'string' && rec.sing ? {...label, text: rec.sing, how: 'one'} : {...label, how: 'many'};
+  }
+  // The words before a name that unitSay says in a sentence: "a ", "an ", "one of the " or none.
+  const unitSayArt = say => (say.how === 'one' ? (/^[aeiou]/i.test(say.text) ? 'an ' : 'a ') : say.how === 'many' ? 'one of the ' : '');
