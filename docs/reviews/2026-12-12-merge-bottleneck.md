@@ -50,10 +50,12 @@ is stored under both spellings of its id (part 5).
 
 - **Today, tooling only, no rule changes:** the queue asks for the security review when a PR enters it, never at its
   turn; a failed review is asked again once and the PR steps aside at once; every gate is read before a version number
-  is written; one waiting order for all PRs; the queue stops, loudly, when main is red, and catches every PR up in one
-  go when it is green again; the lists that every PR edits stop being shared files.
-- **Then B now, not later:** the queue that keeps no waiting process (decided on 12-11 as a separate project). Last
-  night is its case: with it the line holds trains only.
+  is written; one waiting order for all PRs; the queue stops, loudly, when main is red, but for the train of the PR
+  that repairs it, and catches every PR up in one go when it is green again; the lists that every PR edits stop being
+  shared files.
+- **My recommendation, if you say yes to Question 3: B now, not later.** B is the queue that keeps no waiting process.
+  On 12-11 you decided «D ensuite et B comme chantier à part», and that order stands until you answer. Last night is
+  B's case: with it the line holds trains only.
 - **Three questions for you**, each with my recommendation and a fallback: the sheet's version number written by the
   train itself; both Codex reviews asked at each push; B before the next engine step.
 
@@ -288,8 +290,11 @@ Each applies the merge contract as written. Each is small and has a test with st
    integrator before it queues, and the queue first. `tools/train.py` gets a way to check a description alone.
 6. **One waiting order.** Today the version queue's lock gives the turn to any waiter, and a `fifoq.sh` wave waits for
    every version waiter. The scratch wrappers that send every PR through `seqver.sh` move into `tools/queue/`.
-7. **Read `main`'s health before a train.** Red: no train, one loud line in the log and the brief. Green again: one
-   sweep brings every PR that was red by `main` up to date (`uptodate.sh`), in parallel. No catch-up otherwise (W26).
+7. **Read `main`'s health before a train.** Red: one loud line in the log and the brief, and no train but the repair's.
+   The PR that fixes `main`, named as such when it is queued, runs its train alone, through the same gates and a green
+   train as every merge; every other train waits (Codex on #1946: a gate on `main`'s own checks would block the very
+   repair that turns it green, as #1921 did on 12-11). Green again: one sweep brings every PR that was red by `main` up
+   to date (`uptodate.sh`), in parallel. No catch-up otherwise (W26).
 8. **The shared lists stop being shared files.** `docs/reviews/README.md`: each study's row comes from its own
    header, and the list is built by a tool, as `tools/decisions_index.py` does; both lists are then built on demand or
    checked, not committed by every PR. `tests/docs.test.js`: one default mark for a study's README, as decision
@@ -299,12 +304,17 @@ Each applies the merge contract as written. Each is small and has a test with st
    diff. One push per round.
 10. **Two missing measures**: `tests/slot.js` logs each wait; the queue logs each skip with the PR's ready time.
 
-### 4.2 Decided already: B now, then D
+### 4.2 My recommendation, pending Question 3: B now, then D
+
+Decided (Pierre, 2026-12-11 06:26): «A et E tout de suite, D ensuite et B comme chantier à part». REE-470 places B
+after the next engine step. What follows is my recommendation, not a decision: it needs Pierre's yes to Question 3
+(4.3) before anyone acts on it.
 
 Items 2 to 7 are what B does by construction: a queue that takes one step per run, keeps its state on GitHub, and
-never waits inside a process (#1898, option B). Built on today's scripts they are patches on code B retires. So:
-items 1, 3, 4 and 8 today, and **B started today from its design note**, with items 2, 5, 6 and 7 inside it. Then D
-(up to 3 PRs a train), which B's last step makes a few lines.
+never waits inside a process (#1898, option B). Built on today's scripts they are patches on code B retires. So, if
+Question 3 is yes: items 1, 3, 4 and 8 at once, and **B started from its design note**, with items 2, 5, 6 and 7
+inside it; then D (up to 3 PRs a train), which B's last step makes a few lines. If it is no, the order decided on
+12-11 stands: D next, items 1 to 10 as patches on today's scripts, B later as its own project.
 
 Expected on last night's figures [judgement]: the line holds trains only, 249 minutes for the same 16 merges, then <!-- effort-ok: measured run time, not effort -->
 about half that with D. A ready PR merges about 20 to 30 minutes later, where it took a median of 95. <!-- effort-ok: measured wait, not effort --> The
