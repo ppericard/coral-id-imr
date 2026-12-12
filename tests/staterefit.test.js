@@ -553,3 +553,34 @@ test('the honesty reading asks a row’s question as the replay does, and counts
   assert.ok(N.q.every(v => v >= 0 && v <= 1));
   assert.deepStrictEqual(N.mem.coral, [0, 0]);
 });
+
+test('the honesty reading’s drift: a unit the frozen state holds no record of drifts from the model’s unit prior', () => {
+  const M = {p: {unit: [0.5, 0.01]}},
+    P = {u1: {st: [0.2, 0.3]}, [C.LEVEL]: {st: [0, 1]}};
+  assert.deepStrictEqual(RF.driftedSt(P, 'u1', M, 0.02), [0.2, 0.32], 'a record held: its variance plus the noise');
+  assert.deepStrictEqual(
+    RF.driftedSt(P, 'u2', M, 0.02),
+    [0, 0.27],
+    'no record: the unit prior (mean 0, the spread squared) plus the noise'
+  );
+  assert.deepStrictEqual(RF.driftedSt({u3: {ok: 1}}, 'u3', M, 0.02), [0, 0.27], 'a record with no state counts as none');
+  assert.strictEqual(RF.driftedSt({}, C.LEVEL, M, 0.02), null, 'the level’s record is never made here');
+});
+
+test('the honesty checkpoint: its stamp names the inputs and the calculation, and the aggregate keeps only the players judged now', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'refit-honest-')),
+    put = (n, s) => (fs.writeFileSync(path.join(dir, n), s), path.join(dir, n)),
+    files = {export: put('e.json', '{"a":1}'), folds: put('f.json', '{}'), report: put('r.json', '{}')},
+    A = RF.checkpointOf(files);
+  assert.deepStrictEqual(RF.checkpointOf(files), A, 'the same inputs, the same stamp');
+  assert.ok(Number.isInteger(A.calc));
+  ['export', 'folds', 'report'].forEach(k => {
+    const g = {...files, [k]: put(k + '2.json', '{"changed":true}')};
+    assert.notDeepStrictEqual(RF.checkpointOf(g), A, k + ' changed: another stamp');
+  });
+  const need = RF.RULE.min_judged,
+    rep = {subjects: {coral: {folds: {p1: {n: need}, p2: {n: need - 1}}}}},
+    per = {coral: {p1: 'kept', p2: 'too few now', p3: 'no longer in the report'}, fish: {q: 'subject gone'}};
+  assert.deepStrictEqual(RF.judgedOnly(per, rep), {coral: {p1: 'kept'}});
+  fs.rmSync(dir, {recursive: true});
+});

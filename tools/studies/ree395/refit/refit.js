@@ -348,6 +348,13 @@ function questionOf(ctx, opt, r) {
 // Returns {n: forecasts, ways: [[inside, the sum of z squared, the sum of z] x 4], each: [[the scored answers before
 // the forecast, the count's error, each source's variance x 4] per forecast]}.
 const WAYS = ['own', 'player', 'pooled', 'memory'];
+// driftedSt: a record's state [mean, variance] with `add` of accumulated noise on its variance. A unit the frozen state
+// holds no record for starts, as core.js stateParts reads it, at the model's unit prior (mean 0, the unit spread's
+// square); the level's record is always there (a forecast needs it), so it is never made here. Null: nothing to read.
+function driftedSt(P, rec, M, add) {
+  if (P[rec] && Array.isArray(P[rec].st)) return [P[rec].st[0], P[rec].st[1] + add];
+  return rec === C.LEVEL ? null : [0, M.p.unit[0] * M.p.unit[0] + add];
+}
 function honestyWays(ctx, p, M) {
   const opt = ctx.optOf(M),
     rows = ctx.mine[p].map(x => x.row),
@@ -382,8 +389,9 @@ function honestyWays(ctx, p, M) {
     qs.forEach((q, j) => {
       const Pj = {...P};
       before[j].forEach((cnt, a) => {
-        const rec = a.slice(0, -3);
-        if (cnt && noise(a) && P[rec] && Array.isArray(P[rec].st)) Pj[rec] = {...P[rec], st: [P[rec].st[0], P[rec].st[1] + cnt * noise(a)]};
+        const rec = a.slice(0, -3),
+          st = driftedSt(P, rec, M, cnt * noise(a));
+        if (cnt && noise(a) && st) Pj[rec] = {...P[rec], st};
       });
       const a = C.statePredict(Pj, q.st, q.t, q.from, q.k, q.chs, q.R),
         g = C.statePredict(Pj, q.st, q.t, q.from, q.k, q.chs, 0).e,
@@ -472,6 +480,22 @@ function honestOf(ctxs, F, s, p, N, N0, build) {
   models['build-level-drift'] = modelOf(ctx, fit, {q: [0, N.q[1]], mem: N.mem}, gs);
   if (hasMem(N)) models['build-memory'] = modelOf(ctx, fit, {q: N.q, mem: null}, gs);
   return Object.fromEntries(Object.entries(models).map(([a, M]) => [a, honestyWays(ctx, p, M)]));
+}
+// The checkpoint of `honest` (its --out file) is {stamp, subjects: {subject: {player: honestOf's result}}}. The stamp names
+// what the results depend on: HONEST_CALC (raised whenever the forecasts' calculation changes) and a hash of each input
+// file's bytes. A checkpoint of another stamp (or an older file with none) is refused, never resumed.
+const HONEST_CALC = 2;
+function checkpointOf(files) {
+  const h = f => require('crypto').createHash('sha256').update(fs.readFileSync(f)).digest('hex');
+  return {calc: HONEST_CALC, export: h(files.export), folds: h(files.folds), report: h(files.report)};
+}
+// The players the report judges now, per subject: a checkpoint's other players are left out of the aggregate.
+function judgedOnly(subjects, rep) {
+  return Object.fromEntries(
+    Object.entries(subjects)
+      .filter(([s]) => rep.subjects[s])
+      .map(([s, pl]) => [s, Object.fromEntries(Object.entries(pl).filter(([p]) => rep.subjects[s].folds[p] && rep.subjects[s].folds[p].n >= RULE.min_judged))])
+  );
 }
 // The forecasts of the judged players together, per arm (per: {player: honestOf's result}): {arm: {forecasts, ways:
 // {way: {inside, share, z2, z}}, and, in answers of a block: error: [the mean error of the count, its mean square],
@@ -1162,7 +1186,7 @@ function gather(files, ends, cut) {
 if (require.main !== module) {
   module.exports = {
     ...{clearOuts, gather},
-    ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty, honestyWays, honestOf, honestSum, WAYS},
+    ...{RULE, PARTS, SEARCH, variantOf, armOf, content, unitLists, context, photoB, partsOf, modelOf, estimate, guessOf, questionOf, honesty, honestyWays, honestOf, honestSum, WAYS, driftedSt, checkpointOf, judgedOnly},
     ...{fitsWithout, foldOf, gate, holm, gatesOf, floorPts, finalOf, levelOf, anchorOf, ANCHOR, photoRef, scaleOf, ratingsGap, STANDARD, shownOf, stateText, recordOf, check, RECORD, STATE}
   };
   return;
@@ -1300,7 +1324,10 @@ if (argv[0] === '--check') {
   const rep = read(REPORT),
     {F, ctxs} = load(EXPORT, FOLDS, rep.baseline || 'v1'),
     N0 = servedToday(),
-    per = fs.existsSync(OUT) ? read(OUT) : {};
+    stamp = checkpointOf({export: EXPORT, folds: FOLDS, report: REPORT}),
+    old = fs.existsSync(OUT) ? read(OUT) : null;
+  if (old && J(old.stamp) !== J(stamp)) throw new Error('--out holds results of other inputs or of another calculation (its stamp differs): remove it to start again');
+  const per = old ? old.subjects : {};
   SUBJ(F)
     .filter(s => !ONLY || s === ONLY)
     .forEach(s => {
@@ -1310,14 +1337,16 @@ if (argv[0] === '--check') {
         .filter(p => o.folds[p].n >= RULE.min_judged && !per[s][p])
         .forEach(p => {
           per[s][p] = honestOf(ctxs, F, s, p, o.folds[p].N, N0, o.gates.on);
-          fs.writeFileSync(OUT, J(per));
+          fs.writeFileSync(OUT, J({stamp, subjects: per}));
         });
-      console.log(`== ${s}: ${Object.keys(per[s]).length} judged players`);
-      Object.entries(honestSum(per[s])).forEach(([a, x]) => console.log(`   ${a} (${x.forecasts}): ` + WAYS.map(w => `${w} ${x.ways[w].inside} ${(100 * x.ways[w].share).toFixed(1)}% z2 ${x.ways[w].z2.toFixed(2)} z ${x.ways[w].z.toFixed(2)}`).join(' | ')));
+      const now = judgedOnly(per, rep)[s];
+      console.log(`== ${s}: ${Object.keys(now).length} judged players`);
+      Object.entries(honestSum(now)).forEach(([a, x]) => console.log(`   ${a} (${x.forecasts}): ` + WAYS.map(w => `${w} ${x.ways[w].inside} ${(100 * x.ways[w].share).toFixed(1)}% z2 ${x.ways[w].z2.toFixed(2)} z ${x.ways[w].z.toFixed(2)}`).join(' | ')));
     });
   if (argv.includes('--record')) {
-    const R = read(RECORD);
-    R.honest = {ways: WAYS, subjects: Object.fromEntries(Object.keys(per).map(s => [s, honestSum(per[s])]))};
+    const R = read(RECORD),
+      now = judgedOnly(per, rep);
+    R.honest = {ways: WAYS, subjects: Object.fromEntries(Object.keys(now).map(s => [s, honestSum(now[s])]))};
     fs.writeFileSync(RECORD, J(R, null, 1) + '\n');
   }
 } else if (argv[0] === '--task') {
