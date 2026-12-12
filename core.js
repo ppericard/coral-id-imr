@@ -8772,7 +8772,7 @@
       sv: 'mc0ie9o'
     },
     fish: {
-      v: 13,
+      v: 14,
       at: '2026-12-11',
       why: "The player state's model refitted, as the corals' rules version 21 (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): the same pair of process noises as every subject, about a tenth of the level's noise of before, so a miss moves a settled level far less and its band narrows; a difficulty per photo shown, which starts from the photo's judged ease, judged tags and crop and is moved by the answers (REE-494; Pierre, 2026-12-11 15:06 Manila, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»). Both parts passed their test on players left out. The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
@@ -8783,7 +8783,7 @@
     seaslug: {
       v: 10,
       at: '2026-12-11',
-      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 13 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled, with the process noises every subject shares; their own answers still cannot tell (one player with 100 answers). The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
+      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 14 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled, with the process noises every subject shares; their own answers still cannot tell (one player with 100 answers). The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
       msg: null,
       state: true,
       sv: 'm15bz5iv'
@@ -9020,6 +9020,13 @@
       msg: null,
       state: true,
       sv: 'm13pdeql'
+    },
+    {
+      v: 13,
+      at: '2026-12-12',
+      why: "The Flounders and the Soles a look-alike pair (REE-514; docs/decisions/2026-12-12-flounders-soles-pair.md; Pierre, 2026-12-11 21:55 Manila and 2026-12-12 06:18, the FAO guide's Soleidae page): the instance's layer declares the pair, so fish.json gives each family the other as a look-alike, the sheet's replay counts a wrong pick of one for the other as a look-alike mix-up (treeReplayGen), and a change to an instance's look-alike pairs replays every player's progress (docs/rules/sheet.md D5, its look-alike pairs line). The state and its served model stay those of rules version 12. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
     },
     ...(STATE_REFIT ? [STATE_REFIT_RVS.fish] : [])
   ];

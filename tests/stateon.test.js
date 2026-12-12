@@ -111,6 +111,8 @@ test('levels.js: the level each device sees before and after, aggregates only, o
       .pop().v,
     'the last rules version before the state'
   );
+  // before: the last rules version with the state off, the one before the switch (later versions keep it on)
+  assert.ok(!C.rvState('fish', o.rvElo) && C.rvState('fish', o.rvElo + 1), 'the rules version before the switch');
   assert.strictEqual(o.shown.devices, 2, 'from 200 answers');
   assert.strictEqual(o.some.devices, 3);
   assert.strictEqual(o.changes.length, 2);

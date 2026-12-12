@@ -56,7 +56,7 @@ Pierre, 2026-12-11 21:55 Manila, after the build was put to him (his words as th
 What follows from them:
 
 - **Switched on.** `core.js` `STATE_REFIT` is true: each subject's rules end with a version that names its refitted
-  model (`RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10, `msg: null`). The sheet serves those models (`STATE_REFIT_`,
+  model (`RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10, `msg: null`). The sheet serves those models (`STATE_REFIT_`,
   `stmNow_`) and keeps the models of before beside them.
 - **The readers' scale is defined from the model, the same way for every subject** (the note's section 17.1,
   written before its numbers were computed): a level is the log-odds of a right answer, luck aside, on the subject's

@@ -912,10 +912,12 @@ to the in-memory sheet and checks the replays it serves; the app's own units gai
 
 A subject with `SUBJECTS` `structure` (the fish) has its units made from its first pool file with `curation.json`'s
 circles and pairs laid over it by `core.js` `contentApply` (`subjRpl_`; the curation read from GitHub, its structure
-entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen5:fish:<fingerprint>`,
-6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen5`, `stree4` and `svar2` are
+entries kept as `scur1:fish` with their fingerprint `structFp`, the units and the stamp as `sgen6:fish:<fingerprint>`,
+6 hours, so `fish.json` is read again only when the entries change; the cache names `sgen6`, `stree4` and `svar2` are
 bumped when what they hold changes, so no cache of an older script is read, as `sgen4` and `stree3` were before the
-scientific species; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
+scientific species; `sgen` is bumped too with a rules version that replays every player for a change of `fish.json`
+itself (a look-alike pair of the instance's layer: `sgen6` with the Flounders and the Soles, `FISH_RVS` 13), so that
+replay never reads units cached from the file before it; the units are about 560 KB for the fish and 100 KB for the sea slugs, in parts). The 15-minute
 trigger reads the curation again before the leaderboard's replays (`subjStRefresh_`), and a device whose units hold a
 stamp the sheet does not (`stn`, `sn_fish`) makes it read it at once, at most once a minute (`subjStSeen_`).
 

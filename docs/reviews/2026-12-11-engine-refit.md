@@ -326,7 +326,7 @@ typical level.
 ## 4. What this PR switches on
 
 - **The refitted models** of the three subjects, `tools/sync/src/statemodel.gs` through `switchon/served.js`, with one
-  rules version each, `msg: null`, naming the model (`sv`): `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10 (rule D5).
+  rules version each, `msg: null`, naming the model (`sv`): `RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10 (rule D5).
 - **Not switched on**: the specimen (part A), the computed guess (part B).
 - **No gate** (rule D4): no new reply field. A device reads a model only when its rules version names it (`core.js`
   `stateModelOf`), and adopts a replay only with that model (`sync.js` `replayAdopt`). From the merge until the script
@@ -690,7 +690,7 @@ of before stay in the script, byte for byte (`tools/sync/src/statemodel.gs`), be
   0.23, so the refit's fish model carries it, as the corals' does. It is on both sides of every gate above and was
   not gated by itself.
 - **The switch is one constant**, `core.js` `STATE_REFIT` (`core/rules.js`), true since section 18.5. The refit's
-  three rules versions are written beside it (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10,
+  three rules versions are written beside it (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10,
   `msg: null`, each naming its model, rule D5). False, they are in no list. True, each is the last entry of its
   subject's list. The sheet then
   serves, subject by subject, the model its rules in force name (`stateServing`, `Code.gs` `stmNow_`), and replays
@@ -1332,7 +1332,7 @@ the median over the photos (each once, its last answer in the standard format al
 
 Read in the sheet script (`tools/sync/src/replay.gs`, `answers.gs`), and held by `tests/staterefit.test.js`.
 
-- **What triggers it.** The refit's entry is the last of each subject's rules (`RVS` 21, `FISH_RVS` 13,
+- **What triggers it.** The refit's entry is the last of each subject's rules (`RVS` 21, `FISH_RVS` 14,
   `SEASLUG_RVS` 10). A device whose applied rules version is older gets a replay at its next load, save or sign-in
   (`replay_`). The 15-minute trigger replays the players listed on a leaderboard (`boardWarm_`), so a listed
   player who does not open the app is recomputed too.
@@ -1356,7 +1356,7 @@ Read in the sheet script (`tools/sync/src/replay.gs`, `answers.gs`), and held by
 - **The first thing to check after the script is deployed.**
   1. `?stm=1` answers with the three models `mc0ie9o`, `mv4nwml`, `m15bz5iv`.
   2. One coral account and one fish account with a long history are loaded on a device. Each gets a replay: its
-     row in the subject's Replayed tab reads Rules 21 (fish 13) with its full count of rows, and the Timings tab
+     row in the subject's Replayed tab reads Rules 21 (fish 14) with its full count of rows, and the Timings tab
      shows the replay inside Apps Script's time limit. The fish replay is the one to watch: it reads the fish's photo
      records (2.3 MB, cached in parts).
   3. The level each shows is inside what section 18.2 gives.
@@ -1365,7 +1365,7 @@ Read in the sheet script (`tools/sync/src/replay.gs`, `answers.gs`), and held by
   - *The script cannot be deployed* (its size, 1.53 MB, is the unverified part): no replay under the new rules was
     made anywhere. Revert the merge commit; the app goes back to the rules of before and nothing was adopted.
   - *The script is deployed and a replay fails or misbehaves*: do not take a rules version away, devices may have
-    adopted it. Append a further entry to each list (`RVS` 22, `FISH_RVS` 14, `SEASLUG_RVS` 11, `msg: null`,
+    adopted it. Append a further entry to each list (`RVS` 22, `FISH_RVS` 15, `SEASLUG_RVS` 11, `msg: null`,
     `state: true`) whose `sv` names the model of before (`mcq3aw4`, `m13pdeql`, `m1f46p06`). The sheet then serves
     those models again and replays every player under them (`core.js` `stateServing`; the case is in
     `tests/staterefit.test.js`).

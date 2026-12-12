@@ -2101,7 +2101,8 @@ entry is a paraphrase and says so. A few early answers were given only in the ch
   (Linear REE-245).
 - **14:06, reference poses.** «A vérifier dans les sources, voire faire une étude supplémentaire si besoin»; on a pose
   that depends on body shape (flatfish and rays seen from above): «oui!». Amends the 13:50 reference photos entry.
-  Applied: pending.
+  Applied: the caps, #1927 (2026-12-11 21:55-22:00 below; judging/FISH.md "The reference view"); the reference level
+  (`refLevel`) still reads the profile.
 - **14:06, REE-265's questions.** (a) the answer queue in blocks, last and alone: «ok». (b) the speed target: «Les
   optimisations doivent être valables pour tous les sujets, pas juste les poissons. On optimise l'app, pas un sujet en
   particulier». (c) the heavy state in routine checks: «Attention à ne pas vouloir impacter les cycles de
@@ -3185,6 +3186,19 @@ his remarks that answer no question are left out (the report keeps them).
   Pleuronectidae and Paralichthyidae under Flounders (Q216's rule: a label of the book is a family of its own).
   Applied: `tools/fish_source.json` (the key's label, teaching node t83), its species confirmed near Dauin (rule C8);
   the soles' eye side, which the book and the FAO guide give differently, waits in the admin's Points (rule C5).
+- **21:55-22:00, the reference view by family (REE-493, REE-275).** On the Flounders' low eases (a top view capped at
+  4, camouflage at 3): «pour les Flanders, les photos prises de dessus et camouflées, c'est normal. C'est quasiment la
+  référence en fait. En dessus, ça c'est sûr. Camouflé, alors ça peut être plus ou moins camouflé, mais donc là, il faut
+  que tu reprennes la règle parce que c'est pas une règle générale. La vue de référence, c'est une règle qui dépend des
+  genres. On a déjà, ou des familles plutôt, et on a déjà fait le tri. … ces histoires de notes maximales, c'est par
+  rapport à une vue de référence, et la vue de référence elle peut être différente de celle que tu as par défaut pour
+  les poissons en fonction des familles»; on the difficulty: «la difficulté ça va surtout être de faire la différence
+  entre un Flanders et une sole». 22:00: «la vue de référence par famille, on l'a déjà fait. … On s'était basé pas sur
+  les images, nos images, on s'était basé sur des images de référence, des sources externes». Applied: #1927, the
+  families the reference poses study's sources show from above (flatfish: Soles, Flounders; stingrays: Rays) take the
+  top view as their reference view (`tools/fish_judge.py` `TOP_VIEW`; judging/FISH.md "The reference view"); the
+  typical look reads a family's judged photos while it has fewer than 20 in play, so the Flounders are typical-look;
+  the 119 Flounder photos judged again against that view; record: docs/decisions/2026-12-11-fish-reference-view.md.
 - **09:11 to 09:27, removing the first-launch level question (REE-475; study #1902, REE-456).** On the study's choices:
   the fallback check at 40 and 60 answers, «ca on n'a plus besoin du coup»; the first cards' "Had the IMR lecture? Open
   all" box, «ca c'est independant»; the coral mystery tiles for "new" only, «C'est quoi cette exception a la noix?»;
@@ -3233,6 +3247,18 @@ his remarks that answer no question are left out (the report keeps them).
 
 ## 2026-12-12
 
+- **06:18, the Seamoths' reference view (REE-493, REE-275).** On the Seamoths, left out of the reference view for want
+  of an outside source: «Pour les Seamoths, j'avais déjà donné ma réponse. C'est que les Seamoths, elles sont toujours
+  surtout de dessus dans nos photos. Donc c'est pareil, c'est soit de dessus ou de 3/4 de dessus. Mais la pose de
+  référence, c'est forcément ça. … Les Seamoths, ils sont au sol, ils sont sur le fond de la mer. Donc en fait, on ne
+  peut pas les prendre autrement que comme ça.» Applied: #1927, Pegasidae in `tools/fish_judge.py` `TOP_VIEW` with his
+  words as the source (judging/FISH.md "The reference view"); record: docs/decisions/2026-12-11-fish-reference-view.md.
+- **06:24, no re-judge for the photos from above (REE-512).** «Non, il n'y a pas besoin de rejuger. Le jugement, il y
+  est, puisque le jugement, il a déjà établi la pose. Donc là, c'est quelque chose de programmatique … On doit juste …
+  recalculer la note sur la base des éléments qu'on a déterminés … En quoi on a besoin d'un agent de jugement pour
+  recalculer le score … alors qu'on a déjà tous les éléments de jugement?» Applied: #1927, `tools/judging_fish.py
+  refview` (`fish_judge.py` `ref_step`): in the Soles, Rays and Seamoths, each code from above typed under the one-step
+  rule gets the step back once, recorded in `judging/fish-refview.json` (judging/FISH.md "The reference view").
 - **06:24, the offer replay's two missing inputs (REE-516, REE-517).** To "should the sheet keep each pooled-statistics
   reply it serves, by its stamp?" and "should the answer record add a mark for a comeback's clock?": «si c'est garder
   des infos en plus … pour permettre de reconstruire mieux les questions passées, oui, il faut le faire». Decides: both

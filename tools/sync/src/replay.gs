@@ -191,7 +191,7 @@ function stateRpl_(sid){
 }
 // The models the script serves and replays with now ({subject: model}): STATE_MODEL_, and for a subject whose rules in
 // force name its refitted model, that model of STATE_REFIT_ (core.js stateServing, STATE_REFIT: the refit of REE-478,
-// switched on by RVS 21, FISH_RVS 13 and SEASLUG_RVS 10). A subject whose rules name the model of STATE_MODEL_ gets that one.
+// switched on by RVS 21, FISH_RVS 14 and SEASLUG_RVS 10). A subject whose rules name the model of STATE_MODEL_ gets that one.
 function stmNow_(){ return CORE_.stateServing([STATE_MODEL_, STATE_REFIT_]); }
 // A subject's photo records as the state reads them (core.js statePhotoMap: {file: [taxon, observation]}, the taxon
 // down to its confirmed one, stateTaxon), from its content files on GitHub main (core.js statePmFiles: the corals'
@@ -296,10 +296,12 @@ function mainJson_(file){
 // it (core.js contentApply, the app's own function), and {gen, st} carries its structure stamp (core.js structStamp: ''
 // while nothing changes the base). curation.json is read from main, the full file (the players' copy is written only at
 // deploy); its structure entries alone are kept (scur1: {fp, c}, fp their fingerprint, core.js structFp), and the units
-// under that fingerprint (sgen5:<subject>:<fp>), so fish.json is read again only when they change, or after 6 hours.
+// under that fingerprint (sgen6:<subject>:<fp>), so fish.json is read again only when they change, or after 6 hours.
 // The cache keys carry a number (SGEN_, STREE_, SVAR_), raised whenever what is cached changes shape, so a value an
-// older script cached is never read by this one (sgen5 and stree4: the units and the tree with the species by their
-// scientific names, core.js treeSpUnits 'sci'; the variant table is unchanged, a species unit has no exam yet).
+// older script cached is never read by this one (stree4: the tree with the species by their scientific names, core.js
+// treeSpUnits 'sci'; the variant table is unchanged, a species unit has no exam yet). SGEN_ is raised too when a rules
+// version replays every player for a change of the units' file itself (a look-alike pair the instance's layer adds to
+// fish.json), so that replay reads the file it was made for, not units cached from the file before it.
 // The curation is read again by the 15-minute trigger (subjStRefresh_) and at once when a device says a stamp the sheet
 // does not hold (replays_ stn, at most once a minute), so a Publish reaches the replays within 15 minutes. null when the
 // curation or the file cannot be read: no replay then (never the base's structure in place of the editor's), the app
@@ -337,7 +339,7 @@ let CURF_ = null;
 // observations, from the pool files with the structure laid over), kept under the same fingerprint (SVAR_, about 330 KB
 // in parts), so the replay takes a learned mark away from the log (subjVar_, rplMake_; rules D8, D9); not made (a file
 // unreadable): the units made again at the next call.
-const SGEN_ = 'sgen5:', STREE_ = 'stree4:', SVAR_ = 'svar2:';
+const SGEN_ = 'sgen6:',STREE_ = 'stree4:', SVAR_ = 'svar2:';
 // The cache key's subject: its id, with a mark when the sheet keeps it in the scheme's spelling (core.js idSwitched), so what
 // a script cached for it in the ids of before the switch is never read after it (and the mark of a later switch moves its keys).
 const ckey_ = S => S.id + (CORE_.idSwitched(S.id) ? '~s' : '');

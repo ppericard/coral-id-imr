@@ -355,7 +355,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`)
   beside `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`, true since 2026-12-11 (Pierre,
   21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien»): each subject's rules end with a
-  version that names its refitted model (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 13, `SEASLUG_RVS` 10), and the sheet
+  version that names its refitted model (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10), and the sheet
   serves and replays with the model each subject's rules name (`stateServing`, `Code.gs` `stmNow_`). Every player is
   replayed from the first answer of their log, silently (`tests/staterefit.test.js`). Going back is a further
   version that names the models of before, never a version taken away. The first-launch priors are read from the
