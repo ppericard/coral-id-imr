@@ -263,7 +263,7 @@ test('missing(): a species says what its exam waits for', () => {
 // the full replay keeps it (core.js bxStep, bxQualifies): the bar a variable, the photos shown from the records' s.ps.
 const T0 = Date.UTC(2026, 10, 10, 0, 0), // 08:00 in Dauin (UTC+8), the first day
   day = ms => C.bxDay(T0 + ms),
-  A = 's:a';
+  A = 'fish:species:a';
 function deviceOf() {
   const {e} = fish(),
     bar = {v: 0.9};
@@ -303,7 +303,7 @@ test('the box on the device, as the replay keeps it: two days, never-shown photo
   E.ask({f: 'q2', ms: 2000});
   assert.strictEqual(E.bx(), -(day(2000) + 2));
   // A photo already shown, on any unit (its s.ps), does not qualify; an exam question does, whatever its photo.
-  E.e.ctx.P['s:other'] = {ps: {seen1: [2, 1]}};
+  E.e.ctx.P['fish:species:other'] = {ps: {seen1: [2, 1]}};
   E.ask({f: 'seen1', ms: DAY + 1000});
   assert.strictEqual(E.bx(), -(day(2000) + 2), 'a seen photo: still waiting');
   E.ask({f: 'seen1', ms: DAY + 2000, exq: true});
@@ -312,12 +312,12 @@ test('the box on the device, as the replay keeps it: two days, never-shown photo
 
 test('the box on the device: a species given as the answer for another is unticked, a family has no box', () => {
   const D = deviceOf();
-  D.e.ctx.P['s:b'] = {ok: 3, ko: 0, bx: 1};
-  D.ask({ok: 0, f: 'p1', ms: 1000, c: 's:b'}); // A shown, s:b given
-  assert.strictEqual(D.bx('s:b'), undefined, 'the species given: its box goes (rule L9: given for another)');
-  D.e.ctx.P['f:Wrasses'] = {ok: 9, ko: 0};
-  D.ask({n: 'f:Wrasses', f: 'p2', ms: 2000});
-  assert.strictEqual(D.bx('f:Wrasses'), undefined, 'a family: no box');
+  D.e.ctx.P['fish:species:b'] = {ok: 3, ko: 0, bx: 1};
+  D.ask({ok: 0, f: 'p1', ms: 1000, c: 'fish:species:b'}); // A shown, s:b given
+  assert.strictEqual(D.bx('fish:species:b'), undefined, 'the species given: its box goes (rule L9: given for another)');
+  D.e.ctx.P['fish:family:Wrasses'] = {ok: 9, ko: 0};
+  D.ask({n: 'fish:family:Wrasses', f: 'p2', ms: 2000});
+  assert.strictEqual(D.bx('fish:family:Wrasses'), undefined, 'a family: no box');
 });
 
 test('grpLearn: a right answer that passes the group learns the whole set together, and nothing outside it', () => {
@@ -330,13 +330,13 @@ test('grpLearn: a right answer that passes the group learns the whole set togeth
   assert.deepStrictEqual(learn(S[1]), [], 'one box not ticked: nothing learned');
   assert.ok(S.every(n => !e.ctx.P[n].mx));
   e.ctx.P[S[0]].bx = 1;
-  e.ctx.P['f:other'] = {ok: 9, ko: 0};
+  e.ctx.P['fish:family:other'] = {ok: 9, ko: 0};
   assert.deepStrictEqual([...learn(S[1])].sort(), [...S].sort());
   S.forEach(n => {
     assert.ok(e.ctx.P[n].mx, `${n} learned`);
     assert.ok(!('ex' in e.ctx.P[n]), `${n}: its exam record gone`);
   });
-  assert.ok(!e.ctx.P['f:other'].mx);
+  assert.ok(!e.ctx.P['fish:family:other'].mx);
   assert.deepStrictEqual(learn(S[1]), [], 'learned: out of the set, nothing more');
   // A family has no group exam.
   assert.deepStrictEqual(learn(e.G[cn[0]].parent), []);
