@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v299 (2026-12-12)
+
+The core block's `phasePair` becomes `phaseExamples`, and gains `comparePair` (`core.js`; Pierre, 2026-12-11 14:15 Manila, REE-489: «Pas super exemple pour comparer, avec une photo bleue et une photo plus "normale"», and 14:37 on the look-alikes card: «Même remarque que tout à l'heure»; rule P8): the two photos of the juveniles and phases card and of the look-alikes card are chosen to compare, from the photo records' judged ease and tags, with `lookGap` its one measure of how far apart two photos' tags are. The functions are the app's cards' only: the sheet script calls none of them, and nothing it does changes. No rules version (rule D5), no gate (rule D4)
+
 ## v298 (2026-12-12)
 
 The core block gains `idOf`, which builds a unit id `subject:rank:Key` from its three parts and refuses a part that breaks the id grammar, and the id's path form, `idPath` and `idOfPath` (the three parts joined by `/`, for a file path or an address): the first step of the switch to the new ids everywhere, the tools included (REE-256; Pierre, 2026-12-11 21:55 Manila: «il faut que ça soit les nouveaux identifiants partout pareil»). New functions only: the sheet script calls none of them, and nothing it does changes. No rules version (rule D5), no gate (rule D4)
