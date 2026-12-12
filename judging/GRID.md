@@ -30,8 +30,8 @@ file and the tool are what is applied.
 
 | | Fish | Sea slugs | Corals |
 | --- | --- | --- | --- |
-| Reference pose (`p`) | the profile: the flank faces the camera | from above, from the side or both together (dorsal, lateral, dorso-lateral) | by view: the whole colony (or mushroom coral), its form readable; in a close-up, the structure its genus is told by, facing the camera, readable |
-| Off the pose | oblique `o`, no cap; head-on `h`, tail `t` and top `d` views at most 4 | dorsal and dorso-lateral `o` are good views and cap nothing; head-on and rear at most 4; ventral `v` at most 3 | oblique `o`, no cap |
+| Reference pose (`p`) | the profile: the flank faces the camera; from above (`d`) for flatfish and stingrays, by the external sources, and seamoths, by Pierre (FISH.md "The reference view") | from above, from the side or both together (dorsal, lateral, dorso-lateral) | by view: the whole colony (or mushroom coral), its form readable; in a close-up, the structure its genus is told by, facing the camera, readable |
+| Off the pose | oblique `o`, no cap; head-on `h`, tail `t` and top `d` views at most 4 (for flatfish, stingrays and seamoths, the side view `p` instead of `d`) | dorsal and dorso-lateral `o` are good views and cap nothing; head-on and rear at most 4; ventral `v` at most 3 | oblique `o`, no cap |
 | Key characters | the family's shape and pattern plain to see | rhinophores and gills showing (flag `f` when withdrawn or hidden) | by view: the growth form in a colony view; the corallite or septal structure in a close-up |
 
 The coral lines follow the view, with no family exception (rule S1); BRIEF.md "Ease: 1 to 5" spells them out. A close-up
