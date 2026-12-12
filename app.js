@@ -2378,8 +2378,6 @@ const isBenthic = n => !onList(n) && BENTHIC_U.includes(n) && !!GX(n);
 //   load(S)     its data before its pages open (the corals: data.json; a tree subject: treeLoad)
 //   get         a tree subject's files ({f, ph, gm}), read through the fish engine (treeAt)
 //   doorsFirst  Home's doors drawn before data.json, in the corals' words (beforeData)
-//   pick        its line in the welcome tour's subject pick (tour.js)
-//   tour        the tour's words where they differ for it (tour.js words)
 //   slate()     the units the games teach and progress counts (corals: core.js slateOf, starred last; fish: every family)
 //   scale()     the units the global progress % counts when they are more than the slate (corals: core.js gameOf, the
 //               slate and the bonus genera, for every player, opted in or not: rule L6); the slate if absent
@@ -2679,8 +2677,6 @@ const UNITS = {
     load: () => Promise.resolve(),
     // Home's doors drawn before data.json, the band's photos once it is in (beforeData).
     doorsFirst: true,
-    // Its line under its name where a new player picks the subject to start with (tour.js pick).
-    pick: `The coral genera of the ${ORG.slate}, as on ReefCloud photos.`,
     slate: () => slateOf(DATA),
     // The one 45-genus scale of the global progress (rule L6; docs/decisions/2026-11-21-coral-one-scale.md): the slate
     // and the bonus genera, for every player, opted in or not; the slate's own % is the IMR slate score.
@@ -2800,14 +2796,11 @@ const UNITS = {
       trail: () => ({stops: BASICS_TRAIL_F, at: BASICS_AT_F, turn: 2})
     },
     // Home's words for a subject with no tool of its own yet (home.js viewHome, viewFishKey; the corals' are the page's
-    // own): need, what Identify names; before, when the Learn door is for; when, title, desc, btn, soon: the Identify
-    // door's; key, the key's page line; learn, practice: the Learn door's two lines where they are not the fish's.
+    // own): play, the quiz door's title; need, what Identify names; btn, soon: the Identify tile's name and its tag
+    // (the key's page title); key, the key's page line.
     door: {
+      play: 'Name the reef fish',
       need: 'a fish on a survey video, or one you photographed on a dive',
-      before: 'EventMeasure or your next dive',
-      when: 'In EventMeasure<span class="wide"> · or a photo from your dive</span>',
-      title: 'Identify a fish',
-      desc: `The Fish ID Key is on its way: it will help you name the fish on the ${ORG.short} survey videos, or in your own photos.`,
       btn: 'Fish ID Key',
       soon: 'Coming soon',
       key: `A key to name the fish on the ${ORG.short} survey videos and in your own photos, as the Coral ID Key does for corals.`
@@ -2822,22 +2815,6 @@ const UNITS = {
     home: S => treeHome(S.id).then(() => fishCached().then(c => c && treeLoad(S.id))),
     // Between the two: the units on their first photos only (dataPartial).
     partial: () => !!TREERAW && !TREERAW.full,
-    pick: `The reef fish families, as on the ${ORG.short} survey videos.`,
-    // The welcome tour's words for its steps on this subject (tour.js words; the corals' are the steps' own): {t, d}, d a
-    // text or a function of "Tap" / "Click". Fish have one game for now (SUBJECTS pages) and their key is coming soon.
-    tour: {
-      doors: {
-        d: 'Learn & practise while you learn the families. Identify when you need to name a fish on a survey video, or one you photographed on a dive: its key is coming soon.'
-      },
-      games: {
-        t: 'The fish quiz',
-        d: 'Practice in the menu opens the quiz: name the family from photos. Its look-alikes come in as you get a family right.'
-      },
-      progress: {
-        d: tap =>
-          `Each family fills up as you get it right on harder photos, then a surprise exam in the quiz makes it learned. ${tap} to see every family in the game: a ? for each one you have not met yet.`
-      }
-    },
     // The cards that tell a player about the subject, one per way it opens (core.js SUBJECTS open; progress.js subjHello:
     // once per device, at a calm moment on Home). group: the invitation to test the fish beta, for the players of its
     // group only (docs/decisions/2026-11-18-decisions-from-app-comments.md). all: the same invitation to every player
@@ -3118,31 +3095,12 @@ const UNITS = {
       card: 'Rhinophores, gills, cerata, flaps: the parts the ID marks name, on drawings and real photos.',
       trail: () => ({stops: BASICS_TRAIL_S, at: BASICS_AT_S, turn: 1})
     },
-    door: {
-      before: 'your next dive',
-      // Home's Learn and Practice lines (home.js; the fish's are written there)
-      learn: 'The genera by family, in their taxonomic groups',
-      practice: 'Name the genus from photos'
-    },
+    // Home's quiz door title (home.js; the fish's door has the same member).
+    door: {play: 'Name the sea slugs'},
     land: true,
     // Its files (treeHome, treeLoad), small: no first photos, Home waits for both. Unversioned (beta, its group only): the
     // service worker revalidates them and never holds them in its shell for the players who cannot open it.
     get: {f: () => json('seaslug.json'), gm: () => json('seaslug-game.json')},
-    pick: 'The sea slugs of the Philippines, nudibranchs first, by their scientific names.',
-    tour: {
-      doors: {
-        t: 'Learn & practise',
-        d: 'Learn the sea slug genera, by their scientific names, then train your eye on photos.'
-      },
-      games: {
-        t: 'The sea slug quiz',
-        d: 'Practice in the menu opens the quiz: name the genus from photos.'
-      },
-      progress: {
-        d: tap =>
-          `Each genus fills up as you get it right on harder photos, then a surprise exam in the quiz makes it learned. ${tap} to see every genus in the game: a ? for each one you have not met yet.`
-      }
-    },
     // The invitation to the players of its group (progress.js subjHello; the fish beta's card, in its words).
     hello: SEA_HELLO,
     about: {
@@ -3783,7 +3741,7 @@ const MODES = {
     ['fishkey', 'Fish ID Key', 'Coming soon']
   ]
 };
-const MODE_LABEL = {learn: 'Learn tools', identify: 'Ways to identify', practice: 'Practice modes'};
+const MODE_LABEL = {learn: 'Learn tools', identify: 'Ways to identify', practice: 'Quiz modes'};
 // Which tab of MODES a hash belongs to: key leaves and groups count as the key, genus sheets as Genera, pairs as Look-alikes.
 function modeOf(h) {
   return h.startsWith('sheet-') ? 'units' : h.startsWith('cmp') ? 'cmp' : h.split('|')[0];
@@ -3880,7 +3838,7 @@ addEventListener('hashchange', () => {
   if (typeof s.d === 'number') pageDepth = s.d;
   else history.replaceState({...s, d: ++pageDepth}, '');
 });
-// Cards (docs/DESIGN.md "Cards", the Medallion design; docs/ARCHITECTURE.md "Welcome tour"): every card over the page
+// Cards (docs/DESIGN.md "Cards", the Medallion design; docs/ARCHITECTURE.md "Welcome card"): every card over the page
 // comes from cardShow, which owns the .unlock overlay (a labelled dialog, the focus kept inside and given back, closed by
 // route() through ulClose), its keys and, on close, the question's clock (qclockAgain); one at a time stays the callers'.
 // o: kind (CARD_KINDS), cls, kick, title (HTML; else the body's first h3, else label), body, photo (a genus band),
@@ -4055,13 +4013,12 @@ function cardRing(pct, was) {
   return `<svg class="ulring" viewBox="0 0 64 64"><circle class="tr" cx="32" cy="32" r="26"/>${was != null && was !== pct ? arc(was, 'gh') : ''}${pct > 0 ? arc(pct, 'ar') : ''}<text x="32" y="38.5" text-anchor="middle">${pct}%</text></svg>`;
 }
 // The first page opened from Home in a visit (docs/ARCHITECTURE.md "First page from Home"), so the tiers follow real
-// use: one 'fromhome' event, to (core.js pageName), s since Home was drawn, w the loading bar seen, tr the tour ran this
-// visit (pages its steps open do not count).
+// use: one 'fromhome' event, to (core.js pageName), s since Home was drawn, w the loading bar seen, tr the welcome card
+// was shown this visit (welcome.js sets toured; the key is still called tr in the sheet).
 let HOME_AT = 0,
   homeLeft = false,
   toured = false;
 function fromHome(h, nt) {
-  if (document.getElementById('tour')) return void (toured = true);
   if (homeLeft || !HOME_AT || (routeFrom !== '' && routeFrom !== 'home') || !h || h === 'home') return;
   homeLeft = true;
   ev('fromhome', {
@@ -4276,9 +4233,9 @@ function pageHelp() {
     $helpbox.innerHTML =
       (h2 ? `<h3>${esc(h2.textContent)}</h3>` : '') +
       intro.map(x => x.outerHTML).join('') +
-      // The tour needs the data (tour.js): not offered on Home's doors drawn before it (beforeData).
-      (window.tour && DATA
-        ? '<p class="note htour"><button type="button" class="linkish" data-tour>Replay the welcome tour</button></p>'
+      // The welcome card needs the data (welcome.js): not offered on Home's doors drawn before it (beforeData).
+      (window.welcomeShow && DATA
+        ? '<p class="note htour"><button type="button" class="linkish" data-tour>Show the welcome card again</button></p>'
         : '') +
       helpEnd();
     $help.hidden = false;
@@ -4313,7 +4270,7 @@ new MutationObserver(() => {
 document.getElementById('signb').onclick = e => {
   e.stopPropagation();
   if (syncTrouble()) setOpen(true);
-  else signinNudge(false, false);
+  else signinNudge();
 };
 {
   const rb = document.getElementById('reset');
@@ -4538,7 +4495,7 @@ const json = u =>
   getR(u)
     .then(okJson)
     .catch(softFail(u.replace(/\?.*/, ''), {}));
-// The page's later scripts (home.js, tour.js...) must be in before the first route: a fast or cached data.json could
+// The page's later scripts (home.js, welcome.js...) must be in before the first route: a fast or cached data.json could
 // otherwise arrive first and open the Learn page instead of Home.
 // index.html runs the scripts through its loader (retries on an unstable line): window.BOOT says they have all run.
 const domReady =
@@ -4755,7 +4712,7 @@ Promise.all([
     EARLY && atHome(hashNow()) ? homeAgain() : route();
     started();
     if (CUR_KEPT) curRefresh();
-    if (window.tourFirst) tourFirst();
+    if (window.welcomeFirst) welcomeFirst();
     // Then the other tiers in the background, one after the other: the quiz, the photos of its next questions (planned
     // now, so the quiz opens at once; a player already in the quiz or a duel gets theirs topped up), My progress (with
     // the leaderboard and the achievement shares, so their pages open at once), the rest.

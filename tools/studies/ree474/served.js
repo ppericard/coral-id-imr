@@ -19,6 +19,7 @@ const C = require(path.join(REPO, 'core.js'));
 const J = require(path.join(REPO, 'admin-journey-pure.js'));
 
 const CHECK = [50, 100, 200, 500, 1000, 1500, 2000];
+const WINDOWS = {early: [201, 300], late: 100}; // the note's 1.11: answers 201-300 against the last 100 (learnfit.py's)
 const PTS = C.ELO_SHOW ? C.ELO_SHOW.P : 400 / Math.LN10; // Elo-type points per logit of the readers' scale
 const mean = a => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
@@ -132,9 +133,19 @@ function deviceOf(xs, S, liveRow) {
     const e = C.eloShow(c.th, c.sc);
     if (!low || e < low.elo) low = {at: i, elo: e};
   });
+  // the windows fixed before the re-run on whole histories (the note's 1.11): the mean level and half-width over answers
+  // 201 to 300 and over the last 100, and the rise between them; none when the device has under 400 answers
+  const win = ks => {
+    const cs = ks.map(k => at[k]).filter(Boolean);
+    return cs.length ? {elo: Math.round(mean(cs.map(c => C.eloShow(c.th, c.sc)))), half: Math.round(mean(cs.map(c => (PTS * 1.96 * Math.sqrt(Math.max(0, c.v))) / c.k)))} : null;
+  };
+  const range = (a, b) => Array.from({length: Math.max(0, b - a + 1)}, (_, i) => a + i);
+  const early = n >= WINDOWS.early[1] + WINDOWS.late ? win(range(...WINDOWS.early)) : null,
+    late = early ? win(range(n - WINDOWS.late + 1, n)) : null;
   return {
     answers: n,
     units,
+    windows: early && late ? {early, late, rise: late.elo - early.elo} : null,
     first: typeof xs[0].row[8] === 'number' ? xs[0].row[8] : null,
     start: end.sc ? C.eloShow(end.sc[1], end.sc) : null,
     low,
@@ -146,7 +157,7 @@ function deviceOf(xs, S, liveRow) {
 }
 
 if (require.main !== module) {
-  module.exports = {slim, curveOf, infoOf, floorOf, deviceOf, CHECK, PTS};
+  module.exports = {slim, curveOf, infoOf, floorOf, deviceOf, CHECK, PTS, WINDOWS};
   return;
 }
 const argv = process.argv.slice(2);
@@ -177,7 +188,8 @@ const report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last
   devs.forEach(d =>
     console.log(
       `   n ${String(d.answers).padStart(5)} first ability ${d.first} units ${d.units} info ${d.info === null ? '-' : d.info.toFixed(4)} floor +-${d.floor} start ${d.start} low ${d.low ? d.low.elo + ' at ' + d.low.at : '-'} | ` +
-        d.points.map(c => `${c.at}: ${c.elo} +-${c.half} units ${c.units >= 0 ? '+' : ''}${c.units}`).join(' | ')
+        d.points.map(c => `${c.at}: ${c.elo} +-${c.half} units ${c.units >= 0 ? '+' : ''}${c.units}`).join(' | ') +
+        (d.windows ? ` | windows ${d.windows.early.elo} +-${d.windows.early.half} -> ${d.windows.late.elo} +-${d.windows.late.half} rise ${d.windows.rise}` : '')
     )
   );
 });

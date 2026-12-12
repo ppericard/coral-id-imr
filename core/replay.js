@@ -111,14 +111,17 @@
   // served (a device); the sheet's replay moves nothing it serves either, so it passes fix too.
   // A subject's photo records as stateOpt reads them, from parsed content files: {file: [taxon, observation]} for any
   // object with a file name f (its taxon as the state reads it, stateTaxon: its ct, the deepest confirmed, else '';
-  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning.
+  // its observation obsKey(o), '' for none: the photo itself), the first record of a file winning. A record that
+  // carries descriptor fields has them third (ability.js statePhotoRec: what a level's descriptor prior reads).
   function statePhotoMap(docs) {
     const out = {};
     const walk = x => {
       if (Array.isArray(x)) return x.forEach(walk);
       if (!isObj(x)) return;
-      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__')
-        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : ''];
+      if (typeof x.f === 'string' && x.f && !Object.prototype.hasOwnProperty.call(out, x.f) && x.f !== '__proto__') {
+        const d = statePhotoRec(x);
+        out[x.f] = [stateTaxon(x), x.o ? obsKey(x.o, x.f) : '', ...(d ? [d] : [])];
+      }
       Object.keys(x).forEach(k => typeof x[k] === 'object' && x[k] && walk(x[k]));
     };
     (docs || []).forEach(walk);
@@ -183,9 +186,11 @@
         stateKeys(
           String(r[2]),
           fmtOf(String(r[5] || ''), split(r[10]).length),
-          split(r[6]).map(f => rec(f)[0])
+          split(r[6]).map(f => rec(f)[0]),
+          split(r[6])
         ),
-      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))]
+      ph: r => [...new Set(split(r[6]).map(f => obsKey(rec(f)[1], f)))],
+      ...(statePriored(M) ? {desc: r => stateDesc(split(r[6]).map(f => rec(f)[2]))} : {})
     };
   }
   // The epoch of a record's fallback window: its last reset (wt), else the answer's time.
@@ -433,6 +438,7 @@
             M: o.state.M,
             keys: o.state.keys ? o.state.keys(r) : {},
             ph: o.state.ph ? o.state.ph(r) : fs,
+            ...(o.state.desc ? {desc: o.state.desc(r)} : {}),
             c: startChoiceAt(own(starts, id), r[1]),
             fix: !!o.state.fix,
             cell: fmtCell(mode, chs.length, fs.length, String(r[18] || '')),

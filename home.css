@@ -169,18 +169,16 @@
   --bad: #b23a2a;
   filter: brightness(0.88);
 }
-/* Home: two entry doors (Learn & practise, Identify), side by side, stacked on narrow screens. */
+/* Home: one Play door, the quiz first and central (REE-488 step 2; Pierre, 2026-12-11 14:05: «il faut mettre en avant le
+   quiz» and 14:49, mockup A), and the support tiles under it (Learn, Identify, My progress). One Home for every player. */
 .hdoors {
   margin-top: 10px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
 }
 @media (min-width: 600px) {
   .hdoors {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-top: 18px;
-    gap: 18px;
   }
 }
 .hdoor {
@@ -234,11 +232,24 @@
   object-fit: cover;
   display: block;
 }
+/* The quiz's own question over the photos (the band is the quiz, not an illustration of Learn): a --scrim pill with
+   --on-photo text, the tokens for text over a photo (docs/DESIGN.md "Colour"). */
+.hdask {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  padding: 4px 12px;
+  border-radius: var(--pill);
+  background: var(--scrim);
+  color: var(--on-photo);
+  font: 700 var(--fs-l) / 1.1 var(--display);
+  pointer-events: none;
+}
 .hdbody {
   display: flex;
   flex-direction: column;
   flex: 1;
-  padding: 8px 14px 12px;
+  padding: 8px 14px 8px;
 }
 @media (min-width: 600px) {
   .hdbody {
@@ -253,7 +264,7 @@
   letter-spacing: 0.06em;
   color: var(--accent);
 }
-/* The What I learn link on the Learn door's kicker row (home.js; progress.js learnCard), at its right end. */
+/* The What I learn link on the Play door's kicker row (home.js; progress.js learnCard), at its right end. */
 .hdwhen:has(.hdwil) {
   display: flex;
   align-items: baseline;
@@ -280,7 +291,7 @@
   }
 }
 .hddesc {
-  margin: 0 0 16px;
+  margin: 0 0 8px;
   color: var(--muted);
   font-size: var(--fs-s);
   line-height: 1.35;
@@ -288,143 +299,105 @@
 }
 @media (min-width: 600px) {
   .hddesc {
+    margin-bottom: 16px;
     font-size: var(--fs-m);
     line-height: 1.45;
   }
 }
-.hdacts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: auto;
-}
-@media (min-width: 600px) {
-  .hdacts {
-    gap: 10px;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  }
-}
-.hdbtn {
-  display: block;
-  padding: 9px 12px;
-  border: 1.5px solid var(--accent);
+/* The page's one filled button, the way into the quiz: full width of the door, the display face at --fs-xl. */
+.hdoor .hdplay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  align-self: stretch;
+  margin-top: 10px;
+  min-height: 56px;
   border-radius: var(--r);
-  color: var(--ink);
-  text-decoration: none;
-  transition:
-    background 0.2s,
-    box-shadow 0.2s;
-}
-@media (min-width: 600px) {
-  .hdbtn {
-    padding: 12px 16px;
-  }
-}
-.hdbtn b {
-  display: block;
   font-family: var(--display);
-  font-size: var(--fs-l);
+  font-size: var(--fs-xl);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+.hdoor .hdplay svg {
+  flex: none;
+}
+/* The support tiles (Learn, Identify, My progress): three equal tiles under the door, two when the subject has no key. */
+.hsup {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.hsup.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 10px 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+.hs .hsi {
   color: var(--accent);
 }
-@media (min-width: 600px) {
-  .hdbtn b {
-    font-size: var(--fs-xl);
-  }
-}
-/* The "soon" tag on a door whose key is not built (home.js: the subject's declared UNITS door.soon). */
-.hdsoon {
-  display: inline-block;
-  margin-left: 8px;
-  padding: 1px 7px;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
+.hs b {
   font-size: var(--fs-s);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  vertical-align: 0.15em;
-  color: var(--accent);
 }
-.hdbtn b em {
-  font-style: normal;
-  opacity: 0.6;
-  margin-right: 2px;
-}
-.hdbtn small {
-  display: none;
+.hs small {
   color: var(--muted);
-  font-size: var(--fs-s);
-  line-height: 1.3;
-  margin-top: 2px;
+  font-size: var(--fs-xs);
+  line-height: 1.25;
 }
-@media (min-width: 600px) {
-  .hdbtn small {
-    display: block;
+@media (hover: hover) {
+  .hs:hover {
+    border-color: var(--accent);
+    box-shadow: var(--shadow-hover);
   }
 }
-.hdbtn:hover {
-  box-shadow: var(--shadow-hover);
-}
-.hdbtn.main {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.hdbtn.main b,
-.hdbtn.main small {
-  color: var(--accent-ink);
-}
-.hdbtn.main small {
-  opacity: 0.85;
-}
-.hdbtn.main b em {
-  opacity: 0.7;
-}
-
-/* Phone base (mobile-first); larger screens restore below. */
-.hddesc {
-  margin-bottom: 8px;
-}
-
 @media (min-width: 600px) {
-  .hddesc {
-    margin-bottom: 16px;
+  .hsup {
+    gap: 18px;
+    margin-top: 18px;
   }
-}
-
-/* Phones: both doors on the first screen (Pierre, 2026-10-31): thinner art band, buttons side by side without their subtitles. */
-
-.hdart.rc > img {
-  object-position: 50% 50%;
-}
-/* Phone base (mobile-first); larger screens restore below. */
-.hdart.rc {
-  aspect-ratio: 4/1;
-}
-
-@media (min-width: 600px) {
-  .hdart.rc {
-    aspect-ratio: auto;
+  .hs {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-content: center;
+    column-gap: 12px;
+    padding: 14px 18px;
+    text-align: left;
   }
-}
-
-/* Desktop: the art grows with the window height (up to a near 3:2 band), so the doors fill the first screen instead of leaving its lower half empty. */
-@media (min-width: 600px) {
-  .hdart {
-    aspect-ratio: auto;
-    height: clamp(170px, calc(100dvh - 520px), 280px); /* an illustration: the buttons carry the door (Pierre, 2026-11-03) */
+  .hs .hsi {
+    grid-row: span 2;
+  }
+  .hs b {
+    font-size: var(--fs-m);
+  }
+  .hs small {
+    font-size: var(--fs-s);
   }
 }
 
 /* Home fits one screen (Pierre, 2026-11-03: the credits footer pushed Home below the fold, and the doors had fixed
-   heights whatever the screen). The page column (.wrap) is at least the screen above the phone tab bar; the doors and the
+   heights whatever the screen). The page column (.wrap) is at least the screen above the phone tab bar; the door and the
    one-line credit grow to fill it, never shrink. A screen too short even for that (320 x 568) scrolls; nothing is
    squeezed or hidden.
-   Learn & practise is the primary door, Identify the secondary one (Pierre, 2026-11-03: Identify serves mostly the IMR
-   RAs doing data analysis, every player learns and practises). On phones the Learn photos (4 x 2 tiles) are an
-   illustration (84 px up to a quarter of the screen), the Learn and Practice buttons are full-width rows with the tab bar's
-   icon and their purpose, and take the height left (60 to 112 px each); Identify is one compact row: a small ReefCloud photo beside its one-line kicker, its
-   title and its button (its description shows from tablets up). Tablets and desktops: Learn gets the wider column (3:2).
-   Practice is the one filled button of the page; Identify's is outlined. */
+   The quiz is the central action (Pierre, 2026-12-11): on phones the photo band (4 x 2 tiles) takes the height left
+   (84 px up to 28% of the screen), then the title, one line and the Play button; under the door, three small tiles.
+   Tablets and desktops: the band beside the title, the line and the button. */
 body:has(.home-page) main {
   flex: 1 0 auto;
   display: flex;
@@ -436,124 +409,54 @@ body:has(.home-page) main {
   display: flex;
   flex-direction: column;
 }
+/* The door hugs its content: the band's height is what the screen leaves (the rest of the page is about 512 px at 640 tall),
+   up to the cap, set here rather than by stretching the door (an empty band above and below the text). */
 .hdoors {
-  flex: 1 0 auto;
-  grid-template-rows: 1fr auto;
+  flex: none;
 }
 .hdoor {
   overflow: clip; /* not a scroll container: a door is never shrunk below its content */
 }
-.hdoor.learn .hdart {
-  flex: 1000 0 84px; /* the height left goes here first (1000 : 1), up to the cap; past it, to the buttons */
+.hdoor.play .hdart {
+  flex: none;
+  height: clamp(84px, calc(100svh - 512px), 28svh);
   aspect-ratio: auto;
   min-height: 84px;
-  max-height: 28svh; /* an illustration, never more than about a quarter of the screen */
+  max-height: 28svh; /* an illustration, never more than about a quarter of the screen: the landscape tiles below are tuned to it */
   container-type: size;
 }
-.hdoor.learn .hdtiles {
+.hdoor.play .hdtiles {
   grid-template-rows: minmax(0, 1fr);
 }
-.hdoor.learn .hdtiles img:nth-child(n + 5) {
+.hdoor.play .hdtiles img:nth-child(n + 5) {
   display: none;
 }
-/* With the subject switch above the doors (every player since fish opened to all, Q158), the band gives up the switch's
+/* With the subject switch above the door (every player since fish opened to all, Q158), the band gives up the switch's
    height on the shortest phones, so Home stays one screen (rule U2; 360 x 640). Phones only: tablets and desktops keep
    their band (Codex review #650). */
 @media (max-width: 599.98px) {
-  .home-page:has(.hsubj) .hdoor.learn .hdart {
-    flex-basis: 48px;
+  .home-page:has(.hsubj) .hdoor.play .hdart {
+    height: clamp(48px, calc(100svh - 512px), 28svh);
     min-height: 48px;
   }
 }
 /* A second row of tiles once the band is tall enough for square-ish tiles. */
 @container (min-height: 150px) {
-  .hdoor.learn .hdtiles {
+  .hdoor.play .hdtiles {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
-  .hdoor.learn .hdtiles img:nth-child(n + 5):nth-child(-n + 8) {
+  .hdoor.play .hdtiles img:nth-child(n + 5):nth-child(-n + 8) {
     display: block;
   }
 }
-.hdoor.learn .hdbody {
+.hdoor.play .hdbody {
   flex: 1 0 auto;
-}
-.hdoor.learn .hddesc {
-  display: none; /* the buttons say what each step is */
-}
-.hdoor.learn .hdacts {
-  flex: 1 0 auto;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: minmax(56px, 1fr);
-}
-/* Learn and Practice: the door's real content, the tab bar's icon beside the label and its one-line purpose. */
-.hdbtn:has(.hdi) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-content: center;
-  align-items: center;
-  column-gap: 12px;
-  padding: 10px 14px;
-}
-.hdbtn .hdi {
-  grid-row: span 2;
-  color: var(--accent);
-}
-.hdbtn.main .hdi {
-  color: var(--accent-ink);
-}
-.hdbtn:has(.hdi) small {
-  display: block;
-}
-.hdoor.identify {
-  flex-direction: row;
-}
-.hdoor.identify .hdart.rc {
-  flex: 0 0 96px;
-  aspect-ratio: auto;
-}
-.hdoor.identify .hdbody {
-  padding-inline: 12px;
-}
-.hdoor.identify .hddesc {
-  display: none;
-}
-.hdart.rc > img {
-  position: absolute;
-  inset: 0;
-}
-/* Landscape art (home.js land, the fish: Pierre, 2026-11-08, "most fish are horizontal"): the Identify door's photo gets a
-   box near 3:2 like the Learn tiles (.hdtiles.land), so the whole fish shows (tilePhoto picks a photo shaped 4:3 to
-   16:9). Phones: a wider box beside the door's text, 184 px wide at most (about 3:2 beside a 124 px door), narrower only
-   as far as the text needs on one line each (the body keeps its own width); tablets and desktops: the band's height stays
-   between its width / 1.8 and its width / 1.3 (a narrow column, a 768 px tablet, gets a lower band). A box still
-   narrower than 1.3 : 1 (a 320 px phone) shows the photo whole on the dark stage rather than cutting the fish. */
-.hdart.rc.land {
-  container-type: size;
-}
-@container (aspect-ratio < 1.3) {
-  .hdart.rc.land > img {
-    object-fit: contain;
-  }
-}
-@media (max-width: 599.98px) {
-  .hdoor.identify .hdart.rc.land {
-    flex: 0 1 184px;
-  }
-  .hdoor.identify .hdart.rc.land + .hdbody {
-    flex: 1 0 auto;
-  }
-}
-@media (min-width: 600px) {
-  .hdoor.identify:has(.hdart.land) {
-    container-type: inline-size;
-  }
-  .hdoor.identify .hdart.rc.land {
-    height: clamp(calc(100cqw / 1.8), clamp(170px, calc(100dvh - 520px), 280px), calc(100cqw / 1.3));
-  }
+  justify-content: center; /* the text, the button and the basics line stay together, with the free height around them */
 }
 /* The one-line credit (Pierre, 2026-11-03): who made it, for whom, and the About and credits page. */
 .hcred {
-  margin: 8px 0 0;
+  margin: auto 0 0;
+  padding-top: 8px;
   max-width: none;
   text-align: center;
   font-size: var(--fs-xs);
@@ -564,55 +467,34 @@ body:has(.home-page) main {
   text-underline-offset: 2px;
 }
 @media (min-width: 600px) {
+  .hdoor.play {
+    flex-direction: row;
+  }
+  /* The door stops growing with the screen's height: its band is 170 to 280 px tall, and the credit line stays at the
+     foot of the screen (margin-top: auto below). */
   .hdoors {
     flex: none;
     grid-template-rows: none;
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   }
-  .hdoor.learn .hdart,
-  .hdoor.identify .hdart.rc {
-    flex: none;
-  }
-  .hdoor.learn .hdart {
+  .hdoor.play .hdart {
+    flex: 3 1 0;
+    height: clamp(170px, calc(100dvh - 520px), 280px);
     max-height: none;
   }
-  .hdoor.learn .hdtiles {
+  .hdoor.play .hdtiles {
     grid-template-rows: repeat(2, minmax(0, 1fr));
   }
-  .hdoor.learn .hdtiles img:nth-child(n + 5) {
+  .hdoor.play .hdtiles img:nth-child(n + 5) {
     display: block;
   }
-  .hdoor.learn .hdbody {
-    flex: 1;
-  }
-  .hdoor.learn .hddesc {
-    display: block;
-  }
-  .hdoor.learn .hdacts {
-    flex: none;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    grid-auto-rows: auto;
-  }
-  .hdbtn:has(.hdi) {
-    padding: 14px 18px;
-  }
-  .hdoor.identify {
-    flex-direction: column;
-  }
-  .hdoor.identify .hdbody {
-    padding-inline: 22px;
-  }
-  .hdoor.identify .hddesc {
-    display: block;
+  .hdoor.play .hdbody {
+    flex: 2 1 0;
+    justify-content: center;
   }
   .hcred {
     margin-top: auto;
     padding-top: 10px;
   }
-}
-/* A subject with no key built has no Identify door (home.js, app.js keyOf): the Learn door takes the whole row. */
-.hdoors.one {
-  grid-template-columns: minmax(0, 1fr);
 }
 /* Landscape tiles (home.js land, the fish: Pierre, 2026-11-08, "most fish are horizontal": square tiles cut them): fewer,
    wider tiles near 3:2 (the fish photos' median shape), as many as the band's shape takes at every size. The band
@@ -621,127 +503,111 @@ body:has(.home-page) main {
    phone in landscape), of 1 to 7. Each step to one more column comes where the tile is as far from 1.6 : 1 on either
    side (a tile a little wider than its photo trims the top and bottom, never the head or the tail), so a tile stays
    between about 1.3 and 2 wide for 1 tall, mostly 1.4 to 1.8. */
-.hdoor.learn .hdtiles.land {
+.hdoor.play .hdtiles.land {
   --c: 2;
   grid-template-columns: repeat(var(--c), minmax(0, 1fr));
   grid-template-rows: repeat(2, minmax(0, 1fr));
 }
-.hdoor.learn .hdtiles.land img {
+.hdoor.play .hdtiles.land img {
   display: block;
 }
-.hdoor.learn .hdtiles.land img:nth-child(n + 5) {
+.hdoor.play .hdtiles.land img:nth-child(n + 5) {
   display: none;
 }
 @container (aspect-ratio >= 196/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 3;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 6) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 6) {
     display: block;
   }
 }
 @container (aspect-ratio >= 277/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 4;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 8) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 8) {
     display: block;
   }
 }
 @container (aspect-ratio >= 358/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 5;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 10) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 10) {
     display: block;
   }
 }
 @container (aspect-ratio >= 438/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 6;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 12) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 12) {
     display: block;
   }
 }
 @container (height < 120px) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 1;
     grid-template-rows: minmax(0, 1fr);
   }
-  .hdoor.learn .hdtiles.land img:nth-child(n + 2) {
+  .hdoor.play .hdtiles.land img:nth-child(n + 2) {
     display: none;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 226/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 2;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 2) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 2) {
     display: block;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 392/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 3;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 3) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 3) {
     display: block;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 554/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 4;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 4) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 4) {
     display: block;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 716/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 5;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 5) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 5) {
     display: block;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 876/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 6;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 6) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 6) {
     display: block;
   }
 }
 @container (height < 120px) and (aspect-ratio >= 1040/100) {
-  .hdoor.learn .hdtiles.land {
+  .hdoor.play .hdtiles.land {
     --c: 7;
   }
-  .hdoor.learn .hdtiles.land img:nth-child(-n + 7) {
+  .hdoor.play .hdtiles.land img:nth-child(-n + 7) {
     display: block;
   }
 }
-/* "New to corals? Start with the basics" (home.js): one quiet line under the door's buttons, only while it helps. */
+/* "New to corals? Basics first, 5 min" (home.js): one quiet centred line under the Play button, only while it helps. */
 .hdnew {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
+  text-align: center;
   font-size: var(--fs-s);
-}
-/* On phones a short link takes the place of the door's kicker (.hdnewk), so Home still fits one screen from 360 x 640;
-   from tablets it is the line under the buttons (.hdnew). */
-.hdnewk {
-  display: none;
-  color: var(--accent);
-  font-weight: 600;
-  font-size: var(--fs-s);
-}
-@media (max-width: 599.98px) {
-  .hdoor.learn.newb .hdwhen,
-  .hdnew {
-    display: none;
-  }
-  .hdnewk {
-    display: block;
-  }
 }
 .hdnew a {
   color: var(--accent);

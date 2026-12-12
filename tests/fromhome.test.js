@@ -1,7 +1,7 @@
 require('./slot.js').testGuard();
 // The first page opened from Home in a visit (ROADMAP "Load order, further steps" (c)): app.js fromHome, called by
 // route() before it draws a page, sends one 'fromhome' event a visit, the first time a Home it drew is left for another
-// page (sheet v124 keeps the kind); the welcome tour's own steps are not the player's choice.
+// page (sheet v124 keeps the kind); tr says the welcome card was shown this visit.
 // The block runs in a vm with route()'s state stubbed.
 const test = require('node:test'),
   assert = require('node:assert'),
@@ -15,20 +15,18 @@ function app() {
   const sent = [],
     c = {
       sent,
-      tour: false,
       now: 1000,
       routeFrom: '',
       HAVE: 1,
       SUBJ: {pv: ''},
       performance: {now: () => c.now},
-      document: {getElementById: id => (id === 'tour' && c.tour ? {} : null)},
       pageName: h => h,
       ev: (k, o) => sent.push([k, JSON.parse(JSON.stringify(o))]) // out of the vm's realm, for deepStrictEqual
     };
   vm.createContext(c);
   vm.runInContext(
     block(src, 'let HOME_AT = 0,', '\nfunction route() {', {file: 'app.js'}) +
-      '\nthis.fromHome = fromHome; this.homeDrawn = () => { if (!HOME_AT) HOME_AT = performance.now(); };',
+      '\nthis.fromHome = fromHome; this.homeDrawn = () => { if (!HOME_AT) HOME_AT = performance.now(); }; this.setToured = () => { toured = true; };',
     c
   );
   return c;
@@ -60,13 +58,11 @@ test('nothing while Home was never drawn, from another page, or towards Home', (
   assert.deepStrictEqual(A.sent, [['fromhome', {to: 'progress', s: 0, w: 0, tr: 0}]], 'its tier in: no wait');
 });
 
-test("the tour's steps are skipped, and the page after it says the tour ran", () => {
+test('the welcome card shown this visit (welcome.js sets toured): the first page opened from Home says it, tr 1', () => {
   const A = app();
   A.homeDrawn();
-  A.tour = true;
+  A.setToured();
   A.fromHome('quiz', 2);
-  assert.deepStrictEqual(A.sent, []);
-  A.tour = false;
-  A.fromHome('quiz', 2);
+  assert.strictEqual(A.sent.length, 1);
   assert.strictEqual(A.sent[0][1].tr, 1);
 });
