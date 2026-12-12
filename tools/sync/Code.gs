@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 298 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 297 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 298;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 297;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -2030,10 +2030,14 @@ const keptText_ = (sh, i) => unzip_(statsGet_(sh, KEPT.FROM + i).json);
 // between, checked against its stamp (else it goes too, with the deltas after it). Returns the rows dropped.
 function statsKeepTrim_(sh, size){
   const K = statsKeptMeta_(sh), now = Date.now(), add = size ? 1 : 0;  // size: the characters of the row about to come
-  let cut = 0, total = K.reduce((t, m) => t + m.size, 0) + (size || 0);
-  while (cut < K.length - 1 && (K.length - cut + add > KEPT.MAX || now - K[cut].at > KEPT.DAYS * 864e5 || total > KEPT.CHARS)) total -= K[cut++].size;
-  if (!cut) return 0;
-  if (K[cut].on) {
+  const over = c => K.length - c + add > KEPT.MAX || now - K[c].at > KEPT.DAYS * 864e5 ||
+    K.slice(c).reduce((t, m) => t + m.size, 0) + (size || 0) > KEPT.CHARS;
+  let cut = 0;
+  // A rewrite adds characters (a delta becomes whole): the budget is checked again after each, until it holds with the
+  // first row left whole, or only the newest is left (Codex on #1943).
+  for (;;) {
+    while (cut < K.length - 1 && over(cut)) cut++;
+    if (!cut || !K[cut].on) break;
     let ok = false;
     try {
       let i = cut;
@@ -2044,13 +2048,15 @@ function statsKeepTrim_(sh, size){
         if (keptStamp_(json) === K[cut].stamp) {
           const z = zip64_(json), m = K[cut];
           statsPut_(sh, KEPT.FROM + cut, [KEPT.PART, m.v, "'" + new Date(m.at).toISOString(), m.rows, m.roster, m.stamp + ' ' + z.length], z);
+          m.on = '';
+          m.size = z.length;
           ok = true;
         }
       }
     } catch (e) { ok = false; }
-    if (!ok) while (cut < K.length - 1 && K[cut].on) cut++;
+    if (!ok) { while (cut < K.length - 1 && K[cut].on) cut++; break; }
   }
-  sh.deleteRows(KEPT.FROM, cut);
+  if (cut) sh.deleteRows(KEPT.FROM, cut);
   return cut;
 }
 

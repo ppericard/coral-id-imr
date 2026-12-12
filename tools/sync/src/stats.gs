@@ -539,10 +539,14 @@ const keptText_ = (sh, i) => unzip_(statsGet_(sh, KEPT.FROM + i).json);
 // between, checked against its stamp (else it goes too, with the deltas after it). Returns the rows dropped.
 function statsKeepTrim_(sh, size){
   const K = statsKeptMeta_(sh), now = Date.now(), add = size ? 1 : 0;  // size: the characters of the row about to come
-  let cut = 0, total = K.reduce((t, m) => t + m.size, 0) + (size || 0);
-  while (cut < K.length - 1 && (K.length - cut + add > KEPT.MAX || now - K[cut].at > KEPT.DAYS * 864e5 || total > KEPT.CHARS)) total -= K[cut++].size;
-  if (!cut) return 0;
-  if (K[cut].on) {
+  const over = c => K.length - c + add > KEPT.MAX || now - K[c].at > KEPT.DAYS * 864e5 ||
+    K.slice(c).reduce((t, m) => t + m.size, 0) + (size || 0) > KEPT.CHARS;
+  let cut = 0;
+  // A rewrite adds characters (a delta becomes whole): the budget is checked again after each, until it holds with the
+  // first row left whole, or only the newest is left (Codex on #1943).
+  for (;;) {
+    while (cut < K.length - 1 && over(cut)) cut++;
+    if (!cut || !K[cut].on) break;
     let ok = false;
     try {
       let i = cut;
@@ -553,13 +557,15 @@ function statsKeepTrim_(sh, size){
         if (keptStamp_(json) === K[cut].stamp) {
           const z = zip64_(json), m = K[cut];
           statsPut_(sh, KEPT.FROM + cut, [KEPT.PART, m.v, "'" + new Date(m.at).toISOString(), m.rows, m.roster, m.stamp + ' ' + z.length], z);
+          m.on = '';
+          m.size = z.length;
           ok = true;
         }
       }
     } catch (e) { ok = false; }
-    if (!ok) while (cut < K.length - 1 && K[cut].on) cut++;
+    if (!ok) { while (cut < K.length - 1 && K[cut].on) cut++; break; }
   }
-  sh.deleteRows(KEPT.FROM, cut);
+  if (cut) sh.deleteRows(KEPT.FROM, cut);
   return cut;
 }
 

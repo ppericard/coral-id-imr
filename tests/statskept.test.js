@@ -176,6 +176,42 @@ test('whole again after the chain, the retention cuts the oldest and never leave
   assert.ok(!/ on /.test(after[after.length - 1]), 'whole after a blank row 2');
 });
 
+test('a long delta chain cut by the budget: the rows rewritten whole are counted, the budget holds (Codex on #1943)', () => {
+  const s = load(),
+    seen = [];
+  let t = BASE;
+  post(s, 'Ana', answers(8, t, null));
+  t += 2 * H;
+  fold(s, t);
+  seen.push(served(s));
+  // a budget that holds one whole row and several deltas: a cut into the chain rewrites a delta whole, which adds
+  // characters the budget must count
+  const whole = keptRows(s)[0].slice(6).join('').length,
+    cap = Math.round(whole * 3);
+  run(s, `KEPT.CHARS = ${cap}`);
+  const sizes = () => keptRows(s).map(r => Number(String(r[5]).split(' ').pop()));
+  let cuts = 0;
+  for (let i = 1; i < 30; i++) {
+    post(s, 'Ana', answers(4, t, i % 12));
+    t += 2 * H;
+    const before = keptRows(s).length;
+    fold(s, t);
+    seen.push(served(s));
+    const z = sizes();
+    if (z.length <= before) cuts++;
+    assert.ok(z.reduce((a, x) => a + x, 0) <= cap || z.length <= 2, `after window ${i}: ${z.join(' ')} over ${cap}`);
+  }
+  assert.ok(cuts > 0, 'the budget cut rows');
+  const rows = keptRows(s),
+    {kept, n} = K.read(rows, 'coral');
+  assert.ok(!/ on /.test(rows[0][5]), 'the first row left is whole');
+  assert.strictEqual(n.bad, 0);
+  assert.deepStrictEqual(
+    kept.map(e => e.json),
+    seen.slice(-kept.length)
+  );
+});
+
 test('a tab whose grid is full gets the rows a new kept row needs, and the retention still runs (Codex on #1943)', () => {
   const s = load();
   let t = BASE;
