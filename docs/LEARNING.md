@@ -252,7 +252,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   `stateRpl_`; the admin's with `idIn`, `idin.js` `idStmIn`; the app's as `?stm=1` answers its `idform`), and each row
   carries what the game gives the time block, the enlarging mark and the rank asked (`core.js` `logRow`, `logRank`;
   `Code.gs` `rowOf_`), so a replay keeps the records the device made (REE-395, the T3 replay study). A question's
-  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species) and its memories,
+  inputs (`core.js` `stateQuestion`): its pooled nodes (its format, its unit, its photos' species, the photos shown) and its memories,
   one per observation shown (`core.js` `obsKey`).
 - **A photo counts down to the deepest taxon confirmed on it, at every rank**
   ([the decision](decisions/2026-12-09-taxon-counts-when-confirmed.md)). The state reads a photo's taxon only down to
@@ -324,6 +324,19 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
   block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
   the fish's not yet).
+- **The photo node and its descriptor prior, switched off** (REE-494; the
+  [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
+  (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
+  them, carries their descriptors (`stateDesc`: from each record's own fields, `statePhotoDesc`: the judged ease, one column per value of the seven
+  judged tags, a view and a quality where a record names them, the crop). A pooled level that carries a descriptor
+  prior (weights `w`, each unit's centre `c`) starts a photo it holds no node for at what its descriptors give,
+  centred on the unit asked (`statePrior`); a photo with no descriptor starts at its unit's value, and a node the
+  level holds is read as served. It is the Elo engine's judged-ease prior (`model.js` `photoDiff`) in the state's
+  form, the weights fitted instead of 0.3 a point. On the whole log (2026-12-11, held-out players): the fish's photo
+  part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
+  logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
+  predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
+  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
 - **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
@@ -965,8 +978,9 @@ computed on these offers.
 - **The record** `o` (`core.js` `offPack`, `offRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)): the
   generator's version (`OFFER_V`) and the chances' source, the universe's size per stratum, and per offer its format, its
   unit's and observation's tags (and the other unit's for an Again or a duel), its chance, its spread, the observations
-  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 720,
-  the record before `o` plus `o` at its longest, and `o` is left out of a record it would push past it. `SEL_V` was not
+  it was drawn among and its photo memory bucket. At most `OFF_MAX` (300) characters; the record's cap `SEL_MAX` is 805,
+  the record before `o` plus `o` and the value draw's `vd` at their longest, and `vd`, then `o`, is left out of a record
+  it would push past it. `SEL_V` was not
   raised for it: nothing served moves.
 - **The question and the checks** (rule L11). Regression and mechanics, what follows from the rules alone:
   `tests/offers.test.js` holds, for the corals, the fish and the sea slugs' settings, that the universe is every unit met
@@ -1037,17 +1051,25 @@ A's draw with its value corrected and a fallback, the third selector the compari
   nearest the aim, each by 1 / prop (`nv`).
 - **Its number.** One, from a generator of its own seeded by the subject and the answers count (`VALUE_V` in the seed):
   the game's numbers and the offers' are untouched.
-- **Not logged yet.** The pick and each offer's chance to be served given the set go in a key of the selection record of
-  their own, `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md)),
-  added in a follow-up once the open sheet-script change (REE-478) has merged. Until then `offerTag` does not call the
-  draw and the answer costs nothing more. What `o` holds already gives the offers, their chances and their sampling
-  chances.
+- **The record** `vd` (Pierre, 2026-12-11 10:18 Manila: «oui»; [the decision](decisions/2026-12-11-value-draw-shadow.md);
+  `core.js` `vdPack`, `vdRead`; [docs/spec/answer.md "Context"](spec/answer.md#context)). On every record with `o`, as the
+  question is answered (`offerTag`, `valueTag`): the draw's version, the index in `o` of the offer it would have served,
+  each of `o`'s offers' chance to be served given them (to 0.0001) and its fallback. With `o`'s offers, their chances and
+  their sampling chances, a reading can weigh each answer by the chance any of the three rules would have served it. At
+  most 81 characters (`VD_MAX`), about 50 with 8 offers; `SEL_MAX` holds the longest record with it (805), and it is left
+  out, before `o`, of a record it would push past. Logged only: no rules version (rule D5); an older sheet script drops the
+  key and the app needs nothing back (rule D4). `SEL_V` is not raised: nothing served moves.
+- **Cost.** `tools/answercost.js` (no state model served there, so the draw takes its fallback with no value): about 25
+  calls an answer more, every count within its ceiling. Under a served model it reads the parts of one question per unit
+  in play once an answer (`core.js` `stateValue`): about 0.4 ms a question in Node on the rated world, 40 to 65 units in
+  play.
 - **The question and the checks** (rule L11). Regression and mechanics, on the formulas alone: `tests/offers.test.js`
   holds that the value is the same when a part is written as two, that the draw's mean chance is the aim whenever offers
   of value lie on both sides, that it divides by the sampling chance, the two fallbacks, that the information is
   `stateStep`'s, that a photo remembered right discounts the offer and a missed one does not, and that it reads no number
-  of the game's and writes nothing, for the three subjects. No effect is claimed; the reading on the real log comes with
-  the logged field (rule L12: per player, the expected chance against the aim, beside the bracket's and today's rule's).
+  of the game's and writes nothing, for the three subjects. No effect is claimed. The reading on the real log (rule L12),
+  on `vd` beside `o`, `of` and `pp`: per player, the expected chance the value draw would have served against the aim,
+  beside the bracket's and today's rule's; its gate is rule L11's default.
 
 ### Which genus comes next: the progressive path
 
@@ -1186,8 +1208,8 @@ mark of One at a time with no time) until the path opens it on its card, with it
 
 ### The first-launch question
 
-One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), in the welcome tour before the first question, or on a
-card before the next quiz question for a player who skipped the tour: "Are you in IMR's Research Assistant programme?"
+One forced choice per subject with IMR content (`SUBJECTS` `start` `member`: the corals and the fish), on the welcome card before the first question, or on a
+card before the next quiz question for a player who skipped the welcome: "Are you in IMR's Research Assistant programme?"
 (rule L10; the words, `app.js` `MEMBER_Q`). It is not a level question: the level is the engine's to find from the
 answers (study PR #1902, REE-456: the engine alone follows the player as well as the question did after answer 20). Its two answers are kept as the record's existing ones, in
 `reefid-sync-<subject>-start` (`core.js` `startKey`), synced, with their history, so a replay uses the answer in force at

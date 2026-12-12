@@ -326,6 +326,8 @@
     "fb-soleichthys-heterorhinos": {"t": "FishBase, Soleichthys heterorhinos", "u": "https://www.fishbase.se/summary/Soleichthys-heterorhinos.html"},
     "fb-pardachirus-pavoninus": {"t": "FishBase, Pardachirus pavoninus", "u": "https://www.fishbase.se/summary/Pardachirus-pavoninus.html"},
     "fb-liachirus-melanospilos": {"t": "FishBase, Liachirus melanospilos", "u": "https://www.fishbase.se/summary/Liachirus-melanospilos.html"},
+    "fao-bot": {"t": "FAO species guide, Bothidae (Hensley and Amaoka 2001)", "u": "https://www.fao.org/4/y0870e/y0870e45.pdf"},
+    "fao-par": {"t": "FAO species guide, Paralichthyidae (Amaoka and Hensley 2001)", "u": "https://www.fao.org/4/y0870e/y0870e48.pdf"},
     "fao-fis": {"t": "FAO species guide, Fistulariidae (Fritzsche and Thiesfeld 1999)", "u": "https://www.fao.org/4/x2400e/x2400e18.pdf"},
     "fb-echeneis-naucrates": {"t": "FishBase, Echeneis naucrates", "u": "https://www.fishbase.se/summary/Echeneis-naucrates.html"},
     "fb-tylosurus-crocodilus": {"t": "FishBase, Tylosurus crocodilus", "u": "https://www.fishbase.se/summary/Tylosurus-crocodilus.html"},
@@ -455,7 +457,8 @@
     "f:Dottybacks",
     "f:ConvictBlennies",
     "f:Triplefins",
-    "f:Gobies"
+    "f:Gobies",
+    "f:Flounders"
   ],
   "genera": {
     "Thalassoma": {
@@ -2315,6 +2318,26 @@
     },
     "Liachirus": {
       "plain": ["Small soles of coastal sand slopes and estuaries.", [["fb-liachirus-melanospilos", "Biology"]]]
+    },
+    "Bothus": {
+      "plain": [
+        "Flounders of sand and mud, often close to reefs; the young are often found in tide pools.",
+        [["fao-bot", "Bothus pantherinus, p. 3819"]]
+      ],
+      "marks": [
+        ["Many dark spots and rings; one dark blotch on the lateral line's straight part", [["fao-bot", "Bothus pantherinus, p. 3819"]]],
+        ["Large males have a very long pectoral fin on the eyed side", [["fao-bot", "Bothus pantherinus, p. 3819"]]]
+      ]
+    },
+    "Pseudorhombus": {
+      "plain": [
+        "Flounders of mud and sand bottoms that feed on small animals living on the bottom.",
+        [["fao-par", "Pseudorhombus dupliciocellatus, p. 3850"]]
+      ],
+      "marks": [
+        ["One or two pairs of double eyespots above and below the lateral line", [["fao-par", "Pseudorhombus dupliciocellatus, p. 3850"]]],
+        ["Head profile strongly notched in front of the upper eye", [["fao-par", "Pseudorhombus dupliciocellatus, p. 3850"]]]
+      ]
     },
     "Fistularia": {
       "plain": [

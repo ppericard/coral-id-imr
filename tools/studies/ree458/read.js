@@ -25,6 +25,10 @@ const RULE = {
     [1.0, 'know']
   ],
   FRESH_TOL: 0.01, // a first logged Ability read as the state's fresh start (stateLv of the served root, to 0.01)
+  // Added for the re-run on whole histories (REE-481; the note's section 8): the first-launch question shipped on these
+  // dates (#428 for the corals, #538 for every other subject), so a first row logged before them holds no answer and
+  // reads as unread, whatever its Ability (the Elo then started every player at 0).
+  ASKED: {coral: Date.parse('2026-11-04T09:30:00+08:00'), other: Date.parse('2026-11-05T07:04:00+08:00')},
   CAP: 200, // the replayable answers replayed per device and subject (rule L11's cap)
   WIN: [
     [1, 20],
@@ -67,8 +71,10 @@ function signP(k, n) {
 }
 
 // The answer a first logged Ability reads (RULE.READ), 'fresh' for the state's fresh start, null for none.
-function choiceOf(th, fresh) {
+// t and s, when given: the first row's time (ms) and its subject; a row logged before the question shipped reads nothing.
+function choiceOf(th, fresh, t, s) {
   if (typeof th !== 'number' || !isFinite(th)) return null;
+  if (typeof t === 'number' && t < (s === 'coral' ? RULE.ASKED.coral : RULE.ASKED.other)) return null;
   const hit = RULE.READ.find(([v]) => Math.abs(th - v) <= RULE.TOL);
   if (hit) return hit[1];
   return Math.abs(th - fresh) <= RULE.FRESH_TOL ? 'fresh' : null;
@@ -124,12 +130,12 @@ function settle(A, B, m) {
 }
 const settleNum = x => (typeof x === 'number' ? x : Infinity);
 
-function device(d, xs, setup, fresh) {
+function device(d, xs, setup, fresh, s) {
   const {gen, state} = setup,
     M = state.M,
     V = M.p.root[0] * M.p.root[0],
     c0 = C.stateSc(M)[0],
-    choice = choiceOf(xs[0].row[8], fresh),
+    choice = choiceOf(xs[0].row[8], fresh, xs[0].row[1], s),
     declared = choice && choice !== 'fresh' ? choice : null,
     all = xs.map(liveRow).map((r, i) => [r, i]);
   // the replay's own order (by time, the tab's order within a minute), so a prefix is a prefix of what it replays
@@ -216,7 +222,7 @@ function subject(s, xs) {
   xs.forEach(x => (by.has(x.p) ? by.get(x.p).push(x) : by.set(x.p, [x])));
   const devs = [...by]
     .sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))
-    .map(([d, a]) => device(d, a, setup, fresh));
+    .map(([d, a]) => device(d, a, setup, fresh, s));
   const read = devs.filter(x => x.choice !== 'unread'),
     decl = read.filter(x => x.q1),
     with40 = read.filter(x => x.oracle && x.oracle.gain[1] !== null),
@@ -276,7 +282,8 @@ function subject(s, xs) {
 
 function run(file) {
   const X = JSON.parse(fs.readFileSync(file, 'utf8'));
-  const out = {extract: {first: X.first, last: X.last, rows: X.rows.length}, rule: RULE, subjects: {}};
+  // the prep's record of the rows read, kept and dropped by reason (REE-481), when the export holds one
+  const out = {extract: {first: X.first, last: X.last, rows: X.rows.length, ...(X.read ? {read: X.read} : {})}, rule: RULE, subjects: {}};
   SUBJECTS.forEach(s => {
     const xs = X.rows.filter(x => x.s === s);
     if (xs.length) out.subjects[s] = subject(s, xs);

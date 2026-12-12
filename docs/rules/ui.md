@@ -72,7 +72,8 @@ the number.
 ### U9
 
 **Sign-in never on My progress**: signed out = a "Sign in" button in the header on every page; signed in = account line
-and Sign out at the top of ⚙. The welcome tour bubble never covers what it points at. An existing account is entered
+and Sign out at the top of ⚙. (The welcome tour bubble that never covered what it pointed at is gone: the welcome card, rule
+U12, points at nothing.) An existing account is entered
 only after "Is it you?" (its answers and last play), on every device; simple codes stay allowed.
 *Why:* players type only their first name, so names collide. *Source:* Pierre, 2026-11-03.
 
@@ -96,12 +97,21 @@ question armed first), a tip waiting for a later break when the question is due.
 
 ### U12
 
-**Home = two big doors only** ("Learn & practise", "Identify a coral"), plus one credit line under them, all in one
-screen; Learn & practise is the primary door, Identify the secondary one (DESIGN.md "Footer and credits", "Home
-hierarchy"). **One relaxation**: one more row, the subject switch at the top of Home (with its twin, the
-subject chip in the header), shown when a player can open two or more subjects (rule S1); still one screen (DESIGN.md
-"Subject switch"). Phones: bottom tab bar, no Tools/Lab tab (hammer icon in header).
-*Source:* Pierre, 2026-11-03; the relaxation, 2026-11-04.
+**Home = the quiz first: one big "Play the quiz" door, with Learn, Identify and My progress as small tiles one tap away
+under it, plus one credit line, all in one screen; the same Home for every player**, IMR's Research Assistants included
+(DESIGN.md "Footer and credits", "Home hierarchy"). The quiz is the app's central element; Learn is there in support. A new
+player meets one welcome card that leads into the quiz, not a guided tour. **One relaxation**: one more row, the subject
+switch at the top of Home (with its twin, the subject chip in the header), shown when a player can open two or more
+subjects (rule S1); still one screen (DESIGN.md "Subject switch"). Phones: bottom tab bar, the Quiz tab first (Quiz, Learn,
+Identify, Progress), no Tools/Lab tab (hammer icon in header).
+*Source:* Pierre, 2026-12-11 14:05 (voice, REE-488): the quiz first and central, Learn the support («il faut mettre en avant le
+quiz, parce que c'est ça l'élément central de l'app. Et la partie learn … elle est là en support»); 14:07: «En fait c'est vrai
+pour tous les joueurs, incluant IMR. On ne va pas faire de page d'accueil spécifique pour les RAs de IMR (du moins pas
+encore)»; 14:49: «Je suis d'accord avec toi», to mockup A (one big Play door on Home; Quiz first in the tab bar; the eight-step
+tour replaced by one welcome card that leads into the quiz; the basics offer kept; Learn, Identify and My progress one tap away).
+Decision record: [2026-12-11-home-quiz-first.md](../decisions/2026-12-11-home-quiz-first.md). It replaced the two doors of
+Pierre, 2026-11-03 (Learn & practise the primary door, Identify the secondary one); the subject-switch relaxation, 2026-11-04,
+stands.
 
 ### U13
 
