@@ -1420,6 +1420,13 @@ if (argv[0] === '--check') {
       tasks = subs.flatMap(s => F[s].test.filter(p => F[s].variants.pure.folds[p]).map(p => ({kind: 'fold', s, p, n: count(s, p)}))).sort((a, b) => b.n - a.n),
       report = {v: 1, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, rule: RULE, parts: PARTS, subjects: {}, final: null};
     Object.keys(F).forEach(s => (report.subjects[s] = {answers: F[s].answers, players: F[s].players, test: F[s].test.length, folds: {}}));
+    // no subject with enough judged test players: no task, so no worker would start and the pool's promise would never
+    // settle. Said as the clock's stop is: the measure cannot tell, the report with that verdict and no figure, and a clean exit
+    if (!tasks.length) {
+      report.verdict = CANNOT_TELL + ': no subject has ' + RULE.min_players + ' judged test players or more';
+      fs.writeFileSync(REPORT, J(report, null, 1));
+      return console.log(report.verdict);
+    }
     console.log(`${tasks.length} test players over ${JOBS} worker(s); today's scorer: ${BASE}`);
     const got = await pool(tasks);
     if (!got || got.length !== tasks.length) {

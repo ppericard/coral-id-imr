@@ -584,3 +584,32 @@ test('the honesty checkpoint: its stamp names the inputs and the calculation, an
   assert.deepStrictEqual(RF.judgedOnly(per, rep), {coral: {p1: 'kept'}});
   fs.rmSync(dir, {recursive: true});
 });
+
+test('the run with no subject that has enough judged test players says the measure cannot tell and ends, with no figure (REE-478)', () => {
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'refit-none-')),
+    report = path.join(dir, 'report.json');
+  fs.writeFileSync(path.join(dir, 'export.json'), JSON.stringify({first: 2, last: 1, rows: []}));
+  fs.writeFileSync(path.join(dir, 'folds.json'), JSON.stringify({subjects: {}}));
+  // a pool with no task starts no worker and would never settle: the timeout is the failure
+  const r = require('child_process').spawnSync(
+    process.execPath,
+    [
+      path.join(ROOT, 'tools/studies/ree395/refit/refit.js'),
+      'run',
+      path.join(dir, 'export.json'),
+      path.join(dir, 'folds.json'),
+      '--report',
+      report
+    ],
+    {encoding: 'utf8', timeout: 60000}
+  );
+  assert.strictEqual(r.error, undefined, 'it ends: ' + (r.error && r.error.message));
+  assert.strictEqual(r.status, 0, 'a clean exit: ' + r.stderr);
+  assert.match(r.stdout, /the measure cannot tell/);
+  const rep = JSON.parse(fs.readFileSync(report, 'utf8'));
+  assert.match(rep.verdict, /^the measure cannot tell/);
+  assert.strictEqual(rep.final, null, 'no figure');
+  assert.deepStrictEqual(rep.subjects, {}, 'no subject');
+  assert.ok(!fs.existsSync(path.join(dir, 'refit.json')), 'no record');
+  fs.rmSync(dir, {recursive: true});
+});

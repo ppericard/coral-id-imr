@@ -51,9 +51,15 @@ function stateSetup(s) {
     // the units and the photo records as ../rewrite-pr6/timereplay.js reads them
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
-    pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
+    // the photo records as the sheet's replay reads them (replay.gs statePm_): the files the served model asks for
+    // (core.js statePmFiles: under a model with a descriptor prior, the game file too), each in the sheet's form
+    pm = C.statePhotoMapFor(S, STM[s], f => {
+      const p = path.join(REPO, f);
+      return fs.existsSync(p) ? C.idsOfFile(read(p), f) : null;
+    }),
     rv = C.rvOf(s),
     asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm('')));
+  if (!pm) throw new Error(s + ': a content file of the served model is missing');
   if (!C.rvState(s, rv)) throw new Error(s + ': the rules in force do not switch the state on');
   const state = C.stateFor(s, rv, asked, pm);
   if (!state) throw new Error(s + ': no model for rules version ' + rv);
