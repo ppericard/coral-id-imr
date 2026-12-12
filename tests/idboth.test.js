@@ -423,49 +423,69 @@ test('a light save in the new form: the delta applies to the copy as the app hol
 });
 
 // The Reports tab keeps a report's units as sent, in the scheme, and never respells one (REE-256 S2): a cell in the old
-// spelling is written blank and set aside in Events (tests/idgate.test.js holds the gate's other cases).
+// spelling is written blank and set aside in Events. The report contract's one home (tests/idgate.test.js holds the gate's
+// refusals).
 test('reports: the units a report names are kept as sent in the scheme; one in the old spelling is set aside, never respelt', () => {
   const run = form => {
     const S = speller(form),
       s = loadCodeGs();
     s.post({name: 'Ana', pin: '1234', data: {}, summary: {}});
     const rep = (id, extra) => ({id, t: '2026-11-01T00:00:00Z', why: 'wrong', note: 'n', ph: 'fi100', ...extra});
-    const r = s.post({
-      rname: 'Ana',
-      rpin: '1234',
-      reports: [
-        rep('p1', {g: S('Acropora'), a: S('Montipora'), fix: 'Porites', m: 'quiz'}),
-        rep('p2', {
-          g: S('f:Damselfishes'),
-          a: S('f:Wrasses'),
-          fix: 'Chromis',
-          m: 'quiz-duel|' + S('f:Damselfishes') + '|' + S('f:Wrasses')
-        }),
-        rep('p3', {g: S('g:Chromis'), a: S('s:s091'), fix: 'a free note', m: 'quiz'})
-      ]
-    });
+    const B = [
+      rep('p1', {g: S('Acropora'), a: S('Montipora'), fix: 'Porites', m: 'quiz'}),
+      rep('p2', {
+        g: S('f:Damselfishes'),
+        a: S('f:Wrasses'),
+        fix: 'Chromis',
+        m: 'quiz-duel|' + S('f:Damselfishes') + '|' + S('f:Wrasses')
+      }),
+      rep('p3', {g: S('g:Chromis'), a: S('s:s091'), fix: 'a free note', m: 'quiz'}),
+      // a species' sheet, as today's app sends it: the species' Key alone (learn.js sheetRep), until REE-256 A2
+      rep('p4', {why: 'info', g: 's091', fix: '', m: 'sheet'})
+    ];
+    const r = s.post({rname: 'Ana', rpin: '1234', reports: B});
     assert.strictEqual(r.rep, true, form + ': the batch is confirmed');
     const R = s.sheets.Reports,
-      H = n => R.rows[0].indexOf(n);
-    return {
-      rows: R.rows.slice(1).map(x => [x[H('Expected')], x[H('Answered')], x[H('Suggested genus')], x[H('Mode')]]),
-      aside: (s.sheets.Events ? s.sheets.Events.rows.slice(1) : []).filter(x => x[2] === 'aside').length,
-      r
-    };
+      H = n => R.rows[0].indexOf(n),
+      aside = () => (s.sheets.Events ? s.sheets.Events.rows.slice(1) : []).filter(x => x[2] === 'aside').map(x => [x[9], x[3]]),
+      out = {
+        rows: R.rows.slice(1).map(x => [x[H('Expected')], x[H('Answered')], x[H('Suggested genus')], x[H('Mode')]]),
+        aside: aside(),
+        r
+      };
+    // The same batch again (a lost reply): nothing written twice, nothing set aside twice.
+    assert.strictEqual(s.post({rname: 'Ana', rpin: '1234', reports: B}).rep, true);
+    assert.strictEqual(R.rows.length - 1, 4, form + ': sent again, written once');
+    assert.deepStrictEqual(aside(), out.aside, form + ': sent again, set aside once');
+    return out;
   };
   const [old, neu, mixed] = FORMS.map(run);
   assert.deepStrictEqual(neu.rows, [
     ['coral:genus:Acropora', 'coral:genus:Montipora', 'Porites', 'quiz'],
     ['fish:family:Damselfishes', 'fish:family:Wrasses', 'Chromis', 'quiz-duel|fish:family:Damselfishes|fish:family:Wrasses'],
-    ['fish:genus:Chromis', 'fish:species:s091', 'a free note', 'quiz']
+    ['fish:genus:Chromis', 'fish:species:s091', 'a free note', 'quiz'],
+    ['s091', '', '', 'sheet']
   ]);
-  assert.strictEqual(neu.aside, 0);
+  assert.deepStrictEqual(neu.aside, []);
   assert.deepStrictEqual(old.rows, [
     ['', '', 'Porites', 'quiz'],
     ['', '', 'Chromis', ''],
-    ['', '', 'a free note', 'quiz']
+    ['', '', 'a free note', 'quiz'],
+    ['s091', '', '', 'sheet']
   ]);
-  assert.strictEqual(old.aside, 7, 'every old cell set aside, none lost');
+  assert.deepStrictEqual(
+    old.aside,
+    [
+      ['p1', 'report Expected: Acropora'],
+      ['p1', 'report Answered: Montipora'],
+      ['p2', 'report Expected: f:Damselfishes'],
+      ['p2', 'report Answered: f:Wrasses'],
+      ['p2', 'report Mode: quiz-duel|f:Damselfishes|f:Wrasses'],
+      ['p3', 'report Expected: g:Chromis'],
+      ['p3', 'report Answered: s:s091']
+    ],
+    'every old cell set aside, by its report, none lost'
+  );
   assert.deepStrictEqual(old.r.aside, 7);
   mixed.rows.flat().forEach(c => assert.ok(!c || !/^[fgs]:|^sci:/.test(c), c + ': no old spelling written'));
 });

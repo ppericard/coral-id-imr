@@ -1,11 +1,11 @@
 require('./slot.js').testGuard();
 // The gate (REE-256 S2; docs/reviews/2026-12-11-id-scheme-plan.md §3; Pierre, 2026-12-11 21:55 Manila: the new ids
 // everywhere, no conversion left). The sync script (Code.gs events.gs UPDATE_, idfOld_, idOld_, idAnswerOld_, gateNo_;
-// requests.gs doGet_, loadPost_, doPost_; anon.gs anon_; live.gs lv_, lvOld_; reports.gs logReports_; events.gs events_,
-// cardClean_) refuses a request from an app shell that still holds the ids of before the scheme with {ok: false, error:
-// 'update'} only, before anything is counted, logged or written, and writes every new row in subject:rank:Key. Reports and
-// card events are taken item by item: a cell or an event it cannot place is set aside in the Events tab, never the batch
-// refused. On the in-memory sheet (tests/gas.js), made-up names only (rules D1, D2).
+// requests.gs doGet_, loadPost_, doPost_; anon.gs anon_; live.gs lv_, lvOld_) refuses a request from an app shell that
+// still holds the ids of before the scheme with {ok: false, error: 'update'} only, before anything is counted, logged or
+// written. Only the gate's own cases are here: reports and card events, taken item by item and never refused, keep their
+// contract in their own suites (tests/idboth.test.js "reports", tests/cardslog.test.js). On the in-memory sheet
+// (tests/gas.js), made-up names only (rules D1, D2).
 const test = require('node:test'),
   assert = require('node:assert'),
   vm = require('vm');
@@ -195,92 +195,6 @@ test('the grammar on an anonymous send: one answer spelt as before the scheme re
       ['~anon devanon001', 'a5', 'coral:genus:Acropora']
     ]
   );
-});
-
-// A report as sync.js reportDialog queues it (rn, rs, ra left on the device: sync.js repBatch).
-const rep = (id, o) => ({id, t: T(2), why: 'wrong', g: '', a: '', ph: '', m: 'quiz', w: '', fix: '', note: 'made-up', ...o});
-test('reports: each cell placed or set aside, the batch never refused, nothing respelt, the suggestion kept as typed', () => {
-  const s = loadCodeGs(),
-    B = [
-      rep('rn1', {g: 'coral:genus:Acropora', a: 'coral:genus:Porites', w: 'coral/practice/quiz', fix: 'Acropora'}),
-      // a species' sheet, as today's app sends it: the species' Key alone (learn.js sheetRep), until REE-256 A2
-      rep('rn2', {why: 'info', g: 's091', m: 'sheet', w: 'fish/learn/species/s091'}),
-      rep('rn3', {why: 'idea', m: 'page', w: 'about'}),
-      // a queue an old shell left, which its move could not respell (an address with no subject), or an old shell's own
-      rep('ro1', {g: 'Acropora', a: 'Montipora', w: 'practice/quiz', fix: 'Porites'}),
-      rep('ro2', {g: 'f:Damselfishes', a: 'f:Wrasses', m: 'quiz-duel|f:Damselfishes|f:Wrasses', w: 'about'}),
-      rep('ro3', {g: 't01', a: 'fish:family:Wrasses', w: 'live'})
-    ];
-  const r = copy(s.post({reports: B, rname: '', rpin: ''}));
-  assert.deepStrictEqual(r, {ok: true, rep: true, aside: 6, v: r.v}, 'confirmed (sync.js sendReports drops on rep), six cells set aside');
-  const R = rows(s, 'Reports').map(x => ({id: x[11], g: x[4], a: x[5], fix: x[6], m: x[8]}));
-  assert.deepStrictEqual(R, [
-    {id: 'rn1', g: 'coral:genus:Acropora', a: 'coral:genus:Porites', fix: 'Acropora', m: 'quiz'},
-    {id: 'rn2', g: 's091', a: '', fix: '', m: 'sheet'},
-    {id: 'rn3', g: '', a: '', fix: '', m: 'page'},
-    {id: 'ro1', g: '', a: '', fix: 'Porites', m: 'quiz'},
-    {id: 'ro2', g: '', a: '', fix: '', m: ''},
-    {id: 'ro3', g: '', a: 'fish:family:Wrasses', fix: '', m: 'quiz'}
-  ]);
-  // Every unit cell written is in the scheme, or the species' Key of a sheet; none in an old spelling.
-  R.forEach(x => [x.g, x.a].forEach(u => assert.ok(!u || C.idParts(u) || u === 's091', u)));
-  const aside = () =>
-    rows(s, 'Events')
-      .filter(x => x[2] === 'aside')
-      .map(x => [x[9], x[3]]);
-  assert.deepStrictEqual(aside(), [
-    ['ro1', 'report Expected: Acropora'],
-    ['ro1', 'report Answered: Montipora'],
-    ['ro2', 'report Expected: f:Damselfishes'],
-    ['ro2', 'report Answered: f:Wrasses'],
-    ['ro2', 'report Mode: quiz-duel|f:Damselfishes|f:Wrasses'],
-    ['ro3', 'report Expected: t01']
-  ]);
-  // The same batch again (a lost reply): nothing twice.
-  assert.strictEqual(copy(s.post({reports: B, rname: '', rpin: ''})).rep, true);
-  assert.strictEqual(rows(s, 'Reports').length, 6);
-  assert.strictEqual(aside().length, 6);
-});
-
-const ev = (n, k, msg, o = {}) => ({id: 'ev' + n, t: T(n), k, msg, s: 'coral', av: AV, ...o});
-test('card events: a unit of the scheme kept as sent, one in an old spelling set aside, the batch confirmed', () => {
-  const s = loadCodeGs(),
-    B = [
-      ev(1, 'card', 'coral:genus:Acropora', {st: 1}),
-      ev(2, 'cmp', 'coral:genus:Porites|coral:genus:Acropora'),
-      ev(3, 'card', 'Acropora'),
-      ev(4, 'cmp', 'f:Damselfishes|t02', {s: 'fish'}),
-      ev(5, 'err', 'boom', {src: 'quiz.js:1:1'}),
-      ev(6, 'card', '')
-    ];
-  const r = copy(s.post({dev: DEV, events: B}));
-  assert.deepStrictEqual(r, {ok: true, ev: true, aside: 2, v: r.v}, "never 'input', 'busy' or 'update': sync.js sendEvents drops on ev");
-  assert.deepStrictEqual(
-    rows(s, 'Cards').map(x => [x[9], x[2], x[3]]),
-    [
-      ['ev1', 'card', 'coral:genus:Acropora'],
-      ['ev2', 'cmp', 'coral:genus:Acropora|coral:genus:Porites']
-    ]
-  );
-  const E = () => rows(s, 'Events').map(x => [x[9], x[2], x[3], x[6]]);
-  assert.deepStrictEqual(E(), [
-    ['ev3', 'aside', 'Acropora', JSON.stringify({k: 'card', s: 'coral'})],
-    ['ev4', 'aside', 'f:Damselfishes|t02', JSON.stringify({k: 'cmp', s: 'fish'})],
-    ['ev5', 'err', 'boom', '']
-  ]);
-  copy(s.post({dev: DEV, events: B}));
-  assert.strictEqual(rows(s, 'Cards').length, 2, 'sent again: nothing twice');
-  assert.strictEqual(E().length, 3);
-});
-
-test("cardClean_ keeps an id of the scheme as it is given (the contract S3's rewrite probes, once.gs unitIdsGate_)", () => {
-  const s = loadCodeGs();
-  assert.deepStrictEqual(run(s, "cardClean_({k: 'card', msg: 'coral:genus:Aa', s: 'coral'})"), [
-    'coral:genus:Aa',
-    JSON.stringify({s: 'coral', st: 0})
-  ]);
-  assert.deepStrictEqual(run(s, "cardClean_({k: 'card', msg: 'Acropora', s: 'coral'})"), ['', '']);
-  assert.deepStrictEqual(run(s, "cardClean_({k: 'cmp', msg: 'fish:family:B|fish:family:A', s: 'fish'})")[0], 'fish:family:A|fish:family:B');
 });
 
 // A trainer (P2, its group carrying the trainer's rights) and a question as live.js liveBuild sends it.

@@ -114,18 +114,24 @@ test('an app that plays a card and a comparison reaches the Cards tab, never the
 test('Code.gs keeps only what a unit or a pair of the scheme can be: the rest is set aside in Events, an empty one dropped', () => {
   const s = loadCodeGs(),
     post = L => s.post({dev: DEV, events: L});
-  post([
-    mk(1, 'card', '=HYPERLINK("x")'),
-    mk(2, 'card', ''),
-    mk(3, 'card', 'coral:genus:Acropora', {s: '<b>coral</b>', st: 'yes'}),
-    mk(4, 'cmp', 'coral:genus:Acropora'),
-    mk(5, 'cmp', 'coral:genus:Acropora|coral:genus:Acropora'),
-    mk(6, 'cmp', 'a|b|c'),
-    mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora', {s: 'Coral!'}),
-    mk(8, 'card', 'x'.repeat(65)),
-    mk(9, 'card', 'fish:genus:Naso', {s: 'fish', name: 'Ana', unit: 'Porites'}),
-    mk(10, 'card', 'g:Naso', {s: 'fish'})
-  ]);
+  const r = copy(
+    post([
+      mk(1, 'card', '=HYPERLINK("x")'),
+      mk(2, 'card', ''),
+      mk(3, 'card', 'coral:genus:Acropora', {s: '<b>coral</b>', st: 'yes'}),
+      mk(4, 'cmp', 'coral:genus:Acropora'),
+      mk(5, 'cmp', 'coral:genus:Acropora|coral:genus:Acropora'),
+      mk(6, 'cmp', 'a|b|c'),
+      mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora', {s: 'Coral!'}),
+      mk(8, 'card', 'x'.repeat(65)),
+      mk(9, 'card', 'fish:genus:Naso', {s: 'fish', name: 'Ana', unit: 'Porites'}),
+      mk(10, 'card', 'g:Naso', {s: 'fish'}),
+      mk(11, 'err', 'boom')
+    ])
+  );
+  // The batch is confirmed whatever it held (sync.js sendEvents drops a batch on ev), never refused with 'input', 'busy'
+  // or the gate's 'update' (REE-256 S2), and says how many it set aside.
+  assert.deepStrictEqual(r, {ok: true, ev: true, aside: 6, v: r.v});
   const R = s.sheets.Cards.rows.slice(1);
   assert.deepStrictEqual(
     R.map(r => [r[9], r[1], r[2], r[3], r[6]]),
@@ -147,17 +153,28 @@ test('Code.gs keeps only what a unit or a pair of the scheme can be: the rest is
       ['e0005', 'aside', 'coral:genus:Acropora|coral:genus:Acropora', '{"k":"cmp","s":"coral"}'],
       ['e0006', 'aside', 'a|b|c', '{"k":"cmp","s":"coral"}'],
       ['e0008', 'aside', 'x'.repeat(65), '{"k":"card","s":"coral"}'],
-      ['e0010', 'aside', 'g:Naso', '{"k":"card","s":"fish"}']
-    ]
+      ['e0010', 'aside', 'g:Naso', '{"k":"card","s":"fish"}'],
+      ['e0011', 'err', 'boom', '']
+    ],
+    "the batch's other events logged as ever"
   );
   assert.ok(
     E.every(r => typeof r[3] === 'string'),
     'no formula'
   );
   assert.ok(!JSON.stringify(E).includes('Ana'));
-  // Sent again: an id already logged is skipped.
-  post([mk(3, 'card', 'coral:genus:Acropora'), mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora')]);
+  // Sent again: an id already logged is skipped, in the Cards tab and among the events set aside.
+  post([
+    mk(3, 'card', 'coral:genus:Acropora'),
+    mk(7, 'cmp', 'coral:genus:Montipora|coral:genus:Acropora'),
+    mk(10, 'card', 'g:Naso', {s: 'fish'})
+  ]);
   assert.strictEqual(s.sheets.Cards.rows.length, 4);
+  assert.strictEqual(s.sheets.Events.rows.length - 1, 7);
+  // cardClean_ itself (the contract S3's rewrite probes, once.gs unitIdsGate_): an id of the scheme as it is given, else ''.
+  const clean = x => copy(require('vm').runInContext('cardClean_(' + JSON.stringify(x) + ')', s.ctx));
+  assert.deepStrictEqual(clean({k: 'card', msg: 'coral:genus:Aa', s: 'coral'}), ['coral:genus:Aa', JSON.stringify({s: 'coral', st: 0})]);
+  assert.deepStrictEqual(clean({k: 'card', msg: 'Acropora', s: 'coral'}), ['', '']);
 });
 
 test('Code.gs counts the log apart: over its cap it is dropped and the errors of the same request are kept', () => {
