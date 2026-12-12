@@ -888,11 +888,12 @@ def evaluate(W, entry, side, dirn, away):
     for c, (a, va, d, vd, slopes, vq) in snaps.items():
         blk = rows[c : c + BLOCK]
         ws = {k: W.weight(k) for k in slopes}
-        mu, d1, add, seen, cum = [], [], [], {}, 0.0
+        mu, d1, add, seen, cum, nu = [], [], [], {}, 0.0, []
         for r in blk:
             u = r['u']
             cum += q0 + vq + kappa * r['lg']
             seen[u] = seen.get(u, 0) + 1
+            nu.append(seen[u])
             Vk = va + cum + vd.get(u, vu0) + q1 * seen[u] + sum(v[1] * ws[k](r) ** 2 for k, v in slopes.items())
             m = L.pooled_eta(r, M, facs) + a + d.get(u, 0.0) + sum(v[0] * ws[k](r) for k, v in slopes.items())
             sc = math.sqrt(1 + math.pi * Vk / 8)
@@ -903,7 +904,8 @@ def evaluate(W, entry, side, dirn, away):
         def cv(i, j):
             ri, rj = blk[i], blk[j]
             c = va + add[min(i, j)] + sum(v[1] * ws[k](ri) * ws[k](rj) for k, v in slopes.items())
-            return c + vd.get(ri['u'], vu0) if ri['u'] == rj['u'] else c
+            # two answers on one unit also share the unit's own variance and the unit drift added through the earlier one
+            return c + vd.get(ri['u'], vu0) + q1 * nu[min(i, j)] if ri['u'] == rj['u'] else c
 
         z = (sum(r['y'] for r in blk) - sum(mu)) / math.sqrt(count_var(mu, d1, cv))
         cover[0] += 1

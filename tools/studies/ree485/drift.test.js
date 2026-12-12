@@ -21,6 +21,8 @@ test('the filter with its two new keys, the volatility step, the search, the gat
   assert.strictEqual(X.learn.odd_rows_move_nothing, true);
   assert.ok(X.learn.even_rows_move > 150, 'the answers accepted move the level');
   assert.strictEqual(X.learn.predicted, 400);
+  // ... also with a drift on the root and the unit: a refused answer leaves every variance as it was
+  assert.deepStrictEqual(X.learn_drift, {never_moves: true, odd_rows_keep_state: true, same_as_without_them: true});
   // one step: a surprising answer raises the drift, an expected one lowers it
   assert.ok(X.step.up > 0.01 && X.step.down < 0.01, JSON.stringify(X.step));
   // a rating period of 15 answers tells a level that stays from one that moves; one answer a period tells nothing
