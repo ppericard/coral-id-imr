@@ -16,6 +16,10 @@ the next newer entry; for v7 to v34 that is 2026-11-04, "at the latest" (v35 was
 numbers have no entry and never had one (v41, v43, v72, v73, v75, v78, v82: left unused, or taken by a branch that
 merged under another number). `## earlier` is the one entry from before the numbering.
 
+## v301 (2026-12-12)
+
+The Flounders and the Soles a look-alike pair (REE-514; Pierre, 2026-12-11 21:55 and 2026-12-12 06:18 Manila, with the FAO guide's Soleidae page as the public source): fish rules version 13 replays every fish player's log once, silently (rules D5, D6, D8), with the pair in the replay's units (`core.js` `treeReplayGen` over `fish.json`). The units' cache key moves to `sgen6`, so that replay reads the new `fish.json`, never units cached from the file before it
+
 ## v300 (2026-12-12)
 
 Each subject's Stats tab keeps, from row 5 down, every pooled-statistics reply the fold writes to be served, once, by its stamp (12 letters and digits of its SHA-256): whole, or as a delta on the reply kept just before it when that rebuilds it to the character and is under half its length (a photo moved only by its unit's offset as one character), gzip in base64, kept within 300,000 characters a subject, 30 days and 3,000 rows (`statsKeepPlan_`, `statsKeepPut_`, `statsKeepTrim_`), so the offer replay can give a device the statistics its selection record's `ps` names; and the Answers' Context keeps, in the selection record `s`, a comeback's clock `ck` beside `o` (the time in ms its offers read each unit's recall at), checked by `core.js` `selCheck` (a record whose `ck` fails or has no `o` is left out whole) (REE-516, REE-517; Pierre, 2026-12-12 06:24 Manila: «si c'est garder des infos en plus … pour permettre de reconstruire mieux les questions passées, oui, il faut le faire»). No new tab and no new column; the kept rows hold no player, and a delete, merge or archive leaves them (rule D7: the pooled photo statistics). Read offline only (`tools/sheetdata/statskept.js`): nothing served, scored or replayed reads them, so no rules version (rule D5) and no gate (an older script keeps nothing and drops the unknown `ck`; the app needs nothing back: rule D4)
