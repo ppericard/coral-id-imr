@@ -330,19 +330,24 @@ def predict(rows, M, facs, side=None):
     side (none: the filter above, to the last digit): {q: (root, unit), the process noise a part's variance grows by
     before each answer that reads it (the state's answer clock, core.js stateStep); trace: a function called after each
     answer with (its index, its row, {a, va, d, vd, slopes: {factor: [mean, variance]}, h}), the filter's own state,
-    read and never changed}."""
+    read and never changed; grow: (bs, bu), study B's diminishing practice gains (REE-480): after the update on an
+    answer, the level's mean moves by bs log((N + 2) / (N + 1)) and the unit part's by bu log((n + 2) / (n + 1)), N and n
+    the player's earlier answers in these rows and on the unit, the variances unchanged; eta: each row's pooled_eta,
+    computed once by the caller (the same numbers, faster when one player is filtered many times)}."""
     va = M['sd'].get('player', 0.0) ** 2
     vu0 = M['sd'].get('pu', 0.0) ** 2
     q = (side or {}).get('q') or (0.0, 0.0)
     trace = (side or {}).get('trace')
+    bs, bu = (side or {}).get('grow') or (0.0, 0.0)
+    eta0 = (side or {}).get('eta')
     slopes = [(n, weight(n), [0.0, M['sd'].get(n, 0.0) ** 2]) for n in facs if n.startswith('slope:')]
     owns = [(factor(n)[1], M['sd'].get(n, 0.0) ** 2, {}) for n in facs if n.startswith('own:')]
-    a, d, vd, out = 0.0, {}, {}, []
+    a, d, vd, out, nu = 0.0, {}, {}, [], {}
     for i, r in enumerate(rows):
         g, u = guess(r), r['u']
         ws = [w(r) for _, w, _ in slopes]
         va += q[0]
-        m = pooled_eta(r, M, facs) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
+        m = (pooled_eta(r, M, facs) if eta0 is None else eta0[i]) + a + d.get(u, 0.0) + sum(w * x[2][0] for w, x in zip(ws, slopes))
         vu = vd.get(u, vu0) + q[1]
         V = va + vu + sum(w * w * x[2][1] for w, x in zip(ws, slopes))
         # a player's own parts (own:<key>), each [mean, variance] from 0 and its level's spread at its first answer
@@ -363,6 +368,11 @@ def predict(rows, M, facs, side=None):
             v = x[2][1]
             x[2][0] += w * v * grad / den
             x[2][1] = v - w * w * v * v * h / den
+        if bs or bu:
+            n = nu.get(u, 0)
+            a += bs * math.log((i + 2) / (i + 1))
+            d[u] += bu * math.log((n + 2) / (n + 1))
+            nu[u] = n + 1
         for x in mine:
             x[0], x[1] = x[0] + x[1] * grad / den, x[1] - x[1] * x[1] * h / den
         if trace:

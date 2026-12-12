@@ -1346,7 +1346,7 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
       mimArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx) ||
       phaseArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx);
   if (!phx && !reliefArm(nb, cur, chs) && !leftArm(nb, cur) && !(exq && s.mx) && promptOk()) {
-    if (nudgeDue()) (promptMark(), signinNudge());
+    if (guestCardNow()) guestCardArm(nb, cur);
     else if (pulseDue()) pulseArm(nb);
   }
   // Every unit in play met and none may open now: its card takes the break at Next before a tip (allMetArm); the photo
@@ -1818,14 +1818,16 @@ function allMetShow(r, brk) {
   return d;
 }
 // Juveniles and colour phases (docs/ARCHITECTURE.md "Juveniles and colour phases on their unit's mastery"): the first
-// photo-quiz question showing one (juvCard) brings a card at Next, before prompts and tips: the photo beside another phase
-// (phasePair), its taxon. Once per kind on the account (TOLD 'phase:<subject>-<kind>', marked when shown); never over an
-// overlay or a card due (it waits for the next such photo).
+// photo-quiz question showing one (juvCard) brings a card at Next, before prompts and tips: a photo of its phase beside
+// one of another phase, chosen to compare (core.js phaseExamples, rule P8), its taxon; each photo enlarges in the one
+// viewer. Once per kind on the account (TOLD 'phase:<subject>-<kind>', marked when shown); never over an overlay or a card
+// due (it waits for the next such photo).
 const PHASEC = {KEY: 'phase-', WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}};
 const phaseTok = k => `phase:${SUBJ.id}-${k}`;
 const phaseSeen = k => !!store.get(subjDev(SUBJ.id, PHASEC.KEY + k), null) || toldHas(phaseTok(k));
-// The card photo p brings, {p, k, q}, else null; sps: the subject's species by id (fish.json species), L: the photos of
-// its unit that may show (phasePair's pool). The juvenile card (k 'juvenile'; docs/decisions/
+// The card photo p brings, {p, k, q}, else null (p and q the two photos shown, phaseExamples' choice, p in the phase of the
+// photo that brought the card); sps: the subject's species by id (fish.json species), L: the photos of its unit that may
+// show (phaseExamples' pool). The juvenile card (k 'juvenile'; docs/decisions/
 // 2026-11-20-juvenile-card-shows-young-beside-adult.md) says nothing of its own on how the young look: it shows the
 // photo beside an adult of its species (q), so the learner sees the difference. One rule for every young photo, a
 // juvenile or a sub-adult (the phase intermediate without the phase flag p): it brings the card only where a source says
@@ -1836,12 +1838,15 @@ const phaseSeen = k => !!store.get(subjDev(SUBJ.id, PHASEC.KEY + k), null) || to
 // marked dimorph or the cited phase list: tools/fish_judge.py phase_flag) is as before.
 function juvCard(p, sps, L) {
   if (!p) return null;
-  if (phaseKind(p) === 'phase') return {p, k: 'phase', q: phasePair(p, L)};
+  if (phaseKind(p) === 'phase') {
+    const [a, q] = phaseExamples(p, L);
+    return {p: a, k: 'phase', q};
+  }
   const w = phaseOf(p),
     d = (p.sp && sps && sps[p.sp] && sps[p.sp].jd) || {};
   if (!(w === 'juvenile' || w === 'intermediate') || d.d !== true) return null;
-  const q = phasePair(p, L);
-  return q ? {p, k: 'juvenile', q} : null;
+  const [a, q] = phaseExamples(p, L);
+  return q ? {p: a, k: 'juvenile', q} : null;
 }
 // A photo's own word on its card: its phase, 'Sub-adult' for the phase intermediate on the juvenile card, else 'Adult'.
 const phaseWord = (x, k) => (k === 'juvenile' && phaseOf(x) === 'intermediate' ? 'Sub-adult' : PHASEC.WORD[phaseOf(x)] || 'Adult');
@@ -1875,11 +1880,26 @@ function phaseArm(nb, cur, L, hold) {
 // (learn.js spPhases).
 const phaseSrcs = L =>
   `Source${L.length > 1 ? 's' : ''}: ${L.map(x => (x.u ? `<a href="${esc(safeUrl(x.u))}" target="_blank" rel="noopener">${esc(x.t)}</a>` : esc(x.t))).join(', ')}`;
-// c: {p, k, q} (phaseCardFor; q the photo beside it, else phasePair's from n's photos); n: the unit asked; brk: shown at
-// the break, so its close goes on to the next question.
-function phaseShow({p, k, q: q0}, n, brk) {
-  const g = GX(n),
-    q = q0 !== undefined ? q0 : phasePair(p, phasePool(n)),
+// A photo of a two-photo card (the juveniles and phases card, the look-alikes card): a button that enlarges it in the one
+// viewer (cardZoom, i its place in the card's list), its caption under it. The photo is drawn from the smallest file that
+// covers its box (the card is wider from tablets up: app.css .phvis).
+const CARD_SIZES = '(max-width:599.98px) 132px, (max-width:1023.98px) 260px, 330px';
+const cardFig = (x, i, alt, cap) =>
+  `<figure><button type="button" class="zoom" data-z="${i}" aria-label="Enlarge photo: ${esc(alt)}"><img src="${img(x, 's')}" srcset="${srcset(x)}" sizes="${CARD_SIZES}"${x.f ? ` data-f="${esc(x.f)}"` : ''} alt="${esc(alt)}">${ZOOMI}</button><figcaption>${cap}</figcaption></figure>`;
+// The enlarge buttons ([data-z]) of a card d open the viewer on the card's photos L, above the card (zoom.js opts.above).
+const cardZoom = (d, L) =>
+  d.querySelectorAll('[data-z]').forEach(
+    b =>
+      (b.onclick = () => {
+        tipZoomed();
+        zoom(L, Number(b.dataset.z), {above: true});
+      })
+  );
+// c: {p, k, q} (phaseCardFor: the two photos shown; with no q, phaseExamples' choice from n's photos); n: the unit asked;
+// brk: shown at the break, so its close goes on to the next question.
+function phaseShow({p: p0, k, q: q0}, n, brk) {
+  const [p, q] = q0 !== undefined ? [p0, q0] : phaseExamples(p0, phasePool(n)),
+    g = GX(n),
     tx = photoTaxon([p], n),
     juv = k === 'juvenile',
     // The cited phase list's word on the photo's species (fish.json species phs, tools/build_fish.py phase_sources): k
@@ -1893,7 +1913,7 @@ function phaseShow({p, k, q: q0}, n, brk) {
     srcs = phs && (phs.src || []).length ? phs.src : [],
     w = phaseOf(p),
     word = x => phaseWord(x, k),
-    fig = x => `<figure><img src="${img(x, 's')}" alt="${esc(word(x))}"><figcaption>${esc(word(x))}</figcaption></figure>`,
+    fig = (x, i) => cardFig(x, i, word(x), esc(word(x))),
     // Each photo's credit under them, its author and its observation (rule P5): the answer is out.
     credits = [p, q].filter(Boolean).map(credit).join('<br>'),
     title = juv
@@ -1906,12 +1926,15 @@ function phaseShow({p, k, q: q0}, n, brk) {
     cls: 'tipcard phasecard',
     kick: 'Juveniles and phases',
     title: esc(title),
-    body: `<div class="phvis">${fig(p)}${q ? fig(q) : ''}</div>${tx ? taxonLine(tx) : ''}${lines.length ? `<p class="phlines"><b>${esc((g.psrc && g.psrc.t) || ORG.short)}</b>: ${lines.map(esc).join('; ')}</p>` : ''}${srcs.length ? `<p class="phlines phsrc">${phaseSrcs(srcs)}</p>` : ''}<p class="credit">${credits}</p>`,
+    body: `<div class="phvis">${fig(p, 0)}${q ? fig(q, 1) : ''}</div>${tx ? taxonLine(tx) : ''}${lines.length ? `<p class="phlines"><b>${esc((g.psrc && g.psrc.t) || ORG.short)}</b>: ${lines.map(esc).join('; ')}</p>` : ''}${srcs.length ? `<p class="phlines phsrc">${phaseSrcs(srcs)}</p>` : ''}<p class="credit">${credits}</p>`,
     primary: {text: 'Got it', attr: 'disabled'},
     esc: 1,
     focus: 'h3',
     enter: () => {},
-    bind: d => (d.querySelector('h3').tabIndex = -1),
+    bind: d => {
+      d.querySelector('h3').tabIndex = -1;
+      cardZoom(d, [p, q].filter(Boolean));
+    },
     onClose: how => {
       if (how === 'route') return; // left unseen: it comes back with the next such photo
       store.set(subjDev(SUBJ.id, PHASEC.KEY + k), Date.now());
@@ -1943,19 +1966,18 @@ const mimPhotoOk = (p, reg) =>
 // The card's two photos for entry m (app.js mimLay), shown with photo p on unit n: p itself when it may show, else another
 // of its species at the stage that resembles, from n's photos; and one of the species it resembles from that species'
 // family, a juvenile when the pair names its juveniles, else an adult first. Each list in its easy order. For a species
-// flagged regional, the form met here first: a photo from near Dauin, then from the Philippines, each the subject's
-// larger views first (the tags' size: large, medium, small). null: none.
+// flagged regional, the form met here first: its photos from near Dauin, else from the Philippines. The two photos are
+// then the pair that compares best (core.js comparePair, rule P8), the photo answered kept when it is as good. null: none.
 function mimPics(m, p, n) {
   const st = (m.pair.st || {}).b || 'all',
     stage = (x, s) => s !== 'juvenile' || phaseOf(x) === 'juvenile',
-    here = x => (x.loc === 'dauin' ? 0 : 3) + Math.max(0, 'lms'.indexOf(String(x.jt || '').charAt(5))),
-    near = (L, reg) => (reg ? (L.map((x, i) => [x, here(x), i]).sort((u, v) => u[1] - v[1] || u[2] - v[2])[0] || [])[0] : L[0]),
+    here = (L, reg) => (reg && L.some(x => x.loc === 'dauin') ? L.filter(x => x.loc === 'dauin') : L),
     A = [p, ...(((GX(n) || {}).views || {}).wide || [])].filter(x => x && x.sp === m.sp && stage(x, m.st) && mimPhotoOk(x, m.ra)),
     B = (((GX(m.fb) || {}).views || {}).wide || []).filter(x => x.sp === m.pair.b && stage(x, st) && mimPhotoOk(x, m.rb)),
     Bs = st === 'all' && B.some(x => !phaseOf(x)) ? B.filter(x => !phaseOf(x)) : B,
-    a = near(A, m.ra),
-    b = near(Bs, m.rb);
-  return a && b ? [a, b] : null;
+    As = here(A, m.ra),
+    Bh = here(Bs, m.rb);
+  return As.length && Bh.length ? comparePair(As, Bh, p) : null;
 }
 // The first photo of L (the photos shown, each with its unit: {n, p}) whose pair's card is due: {n, p, m}, else null.
 function mimCardOf(L, seen) {
@@ -2000,7 +2022,7 @@ function mimShow({n, p, m}, brk) {
     cn = x => cnFirst(x, imr),
     nm = x => (cn(x) ? esc(cn(x)) : `<i>${esc(x.sci)}</i>`),
     word = x => (phaseOf(x) === 'juvenile' ? ' (juvenile)' : ''),
-    fig = (x, t) => `<figure><img src="${img(x, 's')}" alt="${esc(cn(t) || t.sci)}"><figcaption>${nm(t)}${word(x)}</figcaption></figure>`,
+    fig = (x, t, i) => cardFig(x, i, cn(t) || t.sci, `${nm(t)}${word(x)}`),
     marks = (r.marks || [])
       .map(k => `<li><b>${nm(k.side === 'a' ? m.na : m.nb)}</b>: ${esc(k.t)} <small>(${mimSrc(k.src)})</small></li>`)
       .join(''),
@@ -2010,12 +2032,15 @@ function mimShow({n, p, m}, brk) {
     cls: 'tipcard phasecard mimcard',
     kick: 'Look-alikes',
     title: esc(title),
-    body: `<div class="phvis">${fig(a, m.na)}${fig(b, m.nb)}</div><ul class="mimmarks">${marks}</ul><p class="mimsrc"><b>Resembles</b>: ${mimSrc(r.says)}</p><p class="credit">${[a, b].map(credit).join('<br>')}</p>`,
+    body: `<div class="phvis">${fig(a, m.na, 0)}${fig(b, m.nb, 1)}</div><ul class="mimmarks">${marks}</ul><p class="mimsrc"><b>Resembles</b>: ${mimSrc(r.says)}</p><p class="credit">${[a, b].map(credit).join('<br>')}</p>`,
     primary: {text: 'Got it', attr: 'disabled'},
     esc: 1,
     focus: 'h3',
     enter: () => {},
-    bind: d => (d.querySelector('h3').tabIndex = -1),
+    bind: d => {
+      d.querySelector('h3').tabIndex = -1;
+      cardZoom(d, [a, b]);
+    },
     onClose: how => {
       if (how === 'route') return; // left unseen: it comes back with the next such photo
       const k = subjDev(SUBJ.id, MIMC.KEY);
@@ -2248,6 +2273,43 @@ const pulseDue = (h = hashNow()) => {
   const v = pulseV();
   return a >= PULSE.FIRST && (c < at || c - at >= PULSE.EVERY * (st.x ? PULSE.AFTERX : 1)) && !!v && v.s === SUBJ.id && pulseSess(v);
 };
+// The guest card (docs/decisions/2026-12-11-guest-signin-card.md; sync.js GUEST_CARD, signinNudge): to a player not signed in,
+// once per session, from the GUEST_CARD.AT-th answer of it, a card at the break at Next with the sign-in form in it and
+// "Continue as guest" under it. The session is the app's own, the pulse's (pulseVisit: answers under SESSION.GAP apart,
+// v.t0 its start, v.n its answers, counted in every game and every subject); NUDGE keeps when the card last showed, so it
+// is due when that was before this session began and not within SESSION.GAP (a switch of subject starts a new pulse
+// session in the same visit: no second card then). A value of 1, what the one-time card of the 20th answer left, is long ago.
+// Pure on its inputs (tests call it): v the session record, shown the time the card last showed (null: never), now.
+const guestCardDue = (v, shown, now = Date.now()) =>
+  !!v &&
+  typeof v === 'object' &&
+  [v.t0, v.t, v.n].every(x => typeof x === 'number') &&
+  now - v.t < SESSION.GAP &&
+  v.n >= GUEST_CARD.AT &&
+  !(typeof shown === 'number' && (shown >= v.t0 || now - shown < SESSION.GAP));
+// Due now, for this player on this screen: not signed in, a sheet to sign in to, not the admin's browser, the IMR question
+// answered when the subject asks it (startGate: its card comes first, whatever game the answers were given in), within the
+// prompt spacing (promptOk: never with a card, the tour or an achievement toast up). The basics offer needs no check of its
+// own: it is asked before the first answer of a subject (basicsOfferDue), and this runs only after an answer, so the order
+// is the IMR card, the basics offer, the first cards, and the guest card from the 5th answer of the session.
+const guestCardNow = () => {
+  if (SYNC || !SYNC_URL || HAS_ADMIN_TOKEN || startGate() || !promptOk()) return false;
+  const v = pulseV();
+  return !!v && v.s === SUBJ.id && guestCardDue(v, store.get(NUDGE, null));
+};
+// After an answer: arms Next with the card; at the tap, checked again (an overlay since: it waits, nothing marked) and never
+// right before a genus card (the next question planned brings none: nextCards), as the other break cards.
+function guestCardArm(nb, cur) {
+  return breakArm(nb, () => {
+    if (!(NEXTQ && NEXTQ.k === planKey(cur)) && hashNow() === cur) planNext(cur);
+    const nx = NEXTQ && NEXTQ.k === planKey(cur) && NEXTQ.args;
+    if (!guestCardNow() || !lb.hidden || (nx && nextCards(cur, nx))) return false;
+    promptMark();
+    store.set(NUDGE, Date.now());
+    signinNudge(false, true);
+    return true;
+  });
+}
 // Response rate (Pierre's question: shown against answered): each prompt logs PULSE_SHOWN, then its answer's code,
 // PULSE_SKIP ("Not now", Escape) or PULSE_NONE (the page left with it up); every event carries what the game knew when it
 // showed (pulseOpen), so both fall in the same level band and mode. At most 2 events a prompt, far within the sheet's caps.
