@@ -1047,7 +1047,8 @@ the rest whole; a photo whose only change is its difficulty moved by its unit's 
 unit answered, is one character of its unit's moves, not its entry) when that is under half its length and rebuilds
 the reply to the character (`keptApply_`); whole again after 200 deltas in a row, and whenever row 2 no longer holds
 the last reply kept (after a delete, merge or archive blanked it). Prepared before the fold's lock (`statsKeepPlan_`),
-written under it (`statsKeepPut_`). **Retention** (`statsKeepTrim_`, after the lock): **300,000 characters of text a
+written under it (`statsKeepPut_`, which adds the grid rows a new row needs: a new tab has 1,000). **Retention**
+(`statsKeepTrim_`, before each new row, so a failed write never stops it): **300,000 characters of text a
 subject** (`KEPT.CHARS`), and 30 days and 3,000 rows at most, the oldest dropped first; the first row left, when a
 delta, is first written whole from the rows before it (checked against its stamp); the newest is always kept. The kept
 rows hold no player: a delete, merge or archive blanks rows 2 to 4 and leaves them (rule D7's pooled photo

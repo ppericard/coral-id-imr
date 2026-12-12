@@ -1886,7 +1886,6 @@ function statsFold_(o){
       if (keep) { try { statsKeepPut_(tab, keep, S.c, S.roster); } catch (e) {} }  // a failure costs the reply nothing
     }
   } finally { lock.releaseLock(); }
-  if (keep) { try { statsKeepTrim_(tab); } catch (e) {} }  // the retention, after the lock
   tim_('stats fold', t0, read, LOG.length);
   return {sid: sid, why: why, built: built, read: read, settled: settled, pending: S.pend.length, caught: caught, rows: S.c, ms: Date.now() - t0, runs: S.runs};
 }
@@ -2013,23 +2012,26 @@ function statsKeepPlan_(sh, json){
   return {stamp: stamp, on: '', z: zip64_(json), json: json};
 }
 // Writes a plan below the last kept row (under the fold's lock), whole when the row its delta applies to is no longer
-// the last one kept. Note: the stamp, " on <stamp>" for a delta, then the characters of its text.
+// the last one kept. Note: the stamp, " on <stamp>" for a delta, then the characters of its text. The retention runs
+// first (statsKeepTrim_), so a failed write never stops it, and the grid gets the row it needs (a new tab has 1,000).
 function statsKeepPut_(sh, p, rows, roster){
-  const K = statsKeptMeta_(sh);
-  if (K.some(m => m.stamp === p.stamp)) return;
+  if (statsKeptMeta_(sh).some(m => m.stamp === p.stamp)) return;
+  try { statsKeepTrim_(sh, p.z.length); } catch (e) {}
+  const K = statsKeptMeta_(sh), row = Math.max(KEPT.FROM, sh.getLastRow() + 1);
   const delta = !!p.on && K.length > 0 && K[K.length - 1].stamp === p.on, z = delta || !p.on ? p.z : zip64_(p.json);
-  statsPut_(sh, Math.max(KEPT.FROM, sh.getLastRow() + 1), [KEPT.PART, VERSION, "'" + new Date().toISOString(), rows, roster, p.stamp + (delta ? ' on ' + p.on : '') + ' ' + z.length], z);
+  if (row > sh.getMaxRows()) sh.insertRowsAfter(sh.getMaxRows(), row - sh.getMaxRows());  // getRange can't reach past the grid
+  statsPut_(sh, row, [KEPT.PART, VERSION, "'" + new Date().toISOString(), rows, roster, p.stamp + (delta ? ' on ' + p.on : '') + ' ' + z.length], z);
 }
 // A kept row's text (i: its index among the kept rows), unzipped.
 const keptText_ = (sh, i) => unzip_(statsGet_(sh, KEPT.FROM + i).json);
-// Drops the oldest kept rows past the retention (after the fold's lock; only the fold writes these rows): older than
+// Drops the oldest kept rows past the retention (before each new row, under the fold's lock): older than
 // KEPT.DAYS, beyond KEPT.MAX rows, or while the rows' text passes KEPT.CHARS characters; never the newest. The first row
 // left, when a delta, is first written whole: its reply rebuilt from the last whole row before it and the deltas
 // between, checked against its stamp (else it goes too, with the deltas after it). Returns the rows dropped.
-function statsKeepTrim_(sh){
-  const K = statsKeptMeta_(sh), now = Date.now();
-  let cut = 0, total = K.reduce((t, m) => t + m.size, 0);
-  while (cut < K.length - 1 && (K.length - cut > KEPT.MAX || now - K[cut].at > KEPT.DAYS * 864e5 || total > KEPT.CHARS)) total -= K[cut++].size;
+function statsKeepTrim_(sh, size){
+  const K = statsKeptMeta_(sh), now = Date.now(), add = size ? 1 : 0;  // size: the characters of the row about to come
+  let cut = 0, total = K.reduce((t, m) => t + m.size, 0) + (size || 0);
+  while (cut < K.length - 1 && (K.length - cut + add > KEPT.MAX || now - K[cut].at > KEPT.DAYS * 864e5 || total > KEPT.CHARS)) total -= K[cut++].size;
   if (!cut) return 0;
   if (K[cut].on) {
     let ok = false;

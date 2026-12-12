@@ -159,8 +159,9 @@ test('whole again after the chain, the retention cuts the oldest and never leave
   run(s, 'KEPT.DAYS = -1');
   post(s, 'Ana', answers(8, t, 3));
   fold(s, t + 2 * H);
-  assert.strictEqual(notes().length, 1, 'only the newest: ' + notes().join(' | '));
-  assert.ok(!/ on /.test(notes()[0]), 'the newest written whole when its row before goes');
+  // the retention runs before the new row: the last row kept (the new one's base) and the new one stay
+  assert.strictEqual(notes().length, 2, 'the last two: ' + notes().join(' | '));
+  assert.ok(!/ on /.test(notes()[0]), 'the first left written whole when its row before goes');
   assert.strictEqual(K.read(keptRows(s), 'coral').n.bad, 0);
   run(s, 'KEPT.DAYS = 30');
   // a delete, merge or archive blanks rows 2 to 4 (rule D7) and leaves the kept rows; the next is whole
@@ -173,6 +174,29 @@ test('whole again after the chain, the retention cuts the oldest and never leave
   const after = notes();
   assert.strictEqual(after.length, before.length + 1);
   assert.ok(!/ on /.test(after[after.length - 1]), 'whole after a blank row 2');
+});
+
+test('a tab whose grid is full gets the rows a new kept row needs, and the retention still runs (Codex on #1943)', () => {
+  const s = load();
+  let t = BASE;
+  post(s, 'Ana', answers(8, t, null));
+  t += 2 * H;
+  fold(s, t);
+  const tab = s.sheets.Stats;
+  // the grid ends at the last row written, as a tab whose 1,000 rows are used
+  tab.maxRows = tab.getLastRow();
+  run(s, 'KEPT.MAX = 3');
+  for (let i = 1; i < 7; i++) {
+    post(s, 'Ana', answers(8, t, 2 * i));
+    t += 2 * H;
+    fold(s, t);
+  }
+  const rows = keptRows(s);
+  assert.strictEqual(rows.length, 3, rows.map(r => r[5]).join(' | '));
+  assert.ok(tab.maxRows >= tab.getLastRow(), 'the grid holds every row written');
+  const {kept, n} = K.read(rows, 'coral');
+  assert.strictEqual(n.bad, 0);
+  assert.strictEqual(kept[kept.length - 1].json, served(s), 'the newest reply kept');
 });
 
 test('the reader drops a row that does not rebuild to its stamp, and a delta whose row before is not its own', () => {
