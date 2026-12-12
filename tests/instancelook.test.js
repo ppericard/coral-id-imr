@@ -15,11 +15,11 @@ const ROOT = path.join(__dirname, '..'),
 const F = json('fish.json'),
   PH = json('fish-photos.json'),
   GM = C.treeGameRead(json('fish-game.json')),
-  FISH = C.subjectOf('fish');
+  SF = C.subjectOf('fish');
 
 test("the Flounders and the Soles: a look-alike pair in the app's look-alike code, both ways, with both sources", () => {
   let X = null;
-  const {app} = load(['app.js', 'model.js'], {stubs: {SUBJ: FISH, GX: n => X.gen[n]}});
+  const {app} = load(['app.js', 'model.js'], {stubs: {SUBJ: SF, GX: n => X.gen[n]}});
   X = app.treeGenera(C.treeGen(F, C.treePhotos(PH.photos, GM.photos, null), PH.sheet), F);
   assert.ok(app.isLook('f:Flounders', 'f:Soles') && app.isLook('f:Soles', 'f:Flounders'), 'declared both ways');
   assert.ok(!app.isLook('f:Flounders', 'f:Lizardfishes'), 'another family of the same circle is not declared');
