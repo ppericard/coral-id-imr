@@ -487,6 +487,9 @@ test('C2: an edited coral slot shows its own source, never the Coral Finder’s 
     TREEU: null,
     namesLine: () => '',
     uname: n => `<i>${n}</i>`,
+    unameOne: n => `<i>${n}</i>`, // a coral genus's name is no plural: said as it is (app.js unameOne, unameArt, unameMany)
+    unameArt: () => '',
+    unameMany: () => false,
     unameT: n => n,
     unitsNamed: () => false, // the corals (app.js)
     hr: x => '#' + x,

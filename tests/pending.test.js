@@ -50,6 +50,8 @@ function world({
       gamePhotoOk: () => true,
       selCheck: core.selCheck, // a kept question's selection record, as the sheet would keep it (pendBuild)
       uname: n => n,
+      unameOne: n => n,
+      unameMany: () => false,
       pool: () => play,
       introduced: n => met.includes(n),
       unlocked: list => list.filter(n => open.includes(n)),
@@ -75,7 +77,7 @@ function world({
     };
   vm.createContext(ctx);
   vm.runInContext(
-    block(SRC, '// The prompts of the formats as the planners', "// The planned questions' photos,", {file: 'quiz.js'}) +
+    block(SRC, "// Find the X's words:", "// The planned questions' photos,", {file: 'quiz.js'}) +
       'this.L = {QPROMPT, PEND, pendKey, pendAll, pendRec, pendBuild, pendOk, pendTake, pendDrop, pendShow, pendDone, pendClock, pendSeen, get PENDQ() {return PENDQ;}};',
     ctx
   );
@@ -215,8 +217,13 @@ test('the prompts a kept question is built with are the planners: planPhoto, pla
     lits = [...qp.matchAll(/=> (`[^`]*`)/g)].map(m =>
       m[1].replace(/uname\(a\)/g, 'uname(pair[0])').replace(/uname\(b\)/g, 'uname(pair[1])')
     );
-  assert.strictEqual(lits.length, 6, 'the six prompts: which, type, find, again, look, duel');
+  assert.strictEqual(
+    lits.length,
+    5,
+    'the five prompts written in place: which, type, again, look, duel (find is findAsk, the planner calls it)'
+  );
   for (const l of lits) assert.ok(rest.includes(l), `a planner no longer writes ${l}`);
+  // (the Find the X's words are compared by running the planner and the kept question's prompt: tests/findx.test.js)
 });
 
 test('how a species question showed its names (sciShow draws at random) is kept: a scientific-only question stays so', () => {
