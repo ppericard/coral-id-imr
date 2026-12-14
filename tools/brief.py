@@ -890,15 +890,37 @@ def own_todo():
     fc_cur = cur.get('fish') or {}
     done = set().union(*(fc_cur.get(k) or {} for k in ('add', 'seen', 'exclude', 'out')), sf)
     waiting_f = [p for L in fc.values() for p in L if p.get('f') not in done]
-    # His own photos are the ones that count toward no target: the one rule (rule S1), tools/toward.py (autosort.js).
-    try:
-        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(_HERE)) if _HERE.endswith('.py') else ROOT, 'tools'))
-        import toward
-        counts = toward.flags(waiting_c + waiting_f)
-    except (ImportError, OSError, RuntimeError, ValueError):
+    counts = trusted_flags(waiting_c + waiting_f)
+    if counts is None:
         return None
     k = len(waiting_c)
     return counts[:k].count(False), counts[k:].count(False)
+
+
+def trusted_flags(records):
+    """[bool] whether each record counts toward a target (his own photos are the ones that do not): the one rule (rule S1,
+    autosort.js towardTarget, through tools/toward.js, what tools/toward.py runs for the other tools), run from the
+    reviewed MAIN ref and never from the checkout: this brief runs from the SessionStart hook, where no unreviewed branch
+    code may execute (Codex review #1960). The three files are read from the ref into a temporary directory. None when
+    the ref, git or node is unavailable."""
+    if not records:
+        return []
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, 'tools'))
+            for f in ('tools/toward.js', 'autosort.js', 'core.js'):  # git show: `git archive` honours export-ignore
+                g = subprocess.run(['git', '-C', ROOT, 'show', MAIN + ':' + f], capture_output=True, timeout=5,
+                                   stdin=subprocess.DEVNULL)
+                if g.returncode:
+                    return None
+                with open(os.path.join(tmp, f), 'wb') as out:
+                    out.write(g.stdout)
+            r = subprocess.run(['node', os.path.join(tmp, 'tools', 'toward.js')], input=json.dumps({'records': records}),
+                               capture_output=True, text=True, timeout=10)
+        return json.loads(r.stdout)['flags'] if r.returncode == 0 else None
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+        return None
 
 
 # --- Output --------------------------------------------------------------------------------------------------------------

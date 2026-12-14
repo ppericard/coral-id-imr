@@ -78,12 +78,30 @@ test('brief.own_todo counts the same photos from the files, offline, and None wh
     w('data/fish-cand.json', {cand: {s1: [{f: 'f1', own: true}, {f: 'f2', own: true}, {f: 'f3'}, {f: 'f4', own: true}]}});
     w('curation.json', {genera: {Acropora: {add: {a4: 1}}}, seen: {'cand:a5': 1}, fish: {out: {f4: 1}}});
     w('data/suggest.json', {cand: {a1: {}}, fish: {f1: {}}});
+    // The rule's files are read from the reviewed origin/main ref of the checkout, never from the working tree (the brief runs
+    // from the SessionStart hook, where unreviewed branch code must not execute: Codex review #1960).
+    fs.mkdirSync(path.join(dir, 'tools'));
+    for (const f of ['tools/toward.js', 'autosort.js', 'core.js']) fs.copyFileSync(path.join(ROOT, f), path.join(dir, f));
+    const git = (...a) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', ...a]);
+    git('init', '-q');
+    git('add', 'tools/toward.js', 'autosort.js', 'core.js');
+    git('commit', '-q', '-m', 'main');
+    git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+    // An unreviewed branch's copies of the rule's files, in the working tree only: they must never run.
+    const marker = path.join(dir, 'RAN');
+    fs.writeFileSync(
+      path.join(dir, 'tools/toward.js'),
+      `require('fs').writeFileSync(${JSON.stringify(marker)}, 'js'); process.stdout.write('{"flags":[]}')`
+    );
+    fs.writeFileSync(path.join(dir, 'tools/toward.py'), `open(${JSON.stringify(marker)}, 'w').write('py')\ndef flags(r): return []\n`);
     const run = () =>
       py(`import sys, json; sys.path.insert(0, 'tools')
 import brief
 brief.ROOT = ${JSON.stringify(dir)}
+brief._HERE = ${JSON.stringify(path.join(dir, 'brief.py'))}
 print(json.dumps(brief.own_todo()))`);
     assert.deepStrictEqual(JSON.parse(run()), [1, 1]);
+    assert.ok(!fs.existsSync(marker), "the checkout's own toward.py / toward.js never runs in the brief");
     fs.unlinkSync(path.join(dir, 'data/suggest.json'));
     assert.strictEqual(JSON.parse(run()), null);
   } finally {
