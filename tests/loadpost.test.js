@@ -340,14 +340,52 @@ test('no file of the app builds a sheet URL with a code: the one GET with name a
   assert.ok(at > src.indexOf('loadPostOn()\n        ? sheetCall('), 'after the gate’s POST branch');
 });
 
-test('the admin page asks the sheet for nothing with the caller’s name and code in an address', () => {
+test('the admin page asks the sheet for nothing with the caller’s name and code in an address', async () => {
   const src = read('admin.js');
   assert.ok(!/[?&]pin=|&name=\$\{encodeURIComponent\(me\)\}/.test(src), 'no GET with the caller’s name and code');
-  assert.match(
-    src,
-    /post\(\{readAnswers: 1, lean: 1, \.\.\.\(me && sy\.pin \? \{aname: me, apin: sy\.pin\} : \{\}\)\}\)/,
-    'by POST, as aname and apin'
-  );
+  // The answer log's reads as the page sends them (admin.js as the page runs it, the sheet stubbed at its one door): the first
+  // read of Activity, asking for the short form, and the whole log after it.
+  const {load} = require('./load.js'),
+    {reply, ALL, speller} = require('./idinfix.js');
+  const sent = [],
+    rows = ALL(speller('old'), 'ans');
+  const {app} = load(['idin.js', 'autosort.js', 'admin.js'], {
+    stubs: {
+      TOKEN: 'tok',
+      cur: 'players/activity',
+      liveArm: () => {},
+      render: () => {},
+      sheetFetch: (u, o) => {
+        sent.push({u: String(u), o});
+        const b = o && o.body ? JSON.parse(o.body) : {};
+        return reply(
+          b.short
+            ? {ok: true, v: 307, short: 1, rows: rows.map(r => r.slice(0, 18)), players: {}, roster: 0}
+            : {ok: true, v: 307, rows, players: {}, roster: 0}
+        );
+      }
+    }
+  });
+  app.store.set('reefid-account', {name: 'Cy Demo', pin: '1234'});
+  const p = app.loadStats(false, true);
+  await app.logWait();
+  app.ratingsGo();
+  await p;
+  const logs = sent.filter(x => x.o && JSON.parse(x.o.body).readAnswers);
+  assert.strictEqual(logs.length, 2, 'the short read, then the whole log');
+  logs.forEach(x => {
+    assert.strictEqual(x.o.method, 'POST');
+    assert.strictEqual(x.u, app.SYNC_URL, 'no query: nothing of the caller’s in the address');
+    const b = JSON.parse(x.o.body);
+    assert.deepStrictEqual(
+      [b.aname, b.apin, b.token, b.lean],
+      ['Cy Demo', '1234', 'tok', 1],
+      'the caller’s name and code by POST, as aname and apin'
+    );
+    assert.ok(!('name' in b) && !('pin' in b), 'never name and pin: an older script would take them for a progress write');
+  });
+  assert.strictEqual(JSON.parse(logs[0].o.body).short, 1, 'the first read asks for the short form');
+  assert.ok(!('short' in JSON.parse(logs[1].o.body)), 'the whole read does not');
 });
 
 test('no learner code is stored with a URL on the device: history entries are the app’s own routes, the worker answers its own origin only', () => {

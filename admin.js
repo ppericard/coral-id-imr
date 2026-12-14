@@ -10880,12 +10880,15 @@ let ANS = null,
 let ANS_MEMO = {a: null, m: {}};
 // The log a page draws from: ANS, else, on Players › Activity alone, the log read before the ratings (ANS_EARLY: the same
 // object once they are in). No other page ever sees it.
-const ansNow = () => ANS || (cur === 'players/activity' ? ANS_EARLY : null);
+// The whole log's read failed after Activity drew from a valid short log (REE-411 e): ANS is the failed read, as for any page, and
+// Activity keeps the short log (ANS_EARLY) with a note, asking the whole log again at the next light read's time (liveArm).
+const earlyKept = () => !!(ANS && ANS.old && ANS_EARLY && ANS_EARLY.short);
+const ansNow = () => (ANS && !(earlyKept() && cur === 'players/activity') ? ANS : cur === 'players/activity' ? ANS_EARLY : null);
 // What is computed from the early log (before the ratings) is kept apart: a number that needs the ratings is never kept
 // from a time they were missing.
 let EARLY_MEMO = {a: null, m: {}};
 const ofAns = (k, fn) => {
-  if (!ANS) {
+  if (!ANS || (earlyKept() && cur === 'players/activity')) {
     if (EARLY_MEMO.a !== ANS_EARLY) EARLY_MEMO = {a: ANS_EARLY, m: {}};
     return k in EARLY_MEMO.m ? EARLY_MEMO.m[k] : (EARLY_MEMO.m[k] = fn());
   }
@@ -11014,6 +11017,7 @@ function leanIn(j) {
 // first (Players › Activity's opening, REE-411 c): the answer log is asked alone, and Activity draws from it (ANS_EARLY) the
 // moment it is in; the photo ratings (and the player list, actUsers) are asked only then, so they neither share the line
 // with the log nor hold the first draw. ANS, the log the other pages read, is still set only once the ratings are in too.
+// The log of that first read is the short form when the script serves it (logRead, REE-411 e): the whole log follows with the ratings.
 function loadStats(ratingsOnly, first) {
   if (!first) ratingsGo(); // any other page asking for the log or the ratings: no more waiting for Activity's first draw
   // The sheet keeps the anonymous-id salt secret and returns the caller's own id (me) for its name and code; the local
@@ -11070,43 +11074,66 @@ function loadStats(ratingsOnly, first) {
         );
   // first: the ratings wait for the log (below), the one read in flight until Activity can draw.
   let gs = first && !ratingsOnly && !STATS ? null : startStats();
+  // One read of the answer log, as the pages read it. short (Players › Activity's first read, REE-411 e): the short form
+  // is asked for, the six columns Activity draws from (Code.gs answers_ with short, v307); the reply says it is the short
+  // form (A.short), and a script before v307 sends the whole log without it, which is then read as any whole log (rule D4).
+  const logRead = short =>
+    Promise.all([
+      TOKEN
+        ? post({readAnswers: 1, lean: 1, ...(short ? {short: 1} : {}), ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j =>
+            old(j, '?answers=1')
+          )
+        : {ok: false, error: 'token'},
+      digest
+    ]).then(([a]) => {
+      if (a && a.me) MEID = a.me;
+      leanIn(a);
+      a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
+      const A = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
+      A.short = !A.old && a.short === 1; // the reply carries the short form: Activity's columns only, no players
+      // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
+      // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
+      // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
+      A.all = A.rows.filter(r => !winkRow(r));
+      A.rows = subjRows(A.all);
+      A.at = Date.now(); // when it was read (Recent sessions: "as of")
+      return A;
+    });
   const ga = ratingsOnly
     ? null
     : sheetRead('ans', fresh =>
-        Promise.all([
-          TOKEN
-            ? post({readAnswers: 1, lean: 1, ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j => old(j, '?answers=1'))
-            : {ok: false, error: 'token'},
-          digest
-        ]).then(([a]) => {
+        logRead(first).then(A => {
           if (!fresh()) return;
-          if (a && a.me) MEID = a.me;
-          leanIn(a);
-          a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
-          const A = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
-          // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
-          // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
-          // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
-          A.all = A.rows.filter(r => !winkRow(r));
-          A.rows = subjRows(A.all);
-          A.at = Date.now(); // when it was read (Recent sessions: "as of")
           // The answer log is published with the photo ratings, never before them: the pages that read it (Health, To do's
           // Health line) take the ratings as read with it. Players › Activity reads the log alone: it draws from it at once
           // (ANS_EARLY, the same object ANS becomes) and the ratings are asked once it has drawn (ratingsGo), so they never
           // share the line with what the first draw still waits for.
-          if (!gs && !STATS) {
+          // When that first answer is the short form (A.short), it is Activity's alone: the whole log, the ratings and the
+          // player list are asked together once Activity has drawn, and ANS is the whole log, set with the ratings as before.
+          let whole = null;
+          if (A.short) {
+            ANS_EARLY = A;
+            logIn();
+            const wait = RATINGS_FREE ? Promise.resolve() : new Promise(f => RATINGS_WAIT.push(f));
+            whole = wait.then(() => logRead(false));
+            if (!gs && !STATS) gs = wait.then(startStats);
+          } else if (!gs && !STATS && !(A.old && ANS_EARLY && ANS_EARLY.short)) {
             ANS_EARLY = A;
             logIn();
             gs = RATINGS_FREE ? startStats() : new Promise(f => RATINGS_WAIT.push(f)).then(startStats);
           }
-          return Promise.resolve(gs).then(() => {
+          return Promise.all([whole, gs]).then(([W]) => {
             if (!fresh()) return;
-            ANS = A;
-            ANS_EARLY = null;
+            const was = earlyKept(),
+              got = W || A;
+            ANS = got;
+            // A whole read that fails after a valid short log leaves Activity on that log (earlyKept), with a note: the page
+            // is drawn again, and the next light read's time asks again (liveArm). Any other page has the failed read as before.
+            if (!(got.old && ANS_EARLY && ANS_EARLY.short)) ANS_EARLY = null;
             logIn();
             // An unfolded session's summary waited for the log and the ratings ("…"): drawn again now. Otherwise the page
             // is as drawn; the live read (liveArm), which needs the complete log, is armed.
-            if (cur === 'players/activity') SOPEN.size ? render() : liveArm();
+            if (cur === 'players/activity') SOPEN.size || was || earlyKept() ? render() : liveArm();
           });
         })
       );
@@ -11291,7 +11318,17 @@ function liveUsers() {
 function liveArm() {
   clearTimeout(liveT);
   liveT = 0;
-  if (liveWanted()) liveT = setTimeout(liveRead, Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt))));
+  const wait = () => Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt)));
+  if (liveWanted()) liveT = setTimeout(liveRead, wait());
+  else if (earlyKept() && cur === 'players/activity' && document.visibilityState === 'visible' && TOKEN)
+    liveT = setTimeout(wholeAgain, wait());
+}
+// The whole log asked again after a failed read that left Activity on its short log (earlyKept; REE-411 e): the same read as
+// any page's (loadStats), which draws the page again, with the note gone, once it is in; a failed one leaves the note and arms again.
+function wholeAgain() {
+  liveT = 0;
+  if (!earlyKept() || cur !== 'players/activity' || SHEET_READS.ans) return;
+  loadStats().catch(() => {});
 }
 function liveRead() {
   liveT = 0;
@@ -13106,7 +13143,7 @@ function recentSessions(R, o = {}) {
                 ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${
                     o.own
                       ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R})
-                      : ANS && USERS && STATS
+                      : ANS && !ANS.old && USERS && STATS
                         ? sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)
                         : '<p class="note">…</p>'
                   }</td></tr>`
@@ -13368,6 +13405,10 @@ function statsPlayers() {
     const ids = Object.keys(last);
     $v.innerHTML =
       head +
+      // The whole log's read failed after the short log drew this page (loadStats): said, as a failed read is on the other pages
+      (earlyKept()
+        ? '<p class="warn">The whole answer log could not be read: this page shows the first answers it got. It is asked again within a minute (↻ asks now).</p>'
+        : '') +
       kpis([
         ['Players', ids.length],
         ['Answers', R.length],
