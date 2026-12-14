@@ -33,6 +33,29 @@ const RULES = [
     issue: 'REE-412, PR #1852'
   },
   {
+    rule: "the sure rule (what the judging pass decides by itself: add, reject, exclude, or the admin's)",
+    home: {file: 'autosort.js', fn: 'photoSure'},
+    status: 'pending',
+    issue:
+      "REE-420 phase 1, REE-422: the admin's readers call it (tests/sure.test.js); the Python tools' copies go through tools/corecall.py",
+    // a keep tested against a near-duplicate or the adds, the steps of the rule
+    patterns: [
+      /\.get\(['"]k['"](?:,\s*k)?\)\s*(?:==\s*['"]dup['"]|not in \(['"]best['"], ['"]alt['"]\))/g,
+      /\.k\s*===\s*['"]dup['"]\s*(?:\|\||\)\s*return)/g
+    ],
+    copies: {'tools/excluded.py': 1, 'tools/fetch_fish.py': 2, 'tools/fish_game.py': 1},
+    examples: {
+      copy: [
+        "j.get('k') == 'dup' or bool(j.get('m'))",
+        'j.get("k") not in ("best", "alt") or sure_out(j)',
+        "j.get('k', k) not in ('best', 'alt')",
+        "if (j.k === 'dup' || j.m || j.q === 1) return",
+        "if (j.k === 'dup') return {keep: 'reject', why: 'dup'};"
+      ],
+      not: ["j.k === 'dup' ? ' warn' : ''", "(rkeep or {}).get(r['f']) == 'dup'", "J[f].get('keep') == 'dup'"]
+    }
+  },
+  {
     rule: "a pair's prior confusion (confPrior: look-alike, family, growth form, base)",
     home: {file: 'core/elo.js', fn: 'confPrior'},
     status: 'pending',

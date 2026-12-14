@@ -314,10 +314,14 @@ him in his draft, exactly as his own clicks would, and goes to the site with his
 
 | Your judgment (no `unsure`) | Done | Fields written |
 |---|---|---|
-| `keep: best`, quality 2 or 3, with `view` and `form` | added to that view, up to the cell's cap (Good first) | view, quality, growth form (+ polyps), the suggested crop |
+| `keep: best` or `alt`, quality 2 or 3, with `view` and `form` | added to that view, up to the cell's cap (Good first; an `alt` of a colony already in the cell takes no room) | view, quality, growth form (+ polyps), the suggested crop |
 | `dup`, `multi`, or quality 1 | rejected (his ✕ Reject) | none |
 | `aside: exclude` | excluded (his ×) | none |
-| `alt`, `aside: cmp` | nothing: Pierre's (a `cmp` stays set aside) | none |
+| `aside: cmp` | nothing: Pierre's (it stays set aside) | none |
+
+An `alt` enters like the `best` of its observation, as on every subject (the duplicate definition,
+[docs/decisions/2026-11-24-what-a-duplicate-is.md](../docs/decisions/2026-11-24-what-a-duplicate-is.md); REE-422). The
+rule has one home for every subject, `autosort.js` `photoSure`.
 
 Each field is checked on its own (keep, view, quality, form): about 1 in 20 sure candidates (`autoCheck`, fixed per
 photo) is also shown to Pierre blind with a **Check** tag (a sure add is applied all the same, its add only; a sure
