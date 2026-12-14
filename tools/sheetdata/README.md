@@ -41,3 +41,68 @@ deleted after the runs. A study reads the extract through `blocks` (the cells by
 
 Tests: `tests/sheetdata.test.js` (the plan's ranges, P, Q and X never in it; the extract on made-up replies: a row
 before the Device column kept, one player on two devices one player, the counts, the name map apart; `--check`).
+
+## The kept pooled-statistics replies: their archive
+
+Each subject's Stats tab keeps, from row 5, every pooled-statistics reply the sheet served, by its stamp, for the offer
+replay (REE-516; `statskept.js`; [spec/sync.md](../../docs/spec/sync.md) "The replies kept"). The sheet keeps them within
+300,000 characters a subject: about a week of the fish's at a busy week's pace (47 replies in the 7 days to
+2026-12-12), three to four weeks of the corals'. Older ones leave the sheet. So they are copied out into **snapshots**,
+in Drive Reef_ID › Studies › `REE-525 — kept pooled-statistics replies — archive` (REE-525): outside the repository and
+the sheet, written by the integrator's main session (agents may write in that folder, and a subagent's Drive write
+prompts Pierre: [INTEGRATOR.md](../../docs/INTEGRATOR.md#linear), the Drive Reef_ID bullet, REE-313). A snapshot holds pooled statistics only, no player and no name (rule D7): the same kind of data
+the app's `?stats=1` serves to anyone. Read-only and offline: nothing here reaches the sheet (rule D1).
+
+    node tools/sheetdata/keptarchive.js --snapshot <archive dir> <kept-coral.json> <kept-fish.json> <kept-seaslug.json> [--since <time>]
+    node tools/sheetdata/keptarchive.js --snapshot <archive dir> <reef-id-sheet-YYYY-MM-DD.xlsx>
+    node tools/sheetdata/keptarchive.js --archive <archive dir>
+
+**When.** Every 3 days or less (the integrator's evening summary, both modes: [INTEGRATOR.md](../../docs/INTEGRATOR.md)
+"The morning and evening summaries"): a new snapshot when the newest in the Drive folder is 3 days old or more. Weekly
+would lose fish replies in a busy week (the budget holds about 6 days at the pace above).
+
+**A run, by hand** (a few minutes, the integrator's main session):
+
+1. In a new private folder outside the repository (`<dir>`, with an empty `<dir>/archive`), fetch the three ranges of
+   `node tools/sheetdata/statskept.js --plan` through the Google Sheets connector (the sync sheet, its id in
+   HANDOVER "Code.gs"), each reply saved under the plan's file name. A reply too large for the context is saved to a file
+   by the connector (`{range, values}`): move that file to the plan's name. A small one (the sea slugs' today) comes
+   inline: write it to its file as it came.
+2. `node tools/sheetdata/keptarchive.js --snapshot <dir>/archive <dir>/kept-coral.json <dir>/kept-fish.json <dir>/kept-seaslug.json --since <time>`,
+   where `<time>` is the time in the newest snapshot's name in the Drive folder (`kept-snapshot-2026-12-14T112558Z.json`:
+   `2026-12-14T11:25:58Z`); for the very first snapshot, no `--since`. It writes
+   `<dir>/archive/kept-snapshot-<UTC time>.json` and prints its Drive file reference
+   (`sha256:<hex>:<path>`).
+3. Upload it to the Drive folder with the Drive connector's `create_file`: `title` the file's name,
+   `base64Content` the printed reference (the file's bytes never pass through the context), `contentMimeType`
+   `application/json`, `disableConversionToGoogleType` true, `parentId` the folder's id. Then delete `<dir>`.
+
+**The exit code.** 0: done. 2: a subject's reply missing (or a usage error): nothing written; fetch it and run again.
+**3: a possible gap**: for a subject, the oldest reply the sheet still keeps is newer than the last snapshot, so the
+replies kept in between may have left the sheet unread (a run missed, or a busy week). **4**: a row that does not rebuild
+to its stamp (kept in the snapshot as fetched, left out of the replies). Never silent: a 3 or a 4 goes into that
+summary's problems and as a comment on REE-525, with the subject and the span the command printed. The snapshot is
+uploaded all the same: what it holds is good.
+
+**Recovering a gap.** The sheet's backups to Pierre's pCloud ([BACKUP.md](../../docs/BACKUP.md): every tab, so the Stats
+tabs' kept rows, every Sunday and Wednesday at about 02:00 Manila, the longest gap four days) hold the replies of the
+span. A backup holds players' data and only Pierre reaches his pCloud (agents never call it): he hands over the backups
+of those days; `--snapshot <dir>/archive <the .xlsx>` reads only its Stats tabs into a snapshot (named after the
+backup), which is uploaded as above; the `.xlsx` is deleted at once.
+
+**Each reply once.** A snapshot holds the rows as the sheet held them (the first whole, then deltas): nothing is rebuilt
+at the copy. The reader takes every snapshot of a folder, rebuilds each row, checks it against its stamp and keeps each
+stamp once, so overlapping snapshots, a snapshot uploaded twice and a backup's snapshot beside the connector's merge to
+the same replies. `--archive <dir>` prints, for each subject, the replies, the snapshots and the span, then every
+possible gap between snapshots (exit 3).
+
+**The offer replay reads it** (REE-462, `../studies/ree395/offerreplay.js`, which does not read it yet): download every
+snapshot of the Drive folder into one private folder (as `.json` files; the Drive connector's download gives each file's
+bytes in base64), then in code:
+
+    const {bySid} = require('./tools/sheetdata/keptarchive.js').archive(dir); // {sid: replies, oldest first}
+    const find = require('./tools/sheetdata/statskept.js').matcher(bySid, stampOfStorage, {tr}); // statskept.js
+
+Tests: `tests/keptarchive.test.js` (made-up kept rows: overlapping snapshots merged once, a gap named, a bad row counted,
+the connector's replies, a backup's `.xlsx` built by `Code.gs` `xlsx_` read through a real zip, the command's exit
+codes and its refusal of a path inside the repository).
