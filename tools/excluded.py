@@ -10,15 +10,16 @@ def pid(f):
     return m and m.group(1)
 IDS = {pid(f) for f in EX} - {None}
 # Set aside by the pre-sort (admin.js aside, keep both identical): candidates the judging agent found
-# unusable, comparison images, near-duplicates (of another candidate or of a live photo of the observation), photos of
-# several corals and Poor photos, with no doubt (judging/BRIEF.md, rules learnt from 85 photos the admin rejected).
+# unusable, comparison images, near-duplicates (of another candidate or of a live photo of the observation) and photos
+# of several corals, with no doubt (judging/BRIEF.md). A Poor photo is not set aside: it is a sure add like a Fair one
+# (rule P3; docs/decisions/2026-12-10-coral-poor-enter.md).
 # They are not shown to the admin, so they do not count as waiting either: they would fill the caps and stop new
 # candidates from being fetched.
 try: SUG = json.load(open(f'{R}/data/suggest.json')).get('cand') or {}
 except (OSError, ValueError): SUG = {}
 def set_aside(f):
     j = SUG.get(f) or {}
-    return (j.get('g') in ('exclude', 'cmp') or j.get('k') == 'dup' or bool(j.get('m')) or j.get('q') == 1) and not j.get('u')
+    return (j.get('g') in ('exclude', 'cmp') or j.get('k') == 'dup' or bool(j.get('m'))) and not j.get('u')
 def excluded(f=None, photo_id=None):
     return f in EX or (photo_id is not None and str(photo_id) in IDS) or (f is not None and pid(f) in IDS)
 # What an exclusion removed (drop_excluded), kept so that the admin's Restore (admin Genera › Excluded) brings it back
