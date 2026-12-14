@@ -491,7 +491,8 @@ const activityPage = (cur, extra = {}) => {
     stats = {ok: true, v: 250, photos: {f1: [0.2, 3, 2, 4, S('Acropora')]}, gd: {}, mem: {}, conf: {}},
     answers = {ok: true, v: 250, rows: ALL(S, 'ans'), players: {p0: [1, 2, 3, {}]}, roster: 0},
     renders = [];
-  const {app} = load(['idin.js', 'autosort.js', 'admin.js'], {
+  const {realLive, ...more} = extra; // realLive: the page's own liveArm (the light read's timer) in place of a stub
+  const {app, page} = load(['idin.js', 'autosort.js', 'admin.js'], {
     stubs: {
       TOKEN: 'tok',
       cur,
@@ -501,12 +502,12 @@ const activityPage = (cur, extra = {}) => {
         calls.push(r.readStats ? 'stats' : 'answers');
         return reply(r.readStats ? stats : answers);
       },
-      liveArm: () => {},
+      ...(realLive ? {} : {liveArm: () => {}}),
       render: () => renders.push(copy({ans: !!app.ANS, stats: !!app.STATS})),
-      ...extra
+      ...more
     }
   });
-  return {app, calls, renders};
+  return {app, page, calls, renders};
 };
 
 test('admin.js loadStats first (Players › Activity, REE-411 c): the log alone, ANS_EARLY at once, the ratings only once asked, ANS the same log after them', async () => {
@@ -639,6 +640,65 @@ test('admin.js loadStats first, the short answer (REE-411 e): asked, read when t
   app.ratingsGo();
   await o;
   assert.deepStrictEqual(calls, ['short', 'stats'], 'the one read asked for the short form; no second read of the log');
+});
+
+// Codex review of #1968: the short read in, the whole read failing behind it. Activity keeps the short log it drew from, says the
+// read failed, and asks again at the next light read's time; any other page has the failed read as for any read.
+test('admin.js loadStats first, the whole read failing after the short answer: Activity keeps the short log, draws the failure, asks again, and draws once it is in', async () => {
+  const S = speller('old'),
+    whole = ALL(S, 'ans');
+  let fail = true;
+  const {app, page, renders} = activityPage('players/activity', {
+    realLive: true,
+    sheetFetch: (u, o) => {
+      if (!o) return reply({ok: false});
+      const r = JSON.parse(o.body);
+      if (r.readStats) return reply({ok: true, v: 307, photos: {}, gd: {}, mem: {}, conf: {}});
+      if (r.short) return reply({ok: true, v: 307, short: 1, rows: whole.map(r => r.slice(0, 18)), players: {}, roster: 0});
+      return reply(fail ? {ok: false, error: 'busy'} : {ok: true, v: 307, rows: whole, players: {p0: [1, 2, 3, {}]}, roster: 0});
+    }
+  });
+  const again = () => page.timers.find(t => t.f.name === 'wholeAgain');
+  const p = app.loadStats(false, true);
+  await app.logWait();
+  app.ratingsGo();
+  await p;
+  assert.ok(app.ANS.old, 'the failed read is the whole log’s result, as for any page');
+  assert.ok(app.ANS_EARLY && app.ANS_EARLY.short && !app.ANS_EARLY.old, 'the valid short log is kept');
+  assert.strictEqual(app.ansNow(), app.ANS_EARLY, 'Activity draws from it');
+  assert.ok(renders.length >= 1, 'the page is drawn again, with the failure said');
+  app.liveArm(); // the draw's own step
+  assert.ok(
+    again() && !page.timers.some(t => t.f.name === 'liveRead'),
+    'the whole log is asked again at the next light read’s time, no light read on a log that failed'
+  );
+  // still failing: the same, and armed again
+  again().f();
+  await new Promise(f => setTimeout(f, 20));
+  assert.ok(app.ANS.old && app.ANS_EARLY.short, 'a second failure keeps the short log too');
+  app.liveArm();
+  assert.ok(again());
+  // back on line: the whole log replaces both, the page is drawn again and the light read is armed
+  fail = false;
+  const n = renders.length;
+  again().f();
+  await new Promise(f => setTimeout(f, 20));
+  assert.ok(app.ANS && !app.ANS.old && !app.ANS.short && !app.ANS_EARLY, 'the whole log is in');
+  assert.strictEqual(app.ansNow(), app.ANS);
+  assert.ok(renders.length > n, 'drawn again: the failure note goes');
+  // a page other than Activity sees the failed read as before (no loop of reads, no short log)
+  const o = activityPage('players/list', {
+    sheetFetch: (u, q) =>
+      q && JSON.parse(q.body).short
+        ? reply({ok: true, v: 307, short: 1, rows: whole.map(r => r.slice(0, 18)), players: {}, roster: 0})
+        : reply({ok: false}),
+    liveArm: () => {}
+  });
+  const q = o.app.loadStats(false, true);
+  await o.app.logWait();
+  await o.app.loadStats();
+  await q;
+  assert.ok(o.app.ANS.old && o.app.ansNow() === o.app.ANS);
 });
 
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {

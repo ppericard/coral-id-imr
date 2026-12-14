@@ -10880,12 +10880,15 @@ let ANS = null,
 let ANS_MEMO = {a: null, m: {}};
 // The log a page draws from: ANS, else, on Players › Activity alone, the log read before the ratings (ANS_EARLY: the same
 // object once they are in). No other page ever sees it.
-const ansNow = () => ANS || (cur === 'players/activity' ? ANS_EARLY : null);
+// The whole log's read failed after Activity drew from a valid short log (REE-411 e): ANS is the failed read, as for any page, and
+// Activity keeps the short log (ANS_EARLY) with a note, asking the whole log again at the next light read's time (liveArm).
+const earlyKept = () => !!(ANS && ANS.old && ANS_EARLY && ANS_EARLY.short);
+const ansNow = () => (ANS && !(earlyKept() && cur === 'players/activity') ? ANS : cur === 'players/activity' ? ANS_EARLY : null);
 // What is computed from the early log (before the ratings) is kept apart: a number that needs the ratings is never kept
 // from a time they were missing.
 let EARLY_MEMO = {a: null, m: {}};
 const ofAns = (k, fn) => {
-  if (!ANS) {
+  if (!ANS || (earlyKept() && cur === 'players/activity')) {
     if (EARLY_MEMO.a !== ANS_EARLY) EARLY_MEMO = {a: ANS_EARLY, m: {}};
     return k in EARLY_MEMO.m ? EARLY_MEMO.m[k] : (EARLY_MEMO.m[k] = fn());
   }
@@ -11114,19 +11117,23 @@ function loadStats(ratingsOnly, first) {
             const wait = RATINGS_FREE ? Promise.resolve() : new Promise(f => RATINGS_WAIT.push(f));
             whole = wait.then(() => logRead(false));
             if (!gs && !STATS) gs = wait.then(startStats);
-          } else if (!gs && !STATS) {
+          } else if (!gs && !STATS && !(A.old && ANS_EARLY && ANS_EARLY.short)) {
             ANS_EARLY = A;
             logIn();
             gs = RATINGS_FREE ? startStats() : new Promise(f => RATINGS_WAIT.push(f)).then(startStats);
           }
           return Promise.all([whole, gs]).then(([W]) => {
             if (!fresh()) return;
-            ANS = W || A;
-            ANS_EARLY = null;
+            const was = earlyKept(),
+              got = W || A;
+            ANS = got;
+            // A whole read that fails after a valid short log leaves Activity on that log (earlyKept), with a note: the page
+            // is drawn again, and the next light read's time asks again (liveArm). Any other page has the failed read as before.
+            if (!(got.old && ANS_EARLY && ANS_EARLY.short)) ANS_EARLY = null;
             logIn();
             // An unfolded session's summary waited for the log and the ratings ("…"): drawn again now. Otherwise the page
             // is as drawn; the live read (liveArm), which needs the complete log, is armed.
-            if (cur === 'players/activity') SOPEN.size ? render() : liveArm();
+            if (cur === 'players/activity') SOPEN.size || was || earlyKept() ? render() : liveArm();
           });
         })
       );
@@ -11311,7 +11318,17 @@ function liveUsers() {
 function liveArm() {
   clearTimeout(liveT);
   liveT = 0;
-  if (liveWanted()) liveT = setTimeout(liveRead, Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt))));
+  const wait = () => Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt)));
+  if (liveWanted()) liveT = setTimeout(liveRead, wait());
+  else if (earlyKept() && cur === 'players/activity' && document.visibilityState === 'visible' && TOKEN)
+    liveT = setTimeout(wholeAgain, wait());
+}
+// The whole log asked again after a failed read that left Activity on its short log (earlyKept; REE-411 e): the same read as
+// any page's (loadStats), which draws the page again, with the note gone, once it is in; a failed one leaves the note and arms again.
+function wholeAgain() {
+  liveT = 0;
+  if (!earlyKept() || cur !== 'players/activity' || SHEET_READS.ans) return;
+  loadStats().catch(() => {});
 }
 function liveRead() {
   liveT = 0;
@@ -13126,7 +13143,7 @@ function recentSessions(R, o = {}) {
                 ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${
                     o.own
                       ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R})
-                      : ANS && USERS && STATS
+                      : ANS && !ANS.old && USERS && STATS
                         ? sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)
                         : '<p class="note">…</p>'
                   }</td></tr>`
@@ -13388,6 +13405,10 @@ function statsPlayers() {
     const ids = Object.keys(last);
     $v.innerHTML =
       head +
+      // The whole log's read failed after the short log drew this page (loadStats): said, as a failed read is on the other pages
+      (earlyKept()
+        ? '<p class="warn">The whole answer log could not be read: this page shows the first answers it got. It is asked again within a minute (↻ asks now).</p>'
+        : '') +
       kpis([
         ['Players', ids.length],
         ['Answers', R.length],

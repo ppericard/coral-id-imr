@@ -430,6 +430,9 @@ order included), "Read-only" without a token.
     log, taken as any whole log, and no second read follows). The whole log, the ratings and the player list are asked
     together once Activity has drawn (`ratingsGo`), and `ANS` is the whole log, set with the ratings as before; ↻ and a
     fresh visit ask short again, any other page asking for the log asks the whole one and releases the rest at once.
+    If the whole read fails once Activity has drawn from the short log, Activity keeps that log (`earlyKept`), says in a
+    warning that the whole log could not be read, and asks again within a minute (`wholeAgain`; ↻ asks now), drawing
+    again once it is in. Any other page sees the failed read as for any failed read.
   - **The answer log** comes lean from the sheet script that serves it (sync.md "The lean answer log"; `leanIn`): the
     same rows in about half the bytes (0.22 MB gzipped in place of 0.40 MB for a made-up log of 7,700 answers).
   Left, ROADMAP "Admin opening": the data files' revalidation in one call (a deploy manifest), and a reply holding only
