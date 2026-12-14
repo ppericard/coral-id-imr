@@ -1828,9 +1828,10 @@
   // from the words around it by its being exactly one of the file's own names (names, a Set: the keys of gen and x.gen), never
   // by a colon. Every such string is mapped by f, in keys, in lists, in the halves of a pair "A|B": a genus's record key, the
   // keys of its ap, apsrc and lsrc maps, its look list, the course and cand maps, the compare lists, the key's leaves, the
-  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t), and the spelling and the glossary tables
-  // (spell, terms). The file itself comes back when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
-  const FLAT_SKIP = ['t', 'spell', 'terms'];
+  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t) and its confirmed taxon (ct, a name core.js
+  // stateTaxon compares with t: REE-511), and the spelling and the glossary tables (spell, terms). The file itself comes back
+  // when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
+  const FLAT_SKIP = ['t', 'ct', 'spell', 'terms'];
   function idsFlat(v, names, f) {
     const one = s => (names.has(s) ? f(s) : s),
       str = s => (s.includes('|') && s.split('|').every(x => names.has(x)) ? s.split('|').map(f).join('|') : one(s));
