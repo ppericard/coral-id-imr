@@ -52,6 +52,7 @@ function deleteAccount_(name, all, by, o){
   // and their answers and reports never go under the deleted name (nor to someone who takes it later).
   relabel_('Removed', 3, name, '');
   redact_(name, del);
+  levelDrop_(name);  // off the Level board's list of who is listed (rule D7)
   rosterChanged_();
   return {ok: true, answers: answers, reports: reports};
 }
