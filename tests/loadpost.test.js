@@ -345,7 +345,7 @@ test('the admin page asks the sheet for nothing with the caller’s name and cod
   assert.ok(!/[?&]pin=|&name=\$\{encodeURIComponent\(me\)\}/.test(src), 'no GET with the caller’s name and code');
   assert.match(
     src,
-    /post\(\{readAnswers: 1, lean: 1, \.\.\.\(me && sy\.pin \? \{aname: me, apin: sy\.pin\} : \{\}\)\}\)/,
+    /post\(\{readAnswers: 1, lean: 1, \.\.\.\(short \? \{short: 1\} : \{\}\), \.\.\.\(me && sy\.pin \? \{aname: me, apin: sy\.pin\} : \{\}\)\}\)/,
     'by POST, as aname and apin'
   );
 });
