@@ -4,8 +4,8 @@
   "Acropora": {
    "cand": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 127
+    "at": "2026-12-14",
+    "n": 141
    }
   },
   "Alveopora": {
@@ -81,8 +81,8 @@
   "Dipsastraea": {
    "cand": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 108
+    "at": "2026-12-14",
+    "n": 110
    }
   },
   "Duncanopsammia": {
@@ -109,8 +109,8 @@
   "Euphyllia": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-03",
-    "n": 21
+    "at": "2026-12-14",
+    "n": 25
    }
   },
   "Favites": {
@@ -249,8 +249,8 @@
   "Millepora": {
    "cand": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 37
+    "at": "2026-12-14",
+    "n": 40
    }
   },
   "Montipora": {
@@ -263,8 +263,8 @@
   "Mycedium": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 9
+    "at": "2026-12-14",
+    "n": 38
    }
   },
   "Oxypora": {
@@ -298,8 +298,8 @@
   "Physogyra": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-03",
-    "n": 28
+    "at": "2026-12-14",
+    "n": 34
    }
   },
   "Platygyra": {
@@ -382,8 +382,8 @@
   "Stylophora": {
    "cand": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 50
+    "at": "2026-12-14",
+    "n": 51
    }
   },
   "Trachyphyllia": {
@@ -501,15 +501,15 @@
   "s035": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 51
+    "at": "2026-12-14",
+    "n": 54
    }
   },
   "s046": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 44
+    "at": "2026-12-14",
+    "n": 45
    }
   },
   "s055": {
@@ -536,8 +536,8 @@
   "s056": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-09",
-    "n": 48
+    "at": "2026-12-14",
+    "n": 49
    }
   },
   "s047": {
@@ -641,8 +641,8 @@
   "s008": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-19",
-    "n": 56
+    "at": "2026-12-14",
+    "n": 59
    }
   },
   "s020": {
@@ -872,8 +872,8 @@
   "s111": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-01",
-    "n": 44
+    "at": "2026-12-14",
+    "n": 50
    }
   },
   "s066": {
@@ -935,8 +935,8 @@
   "s069": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
-    "n": 47
+    "at": "2026-12-14",
+    "n": 48
    }
   },
   "s118": {
@@ -998,8 +998,8 @@
   "s096": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 56
+    "at": "2026-12-14",
+    "n": 58
    }
   },
   "s074": {
@@ -1026,8 +1026,8 @@
   "s097": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 55
+    "at": "2026-12-14",
+    "n": 57
    }
   },
   "s112": {
@@ -1537,8 +1537,8 @@
   "s336": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 53
+    "at": "2026-12-14",
+    "n": 55
    }
   },
   "s330": {
@@ -2447,8 +2447,8 @@
   "s240": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-01",
-    "n": 87
+    "at": "2026-12-14",
+    "n": 89
    }
   },
   "s218": {
@@ -2580,8 +2580,8 @@
   "s223": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-14",
-    "n": 58
+    "at": "2026-12-14",
+    "n": 59
    }
   },
   "s263": {
@@ -2678,8 +2678,8 @@
   "s270": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-01",
-    "n": 91
+    "at": "2026-12-14",
+    "n": 94
    }
   },
   "s265": {
@@ -3238,8 +3238,8 @@
   "s443": {
    "fish": {
     "by": "claude",
-    "at": "2026-11-08",
-    "n": 54
+    "at": "2026-12-14",
+    "n": 62
    }
   },
   "s444": {
@@ -3686,8 +3686,8 @@
   "s517": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 43
+    "at": "2026-12-14",
+    "n": 46
    }
   },
   "s518": {
@@ -4358,8 +4358,8 @@
   "s648": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 43
+    "at": "2026-12-14",
+    "n": 45
    }
   },
   "s646": {
@@ -5016,8 +5016,8 @@
   "s623": {
    "fish": {
     "by": "claude",
-    "at": "2026-12-02",
-    "n": 61
+    "at": "2026-12-14",
+    "n": 63
    }
   },
   "s624": {
@@ -7910,11 +7910,59 @@
    "k": "alt",
    "fm": "B"
   },
+  "acropora-cand-772489357": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Branch tips; the centre branch is soft at 100%"
+  },
+  "acropora-cand-772489367": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Branches from the side, wider"
+  },
+  "acropora-cand-772489520": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Branches from the side"
+  },
+  "acropora-cand-772489522": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Wider look over the branch tops"
+  },
+  "acropora-cand-772489535": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "B",
+   "n": "Branch tips from above, crisp at 100%"
+  },
   "acropora-cand-772489596": {
    "v": "medium",
    "q": 3,
    "k": "alt",
    "fm": "x"
+  },
+  "acropora-cand-772489604": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Whole colony on the reef",
+   "c": [
+    0.04,
+    0.06,
+    0.94,
+    0.925
+   ]
   },
   "acropora-cand-772489612": {
    "v": "medium",
@@ -8031,6 +8079,67 @@
    "q": 2,
    "k": "best",
    "fm": "B"
+  },
+  "acropora-cand-773104331": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B",
+   "n": "Central branchlets crisp at 100%"
+  },
+  "acropora-cand-773104340": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Sharp on the centre-left branches only"
+  },
+  "acropora-cand-773104343": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Large part of the colony, its branching readable"
+  },
+  "acropora-cand-773104344": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Whole colony from further away, green cast, a feather star at the left"
+  },
+  "acropora-cand-773104700": {
+   "v": "macro",
+   "q": 3,
+   "k": "best",
+   "fm": "B",
+   "n": "Corallites crisp at 100%"
+  },
+  "acropora-cand-773104704": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "B"
+  },
+  "acropora-cand-773104719": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "B",
+   "n": "Surface from above, slight green cast at the right"
+  },
+  "acropora-cand-773104730": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Whole colony; other corals at the edges",
+   "c": [
+    0.04,
+    0.07,
+    0.96,
+    0.95
+   ]
   },
   "acropora-cand-93261014": {
    "v": "medium",
@@ -10837,6 +10946,24 @@
    "fm": "M",
    "n": "Same colony and framing as the brighter Colony photo"
   },
+  "dipsastraea-cand-773104604": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x"
+  },
+  "dipsastraea-cand-773104609": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "c": [
+    0.04,
+    0.025,
+    1.0,
+    0.925
+   ]
+  },
   "duncanopsammia-cand-227577462": {
    "v": "wide",
    "q": 2,
@@ -11969,6 +12096,49 @@
     0.0,
     0.925,
     1.0
+   ]
+  },
+  "euphyllia-cand-773104451": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "Whole colony from the side; tentacles hide the skeleton",
+   "c": [
+    0.04,
+    0.04,
+    0.95,
+    0.95
+   ]
+  },
+  "euphyllia-cand-773104457": {
+   "v": "medium",
+   "q": 2,
+   "k": "alt",
+   "fm": "x",
+   "u": [
+    "view"
+   ],
+   "n": "Tentacles fill the frame, closer than the other close-up"
+  },
+  "euphyllia-cand-773104463": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "Tentacles hide the skeleton; backscatter"
+  },
+  "euphyllia-cand-773104486": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "x",
+   "n": "Whole colony from above; tentacles hide the skeleton",
+   "c": [
+    0.06,
+    0.03,
+    0.92,
+    0.96
    ]
   },
   "favites-cand-175031382": {
@@ -18529,6 +18699,39 @@
    "k": "best",
    "fm": "B"
   },
+  "millepora-cand-773104561": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "One knob; sharp on a small zone"
+  },
+  "millepora-cand-773104565": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "S",
+   "u": [
+    "form"
+   ],
+   "n": "Short knobby lobes: submassive or branching"
+  },
+  "millepora-cand-773104569": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "S",
+   "u": [
+    "form"
+   ],
+   "n": "Short knobby lobes: submassive or branching",
+   "c": [
+    0.05,
+    0.05,
+    0.91,
+    0.94
+   ]
+  },
   "millepora-cand-79182392": {
    "v": "wide",
    "q": 2,
@@ -19685,6 +19888,35 @@
    "k": "alt",
    "fm": "x",
    "n": "Another part, septa ridges at the right"
+  },
+  "mycedium-cand-773104227": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F"
+  },
+  "mycedium-cand-773104250": {
+   "v": "medium",
+   "q": 3,
+   "k": "best",
+   "fm": "F",
+   "n": "Plate edge and surface, crisp at 100%"
+  },
+  "mycedium-cand-773104251": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F",
+   "u": [
+    "multi"
+   ],
+   "n": "Another coral at the left and one at the top; the crop trims most of them",
+   "c": [
+    0.1,
+    0.05,
+    0.93,
+    0.96
+   ]
   },
   "oulophyllia-cand-493721671": {
    "v": "wide",
@@ -21321,6 +21553,54 @@
     0.05,
     0.925,
     0.975
+   ]
+  },
+  "physogyra-cand-773104384": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x",
+   "n": "Closer on the vesicles"
+  },
+  "physogyra-cand-773104386": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "x",
+   "n": "Vesicles from a low angle"
+  },
+  "physogyra-cand-773104388": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "Vesicles cover the skeleton"
+  },
+  "physogyra-cand-773104419": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "n": "Vesicles cover the skeleton"
+  },
+  "physogyra-cand-773104427": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "M",
+   "n": "Large part of the colony; vesicles cover the skeleton"
+  },
+  "physogyra-cand-773104432": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "M",
+   "n": "Whole colony; a small fish in a hole on it",
+   "c": [
+    0.06,
+    0.04,
+    0.925,
+    0.96
    ]
   },
   "physogyra-cand-93239969": {
@@ -25215,6 +25495,19 @@
    "k": "best",
    "fm": "B"
   },
+  "stylophora-cand-773104841": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "B",
+   "n": "Whole colony; another coral and sponges at the edges",
+   "c": [
+    0.05,
+    0.05,
+    0.925,
+    0.96
+   ]
+  },
   "stylophora-cand-91233932": {
    "v": "wide",
    "q": 2,
@@ -28683,6 +28976,27 @@
   "fish-s008-cand-760868408": {
    "jt": "o1g2ms1",
    "e": 2,
+   "k": "best"
+  },
+  "fish-s008-cand-773104538": {
+   "jt": "p1g0sl1",
+   "e": 4,
+   "k": "best",
+   "bb": [
+    0.25,
+    0.25,
+    0.75,
+    0.8
+   ]
+  },
+  "fish-s008-cand-773104611": {
+   "jt": "p1d1slo",
+   "e": 2,
+   "k": "alt"
+  },
+  "fish-s008-cand-773104624": {
+   "jt": "p1g0slo",
+   "e": 3,
    "k": "best"
   },
   "fish-s009-cand-208682358": {
@@ -35773,6 +36087,21 @@
     0.65
    ]
   },
+  "fish-s035-cand-773104512": {
+   "jt": "p1g1sloj",
+   "e": 3,
+   "k": "alt"
+  },
+  "fish-s035-cand-773104515": {
+   "jt": "p1g1sloj",
+   "e": 3,
+   "k": "alt"
+  },
+  "fish-s035-cand-773104531": {
+   "jt": "p1g1sl1j",
+   "e": 4,
+   "k": "best"
+  },
   "fish-s035-cand-fb-Acpyr_u2": {
    "jt": "p1g0sl1r",
    "e": 4,
@@ -38314,6 +38643,11 @@
    "e": 2,
    "k": "best"
   },
+  "fish-s046-cand-773104510": {
+   "jt": "p1g0ml1",
+   "e": 4,
+   "k": "best"
+  },
   "fish-s047-cand-254038341": {
    "jt": "p1g0sm1",
    "e": 4,
@@ -40744,6 +41078,11 @@
   "fish-s056-cand-771412562": {
    "jt": "p1d2mmo",
    "e": 2,
+   "k": "best"
+  },
+  "fish-s056-cand-773104587": {
+   "jt": "p1g1ml1",
+   "e": 3,
    "k": "best"
   },
   "fish-s057-cand-164366309": {
@@ -44194,6 +44533,17 @@
    "jt": "o1g2bmk",
    "e": 1,
    "k": "best"
+  },
+  "fish-s069-cand-773104536": {
+   "jt": "p1g1sl1",
+   "e": 4,
+   "k": "best",
+   "bb": [
+    0.2,
+    0.25,
+    0.75,
+    0.7
+   ]
   },
   "fish-s070-cand-2683311": {
    "jt": "o1g1sm1",
@@ -51480,6 +51830,22 @@
    "e": 3,
    "k": "best"
   },
+  "fish-s096-cand-773104589": {
+   "jt": "p1g1sl1",
+   "e": 3,
+   "k": "best",
+   "bb": [
+    0.2,
+    0.3,
+    0.75,
+    0.65
+   ]
+  },
+  "fish-s096-cand-773104596": {
+   "jt": "p1d2bmo",
+   "e": 2,
+   "k": "alt"
+  },
   "fish-s096-cand-fb-Chmar_u0": {
    "jt": "p1g0sl1",
    "e": 4,
@@ -51758,6 +52124,16 @@
   },
   "fish-s097-cand-732419042": {
    "jt": "o1g1sl1",
+   "e": 3,
+   "k": "best"
+  },
+  "fish-s097-cand-773104760": {
+   "jt": "p1g2ml1",
+   "e": 3,
+   "k": "dup"
+  },
+  "fish-s097-cand-773104769": {
+   "jt": "p1g2sl1",
    "e": 3,
    "k": "best"
   },
@@ -54482,6 +54858,36 @@
    "jt": "p1d2ss1",
    "e": 1,
    "k": "best"
+  },
+  "fish-s111-cand-773104553": {
+   "jt": "p1g1ml1",
+   "e": 3,
+   "k": "best"
+  },
+  "fish-s111-cand-773104554": {
+   "jt": "p1g2ml1",
+   "e": 2,
+   "k": "alt"
+  },
+  "fish-s111-cand-773104559": {
+   "jt": "o1g2mlo",
+   "e": 2,
+   "k": "alt"
+  },
+  "fish-s111-cand-773104740": {
+   "jt": "o1d3mm1",
+   "e": 1,
+   "k": "alt"
+  },
+  "fish-s111-cand-773104752": {
+   "jt": "p1d3bm1",
+   "e": 1,
+   "k": "best"
+  },
+  "fish-s111-cand-773104753": {
+   "jt": "o1d3bm1",
+   "e": 1,
+   "k": "alt"
   },
   "fish-s111-cand-84599905": {
    "jt": "p1g0sl1",
@@ -89058,6 +89464,11 @@
    "e": 3,
    "k": "best"
   },
+  "fish-s223-cand-773104330": {
+   "jt": "p1g0slop",
+   "e": 3,
+   "k": "best"
+  },
   "fish-s223-cand-92590682": {
    "jt": "o1d1mm1p",
    "e": 2,
@@ -94491,6 +94902,16 @@
    "e": 3,
    "k": "best",
    "ph": "intermediate"
+  },
+  "fish-s240-cand-773104822": {
+   "jt": "p1g0slsp",
+   "e": 4,
+   "k": "best"
+  },
+  "fish-s240-cand-773104838": {
+   "jt": "p1g0slsp",
+   "e": 3,
+   "k": "alt"
   },
   "fish-s241-cand-213286": {
    "jt": "o1g1mm1jp",
@@ -104345,6 +104766,21 @@
    "jt": "p1g1bm1p",
    "e": 2,
    "k": "best"
+  },
+  "fish-s270-cand-773104779": {
+   "jt": "p1g2mmkp",
+   "e": 2,
+   "k": "alt"
+  },
+  "fish-s270-cand-773104791": {
+   "jt": "p1g1ml1p",
+   "e": 3,
+   "k": "best"
+  },
+  "fish-s270-cand-773104798": {
+   "jt": "p1g2mlkp",
+   "e": 2,
+   "k": "alt"
   },
   "fish-s271-cand-241580687": {
    "jt": "p1g1ml1",
@@ -118434,6 +118870,22 @@
    "jt": "p1g0sm1a",
    "e": 3,
    "k": "best"
+  },
+  "fish-s336-cand-773104366": {
+   "jt": "o1g0sl1",
+   "e": 4,
+   "k": "best",
+   "bb": [
+    0.25,
+    0.2,
+    0.8,
+    0.75
+   ]
+  },
+  "fish-s336-cand-773104367": {
+   "jt": "o1g0slo",
+   "e": 3,
+   "k": "alt"
   },
   "fish-s336-cand-fb-Uptra_ua": {
    "jt": "p1g1sl1r",
@@ -150856,6 +151308,46 @@
    "e": 3,
    "k": "best"
   },
+  "fish-s443-cand-773104147": {
+   "jt": "h0g0sl1",
+   "e": 4,
+   "k": "alt"
+  },
+  "fish-s443-cand-773104149": {
+   "jt": "o0g0sl1",
+   "e": 4,
+   "k": "alt"
+  },
+  "fish-s443-cand-773104150": {
+   "jt": "h0g1sl1",
+   "e": 3,
+   "k": "alt"
+  },
+  "fish-s443-cand-773104191": {
+   "jt": "h0g0sl1",
+   "e": 4,
+   "k": "dup"
+  },
+  "fish-s443-cand-773104192": {
+   "jt": "o0g0sm1",
+   "e": 3,
+   "k": "alt"
+  },
+  "fish-s443-cand-773104193": {
+   "jt": "h0g0sl1",
+   "e": 4,
+   "k": "alt"
+  },
+  "fish-s443-cand-773104228": {
+   "jt": "p0g0sl1",
+   "e": 4,
+   "k": "best"
+  },
+  "fish-s443-cand-773104229": {
+   "jt": "p0g0sl1",
+   "e": 4,
+   "k": "alt"
+  },
   "fish-s443-cand-95332911": {
    "jt": "o0g1sl1",
    "e": 3,
@@ -171320,6 +171812,21 @@
    "jt": "p0g2bl1",
    "e": 1,
    "k": "best"
+  },
+  "fish-s517-cand-773104805": {
+   "jt": "o1g1mms",
+   "e": 3,
+   "k": "alt"
+  },
+  "fish-s517-cand-773104810": {
+   "jt": "p1g1ml1",
+   "e": 3,
+   "k": "best"
+  },
+  "fish-s517-cand-773104819": {
+   "jt": "p1g1mls",
+   "e": 3,
+   "k": "alt"
   },
   "fish-s518-cand-332197172": {
    "jt": "p1g2ss1",
@@ -202647,6 +203154,16 @@
    "e": 2,
    "k": "best"
   },
+  "fish-s623-cand-773104490": {
+   "jt": "p1g2bl1",
+   "e": 2,
+   "k": "dup"
+  },
+  "fish-s623-cand-773104499": {
+   "jt": "p1g2ml1",
+   "e": 2,
+   "k": "best"
+  },
   "fish-s623-cand-78645574": {
    "jt": "p1d2ml1j",
    "e": 3,
@@ -209344,6 +209861,16 @@
    "jt": "p1g0sm1a",
    "e": 3,
    "k": "best"
+  },
+  "fish-s648-cand-773104279": {
+   "jt": "o1g0sl1c",
+   "e": 3,
+   "k": "best"
+  },
+  "fish-s648-cand-773140378": {
+   "jt": "o1g0smoc",
+   "e": 2,
+   "k": "alt"
   },
   "fish-s648-cand-fb-Gncau_u1": {
    "jt": "o1g1smo",

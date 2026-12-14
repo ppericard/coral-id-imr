@@ -938,6 +938,115 @@
    "quality": 3,
    "form": "x",
    "keep": "alt"
+  },
+  "acropora-cand-772489522": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Wider look over the branch tops"
+  },
+  "acropora-cand-772489604": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.12,
+    0.88,
+    0.85
+   ],
+   "note": "Whole colony on the reef"
+  },
+  "acropora-cand-772489535": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "note": "Branch tips from above, crisp at 100%"
+  },
+  "acropora-cand-772489520": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Branches from the side"
+  },
+  "acropora-cand-772489367": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Branches from the side, wider"
+  },
+  "acropora-cand-772489357": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Branch tips; the centre branch is soft at 100%"
+  },
+  "acropora-cand-773104343": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Large part of the colony, its branching readable"
+  },
+  "acropora-cand-773104344": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Whole colony from further away, green cast, a feather star at the left"
+  },
+  "acropora-cand-773104340": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Sharp on the centre-left branches only"
+  },
+  "acropora-cand-773104331": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "note": "Central branchlets crisp at 100%"
+  },
+  "acropora-cand-773104730": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.14,
+    0.92,
+    0.9
+   ],
+   "note": "Whole colony; other corals at the edges"
+  },
+  "acropora-cand-773104719": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Surface from above, slight green cast at the right"
+  },
+  "acropora-cand-773104704": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "acropora-cand-773104700": {
+   "view": "macro",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "note": "Corallites crisp at 100%"
   }
  }
 }

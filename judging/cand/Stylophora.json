@@ -421,6 +421,19 @@
    "quality": 2,
    "form": "B",
    "keep": "alt"
+  },
+  "stylophora-cand-773104841": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0.1,
+    0.85,
+    0.92
+   ],
+   "note": "Whole colony; another coral and sponges at the edges"
   }
  }
 }
