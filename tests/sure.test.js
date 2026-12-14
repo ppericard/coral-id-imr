@@ -52,11 +52,17 @@ test('one home: every judgement of the pass gets the decision the two readers it
   const C = cands(),
     T = trees();
   assert.ok(C.length > 1000 && T.length > 1000, 'the pass holds judgements of both shapes');
+  // The one change: a coral alt (another zoom, framing or angle of its observation) is decided as its best would be,
+  // where the old reader left it to Pierre (the exception altHis, removed: REE-422 (2)).
+  const was = j => (j && j.k === 'alt' && !(j.u && j.u.length) ? oldAutoSure({...j, k: 'best'}) : oldAutoSure(j));
   const differ = [];
+  let alts = 0;
   for (const j of C) {
-    if (JSON.stringify(A.photoSure(FLAT, j)) !== JSON.stringify(oldAutoSure(j))) differ.push(['flat', j]);
-    if (JSON.stringify(A.autoSure(j)) !== JSON.stringify(oldAutoSure(j))) differ.push(['autoSure', j]);
+    if (JSON.stringify(A.photoSure(FLAT, j)) !== JSON.stringify(was(j))) differ.push(['flat', j]);
+    if (JSON.stringify(A.autoSure(j)) !== JSON.stringify(was(j))) differ.push(['autoSure', j]);
+    if (j && j.k === 'alt' && (A.autoSure(j) || {}).keep === 'add') alts++;
   }
+  assert.ok(alts > 100, `the coral alt photos the pass is sure of are added (${alts})`);
   for (const j of T)
     for (const S of TREES) if (JSON.stringify(A.photoSure(S, j)) !== JSON.stringify(oldTreeSure(j))) differ.push([S.id, j]);
   for (const j of T) if (JSON.stringify(A.treeSure(j)) !== JSON.stringify(oldTreeSure(j))) differ.push(['treeSure', j]);
@@ -75,15 +81,14 @@ test("the admin's set-aside reads the same rule: what it hid before, it hides no
 test('the named exceptions: each listed with its subjects, its step and its reason, and each decides a case', () => {
   assert.deepStrictEqual(
     A.SURE_EXCEPT.map(x => x.name),
-    ['poorOut', 'altHis'],
+    ['poorOut'],
     'a new exception is declared here, with its case below'
   );
   const CASE = {
     poorOut: [
       {k: 'best', v: 'wide', q: 1, fm: 'B'},
       {keep: 'reject', why: 'poor'}
-    ],
-    altHis: [{k: 'alt', v: 'wide', q: 2, fm: 'B'}, null]
+    ]
   };
   for (const x of A.SURE_EXCEPT) {
     assert.ok(x.reason && x.reason.length > 40, `${x.name}: its reason`);

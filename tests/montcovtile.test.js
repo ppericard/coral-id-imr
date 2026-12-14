@@ -437,7 +437,7 @@ test('the corals: the gap after the sure adds, run on autoPlan, viewRoom and cov
         {f: 'g3', o: 'n3', j: sureJ('wide')}, // the cap stops it
         {f: 'g4', o: 'n4', j: sureJ('macro')}, // a Check waiting
         {f: 'g5', o: 'n5', j: sureJ('macro')}, // rejected by the admin
-        {f: 'g6', o: 'n6', j: {k: 'alt', v: 'macro', q: 2, fm: 'B'}} // not sure: his
+        {f: 'g6', o: 'n6', j: {k: 'alt', v: 'macro', q: 2, fm: 'B', u: ['keep']}} // unsure: his
       ],
       K: [{f: 'k7', o: 'k7', j: sureJ('wide')}] // a full Key-only cell
     },

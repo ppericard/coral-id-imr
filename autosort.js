@@ -214,7 +214,7 @@
   };
   const recOf = S => (S && S.flat ? 'flat' : 'tree');
   // The named exceptions to the shared steps (rule S1): each names the subjects it applies to (on), the step it changes
-  // (reject at step 6, his at step 8), its reason and its source. tests/sure.test.js lists them and shows each one bites.
+  // (reject at step 6, or his at step 8), its reason and its source. tests/sure.test.js lists them and shows each one bites.
   const SURE_EXCEPT = [
     {
       name: 'poorOut',
@@ -223,14 +223,6 @@
       reject: j => (j.q === 1 ? 'poor' : null),
       reason:
         "judging/BRIEF.md's reading of photos Pierre rejected by hand, not his words; rule P3 has Poor photos in the games (REE-422 (3) removes it)"
-    },
-    {
-      name: 'altHis',
-      on: S => !!S.flat,
-      // step 8: a coral alt waits for Pierre; the tree subjects' alt is added like a best
-      his: j => j.k === 'alt',
-      reason:
-        "a comment of the first coral auto-sort, on no decision of Pierre's; docs/decisions/2026-11-24-what-a-duplicate-is.md has an alt enter on every subject (REE-422 (2) removes it)"
     }
   ];
   function photoSure(S, j, except = SURE_EXCEPT) {
