@@ -435,12 +435,13 @@ subject is a test case, not the definition of the target.
     has no path to its root, a node has no genus under it, or the root is not the lowest common ancestor
     (`tests/lineage.test.js`). After the file, the tool writes every subject's tree section, whose Lineage view reads it.
   - **The census** (`census`, `build_census`, every subject of `LINEAGE`; [REE-398](https://linear.app/reef-id/issue/REE-398)
-    step 1a, Pierre 2026-12-07: "few species" is 5 or fewer worldwide, "recent" is since 2000): for each genus the lineage
-    placed, `n` its accepted extant species (`x` the extinct ones), from WoRMS, and `moves`, the species moved into or out
-    of it since 2000 (`was`, `now`, the year `y`, `how` "study", its `src`): only the hand-kept `known` moves, which a
-    person verified in a cited source and a refresh never rewrites (the three Fungia species moved in 2011 by Gittenberger
-    et al.). The moves WoRMS dates are a follow-up (rule W27: the dating kept drawing findings). `flagged(sec)` lists the
-    genera with 5 species or fewer and a move; the report prints them. About 1,500 WoRMS requests on a first run
+    step 1, Pierre 2026-12-07: "few species" is 5 or fewer worldwide, "recent" is since 2000): for each genus the lineage
+    placed, `n` its accepted extant species (`x` the extinct ones), and `moves`, the species moved into or out of it since
+    2000 (`was`, `now`, the year `y`, `how` it is dated and its `src`, from WoRMS's sources of the accepted record), `und`
+    the moves WoRMS gives no date for. Dated by WoRMS's "new combination reference", else the source it gives as the
+    record's basis when that is a revision, else the year of description in another genus (a lower bound): never the
+    earliest source after the description. `flagged(sec)` lists the genera with 5 species or fewer and a move; the report
+    prints them, with the moves dated by a record's basis, to read. About 3,000 WoRMS requests on a first run
     (`--census` alone; the cache holds the replies), one genus per line in the file. `--check` fails offline when a genus
     has no census, a count or a move is malformed or a move is older than 2000 (`tests/census.test.js`). The served
     species count and former names on the sheets, the builders' warning and the admin's list are the next steps; the
