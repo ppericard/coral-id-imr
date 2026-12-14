@@ -50,8 +50,21 @@ docs/decisions/2026-12-07-taxonomic-lineage-inert.md): {subject: {"src": "WoRMS"
   "nodes": {AphiaID: {name, rank, up?}}: WoRMS's classification of every genus, every rank it gives, from the subject's
            root (the lowest common ancestor of its genera) down, a parent before its children, one taxon per line;
   "gen": {genus: {id, src, now?}}: each genus's node and source}}. Its levels are inert: the game reads none of it;
-data/<subject>-tree.json's Lineage view (tools/tree_section.py) is its copy for the engine's tree. REE-398 adds the
-species counts per node and the moves to the same part.
+data/<subject>-tree.json's Lineage view (tools/tree_section.py) is its copy for the engine's tree.
+
+The census, after the lineage (`census`, every subject of LINEAGE, build_census; REE-398 step 1, Pierre 2026-12-07 14:05
+Manila: "few species" is 5 or fewer worldwide, "recent" is since 2000, the year of Corals of the World): {subject: {"src":
+"WoRMS", "refreshed", "since": 2000, "few": 5, "gen": {genus: {"id": the accepted genus's AphiaID (the lineage's), "n": its
+accepted extant species, "x"?: its accepted extinct species, "moves": [{"was": the name before, "now": the name now, "y":
+the year, "how", "src"?: {t, u?}}], "und"?: species moved with no date}}}}. A move is a species written in another genus
+that WoRMS now files in this one (an accepted species whose authority is in parentheses) or out of it (a species of the
+genus WoRMS marks "superseded combination" with the same epithet in another genus); the same move is in both genera. It is
+kept when dated since 2000: `how` combination (the source WoRMS marks "new combination reference"), revision (the source
+WoRMS gives as the record's basis, after the description and not a catalogue) or described (the year the species was
+described in another genus: the move is that year or later). Never the earliest source after the description
+(docs/reviews/2026-12-05-genus-intake-check.md section 2: Heliofungia fralinae would be 1989, not 2011). `und` counts the
+moves WoRMS gives no date for, and nothing else is kept of them. `flagged` lists the genera with 5 species or fewer and a
+move since 2000, the step the builders and the admin build on (REE-398 steps 3 and 4). `--census` refreshes only it.
 
 Network: WoRMS REST (batched AphiaRecordsByNames, 50 names a call; children and synonyms by AphiaID, 50 a page) and the
 iNaturalist API v2 (the genera and species of the subject's root taxa in bulk, 500 a page, active and inactive each read
@@ -72,6 +85,7 @@ data/names.json (the admin's extract, written with the file, never edited by han
 Usage: python3 tools/taxonomy.py [--offline | --refresh] [--dry] [--subject S...]   (--dry: print the report, leave the
        files as they are; --subject: refresh only that section, the others kept as they are)
        python3 tools/taxonomy.py --lineage [--offline]   (only the lineage; the sections kept as they are)
+       python3 tools/taxonomy.py --census [--offline]    (only the census, on the lineage's genera; the rest kept)
        python3 tools/taxonomy.py --names   (offline: write data/names.json again from taxonomy.json)
        python3 tools/taxonomy.py --check   (offline, no cache needed: the layout, data/names.json in step, and every genus
        and its `app` and `role` as data.json and core.js say now, every genus's lineage up to its root;
@@ -1013,6 +1027,254 @@ def check_lineage(o):
     return errs
 
 
+# ---------------------------------------------------------------- the census: species per genus, species moved since 2000
+
+# Pierre, 2026-12-07 14:05 Manila (REE-398, answering #1819): "recent" is since 2000, the year of Corals of the World;
+# "few species" is 5 or fewer worldwide. The first bound dates a move; both mark a genus in the report.
+CENSUS_SINCE = 2000
+CENSUS_FEW = 5
+YEAR = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
+# A source that lists names is not the paper that moved one: WoRMS often cites a catalogue as the "basis of record".
+CATALOGUE = re.compile(r"catalog|checklist|check-list|check list|list of|nomenclator|classification and|fishbase|database|"
+                       r"register|species of the world|annotated|inventory|compendium|world list|guide|atlas|handbook|"
+                       r"algaebase|electronic publication|corals of the world|eponym|identification:|systematic index|sea slugs", re.I)
+# What a paper that moved species is called. WoRMS's "basis of record" is also a field guide, a first record, a diet study:
+# a title with none of these words is not taken for the move (the first run, 2026-12-14, dated 362 sea-slug moves by
+# guides and regional lists). The title is the only text WoRMS gives; a hit is reported to be read, never trusted.
+REVISION = re.compile(r"revision|revised|phylogen|molecular|systematic|taxonom|monophyl|new genus|new genera|reclassif|"
+                      r"resurrect|redescri|rearrang|integrative|multidisciplinary|cryptic|species complex|generic|"
+                      r"genus|genera|delimit|barcod|evolution|reappraisal|synonym", re.I)
+HOW = ("combination", "revision", "described", "genus", "study")  # a move's date: WoRMS's "new combination reference", the
+# revision WoRMS cites as the record's basis, or a lower bound (the move is that year or later): the year the species was
+# described in another genus, or the year its genus was established; study, a move a person verified (`known`)
+
+
+def authority_year(a):
+    """The year in a WoRMS authority ("(Quoy & Gaimard, 1833)" -> 1833), the last one in the string; None without one."""
+    ys = YEAR.findall(a or "")
+    return int(ys[-1]) if ys else None
+
+
+def recombined(a):
+    """An authority in parentheses: the species was described in another genus (zoological convention)."""
+    return (a or "").strip().startswith("(")
+
+
+def source_year(s):
+    """The year of a WoRMS source: the first year of its reference, which opens with the authors and their year."""
+    ys = YEAR.findall(s.get("reference") or "")
+    return int(ys[0]) if ys else None
+
+
+def date_move(srcs, y0, yg=None):
+    """When a species was moved to its accepted genus, from the WoRMS sources of its accepted record, the year `y0` it
+    was described and the year `yg` the genus was (the authority of the genus): (year, how, source) or None. In order
+    (docs/reviews/2026-12-05-genus-intake-check.md section 2):
+    combination, a source WoRMS marks "new combination reference" (the latest); revision, the source WoRMS marks "basis
+    of record", when it is later than the description and is not a catalogue (rule: never the earliest source after the
+    description: Heliofungia fralinae would be dated 1989); then the certain lower bound, the later of `y0` (described
+    in another genus: the authority in parentheses) and `yg` (a species cannot move into a genus before it exists:
+    Lobactis, 2011): described or genus. A source older than that bound is not the move."""
+    by = lambda s: (source_year(s) or 0)
+    lb = max(y0 or 0, yg or 0) or None
+    new = [s for s in srcs if s.get("use") == "new combination reference" and source_year(s)]
+    rev = [s for s in srcs if s.get("use") == "basis of record" and source_year(s) and (y0 is None or source_year(s) > y0)
+           and REVISION.search(s.get("reference") or "") and not CATALOGUE.search(s.get("reference") or "")]
+    for L, how in ((new, "combination"), (rev, "revision")):
+        if L:
+            s = max(L, key=by)
+            if not lb or source_year(s) >= lb:
+                return source_year(s), how, s
+    if lb:
+        return lb, "genus" if yg and yg >= (y0 or 0) else "described", None
+    return None
+
+
+def source_ref(s):
+    """The source of a move as the file keeps it: {t: its reference, u: its DOI or WoRMS page}."""
+    ref = " ".join((s.get("reference") or "").split())
+    u = f"https://doi.org/{s['doi']}" if s.get("doi") else s.get("url") or ""
+    return {"t": ref[:220], **({"u": u} if u else {})}
+
+
+def census_genus(get, gid, name):
+    """One genus of the census: {id, n: accepted extant species, x?: accepted extinct species, moves: [{was, now, y, how,
+    src?}], und?: moved species with no date}, from WoRMS (`gid`, the accepted genus's AphiaID; `name` its name).
+    - n counts the accepted species-rank children, subgenera opened (`children`).
+    - A move IN: an accepted species with its authority in parentheses (described in another genus), dated by
+      date_move from the sources of its record; `was` is the name of its basionym (originalNameUsageID).
+    - A move OUT: a child that WoRMS marks "superseded combination", now written in another genus with the same
+      epithet (its `valid_name`): dated by date_move from the sources of the accepted record.
+    A move is kept only when dated since CENSUS_SINCE; a move with no date at all is only counted (`und`).
+    Extinct species are left out of the moves."""
+    kids = children(get, gid)
+    sp = [x for x in kids if x.get("rank") == "Species" and x["scientificname"].split()[0] == name]
+    live = [x for x in sp if x.get("status") == "accepted"]
+    out = {"id": gid, "n": sum(1 for x in live if x.get("isExtinct") != 1)}
+    dead = len(live) - out["n"]
+    if dead:
+        out["x"] = dead
+    moves, und = [], 0
+
+    yg = authority_year((get(f"{WORMS}AphiaRecordByAphiaID/{gid}") or {}).get("authority"))
+
+    def dated(aid, y0, yg=None):
+        d = date_move(get(f"{WORMS}AphiaSourcesByAphiaID/{aid}") or [], y0, yg)
+        if d and d[1] in ("described", "genus") and d[0] < CENSUS_SINCE:
+            d = None  # only "moved after it was described, in 1850": the date is not known, and may be since 2000
+        return d
+
+    for x in live:
+        if x.get("isExtinct") == 1 or not recombined(x.get("authority")):
+            continue
+        d = dated(x["AphiaID"], authority_year(x.get("authority")), yg)
+        if d is None:
+            und += 1
+        elif d[0] >= CENSUS_SINCE:
+            o = x.get("originalNameUsageID")
+            was = ((get(f"{WORMS}AphiaRecordByAphiaID/{o}") if o not in (None, x["AphiaID"]) else None) or {}).get("scientificname")
+            if was and was.split()[0] == name:
+                continue  # the same genus (a subgenus, a spelling): not a move
+            m = {"was": was, "now": x["scientificname"], "y": d[0], "how": d[1]}
+            if d[2]:
+                m["src"] = source_ref(d[2])
+            moves.append(m)
+    for x in sp:
+        v = (x.get("valid_name") or "").split()
+        if x.get("status") != "superseded combination" or len(v) < 2 or v[0] == name or x.get("isExtinct") == 1:
+            continue
+        if epithet(norm(x["scientificname"])) != epithet(norm(x["valid_name"])):
+            continue  # another epithet: a synonym of another species, not a move
+        d = dated(x["valid_AphiaID"], authority_year(x.get("valid_authority") or x.get("authority")))
+        if d is None:
+            und += 1
+        elif d[0] >= CENSUS_SINCE:
+            if (get(f"{WORMS}AphiaRecordByAphiaID/{x['valid_AphiaID']}") or {}).get("phylum") != x.get("phylum"):
+                continue  # an old name of the genus that is now an alga or a snail (Millepora, Astrea): not a move of this subject
+            m = {"was": x["scientificname"], "now": x["valid_name"], "y": d[0], "how": d[1]}
+            if d[2]:
+                m["src"] = source_ref(d[2])
+            moves.append(m)
+    out["moves"] = sorted(moves, key=lambda m: (-m["y"], m["was"] or "", m["now"]))
+    if und:
+        out["und"] = und
+    return out
+
+
+def build_census(spec, lin, get, prev=None):
+    """A subject's census: each genus of the lineage `lin` (its accepted genus node, `gen.<genus>.id`) with census_genus.
+    {src, refreshed, since, few, gen: {genus: census_genus}}; a genus the lineage could not place (id null) is left out.
+    `known` is hand-kept, read from `prev` and never rewritten: moves a person verified in a source (how "study") that
+    WoRMS gives no date for (Lobactis and Danafungia, raised in 2011: WoRMS has no source of that year on their species).
+    Each is added to the genus it leaves and the one it enters, replacing WoRMS's own line for the same name, and takes
+    one from that genus's `und` when it has any. Pure but for `get`."""
+    G, now = lin.get("gen") or {}, {}
+    known = [dict(k) for k in (prev or {}).get("known") or []]
+    for n in spec["genera"]():
+        g = G.get(n) or {}
+        if g.get("id"):
+            now[n] = census_genus(get, g["id"], g.get("now") or n)
+    # One move, one date, in both genera: the one that is not a lower bound (a combination, a revision, a person's
+    # study), else the later bound; a genus that lacked it gets it (and one fewer undated move).
+    exact = ("combination", "revision", "study")
+    rank = lambda m: (m["how"] == "study", m["how"] in exact, m["y"])
+    best_of = {}
+    for m in [*(m for c in now.values() for m in c["moves"]), *known]:
+        k = (m.get("was"), m["now"])
+        if k not in best_of or rank(m) > rank(best_of[k]):
+            best_of[k] = m
+    for n, c in now.items():
+        mine = {(m.get("was"), m["now"]): m for m in c["moves"]}
+        for k, m in best_of.items():
+            if n in {(m.get("was") or "").split()[0], m["now"].split()[0]} and mine.get(k) != m:
+                if k not in mine and c.get("und"):
+                    c["und"] -= 1
+                    if not c["und"]:
+                        del c["und"]
+                mine[k] = m
+        c["moves"] = sorted(mine.values(), key=lambda m: (-m["y"], m["was"] or "", m["now"]))
+    return {"src": "WoRMS", "refreshed": None, "since": CENSUS_SINCE, "few": CENSUS_FEW, "gen": dict(sorted(now.items())),
+            **({"known": known} if known else {})}
+
+
+def census_problems(sec, names, lin):
+    """What is wrong in a subject's census against its genera now: a genus (that the lineage placed) missing or extra, a
+    count that is not a whole number, a move that is not {was, now, y >= since, how, src?} or not in the genus."""
+    errs, G = [], sec.get("gen") or {}
+    placed = {n for n in names if ((lin.get("gen") or {}).get(n) or {}).get("id")}
+    for n in sorted(placed - set(G)):
+        errs.append(f"{n} has no census (run python3 tools/taxonomy.py --census)")
+    for n in sorted(set(G) - placed):
+        errs.append(f"{n} has a census, no longer a genus of the subject")
+    if sec.get("since") != CENSUS_SINCE or sec.get("few") != CENSUS_FEW:
+        errs.append(f"since {sec.get('since')} and few {sec.get('few')} are not Pierre's {CENSUS_SINCE} and {CENSUS_FEW}")
+    for n in sorted(set(G) & placed):
+        g = G[n]
+        if g.get("id") != lin["gen"][n]["id"]:
+            errs.append(f"{n}: census id {g.get('id')}, lineage {lin['gen'][n]['id']}")
+        for k in ("n", "x", "und"):
+            if k in g and not (isinstance(g[k], int) and g[k] >= (0 if k == "n" else 1)):
+                errs.append(f"{n}: {k} {g[k]!r} is not a whole number")
+        errs += move_problems(g.get("moves") or [], n)
+    errs += move_problems(sec.get("known") or [], None)
+    return errs
+
+
+def move_problems(moves, genus):
+    """What is wrong in a list of moves ({was, now, y >= since, how, src?}; a lower bound needs no source): of `genus`
+    when given (the genus's moves), else the hand-kept `known` ones, which each need a source."""
+    errs = []
+    for m in moves:
+        at = f"{genus}: " if genus else "known: "
+        if not (isinstance(m, dict) and set(m) <= {"was", "now", "y", "how", "src"} and {"now", "y", "how"} <= set(m)):
+            errs.append(f"{at}a move is {{was, now, y, how, src?}}: {m!r}")
+        elif not (isinstance(m["y"], int) and m["y"] >= CENSUS_SINCE and m["how"] in HOW):
+            errs.append(f"{at}move {m['now']}: year {m['y']!r} or how {m['how']!r}")
+        elif (m["how"] not in ("described", "genus") or not genus) and not (m.get("src") or {}).get("t"):
+            errs.append(f"{at}move {m['now']} has no source")
+        elif genus and genus not in (m["now"].split()[0], (m.get("was") or "").split()[0]):
+            errs.append(f"{at}move {m.get('was')} -> {m['now']} is not of this genus")
+    return errs
+
+
+def check_census(o):
+    errs, C, L = [], o.get("census") or {}, o.get("lineage") or {}
+    for s, spec in LINEAGE.items():
+        if s not in C:
+            errs.append(f"census: no section {s} (run python3 tools/taxonomy.py --census)")
+            continue
+        errs += [f"census {s}: {e}" for e in census_problems(C[s], spec["genera"](), L.get(s) or {})]
+    errs += [f"census: {s} is not a subject" for s in C if s not in LINEAGE]
+    return errs
+
+
+def flagged(sec):
+    """The genera a refresh points out (Pierre, 2026-12-07): {genus: (n, its moves)} for those with CENSUS_FEW species or
+    fewer and at least one move dated since CENSUS_SINCE (the step the builders and the admin build on)."""
+    return {n: (g["n"], g["moves"]) for n, g in sorted((sec.get("gen") or {}).items())
+            if g["n"] <= (sec.get("few") or CENSUS_FEW) and g.get("moves")}
+
+
+def report_census(s, sec):
+    G = sec["gen"]
+    few = [n for n, g in G.items() if g["n"] <= sec["few"]]
+    mv = [n for n, g in G.items() if g.get("moves")]
+    print(f"[census {s}] {len(G)} genera, {sum(g['n'] for g in G.values())} accepted species; {len(few)} genera with "
+          f"{sec['few']} species or fewer; {len(mv)} with a species moved since {sec['since']} "
+          f"({sum(len(G[n]['moves']) for n in mv)} moves)")
+    F = flagged(sec)
+    print(f"  flagged, {sec['few']} species or fewer and a move since {sec['since']}: {len(F)}")
+    for n, (c, ms) in F.items():
+        print(f"    {n} ({c}): " + "; ".join(f"{m['was'] or '?'} -> {m['now']} ({m['y']}, {m['how']})" for m in ms))
+    und = [f"{n} ({G[n]['n']}, {G[n]['und']})" for n in few if G[n].get("und") and n not in F]
+    print(f"  small genera with a moved species WoRMS gives no date for (species, undated moves): {len(und)}"
+          + (": " + ", ".join(und) if und else ""))
+    rev = [f"{n}: {m['now']} {m['y']} ({m['src']['t'][:90]})" for n in mv for m in G[n]["moves"] if m["how"] == "revision"]
+    print(f"  moves dated by the source WoRMS gives as the record's basis, to read: {len(rev)}")
+    for r in rev:
+        print("    " + r)
+
+
 # ---------------------------------------------------------------- diff, report
 
 def flat(o, p=""):
@@ -1170,8 +1432,8 @@ def render(o):
     L = ["{", f'"v":{o["v"]},', f'"doc":{dumps(o["doc"])},', '"refs":{']
     L.append(",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in o["refs"].items()))
     subs = [k for k in o if k not in NOT_SUBJECT]
-    lin = o.get("lineage")
-    L.append("}" + ("," if subs or lin else ""))
+    lin, cen = o.get("lineage"), o.get("census")
+    L.append("}" + ("," if subs or lin or cen else ""))
     for j, s in enumerate(subs):
         sec = o[s]
         L.append(f"{dumps(s)}:{{")
@@ -1186,7 +1448,7 @@ def render(o):
             L.append(f'"{part}":[')
             L.append(",\n".join(dumps(x) for x in sec[part]))
             L.append("]" + ("" if last else ","))
-        L.append("}" + ("," if j < len(subs) - 1 or lin else ""))
+        L.append("}" + ("," if j < len(subs) - 1 or lin or cen else ""))
     if lin:  # one node or genus per line, as the rest
         L.append('"lineage":{')
         for j, s in enumerate(lin):
@@ -1198,12 +1460,22 @@ def render(o):
                 L.append(",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in sec[part].items()))
                 L.append("}" + ("" if last else ","))
             L.append("}" + ("," if j < len(lin) - 1 else ""))
+        L.append("}" + ("," if cen else ""))
+    if cen:  # one genus per line
+        L.append('"census":{')
+        for j, s in enumerate(cen):
+            sec = cen[s]
+            head = {k: v for k, v in sec.items() if k != "gen"}
+            L.append(f"{dumps(s)}:{dumps(head)[:-1]},")
+            L.append('"gen":{')
+            L.append(",\n".join(f"{dumps(k)}:{dumps(v)}" for k, v in sec["gen"].items()))
+            L.append("}}" + ("," if j < len(cen) - 1 else ""))
         L.append("}")
     L.append("}")
     return "\n".join(x for x in L if x != "") + "\n"
 
 
-NOT_SUBJECT = ("v", "doc", "refs", "lineage")  # taxonomy.json's keys that are not a subject's section
+NOT_SUBJECT = ("v", "doc", "refs", "lineage", "census")  # taxonomy.json's keys that are not a subject's section
 
 
 def load(path=OUT):
@@ -1247,7 +1519,7 @@ def check(path=OUT, names_path=NAMES):
                     errs.append(f"{s}: species {n} id: taxonomy.json {(B[n].get('app') or {}).get('id')}, {src} {A[n]['app'].get('id')}")
         if len(errs) > n0:
             errs.append(f"{s}: run python3 tools/taxonomy.py --subject {s} (it asks WoRMS and iNaturalist for what is new)")
-    return errs + check_lineage(o)
+    return errs + check_lineage(o) + check_census(o)
 
 
 # ---------------------------------------------------------------- data/names.json, the admin's extract
@@ -1365,6 +1637,8 @@ def main():
     ap.add_argument("--names", action="store_true")
     ap.add_argument("--lineage", action="store_true",
                     help="refresh only the lineage (every subject's genera up to its root, WoRMS); the sections are kept")
+    ap.add_argument("--census", action="store_true",
+                    help="refresh only the census (species per genus, species moved since 2000: WoRMS); the rest is kept")
     ap.add_argument("--subject", action="append", choices=sorted(SUBJECTS),
                     help="refresh only this subject's section (repeatable); the others are kept as they are")
     a = ap.parse_args()
@@ -1385,7 +1659,7 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))  # a stopped run keeps the replies it already has
     try:
         for s, sub in SUBJECTS.items():
-            if a.lineage or (a.subject and s not in a.subject):
+            if a.lineage or a.census or (a.subject and s not in a.subject):
                 continue
             prev = o.get(s) or {}
             sec, rep = BUILD[sub["unit"]](sub, sub["inputs"](), net.get, prev, net.dates)
@@ -1393,7 +1667,7 @@ def main():
             changes = log_changes(sec, prev, date)
             REPORT[sub["unit"]](s, sec, rep, changes)
             o[s] = sec
-        if a.lineage or not a.subject:  # the monthly refresh and --lineage; --subject leaves it as it is
+        if a.lineage or not (a.subject or a.census):  # the monthly refresh and --lineage; --subject, --census leave it as it is
             get, lin = paced(net), {}
             for s, spec in LINEAGE.items():
                 sec, problems = build_lineage(spec, get, o)
@@ -1406,6 +1680,13 @@ def main():
                 for p in problems:
                     print(f"  {p}")
             o["lineage"] = lin
+        if a.census or not (a.subject or a.lineage):  # the monthly refresh and --census, on the lineage's genera
+            cen = {}
+            for s, spec in LINEAGE.items():
+                cen[s] = build_census(spec, (o.get("lineage") or {}).get(s) or {}, net.get, (o.get("census") or {}).get(s))
+                cen[s]["refreshed"] = net.dates().get("worms")
+                report_census(s, cen[s])
+            o["census"] = cen
     finally:
         if not a.offline:
             net.save()

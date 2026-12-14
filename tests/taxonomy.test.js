@@ -43,10 +43,11 @@ test('taxonomy.json: the shape of each record, small, and never loaded by the ap
     assert.ok(r.now && Array.isArray(r.src) && r.src.length, k);
     if (r.iname) assert.notStrictEqual(r.iname, r.now, k);
   }
-  // Small: about 50 KB of corals, 120 KB of fish (one record per fish.json species) and 50 KB of lineage (one row per
-  // genus and per taxon above it, every subject), build time only.
+  // Small: about 50 KB of corals, 120 KB of fish (one record per fish.json species), 50 KB of lineage (one row per
+  // genus and per taxon above it, every subject) and 170 KB of census (one row per genus, its moves since 2000 with their
+  // source), build time only.
   const kb = fs.statSync(path.join(ROOT, 'tools/taxonomy.json')).size / 1024;
-  assert.ok(kb < 260, `taxonomy.json is ${Math.round(kb)} KB`);
+  assert.ok(kb < 520, `taxonomy.json is ${Math.round(kb)} KB`);
   // Build time only: no app or admin file reads it, and the service worker does not keep it.
   const app = fs.readdirSync(ROOT).filter(f => /\.(js|html)$/.test(f));
   app.forEach(f => assert.ok(!fs.readFileSync(path.join(ROOT, f), 'utf8').includes('taxonomy.json'), `${f} reads taxonomy.json`));
