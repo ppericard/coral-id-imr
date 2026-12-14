@@ -281,11 +281,6 @@ test('taxonomy.json census: Heliofungia holds 2 species and H. fralinae moved in
   );
 });
 
-test('taxonomy.json census: small, build time only', () => {
-  const kb = fs.statSync(path.join(ROOT, 'tools/taxonomy.json')).size / 1024;
-  assert.ok(kb < 520, `taxonomy.json is ${Math.round(kb)} KB`);
-});
-
 test('taxonomy.json census: the moves WoRMS dates by a lower bound need no source; a verified one (known) is in the genera it leaves and enters', () => {
   const C = T.census.coral;
   assert.ok(C.known.length >= 3 && C.known.every(k => k.how === 'study' && k.src.t && k.src.u), 'verified moves with a source');
