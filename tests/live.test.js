@@ -233,7 +233,7 @@ function liveAdmin({v = C.SHEET_FLOOR, rows = [row('A', 1)], reply} = {}) {
   // Moves the clock on by ms, running the timers due (and the replies they wait for).
   const tick = async ms => {
     ctx.now += ms;
-    for (let t; (t = pending().find(x => x.at <= ctx.now));) {
+    for (let t; (t = pending().find(x => x.at <= ctx.now)); ) {
       t.done = true;
       await t.f();
       await new Promise(r => setImmediate(r));
@@ -541,6 +541,86 @@ test('admin.js loadStats first (Players › Activity, REE-411 c): the log alone,
     await q1;
     assert.deepStrictEqual(copy(ctx2.now()), {ans: true, stats: true}, `asked ${wait} ms after`);
   }
+});
+
+// Activity's first answer in its short form (REE-411 e; Code.gs answers_ with short, vNEXT): the admin asks for it, reads from the
+// reply whether it is the short form (rule D4), draws from it, then reads the whole log with the ratings once Activity has
+// drawn. A script before vNEXT sends the whole log to the same request: read as any whole log, no second read.
+test('admin.js loadStats first, the short answer (REE-411 e): asked, read when the reply says it is short, the whole log after the first draw; an older script answers the whole log at once', async () => {
+  const S = speller('old'),
+    whole = ALL(S, 'ans'),
+    shortOf = r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18),
+    stats = {ok: true, v: 250, photos: {f1: [0.2, 3, 2, 4, S('Acropora')]}, gd: {}, mem: {}, conf: {}};
+  const mk = async newScript => {
+    const calls = [],
+      ctx = ctxOf({
+        sheetFetch: (u, o) => {
+          const r = JSON.parse(o.body);
+          calls.push(r.readStats ? 'stats' : r.short ? 'short' : 'answers');
+          if (r.readStats) return reply(stats);
+          return reply(
+            newScript && r.short
+              ? {ok: true, v: 300, short: 1, rows: whole.map(shortOf), players: {}, roster: 0}
+              : {ok: true, v: newScript ? 300 : 250, rows: whole, players: {p0: [1, 2, 3, {}]}, roster: 0}
+          );
+        }
+      });
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "players/activity";\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
+        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
+        block(admin, 'function loadStats(ratingsOnly, first) {', '\n}\n', {file: 'admin.js', through: true}) +
+        '\nconst liveArm = () => {}, render = () => {}, logWait = () => new Promise(f => (ANS || ANS_EARLY ? f() : LOG_WAIT.push(f)));' +
+        '\nthis.first = () => loadStats(false, true);\nthis.later = () => loadStats();\nthis.go = () => ratingsGo();\nthis.wait = logWait;' +
+        '\nthis.now = () => ({ans: !!ANS, early: !!ANS_EARLY, short: !!(ANS_EARLY || ANS || {}).short, stats: !!STATS, w: ((ANS || ANS_EARLY || {}).rows || [{length: 0}])[0].length, players: Object.keys((ANS || ANS_EARLY || {}).players || {}).length});',
+      ctx
+    );
+    return {ctx, calls};
+  };
+  // the new script
+  let {ctx, calls} = await mk(true);
+  const p = ctx.first();
+  await ctx.wait();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(calls, ['short'], 'the short form asked for, nothing else until the page has drawn');
+  let n = copy(ctx.now());
+  assert.deepStrictEqual(
+    [n.ans, n.early, n.short, n.stats, n.w, n.players],
+    [false, true, true, false, 18, 0],
+    'Activity draws from the short log'
+  );
+  ctx.go();
+  await p;
+  n = copy(ctx.now());
+  assert.deepStrictEqual(
+    [n.ans, n.early, n.short, n.stats, n.w, n.players],
+    [true, false, false, true, whole[0].length, 1],
+    'ANS is the whole log'
+  );
+  assert.deepStrictEqual(
+    calls.slice(0, 1).concat(calls.slice(1).sort()),
+    ['short', 'answers', 'stats'],
+    'the whole log and the ratings after the first draw'
+  );
+  // another page asking for the log while the short answer is on its way gets the whole log, read once
+  ({ctx, calls} = await mk(true));
+  const q = ctx.first();
+  await ctx.later();
+  await q;
+  n = copy(ctx.now());
+  assert.deepStrictEqual([n.ans, n.short, n.stats, n.w], [true, false, true, whole[0].length]);
+  assert.strictEqual(calls.filter(c => c === 'answers').length, 1, 'one whole read');
+  // a script before vNEXT: the reply to the same request is the whole log, taken as it is, no second read
+  ({ctx, calls} = await mk(false));
+  const o = ctx.first();
+  await ctx.wait();
+  n = copy(ctx.now());
+  assert.deepStrictEqual([n.ans, n.early, n.short, n.w], [false, true, false, whole[0].length], 'the whole log is Activity’s first answer');
+  ctx.go();
+  await o;
+  assert.deepStrictEqual(calls, ['short', 'stats'], 'the one read asked for the short form; no second read of the log');
+  assert.ok(admin.includes('...(short ? {short: 1} : {})'), 'the request carries the flag');
 });
 
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {

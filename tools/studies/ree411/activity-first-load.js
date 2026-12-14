@@ -81,8 +81,12 @@ function buildSheet() {
 }
 const sheet = buildSheet();
 console.error('sheet built: Answers rows', sheet.sheets.Answers.getLastRow() - 1);
-const SHEET_MS = MODELED ? {answers: 5900, stats: 3000, users: 4000, other: 1500} : {answers: 0, stats: 0, users: 0, other: 0};
-const kindOf = b => (b.readAnswers ? 'answers' : b.readStats ? 'stats' : b.users ? 'users' : 'other');
+// short: the short first answer of the log (REE-411 e). Its time is a model, never measured: the tab read of the Timings
+// (2.3 s of the 5.9 s) at 7 of its 27 columns is 0.6 s, plus about 1 s the request keeps whatever it reads (SHORT_MS= changes it).
+const SHEET_MS = MODELED
+  ? {answers: 5900, short: Number(process.env.SHORT_MS || 1600), stats: 3000, users: 4000, other: 1500}
+  : {answers: 0, short: 0, stats: 0, users: 0, other: 0};
+const kindOf = b => (b.readAnswers ? (b.short ? 'short' : 'answers') : b.readStats ? 'stats' : b.users ? 'users' : 'other');
 const CACHE = new Map();
 const sheetReply = (url, body) => {
   const key = url + '|' + (body || '');
