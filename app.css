@@ -2671,6 +2671,17 @@ kbd {
 .fb .vs.fbline .esrc {
   color: var(--muted);
 }
+/* The warning that replaces it after a miss on a photo of a species the unit's tips do not describe (idtips.js
+   sppWarnLine): a bar in the warning colour at its side, its first sentence in bold. */
+.fb .vs.fbline.fbwarn {
+  padding: 4px 0 4px 10px;
+  border-left: 3px solid var(--warn);
+}
+.fb .vs.fbline.fbwarn .esrc {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-xs);
+}
 /* The report link (rule U14), under the decisive line and never behind More: one quiet line of its own, as small as the
    other links of the sheet, a 32 px tap target on a touch screen, a plain line with a mouse (a desktop's feedback column
    has no height to spare after the longest round end). */

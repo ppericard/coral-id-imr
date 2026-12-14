@@ -105,7 +105,8 @@ unit (rule S1). The format is the same for any unit of any subject; today the wr
     species row `{n, t, s, p}`: `t` the text (plain, `*words*` in italics: a scientific name), `s` its sources, each
     `[name, where]` or `[name, where, address]` (`where` may be `""`), `n` the species' accepted name, `p` the photo of
     it shown beside its line (a photo id of the unit's, whose sure species is `n`: Pierre's own or not a genus-level
-    identification, `app.js` `coralTaxon`).
+    identification, `app.js` `coralTaxon`), and optionally `w: 1`: the unit's ID tips do not describe this species, so
+    a miss on its photo gets the warning line and, once per account, the card (below).
   - Room kept for REE-398, not built: the species count and the former names, beside `spp` in the same record.
 - **`qn`** (the instance's layer, `tools/instances/<id>/coral.json`, laid on `data.json` like `qt`): the line under the
   unit's ID tips, `{h, t, s}` as above, `h` its bold opening. It is the instance's own words (it may name the place,
@@ -117,9 +118,20 @@ rule P5; a photo the unit no longer has leaves its line alone), then every line'
 draws `qn` wherever `tipsList` draws the tips (the genus sheet, the ID tips view, the feedback's More, Compare, the Lab's
 tips), with its sources except on a Learn list card (bare). The writer stops on a line with no source, a species that is
 not an accepted species of the genus (`tools/taxonomy.json`), a photo that is not one of the genus's in `data.json` or
-not a sure photo of that species, a species of a `qn` line not confirmed in the country (`data/presence.json`, rule
-C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the files differ from it
-(`tests/speciesnotes.test.js`).
+not a sure photo of that species, a `w` that is not 1, a species of a `qn` line not confirmed in the country
+(`data/presence.json`, rule C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the
+files differ from it (`tests/speciesnotes.test.js`).
+
+The same `tax.spp` is read in the quiz, for any unit (rule S1; [decision](../decisions/2026-12-14-species-warning-and-card.md)):
+- **The warning** (`quiz.js` `fbLine`, `idtips.js` `sppWarnRow`, `sppWarnLine`): after a miss (or "I don't know") on a
+  photo whose sure species (`photoTaxon`, its name or the name it has now) is a row marked `w`, the feedback's one
+  decisive line (rule C3) is "Careful: X has two species that look different. This is H. y. Its line. See both on its
+  sheet ›" with the row's sources named after it (the sheet has the links), instead of the pair's line or the first tip.
+  The count is the box's species rows. A right answer, a species the tips describe or a unit with no `w` keeps its line.
+- **The species card** (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`, `idtips.js` `sppCardOf`): the first such miss on
+  a unit brings, at the break at Next, a card with the unit's species side by side (their photos, one enlarging on a tap,
+  their lines, the sources, the credits); only when two species rows have a photo among the unit's own. Once per subject
+  and account, whatever the unit ([cards.md](cards.md), "The break at Next").
 
 ### A photo record
 

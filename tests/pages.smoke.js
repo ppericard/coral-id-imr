@@ -6716,6 +6716,147 @@ async function namesCheck(b, base) {
   return fails;
 }
 
+// The warning and the species card (quiz.js fbLine, sppShow; docs/decisions/2026-12-14-species-warning-and-card.md): a miss on
+// a Heliofungia photo of the species its ID tips do not describe (the photo's taxon forced to it: a real photo's own taxon
+// is checked by the unit tests) replaces the decisive line with the warning and its link to the sheet, and the break at
+// Next brings the card of both species once: two photos side by side, a button that closes it, not again for this
+// player. At a phone and a desktop width, Next in view (rule U2). Returns the failures.
+async function speciesCheck(b, base) {
+  const fails = [],
+    MET = ['Heliofungia', 'Lithophyllon'];
+  for (const [w, h] of [
+    [390, 844],
+    [1280, 800]
+  ]) {
+    const c = await b.newContext({viewport: {width: w, height: h}, serviceWorkers: 'block', intro: true, species: true});
+    await c.route(
+      u => !u.href.startsWith(base),
+      r => r.abort()
+    );
+    await c.addInitScript(M => {
+      localStorage.setItem('reefid-tour', '"done"');
+      localStorage.setItem('reefid-nudge', '1');
+      localStorage.setItem('reefid-sync-coral-start', JSON.stringify({c: 'new', via: 'tour', at: 0, t: 1}));
+      localStorage.getItem('reefid-sync-coral-intro') ||
+        localStorage.setItem('reefid-sync-coral-intro', JSON.stringify(Object.fromEntries(M.map(n => [n, [0, 1, 1, 's']]))));
+      localStorage.getItem('reefid-sync-coral-quiz') || localStorage.setItem('reefid-sync-coral-quiz', '{"bon":false}');
+    }, MET);
+    await c.addInitScript(TIPS_OFF);
+    const p = await c.newPage(),
+      errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(base + '#coral/practice/quiz');
+    await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
+    // The photo's taxon, forced to the species the tips do not describe, for the unit that has one marked.
+    await p.evaluate(() => {
+      const t = UNITS[SUBJ.id].taxon;
+      UNITS[SUBJ.id].taxon = (ph, n) => {
+        const r = GX(n) && sppRows(GX(n)).find(x => x.w);
+        return r ? {id: r.n, sci: r.n, common: '', now: '', rank: 'species'} : t(ph, n);
+      };
+    });
+    const miss = async () => {
+      // Answers right until the quiz asks for Heliofungia, then wrong.
+      for (let i = 0; i < 40; i++) {
+        if (!(await qa.ready(p, {timeout: 10000, optional: true}))) return null;
+        const r = await p.evaluate(() => {
+          document.querySelectorAll('.unlock').forEach(x => (x.ulClose ? x.ulClose() : x.remove()));
+          const t = qNow().g,
+            hel = /Heliofungia$/.test(t),
+            a = smokeAnswer(!hel);
+          return {hel, a};
+        });
+        if (r.hel) return r;
+        await p.evaluate(() => document.getElementById('next').click());
+      }
+      return null;
+    };
+    if (!(await miss())) {
+      fails.push(`species card ${w}: the quiz never asked for Heliofungia`);
+      await c.close();
+      continue;
+    }
+    const m = await p.evaluate(() => {
+      const q = s => document.querySelector(s),
+        box = e => e.getBoundingClientRect(),
+        L = [...document.querySelectorAll('#after .fbline')],
+        a = q('#after .fbline.fbwarn a');
+      return {
+        n: L.length,
+        warn: L.length === 1 && L[0].classList.contains('fbwarn'),
+        text: L[0] ? L[0].textContent : '',
+        href: a ? a.getAttribute('href') : '',
+        src: !!q('#after .fbline.fbwarn .esrc'),
+        bar: L[0] ? getComputedStyle(L[0]).borderLeftWidth : '',
+        next: box(q('#next')).bottom <= innerHeight && box(q('#next')).top >= 0,
+        wide: document.documentElement.scrollWidth <= innerWidth
+      };
+    });
+    if (
+      !m.warn ||
+      !/^Careful: Heliofungia has two species that look different\. This is H\. fralinae\./.test(m.text) ||
+      !/See both on its sheet/.test(m.text) ||
+      !/^#.*genus.*Heliofungia/.test(m.href) ||
+      !m.src ||
+      m.bar !== '3px' ||
+      !m.next ||
+      !m.wide
+    )
+      fails.push(`species card ${w}: the warning line ${JSON.stringify(m)}`);
+    // The break at Next: the card, once.
+    await p.evaluate(() => document.getElementById('next').click());
+    await p.waitForSelector('.unlock.sppcard', {timeout: 5000}).catch(() => {});
+    const k = await p.evaluate(() => {
+      const d = document.querySelector('.unlock.sppcard'),
+        im = d ? [...d.querySelectorAll('.phvis figure img')] : [],
+        r = d ? im.map(i => i.getBoundingClientRect()) : [];
+      return {
+        card: !!d,
+        title: d ? d.querySelector('h3').textContent : '',
+        figs: im.length,
+        side: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2 && r[0].right <= r[1].left + 1,
+        fits: !d || (d.getBoundingClientRect().right <= innerWidth + 1 && d.getBoundingClientRect().bottom <= innerHeight + 1),
+        sources: !!(d && d.querySelector('.phsrc')),
+        names: d ? [...d.querySelectorAll('.phlines b')].map(x => x.textContent) : []
+      };
+    });
+    if (
+      !k.card ||
+      k.title !== 'Careful: Heliofungia has two species that look different' ||
+      k.figs !== 2 ||
+      !k.side ||
+      !k.fits ||
+      !k.sources
+    )
+      fails.push(`species card ${w}: the card ${JSON.stringify(k)}`);
+    else if (k.names.join() !== 'Heliofungia actiniformis,Heliofungia fralinae')
+      fails.push(`species card ${w}: the species on the card ${JSON.stringify(k.names)}`);
+    await p.waitForFunction(() => !document.querySelector('.unlock.sppcard [data-b][disabled]'), null, {timeout: 5000}).catch(() => {});
+    await p.evaluate(() => {
+      const b = document.querySelector('.unlock.sppcard [data-b]');
+      if (b) b.click();
+    });
+    await p.waitForFunction(() => !document.querySelector('.unlock.sppcard'), null, {timeout: 5000}).catch(() => {});
+    const done = await p.evaluate(() => ({
+      gone: !document.querySelector('.unlock.sppcard'),
+      told: sppSeen()
+    }));
+    if (!done.gone || !done.told) fails.push(`species card ${w}: not closed or not marked ${JSON.stringify(done)}`);
+    // Not again: another miss on Heliofungia warns, and brings no second card.
+    if (!(await miss())) fails.push(`species card ${w}: the quiz never asked for Heliofungia again`);
+    else {
+      const again = await p.evaluate(() => !!document.querySelector('#after .fbline.fbwarn'));
+      await p.evaluate(() => document.getElementById('next').click());
+      await p.waitForTimeout(900);
+      if (!again || (await p.$('.unlock.sppcard')))
+        fails.push(`species card ${w}: the warning is missing, or the card came again (${again})`);
+    }
+    if (errs.length) fails.push(`species card ${w}: page errors ${errs.slice(0, 3).join(' | ')}`);
+    await c.close();
+  }
+  return fails;
+}
+
 // Your tricky pairs on My progress (progress.js trickyPairs, the name study's (f)): on a seeded record, the two pairs
 // mixed up twice or more show, the most mixed up first, each with its count and a link to its comparison; the pair mixed
 // up once does not. Opening the page writes nothing to the record (read only). Returns the failures.
@@ -7459,8 +7600,12 @@ const PARTS = [
   // bonus genera offer that then comes (every slate genus met) is answered "Not now" (Q.bon false).
   const INTROS = JSON.stringify(Object.fromEntries([...Object.keys(require('../data.json').gen), 'Millepora'].map(n => [n, [0, 1]]))),
     ctxNew = b.newContext.bind(b);
-  b.newContext = async ({intro, ...o} = {}) => {
+  b.newContext = async ({intro, species, ...o} = {}) => {
     const c = await ctxNew(o);
+    // The species card (quiz.js sppShow) would take the break at Next after the first miss on a photo of a species the
+    // unit's tips do not describe, which the checks that answer wrong do not expect: it is shown already, except in a
+    // context opened with {species: true} (speciesCheck, which checks it).
+    if (!species) await c.addInitScript(() => localStorage.getItem('reefid-spp') || localStorage.setItem('reefid-spp', '1'));
     // An IMR lecture photo traced to its original lives on R2 only (no file in img/: tools/apply_imr_originals.py) and
     // its element falls back to that original on www.coralsoftheworld.org once R2 is cut off. Every address outside the
     // site is cut off in these checks, so a stand-in picture answers for that one host (4:3, the size of no real photo)
@@ -8461,7 +8606,8 @@ print(json.dumps({g: {v: fl.colonies(g, G, d.get('cand') or {}, cur, fl.excluded
   if (run.has('welcome')) for (const f of await welcomeCheck(b, base)) fails.push(f);
   if (run.has('newplayer')) for (const f of await newPlayer(b, base)) fails.push(f);
   if (run.has('onepath')) for (const f of await onePath(b, base)) fails.push(f);
-  if (run.has('names')) for (const f of [...(await namesCheck(b, base)), ...(await trickyCheck(b, base))]) fails.push(f);
+  if (run.has('names'))
+    for (const f of [...(await namesCheck(b, base)), ...(await speciesCheck(b, base)), ...(await trickyCheck(b, base))]) fails.push(f);
   if (run.has('install')) for (const f of await installCheck(b, base)) fails.push(f);
   if (run.has('fishkey')) for (const f of await fishKeyCheck(b, base)) fails.push(f);
   if (run.has('noupscale')) for (const f of await noUpscaleCheck(b, base)) fails.push(f);

@@ -2588,7 +2588,9 @@ function signOutClear(all) {
       // and the juveniles and phases cards' marks, one per kind (quiz.js PHASEC; rule D7)
       ...['juvenile', 'phase'].map(k => subjDev(S.id, 'phase-' + k)),
       // and the mimicry cards' marks, one record of the pairs shown (quiz.js MIMC; rule D7)
-      subjDev(S.id, 'mim')
+      subjDev(S.id, 'mim'),
+      // and the species card's mark, a time (quiz.js SPPC; rule D7)
+      subjDev(S.id, 'spp')
     ]),
     ACHK,
     'reefid-ach-new',

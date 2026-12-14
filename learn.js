@@ -557,9 +557,6 @@ const cuesBox = (r, title, slides) =>
 // view the player picks, lookHub).
 const looksSection = cards => `<section class="hubsec"><h3>Don't confuse with</h3><div class="lrow">${cards}</div></section>`;
 
-// Every photo of a genus as [view, photo]: the shown ones (g.views) then the others (g.more), both keyed by view
-// (core/curation.js applyCuration).
-const genusPhotos = g => VIEWS.flatMap(([v]) => [...(g.views[v] || []), ...((g.more || {})[v] || [])].map(p => [v, p]));
 function viewGenus(name) {
   const g = GX(name);
   if (!g) return viewList();
