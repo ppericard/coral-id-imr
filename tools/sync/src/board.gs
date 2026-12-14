@@ -249,12 +249,17 @@ function board_(sid){
     // A player with answers is listed before the level shows, at 0% too: any record of the saved
     // progress with answers.
     const answered = P => !!P && Object.keys(P).some(k => n_(P[k]) > 0), adm = adminAcct_(), listed = boardRows_(ra);
+    // The Level board (levelGate_): who it lists, as the same rows ordered by level; the Progress rows above stay as they were.
+    const gate = levelGate_(S, list), lvAll = [];
     const all = listed
       // A blank Progress cell: learned / total until the player's next sync writes it.
       // Level only from ELO_MIN answers (fewer do not settle the score): null before.
       .map(r => { const P = nowOf(r), lv = levelOf(P), own = !P ? null : !Array.isArray(list) ? (S.score ? CORE_.treeScore(P, list, S.score).pct : null) : list.length ? pctOf_(P, list) : null,
           pct = own != null || !sum ? own : r[8] === '' ? (Number(r[4]) ? Math.round(100 * Number(r[2]) / Number(r[4])) : null) : Number(r[8]);
-        return lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null; })
+        const row = lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null;
+        const th = row && gate ? gate.admit(String(r[0]), P) : null;
+        if (th !== null) lvAll.push([row[0], row[1], th].concat(row.slice(3)));
+        return row; })
       .filter(Boolean)
       .sort((a, b) => (b[1] || 0) - (a[1] || 0) || (b[2] == null ? -99 : b[2]) - (a[2] == null ? -99 : a[2]));
     // The groups' boards (docs/ARCHITECTURE.md "Player groups"): the one ranking above, split by who is where
@@ -263,9 +268,79 @@ function board_(sid){
     const top = L => L.slice(0, 200);
     out.rows = top(all);
     try { const g = groupBoards_(all, top); out.rows = g.rows; out.groups = g.groups; } catch (e) { delete out.groups; }
+    // The Level board: the same scopes over the listed players, ordered by level (then progress, then name); lvl is
+    // absent for a subject with no gate (an app reads the Progress board alone then, rule D4). Players already listed are
+    // kept for the exit margin (levelGate_).
+    if (gate) {
+      gate.save();
+      lvAll.sort((a, b) => b[2] - a[2] || (b[1] || 0) - (a[1] || 0) || (a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1));
+      out.lvl = {rows: top(lvAll), gate: {d: CORE_.LEVEL_GATE.D, r: CORE_.LEVEL_GATE.R, floor: CORE_.LEVEL_GATE.FLOOR}};
+      try { const g = groupBoards_(lvAll, top); out.lvl.rows = g.rows; out.lvl.groups = g.groups; } catch (e) {}
+    }
   }
   try { cache.put(key, JSON.stringify(out), 300); } catch (e) {}  // a reply over the cache's 100 KB is served uncached
   return out;
+}
+// The Level board's gate for subject S over its board units list (REE-441; Pierre, 2026-12-10 07:59 and 09:54 Manila:
+// core.js LEVEL_GATE, levelRef, levelAdmit): a player is listed when the 90% interval of their level, on the common scale
+// (the expected success on the subject's reference draw, in points), is at most D = 20 wide, and has opened at least 25%
+// of the units (provisional, until REE-443); a player already listed stays while the interval is at most 1.25 D (and the
+// floor holds). {admit(name, P): the player's level th when listed, else null; save(): keeps who is listed}, or null when
+// the subject has no gate: no served model, no units, or a model of another rules version than the player's state
+// (the player's record names its model, G.sv: such a player is listed once their replay is made under today's).
+// Who is listed is kept in the script's properties (LEVEL_IN_<subject>: the lower-case names), read here and written by
+// save() only when it changed: the board takes no lock, so two reads at once may each write theirs, and a name lost that
+// way is listed again at the next read while its interval is at most D (nothing but the margin is at stake).
+// A tree's units are its families (T.f): the same units the studies counted (docs/reviews/2026-12-10-ree414-low-coverage.md).
+const LEVEL_IN_ = 'LEVEL_IN_';
+function levelGate_(S, list){
+  const M = CORE_.stateModelsAsk({[S.id]: stmNow_()[S.id]}, CORE_.idKept)[S.id],
+    units = Array.isArray(list) ? list : list && Array.isArray(list.f) ? list.f.map(x => x[0]) : [];
+  if (!M || typeof M !== 'object' || !units.length) return null;
+  const B = CORE_.levelRef(M, units), props = PropertiesService.getScriptProperties(), was = Object.create(null), now = Object.create(null);
+  try { const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'); (Array.isArray(v) ? v : []).forEach(k => (was[String(k)] = 1)); } catch (e) {}
+  return {
+    admit: (name, P) => {
+      const G = P && P['~level'], k = lc_(name);
+      if (!G || typeof G.th !== 'number' || !isFinite(G.th) || G.sv !== M.v) return null;
+      const w = CORE_.levelWidth(B, G.st);
+      if (!CORE_.levelAdmit(w, CORE_.levelOpened(P, units), units.length, !!was[k])) return null;
+      now[k] = 1;
+      return G.th;
+    },
+    save: () => {
+      const a = Object.keys(was).sort().join('\n'), b = Object.keys(now).sort().join('\n');
+      if (a === b) return;
+      // Under the script lock a delete, a merge or an archive holds (as adminClaim_): this read began before one of them
+      // may have, so the names still live in RAs are read again here and only those are kept, and a removed account's
+      // name never comes back (rule D7; a new account with it inherits no exit margin). Lock busy: nothing written, the
+      // next read saves (the exit margin only waits).
+      const lock = LockService.getScriptLock();
+      if (!lock.tryLock(LOCK_MS)) return;
+      try {
+        const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), live = Object.create(null);
+        if (ra && ra.getLastRow() > 1) ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().forEach(r => { if (r[0] && !archived_(r)) live[lc_(r[0])] = 1; });
+        const json = JSON.stringify(Object.keys(now).filter(k => live[k]).sort());
+        if (json.length > 8000) return boardLog_(S.id, 'the Level board keeps no list of who is listed (over 8000 characters): no exit margin', json.length);
+        try { props.setProperty(LEVEL_IN_ + S.id, json); } catch (e) {}
+      } finally { lock.releaseLock(); }
+    }
+  };
+}
+// An account that leaves normal operation (deleted, archived, merged: deleteAccount_, the archive and the merge in users_)
+// leaves every subject's LEVEL_IN_ list at once (rule D7: no trace of the name, and a new account taking it starts
+// outside the board, with no exit margin to inherit). A merge also drops the name kept: its answers changed, so it is
+// judged again at the next read, by D alone. The board's own save only rewrites a changed list, so this is the one
+// cleanup; the board lists names from RAs only, so a read in flight never puts a removed name back.
+function levelDrop_(...names){
+  const props = PropertiesService.getScriptProperties(), drop = new Set(names.map(lc_).filter(Boolean));
+  if (!drop.size) return;
+  CORE_.SUBJECTS.filter(S => S.board).forEach(S => {
+    try {
+      const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'), keep = (Array.isArray(v) ? v : []).filter(k => !drop.has(String(k)));
+      if (Array.isArray(v) && keep.length !== v.length) props.setProperty(LEVEL_IN_ + S.id, JSON.stringify(keep));
+    } catch (e) {}
+  });
 }
 // The RAs rows a leaderboard lists: with a name, not opted out (Board 0), hidden by an admin (-1) or archived (-2).
 const boardRows_ = ra => ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().filter(r => r[0] && !(r[9] !== '' && Number(r[9]) <= 0));

@@ -284,6 +284,39 @@
    "quality": 2,
    "form": "x",
    "keep": "alt"
+  },
+  "millepora-cand-773104569": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0.1,
+    0.82,
+    0.88
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Short knobby lobes: submassive or branching"
+  },
+  "millepora-cand-773104565": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Short knobby lobes: submassive or branching"
+  },
+  "millepora-cand-773104561": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "One knob; sharp on a small zone"
   }
  }
 }
