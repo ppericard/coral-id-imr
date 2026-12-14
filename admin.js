@@ -12972,7 +12972,10 @@ function renderStats() {
     // Drawn: now the player list and the photo ratings, which the draw never waited for (they would share the line with the
     // reads that did).
     actUsers();
-    setTimeout(ratingsGo, 50);
+    if (!ANS) setTimeout(ratingsGo, 50);
+    // The log is in whole but the ratings are not (↻ or "Leave out" forgot them, sheetAgain('stats')): no read of the log
+    // will ask for them, so ask here; an unfolded session's summary waits for them ("…") and is drawn once they land.
+    else if (!STATS) loadStats(true).then(() => STATS && cur === 'players/activity' && SOPEN.size && render());
     return;
   }
   const named = cur === 'analyses/difficulty/heatmap' && !USERS;

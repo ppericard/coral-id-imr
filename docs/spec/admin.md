@@ -418,7 +418,9 @@ order included), "Read-only" without a token.
     has drawn (`ratingsGo`, `actUsers`), so they never share the line with what the first draw still waits for; `ANS`
     itself, which Health and the other pages read, is still set only once the ratings are in. Until the list lands a
     signed-in player's name shows "…" (a device not signed in is known by its id), and an unfolded session shows "…" for
-    its summary until the log, the ratings and the list are all in. `statsPlayers` leaves the Answer log page's sets
+    its summary until the log, the ratings and the list are all in (with the log in and the ratings forgotten by
+    `sheetAgain('stats')`, after Leave out or Count again, Activity asks for the ratings itself and draws again).
+    `statsPlayers` leaves the Answer log page's sets
     (learning curve, calibration, conditions, genera, mix-ups) to that page. The header (`status()`: Publish, the
     suggestions, the cells over the cap) follows the first draw at idle (`statusIdle`); its tabs are drawn at once.
     `tests/admin.smoke.js` (`?demo&slow=stats&slow=users`) and `tests/live.test.js` check the order.
