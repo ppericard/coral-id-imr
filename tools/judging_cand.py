@@ -15,7 +15,8 @@
 #                                                      100% crops (the two sharpest areas, the centre), to judge quality
 #                                                      at full size (judging/BRIEF.md), and a 10% grid to read a crop
 #                                                      box off (judging/cand/detail/)
-#   python3 tools/judging_cand.py todo                 genera with candidates not judged yet (also shown in the admin)
+#   python3 tools/judging_cand.py todo [--own]         genera with candidates not judged yet (also shown in the admin);
+#                                                      --own: only Pierre's own photos (the candidates' "own" field)
 #   python3 tools/judging_cand.py --check [Genus ...]  check judging/cand/<Genus>.json, write nothing (exit 1 on error)
 #   python3 tools/judging_cand.py [Genus ...]          check, then import every genus that passes into data/suggest.json "cand"
 #
@@ -282,20 +283,23 @@ def cmd_detail(fs):
         S.save(out, quality=88)
         print(os.path.relpath(out, ROOT), f'{W}x{H}')
 
-def cmd_todo():
+def cmd_todo(own=False):
+    """Genera with candidates not judged yet; own: only Pierre's own photos (the candidates' "own" field, REE-412)."""
     Sc = (load('data/suggest.json', {}) or {}).get('cand', {})
-    T = [(n, sum(1 for p in cands(n) if p['f'] not in Sc), len(cands(n))) for n in D['gen']]
+    mine = (lambda L: [p for p in L if p.get('own')]) if own else (lambda L: L)
+    T = [(n, sum(1 for p in mine(cands(n)) if p['f'] not in Sc), len(mine(cands(n)))) for n in D['gen']]
     T = [t for t in T if t[1]]
     for n, a, b in T: print(f'{n}: {a} of {b} not judged')
-    print(f'{sum(t[1] for t in T)} candidates not judged in {len(T)} genera.')
+    print(f'{sum(t[1] for t in T)} {"own " if own else ""}candidates not judged in {len(T)} genera.')
 
 if __name__ == '__main__':
     a = sys.argv[1:]
     # Strict arguments (REE-385, tools/cliargs.py): --help prints the usage and exits 0; an unknown flag, a mistyped command
     # or an unknown genus prints it and exits 2: none of them reaches the import, which writes data/suggest.json.
-    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:24] if l.startswith('# ') or l == '#')
-    rest, flags, vals = cliargs.parse(a, USAGE, flags=('--check',), valued=('--by',))
+    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:25] if l.startswith('# ') or l == '#')
+    rest, flags, vals = cliargs.parse(a, USAGE, flags=('--check', '--own'), valued=('--by',))
     BY = vals.get('--by', 'claude')
+    if '--own' in flags and rest[:1] != ['todo']: cliargs.usage_error(USAGE, '--own goes with todo')
     if rest[:1] == ['big'] and len(rest) != 2 or rest[:1] == ['detail'] and len(rest) < 2:
         cliargs.usage_error(USAGE, f'{rest[0]} needs a photo id')
     if rest[:1] not in (['sheets'], ['big'], ['detail'], ['todo']) and [n for n in rest if n not in D['gen']]:
@@ -307,5 +311,5 @@ if __name__ == '__main__':
         p = next((p for L in (D.get('cand') or {}).values() for p in L if p['f'] == rest[1]), None)
         print(os.path.relpath(fetch(p, 'large'), ROOT) if p else f'Unknown candidate {rest[1]}')
     elif rest[:1] == ['detail']: cmd_detail(rest[1:])
-    elif rest[:1] == ['todo']: cmd_todo()
+    elif rest[:1] == ['todo']: cmd_todo('--own' in flags)
     else: cmd_import(rest, '--check' in a)

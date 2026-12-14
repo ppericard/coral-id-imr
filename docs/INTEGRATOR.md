@@ -141,6 +141,14 @@ Each then adds its own part:
   agents will do in the quiet hours if he answers (in pilote, only what he has already picked). In mode auto it also
   gives the agents figures above.
 
+**Pierre's own photos at the evening summary** (REE-412, fallback (c); his 2026-12-09 08:42 and 08:44 decision that they
+are always pre-judged automatically). At each evening summary, run `python3 tools/judging_cand.py todo --own` and
+`python3 tools/judging_fish.py todo --own` (the short brief's "unjudged own photos: N corals, M fish" line gives the
+counts). If anything waits, launch one Opus 5.5 high judging agent on those photos: visual criteria only, no identity
+judgement (`--check` refuses it), under 100 photos for the pass (rule P7; more needs Pierre's OK on that pass), and one
+judging PR open at a time (W27 on `data/suggest.json`: if one is open, wait for its merge). Report the count in the
+summary. Never judge a photo yourself.
+
 The evening summary's wake is a daily scheduled task at 16:28 Manila, so the message is ready at 16:30. In mode pilote
 it is the only scheduled task. It goes into the integrator's reply when Pierre is in the session at that time. Rule 0
 holds: nothing is asked after 17:30, and a question he has not answered by then waits in Linear's Decisions for Pierre

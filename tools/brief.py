@@ -872,6 +872,27 @@ def fish_todo():
     return sum(n.values()), sum(1 for v in n.values() if v)
 
 
+def own_todo():
+    """(corals, fish): Pierre's own candidate photos (the candidates' "own" field) not yet judged, as `todo --own` of
+    tools/judging_cand.py and tools/judging_fish.py counts them (REE-412): read-only, local files only, no network. Corals
+    are data/cand.json's (not added, excluded or seen in curation.json, not in data/suggest.json cand). None when a file
+    is missing."""
+    try:
+        rd = lambda f: json.load(open(os.path.join(ROOT, f), encoding='utf8'))  # noqa: E731
+        cc, fc = rd('data/cand.json').get('cand') or {}, rd('data/fish-cand.json').get('cand') or {}
+        cur, sug = rd('curation.json'), rd('data/suggest.json')
+    except (OSError, ValueError):
+        return None
+    gen, seen, X = cur.get('genera') or {}, cur.get('seen') or {}, cur.get('exclude') or {}
+    sc, sf = sug.get('cand') or {}, sug.get('fish') or {}
+    corals = sum(1 for g, L in cc.items() for p in L if p.get('own') and p['f'] not in sc and p['f'] not in X
+                 and p['f'] not in ((gen.get(g) or {}).get('add') or {}) and 'cand:' + p['f'] not in seen)
+    fc_cur = cur.get('fish') or {}
+    done = set().union(*(fc_cur.get(k) or {} for k in ('add', 'seen', 'exclude', 'out')), sf)
+    fish = sum(1 for L in fc.values() for p in L if p.get('own') and p.get('f') not in done)
+    return corals, fish
+
+
 # --- Output --------------------------------------------------------------------------------------------------------------
 
 
@@ -1002,6 +1023,9 @@ def brief(short, at):
         lines[-1] += ' · ' + ml
     elif ml:
         lines.append(ml)
+    ot = own_todo() if short else None  # REE-412: in the short brief, on the last line (the 5-line cut keeps it)
+    if ot and any(ot):
+        lines[-1] += ' · unjudged own photos: %d corals, %d fish (todo --own)' % ot
     ft = None if short else fish_todo()
     if ft and ft[0]:
         lines.append('Fish candidates waiting for the judging pass: %d in %d species (python3 tools/judging_fish.py todo)' % ft)
