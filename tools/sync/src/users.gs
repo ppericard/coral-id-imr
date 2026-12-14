@@ -199,6 +199,7 @@ function usersDo_(p, who){
         redact_(from, into);  // its name in the log tabs follows it, so deleting the archive leaves none
         sxMove_(from, into);  // its answers stay out of the statistics if they were
         rplDrop_(from);  // the replays (every subject's) are made again under the new name when asked
+        levelDrop_(from);  // the name is free again: it leaves the Level board's list of who is listed
         rosterChanged_();  // the caches and the Analyses report
         return {ok: true, answers: answers, reports: reports};
       }
@@ -244,6 +245,7 @@ function usersDo_(p, who){
       redact_(from, into);  // its name in the log tabs becomes the name it joined
       relabel_('Removed', 3, from, into);  // names merged into from earlier now point to into
       removed_(from, a.v[6], into);
+      levelDrop_(from, into);  // neither name keeps its place on the Level board: the merged account is judged again by D alone
       rosterChanged_();
       return {ok: true, rev: cur.rev + 1, answers: answers, reports: reports, join: plan.join, drop: plan.drop, admin: plan.admin};
     } finally { lock.releaseLock(); }

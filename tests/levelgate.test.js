@@ -206,3 +206,46 @@ test('the sheet: no served model or no units, no Level board (an app reads the P
   assert.ok(j.ok && !('lvl' in j), 'the fish apps sent no tree yet: nothing to count units over');
   assert.strictEqual(j.rows.length, 1);
 });
+
+// An account that leaves (deleted, archived, merged) leaves every subject's list of who is listed at once (rule D7), and a
+// new account taking its name starts outside the board, with no exit margin to inherit (Codex, #1956).
+const TOK = 'ghp_write000000000000000000';
+const SUBJECTS = ['coral', 'fish', 'seaslug'];
+function listed() {
+  const s = sheet();
+  put(s, 'Ana', saved(6, 15));
+  put(s, 'Bo', saved(6, 15));
+  assert.deepStrictEqual(names(read(s)).sort(), ['Ana', 'Bo']);
+  assert.strictEqual(s.props['LEVEL_IN_fish'], '["ana","bo"]');
+  SUBJECTS.forEach(id => (s.props['LEVEL_IN_' + id] = '["ana","bo"]'));
+  return s;
+}
+const lists = s => SUBJECTS.map(id => s.props['LEVEL_IN_' + id]);
+function inheritsNothing(s) {
+  // a new Ana at 22 points (between D and 1.25 D) would stay if she inherited the old one's place
+  put(s, 'Ana', saved(6, 22));
+  assert.deepStrictEqual(names(read(s)), ['Bo'], 'a new account with the name is judged by D alone');
+}
+
+test('the sheet: a deleted account leaves the Level board lists of every subject', () => {
+  const s = listed();
+  assert.ok(s.post({userDelete: 'Ana', answers: true, token: TOK}).ok);
+  assert.deepStrictEqual(lists(s), ['["bo"]', '["bo"]', '["bo"]']);
+});
+
+test('the sheet: an archived account leaves the Level board lists of every subject, and a new account taking its name does not inherit its place', () => {
+  const s = listed();
+  assert.ok(s.post({userArchive: {from: 'Ana', into: 'Ana-old'}, token: TOK}).ok);
+  assert.deepStrictEqual(lists(s), ['["bo"]', '["bo"]', '["bo"]']);
+  inheritsNothing(s);
+});
+
+test('the sheet: a merge takes both names off the Level board lists of every subject: the merged account is judged again by D', () => {
+  const s = listed();
+  put(s, 'Cy', saved(6, 15));
+  SUBJECTS.forEach(id => (s.props['LEVEL_IN_' + id] = '["ana","bo","cy"]'));
+  const from = s.post({userData: 'Ana', token: TOK}),
+    into = s.post({userData: 'Bo', token: TOK});
+  assert.ok(s.post({userMerge: {from: 'Ana', into: 'Bo', data: C.mergeUsers(from.data, into.data), at: into.rev}, token: TOK}).ok);
+  assert.deepStrictEqual(lists(s), ['["cy"]', '["cy"]', '["cy"]']);
+});

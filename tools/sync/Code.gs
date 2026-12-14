@@ -4464,6 +4464,21 @@ function levelGate_(S, list){
     }
   };
 }
+// An account that leaves normal operation (deleted, archived, merged: deleteAccount_, the archive and the merge in users_)
+// leaves every subject's LEVEL_IN_ list at once (rule D7: no trace of the name, and a new account taking it starts
+// outside the board, with no exit margin to inherit). A merge also drops the name kept: its answers changed, so it is
+// judged again at the next read, by D alone. The board's own save only rewrites a changed list, so this is the one
+// cleanup; the board lists names from RAs only, so a read in flight never puts a removed name back.
+function levelDrop_(...names){
+  const props = PropertiesService.getScriptProperties(), drop = new Set(names.map(lc_).filter(Boolean));
+  if (!drop.size) return;
+  CORE_.SUBJECTS.filter(S => S.board).forEach(S => {
+    try {
+      const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'), keep = (Array.isArray(v) ? v : []).filter(k => !drop.has(String(k)));
+      if (Array.isArray(v) && keep.length !== v.length) props.setProperty(LEVEL_IN_ + S.id, JSON.stringify(keep));
+    } catch (e) {}
+  });
+}
 // The RAs rows a leaderboard lists: with a name, not opted out (Board 0), hidden by an admin (-1) or archived (-2).
 const boardRows_ = ra => ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().filter(r => r[0] && !(r[9] !== '' && Number(r[9]) <= 0));
 // Every player's saved data as readData_ reads it (the Progress data tab, else the RAs Data column), by lower-case
@@ -5080,6 +5095,7 @@ function deleteAccount_(name, all, by, o){
   // and their answers and reports never go under the deleted name (nor to someone who takes it later).
   relabel_('Removed', 3, name, '');
   redact_(name, del);
+  levelDrop_(name);  // off the Level board's list of who is listed (rule D7)
   rosterChanged_();
   return {ok: true, answers: answers, reports: reports};
 }
@@ -5358,6 +5374,7 @@ function usersDo_(p, who){
         redact_(from, into);  // its name in the log tabs follows it, so deleting the archive leaves none
         sxMove_(from, into);  // its answers stay out of the statistics if they were
         rplDrop_(from);  // the replays (every subject's) are made again under the new name when asked
+        levelDrop_(from);  // the name is free again: it leaves the Level board's list of who is listed
         rosterChanged_();  // the caches and the Analyses report
         return {ok: true, answers: answers, reports: reports};
       }
@@ -5403,6 +5420,7 @@ function usersDo_(p, who){
       redact_(from, into);  // its name in the log tabs becomes the name it joined
       relabel_('Removed', 3, from, into);  // names merged into from earlier now point to into
       removed_(from, a.v[6], into);
+      levelDrop_(from, into);  // neither name keeps its place on the Level board: the merged account is judged again by D alone
       rosterChanged_();
       return {ok: true, rev: cur.rev + 1, answers: answers, reports: reports, join: plan.join, drop: plan.drop, admin: plan.admin};
     } finally { lock.releaseLock(); }
