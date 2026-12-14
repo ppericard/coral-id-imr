@@ -7,7 +7,7 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-05 ~06:22 Manila (4 new reports, all to REE-397; 0 alerts; no JS crash, sync saves slow on one device)
+Last checked: reports and events: 2026-12-14 ~19:05 Manila (6 new reports since 12-05, all fish; 8 err events 12-05→12-11, none since; 3 rate-limit alerts on one device)
 
 Last summary sent: 2026-12-12 ~05:37 Manila, the night report (the last evening summary: 2026-12-11 ~16:30)
 
@@ -15,12 +15,12 @@ Last question number: Q463
 
 ## Resume notes
 
-Written 2026-12-12 ~07:20 Manila, for the next integrator. Start with the handover issue REE-522: the order to resume
-in, the open PRs with their merge order, the decided work not built and the gaps found. It was rebuilt from the
-session's transcript, GitHub and Linear, not from memory.
+The handover issue REE-522 was resumed on 2026-12-14 by a new integrator session. Linear was cleaned (issues closed or
+created, REE-523 to REE-532). The catch-up PRs are #1951 (REE-525), #1952 (REE-440), #1953 (REE-422, the sure-rule module and coral alt) and the ones still being built.
+REE-522 holds the order to resume in, the open PRs with their merge order, the decided work not built and the gaps found.
 
 - Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
-- First REE-521: #1933 merged with two Codex findings unanswered; one is a curation data risk in the admin.
+- REE-521 (#1933 merged with two Codex findings unanswered) is fixed by #1947, which merges two keys of one unit.
 - The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
 - `docs/ANSWERS.md` lacks most of his answers since 2026-12-04: REE-522 lists their times; REE-440 holds the work.
 - Reports and events were not read after the date above: read them first.
