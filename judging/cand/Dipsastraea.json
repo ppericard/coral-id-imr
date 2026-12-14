@@ -762,6 +762,24 @@
    "quality": 2,
    "form": "M",
    "keep": "alt"
+  },
+  "dipsastraea-cand-773104609": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.05,
+    1,
+    0.85
+   ]
+  },
+  "dipsastraea-cand-773104604": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best"
   }
  }
 }

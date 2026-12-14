@@ -211,6 +211,20 @@
   "fish-s336-cand-614083045": {
    "code": "p1d3bs11",
    "keep": "best"
+  },
+  "fish-s336-cand-773104366": {
+   "code": "o1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.25,
+    0.2,
+    0.8,
+    0.75
+   ]
+  },
+  "fish-s336-cand-773104367": {
+   "code": "o1g0slo3",
+   "keep": "alt"
   }
  }
 }

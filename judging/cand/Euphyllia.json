@@ -168,6 +168,49 @@
    "form": "x",
    "keep": "best",
    "note": "Skeleton visible among the tentacles"
+  },
+  "euphyllia-cand-773104486": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "crop": [
+    0.12,
+    0.06,
+    0.84,
+    0.92
+   ],
+   "note": "Whole colony from above; tentacles hide the skeleton"
+  },
+  "euphyllia-cand-773104463": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Tentacles hide the skeleton; backscatter"
+  },
+  "euphyllia-cand-773104457": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "unsure": [
+    "view"
+   ],
+   "note": "Tentacles fill the frame, closer than the other close-up"
+  },
+  "euphyllia-cand-773104451": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.08,
+    0.9,
+    0.9
+   ],
+   "note": "Whole colony from the side; tentacles hide the skeleton"
   }
  }
 }
