@@ -80,7 +80,9 @@ would lose fish replies in a busy week (the budget holds about 6 days at the pac
 **The exit code.** 0: done. 2: a subject's reply missing (or a usage error): nothing written; fetch it and run again.
 **3: a possible gap**: for a subject, the oldest reply the sheet still keeps is newer than the last snapshot, so the
 replies kept in between may have left the sheet unread (a run missed, or a busy week). **4**: a row that does not rebuild
-to its stamp (kept in the snapshot as fetched, left out of the replies). Never silent: a 3 or a 4 goes into that
+to its stamp (kept in the snapshot as fetched, left out of the replies). **5**: a `.json` file of the folder that does not
+read as a snapshot (a download cut short, a malformed or other file), named; the others are merged, and its replies are
+missing until it is downloaded again. Never silent: a 3, a 4 or a 5 goes into that
 summary's problems and as a comment on REE-525, with the subject and the span the command printed. The snapshot is
 uploaded all the same: what it holds is good.
 

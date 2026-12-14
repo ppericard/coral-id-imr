@@ -18,6 +18,7 @@
 //
 // Exit 0: done, nothing missing. Exit 3: a possible gap (a subject's oldest row is newer than every row the folder held
 // before it, and its stamp is not among them: replies kept in between may have left the sheet before any snapshot).
+// Exit 5: a .json file of the folder that does not read as a snapshot (cut short, malformed), named; the others merged.
 // Exit 4: a row that does not rebuild to its stamp (kept in the snapshot as fetched, left out of the replies). Exit 2: a
 // usage error or a subject's reply missing; nothing is written then.
 'use strict';
@@ -151,21 +152,28 @@ function merge(snaps) {
   }
   return {bySid, n, gaps};
 }
-const snapsIn = dir =>
-  fs
-    .readdirSync(dir)
-    .filter(f => f.endsWith('.json'))
-    .map(f => {
-      try {
-        const snap = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-        return snap && snap.format === FORMAT ? {name: f, snap} : null;
-      } catch (e) {
-        return null;
-      }
-    })
-    .filter(Boolean);
-// The offer replay's entry: every snapshot in the folder, merged (merge above).
-const archive = dir => merge(snapsIn(dir));
+// Every .json file of a folder: {snaps: [{name, snap}], unread: [{name, why}]}. A file that does not read as a snapshot
+// (cut short, malformed, another kind of file) is named, never dropped in silence: it may hold the replies that would
+// show a gap.
+function snapsIn(dir) {
+  const snaps = [],
+    unread = [];
+  for (const f of fs.readdirSync(dir).filter(x => x.endsWith('.json'))) {
+    try {
+      const snap = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      if (snap && snap.format === FORMAT && snap.subjects && typeof snap.subjects === 'object') snaps.push({name: f, snap});
+      else unread.push({name: f, why: 'not a snapshot (no format ' + FORMAT + ')'});
+    } catch (e) {
+      unread.push({name: f, why: String((e && e.message) || e).slice(0, 200)});
+    }
+  }
+  return {snaps, unread};
+}
+// The offer replay's entry: every snapshot in the folder, merged (merge above), and the files that could not be read.
+const archive = dir => {
+  const {snaps, unread} = snapsIn(dir);
+  return {...merge(snaps), unread};
+};
 
 // A snapshot's checks when there is no earlier snapshot in the folder but the time of the last one is known (--since):
 // each subject's oldest row has to be kept no later than it.
@@ -184,7 +192,9 @@ const report = (A, log = console.log) => {
     );
   }
   for (const g of A.gaps) log(`POSSIBLE GAP ${g.sid}: no reply between ${g.after} and ${g.before} (before ${g.snapshot}); recover it from the pCloud backups of those days (tools/sheetdata/README.md)`);
-  return A.gaps.length ? 3 : Object.values(A.n).some(c => c.bad) ? 4 : 0;
+  const unread = A.unread || [];
+  for (const u of unread) log(`UNREAD ${u.name}: ${u.why}; its replies are not in the archive: download it again (tools/sheetdata/README.md)`);
+  return A.gaps.length ? 3 : unread.length ? 5 : Object.values(A.n).some(c => c.bad) ? 4 : 0;
 };
 
 module.exports = {FORMAT, unzip, xlsxTabs, fromReplies, fromBackup, snapshot, merge, archive, sinceGaps, report};
@@ -217,7 +227,7 @@ if (require.main === module) {
     } catch (e) {
       fail(e.message);
     }
-    const before = snapsIn(dir).length,
+    const before = snapsIn(dir).snaps.length,
       out = path.join(dir, name),
       tmp = out + '.part';
     fs.writeFileSync(tmp, JSON.stringify(snap));

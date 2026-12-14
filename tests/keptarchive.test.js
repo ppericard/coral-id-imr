@@ -102,6 +102,36 @@ test('a row that does not rebuild to its stamp is kept as fetched, left out of t
   assert.strictEqual(A.report(M, quiet), 4);
 });
 
+test('a snapshot file that cannot be read is named and fails the check, the others still merged', () => {
+  const dir = tmp(),
+    good = snap(0, 3, 'good').snap;
+  fs.writeFileSync(path.join(dir, 'kept-snapshot-good.json'), JSON.stringify(good));
+  // a download cut short, and a JSON file that is not a snapshot
+  fs.writeFileSync(path.join(dir, 'kept-snapshot-cut.json'), JSON.stringify(snap(4, 6).snap).slice(0, 500));
+  fs.writeFileSync(path.join(dir, 'other.json'), '{"range": "x"}');
+  const M = A.archive(dir),
+    lines = [];
+  assert.deepStrictEqual(M.unread.map(u => u.name).sort(), ['kept-snapshot-cut.json', 'other.json']);
+  assert.strictEqual(M.n.coral.replies, 4, 'the readable snapshot merged');
+  assert.strictEqual(
+    A.report(M, l => lines.push(l)),
+    5
+  );
+  assert.ok(
+    lines.some(l => /^UNREAD kept-snapshot-cut\.json: /.test(l)),
+    lines.join('\n')
+  );
+  // a gap outranks it: both printed, exit 3
+  fs.writeFileSync(path.join(dir, 'kept-snapshot-late.json'), JSON.stringify(snap(8, 9).snap));
+  lines.length = 0;
+  assert.strictEqual(
+    A.report(A.archive(dir), l => lines.push(l)),
+    3
+  );
+  assert.ok(lines.some(l => /^UNREAD /.test(l)) && lines.some(l => /^POSSIBLE GAP /.test(l)));
+  fs.rmSync(dir, {recursive: true});
+});
+
 test("the connector's replies: one file a subject as the plan names it, all of them", () => {
   const dir = tmp();
   const files = K.plan().map(p => {
