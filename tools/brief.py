@@ -885,12 +885,20 @@ def own_todo():
         return None
     gen, seen, X = cur.get('genera') or {}, cur.get('seen') or {}, cur.get('exclude') or {}
     sc, sf = sug.get('cand') or {}, sug.get('fish') or {}
-    corals = sum(1 for g, L in cc.items() for p in L if p.get('own') and p['f'] not in sc and p['f'] not in X
-                 and p['f'] not in ((gen.get(g) or {}).get('add') or {}) and 'cand:' + p['f'] not in seen)
+    waiting_c = [p for g, L in cc.items() for p in L if p['f'] not in sc and p['f'] not in X
+                 and p['f'] not in ((gen.get(g) or {}).get('add') or {}) and 'cand:' + p['f'] not in seen]
     fc_cur = cur.get('fish') or {}
     done = set().union(*(fc_cur.get(k) or {} for k in ('add', 'seen', 'exclude', 'out')), sf)
-    fish = sum(1 for L in fc.values() for p in L if p.get('own') and p.get('f') not in done)
-    return corals, fish
+    waiting_f = [p for L in fc.values() for p in L if p.get('f') not in done]
+    # His own photos are the ones that count toward no target: the one rule (rule S1), tools/toward.py (autosort.js).
+    try:
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(_HERE)) if _HERE.endswith('.py') else ROOT, 'tools'))
+        import toward
+        counts = toward.flags(waiting_c + waiting_f)
+    except (ImportError, OSError, RuntimeError, ValueError):
+        return None
+    k = len(waiting_c)
+    return counts[:k].count(False), counts[k:].count(False)
 
 
 # --- Output --------------------------------------------------------------------------------------------------------------

@@ -30,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
 sys.path.insert(0, P('tools'))
 from datajson import load_all
+import toward  # the one rule of what counts toward a target: his own photos are those that do not (rule S1)
 import cliargs  # strict arguments: --help and an unknown flag never reach the import (REE-385)
 
 def load(p, d=None):
@@ -286,8 +287,10 @@ def cmd_detail(fs):
 def cmd_todo(own=False):
     """Genera with candidates not judged yet; own: only Pierre's own photos (the candidates' "own" field, REE-412)."""
     Sc = (load('data/suggest.json', {}) or {}).get('cand', {})
-    mine = (lambda L: [p for p in L if p.get('own')]) if own else (lambda L: L)
-    T = [(n, sum(1 for p in mine(cands(n)) if p['f'] not in Sc), len(mine(cands(n)))) for n in D['gen']]
+    # His own photos are those that count toward no target: the one rule (rule S1), tools/toward.py (autosort.js).
+    F = toward.Flags(p for n in D['gen'] for p in cands(n)) if own else None  # one Node call for every genus
+    mine = (lambda L: [p for p in L if not F(p)]) if own else (lambda L: L)
+    T = [(n, sum(1 for p in L if p['f'] not in Sc), len(L)) for n in D['gen'] for L in [mine(cands(n))]]
     T = [t for t in T if t[1]]
     for n, a, b in T: print(f'{n}: {a} of {b} not judged')
     print(f'{sum(t[1] for t in T)} {"own " if own else ""}candidates not judged in {len(T)} genera.')

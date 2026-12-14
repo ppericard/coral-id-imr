@@ -64,6 +64,7 @@ import urllib.request
 from collections import Counter, OrderedDict, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import toward  # noqa: E402  the one rule of what counts toward a target: his own photos are those that do not (rule S1)
 import cliargs  # noqa: E402  strict arguments: --help and an unknown flag never reach the import (REE-385)
 from fish_judge import RUBRICS, cap, phase_flag, top_now, typical_now  # noqa: E402  the rubrics' codes and caps, one for game photos and candidates
 from fish_game import box_in, box_ok  # noqa: E402  the fish's box, as the tile tool reads it
@@ -702,8 +703,10 @@ def cmd_watermark(only_check):
 
 def cmd_todo(own=False):
     Sf = (load("data/suggest.json", {}) or {}).get(SUBJECT, {})
-    mine = (lambda L: [p for p in L if p.get("own")]) if own else (lambda L: L)
-    T = [(sid, sum(1 for p in mine(cands(sid)) if p["f"] not in Sf), len(mine(cands(sid)))) for sid in CAND]
+    # His own photos are those that count toward no target: the one rule (rule S1), tools/toward.py (autosort.js).
+    F = toward.Flags(p for sid in CAND for p in cands(sid)) if own else None  # one Node call for every species
+    mine = (lambda L: [p for p in L if not F(p)]) if own else (lambda L: L)
+    T = [(sid, sum(1 for p in L if p["f"] not in Sf), len(L)) for sid in CAND for L in [mine(cands(sid))]]
     T = [t for t in T if t[1]]
     for sid, a, b in T:
         print(f"{sid} {SP.get(sid, {}).get('name')}: {a} of {b} not judged")
