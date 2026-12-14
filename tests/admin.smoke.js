@@ -11451,7 +11451,8 @@ async function lazyPart(b, base, fails) {
         return {aside: !inQ(), note: !!document.querySelector('.adm-caside'), src: CSRC, prev};
       }, CF);
       if (!as.aside || !as.note) fails.push(`${w}px Pre-sort: the comparison image is not set aside (${JSON.stringify(as)})`);
-      // The rule (same as tools/excluded.py set_aside): several corals and Poor are set aside too, unless unsure.
+      // The rule (same as tools/excluded.py set_aside): several corals are set aside too, unless unsure; a Poor photo is
+      // not (rule P3).
       const rule = await p.evaluate(() =>
         [
           {g: 'exclude'},
@@ -11466,7 +11467,7 @@ async function lazyPart(b, base, fails) {
           {g: 'exclude', u: ['aside']}
         ].map(j => aside({j}))
       );
-      if (rule.join() !== 'true,true,true,true,true,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);
+      if (rule.join() !== 'true,true,true,true,false,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);
       if (as.note) {
         await p.click('[data-caside]');
         await settle();
