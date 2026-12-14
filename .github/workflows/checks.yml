@@ -73,6 +73,12 @@ jobs:
       - name: data.json layout (one genus per line, written by tools/datajson.py)
         run: |
           python3 tools/datajson.py --check
+      # Every judging/cand/<Genus>.json against the candidates, the whole-genus check a pass runs (REE-537: it was never in CI, and
+      # main drifted to ~1,900 errors). Candidates not judged yet are warnings here (--backlog): a pass runs on demand and
+      # judging over 100 photos waits for Pierre's OK (rule P7), so a backlog is not a drift.
+      - name: Coral candidate judgments (tools/judging_cand.py, every genus)
+        run: |
+          python3 tools/judging_cand.py --check --backlog
       - name: Python tools compile
         run: |
           python3 -m py_compile tools/*.py

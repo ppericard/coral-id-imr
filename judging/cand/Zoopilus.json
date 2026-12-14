@@ -65,6 +65,107 @@
    "quality": 3,
    "form": "U",
    "keep": "best"
+  },
+  "zoopilus-cand-231633891": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best"
+  },
+  "zoopilus-cand-231633925": {
+   "view": "macro",
+   "quality": 2,
+   "form": "U",
+   "keep": "best"
+  },
+  "zoopilus-cand-593547441": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "keep"
+   ],
+   "note": "A fish crosses the top left of the colony; watermark at the bottom left"
+  },
+  "zoopilus-cand-590652781": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A ruler and a gloved hand at the left; a crop would cut the colony's edge"
+  },
+  "zoopilus-cand-590652798": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A ruler and a gloved hand at the bottom left; the ruler touches the colony's edge"
+  },
+  "zoopilus-cand-692634409": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "multi": true
+  },
+  "zoopilus-cand-692634408": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "multi": true
+  },
+  "zoopilus-cand-585470255": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.05,
+    0.08,
+    0.84,
+    1.0
+   ]
+  },
+  "zoopilus-cand-585470315": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Small in the frame",
+   "crop": [
+    0.2,
+    0.18,
+    0.78,
+    0.78
+   ]
+  },
+  "zoopilus-cand-544814649": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "A large folded plate with an arch; plating or mushroom shape"
+  },
+  "zoopilus-cand-544814666": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Part of a large folded plate; plating or mushroom shape"
   }
  }
 }
