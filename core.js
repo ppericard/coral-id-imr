@@ -3180,9 +3180,10 @@
   // from the words around it by its being exactly one of the file's own names (names, a Set: the keys of gen and x.gen), never
   // by a colon. Every such string is mapped by f, in keys, in lists, in the halves of a pair "A|B": a genus's record key, the
   // keys of its ap, apsrc and lsrc maps, its look list, the course and cand maps, the compare lists, the key's leaves, the
-  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t), and the spelling and the glossary tables
-  // (spell, terms). The file itself comes back when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
-  const FLAT_SKIP = ['t', 'spell', 'terms'];
+  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t) and its confirmed taxon (ct, a name core.js
+  // stateTaxon compares with t: REE-511), and the spelling and the glossary tables (spell, terms). The file itself comes back
+  // when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
+  const FLAT_SKIP = ['t', 'ct', 'spell', 'terms'];
   function idsFlat(v, names, f) {
     const one = s => (names.has(s) ? f(s) : s),
       str = s => (s.includes('|') && s.split('|').every(x => names.has(x)) ? s.split('|').map(f).join('|') : one(s));
@@ -7828,6 +7829,57 @@
     typeof th !== 'number' || !isFinite(th)
       ? '–'
       : Math.round(scOk(sc) ? ELO_SHOW.B + ELO_SHOW.E * sc[1] + ELO_SHOW.P * (th - sc[1]) : ELO_SHOW.B + ELO_SHOW.E * th);
+  // The Level board's gate (REE-441; Pierre, 2026-12-10 07:59 «le classement par niveau, ça serait bien que ça soit par
+  // défaut», 09:54 «ok» to the width gate with a provisional coverage floor; the studies docs/reviews/2026-12-10-ree414-*.md).
+  // A player enters when the 90% interval of their level, read on the one common scale (the expected success on a
+  // reference draw of the subject, in points), is at most D wide; leaves above R times D; and, provisionally, has opened
+  // FLOOR of the subject's units (dropped once the engine predicts a level on unopened units: REE-443).
+  const LEVEL_GATE = {D: 20, R: 1.25, Z: 1.6449, FLOOR: 0.25};
+  // B, the curve of that common scale for a served model M over the subject's end units (their ids, in the form the
+  // model's nodes are in): the expected success on the reference draw of a player known by their root alone, every unit
+  // deviation unknown. The reference draw weighs each unit equally, and within a unit (a model with a species level: the
+  // corals) each of its species' nodes equally; the question is the standard one (guess 0), and what the model leaves
+  // unread of it (the format, a photo's memory and its pooled difficulty) is folded into the chance by the
+  // logistic-normal approximation (ST_LN), as the state reads a question (stateChance). The studies' own reference
+  // (tools/studies/ree414/replay.js, ref-1) draws the same by Monte Carlo, with the observations' own weights within a
+  // unit and without the photo level's spread; this one is closed-form so the sheet can serve it, and
+  // tests/levelgate.test.js holds it to a Monte Carlo draw of its own cells.
+  // Returns the function root a (the model's logits) -> a share, 0 to 1.
+  function levelRef(M, units) {
+    const lv = id => ((M && M.b) || []).find(L => L && L.id === id),
+      LU = lv('unit'),
+      LS = lv('species'),
+      node = (L, k) => (L && L.nodes && Array.isArray(L.nodes[k]) ? L.nodes[k] : [0, L ? L.sd * L.sd : 0]),
+      spread = L => (L && L.sd > 0 ? L.sd * L.sd : 0),
+      p = (M && M.p) || {},
+      vFixed = spread(lv('fmt')) + spread(lv('photo')) + (Array.isArray(p.photo) ? p.photo[0] * p.photo[0] : 0),
+      vu = Array.isArray(p.unit) ? p.unit[0] * p.unit[0] : 0,
+      genus = u => String(u).split(':').pop(),
+      sp = LS && LS.nodes ? Object.keys(LS.nodes) : [],
+      cells = [];
+    (units || []).forEach(u => {
+      const nu = node(LU, u),
+        mine = sp.filter(k => k.split(' ')[0] === genus(u));
+      if (!mine.length) return cells.push([(LU ? LU.sign : 0) * nu[0], vu + nu[1], 1 / units.length]);
+      mine.forEach(k => {
+        const ns = node(LS, k);
+        cells.push([(LU ? LU.sign : 0) * nu[0] + LS.sign * ns[0], vu + nu[1] + ns[1], 1 / units.length / mine.length]);
+      });
+    });
+    return a => cells.reduce((t, [m, v, w]) => t + w * sigm((a + m) / Math.sqrt(1 + ST_LN * (vFixed + v))), 0);
+  }
+  // The width of a level record's 90% interval on that scale, in points of expected success: the root's [mean, variance]
+  // (st) through B. null for a record with no state.
+  const levelWidth = (B, st) =>
+    Array.isArray(st) && st.length >= 2 && isFinite(st[0]) && st[1] >= 0
+      ? 100 * (B(st[0] + LEVEL_GATE.Z * Math.sqrt(st[1])) - B(st[0] - LEVEL_GATE.Z * Math.sqrt(st[1])))
+      : null;
+  // The units of units that a player's progress P holds a part of their own for (they have answered it: st on its record).
+  const levelOpened = (P, units) => (units || []).filter(u => Array.isArray(((P || {})[u] || {}).st)).length;
+  // Whether the Level board lists a player: the width at most D (at most R times D for a player already listed), with
+  // at least FLOOR of the units opened. width null (no state): no.
+  const levelAdmit = (width, opened, total, was) =>
+    width !== null && total > 0 && opened >= LEVEL_GATE.FLOOR * total && width <= LEVEL_GATE.D * (was ? LEVEL_GATE.R : 1);
   // The key of a photo's memory (st.ph): its observation (a colony, an iNaturalist observation: the photo record's o, an
   // iNaturalist address as i + its number), else the photo itself, as the draw counts a colony seen (model.js colonyMem).
   function obsKey(o, f) {
@@ -11053,6 +11105,11 @@
     obsKey,
     eloShow,
     ELO_SHOW,
+    LEVEL_GATE,
+    levelRef,
+    levelWidth,
+    levelOpened,
+    levelAdmit,
     rvState,
     stateOn,
     stateAny,
