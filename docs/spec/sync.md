@@ -300,7 +300,7 @@ released.
   without it.
 - `POST {readAnswers, token, aname, apin}` the anonymous answers for the admin (admin-only); with the caller's own name
   and code, the reply's `me` is the caller's own anonymous id. The salt is secret, in Script Properties `ANON_SALT`.
-  With `lean`, the same rows in their lean form (below, "The lean answer log"). With `short` (from vNEXT, REE-411 e), the
+  With `lean`, the same rows in their lean form (below, "The lean answer log"). With `short` (from v307, REE-411 e), the
   short form (below, "The short answer log").
 - `POST {readStats, token, s}` the admin's statistics with the per-player `ras` (below, "The other readers"). The
   public `?stats=1` keeps only the pooled numbers, so a leaderboard name cannot be matched to an answer history.
@@ -473,14 +473,14 @@ for any unreadable reply, never a part of it).
 
 Players › Activity draws from six of the log's columns, and the full read (24 columns, the players' progress cells, 5.9 s at
 its Timings median in December 2026) is the largest wait of its first load on a phone (REE-411 e; Pierre, 2026-12-08, answered
-2026-12-09: «ok» to the plan, the lean Activity read in it). From vNEXT `readAnswers` takes `short: 1` (`Code.gs`
+2026-12-09: «ok» to the plan, the lean Activity read in it). From v307 `readAnswers` takes `short: 1` (`Code.gs`
 `answers_`, `shortRows_`) and answers with the rows Activity needs at their usual indexes, each row ending at the subject:
 the player's anonymous id (0), the time (1), right (4), the mode (5), the anonymous flag (11) and the subject (17); every
 other index is null, so a page reading another column would see no value, never a wrong one. `players` is `{}`, and the reply
 carries `short: 1`; `me`, `roster` and `excluded` are the full reply's. The script reads the tab's first six columns and its
 Subject column, not its width up to Context, and none of the progress cells. With `lean`, the rows are packed as the full
 ones are (all-null columns cost a few bytes).
-- **Gate (rule D4), by the reply**: the admin reads `short` in the reply, not the script's version. A script before vNEXT
+- **Gate (rule D4), by the reply**: the admin reads `short` in the reply, not the script's version. A script before v307
   ignores the flag and sends the whole log, which the admin reads as it always has: its first answer is then the whole log
   and no second read follows. A request without `short`, one with `devs`, and every other reader (`tools/analyses.js`, an
   older admin) get the full log as before.

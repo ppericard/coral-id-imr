@@ -29,11 +29,11 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 // index 24 stays null: it is the replay rows' answer id (core.js LOG_RID), which a row read here never carries. The
 // Cards tab's rows (readEvents cards: 1) carry the same id, so a reader joins what a device was shown to what it answered.
 // A request without devs gets the rows as before.
-// q.short (the admin from vNEXT, REE-411 e, admin.js shortOn): the first, short answer of Players › Activity: the same rows
+// q.short (the admin from v307, REE-411 e, admin.js shortOn): the first, short answer of Players › Activity: the same rows
 // at the same indexes, but with only the columns Activity draws from filled (id 0, time 1, right 4, mode 5, anonymous 11,
 // subject 17), the rest null, each row ending at the subject (18 values); `players` empty (no progress cell is read); the
 // reply carries `short: 1`. Only the Answers tab's first 6 columns and its Subject are read. A request without short, and a
-// script before vNEXT, send the whole log: the admin reads `short` in the reply (rule D4), never assumes it. A request with
+// script before v307, send the whole log: the admin reads `short` in the reply (rule D4), never assumes it. A request with
 // devs gets the full form (the short one carries no Device).
 // q.lean (the admin from v232, admin.js leanOn): the same rows as lean (core.js rowsPack: column by column, about half
 // the bytes) in place of rows; a request without it (tools/analyses.js, an older admin) gets rows as before.
