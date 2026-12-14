@@ -4,7 +4,7 @@
   "private": true,
   "description": "The npm tools the CI workflows run, pinned with package-lock.json (rule W12). Not the app: the app has no build and no package.json of its own.",
   "dependencies": {
-    "playwright": "1.65.2",
+    "playwright": "1.66.0",
     "prettier": "3.10.2",
     "terser": "5.51.4"
   }
