@@ -14,6 +14,7 @@ const RUNS = Number(process.argv[3]) || 3;
 const MODELED = process.argv[4] === 'modeled';
 const BW = Number(process.env.KBIT || 1600) * 1000, LAT = 150, CPU = Number(process.env.CPU || 4);
 const {chromium} = require('playwright');
+const slot = require('../../../tests/slot.js'); // this file's own checkout, whatever ROOT (the checkout measured) holds
 const {loadCodeGs} = require(path.join(ROOT, 'tests/gas.js'));
 
 const TOK = 'ghp_write000000000000000000';
@@ -137,6 +138,7 @@ function makePipe() {
 const server = http.createServer();
 (async () => {
   const results = [];
+  await slot('tools/studies/ree411/activity-first-load.js'); // one Playwright run per 2 cores on this machine (tests/slot.js, rule W24)
   const b = await chromium.launch({args: ['--no-sandbox']});
   for (let run = 0; run < RUNS; run++) {
     const pipe = makePipe();
