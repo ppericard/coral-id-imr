@@ -1100,7 +1100,9 @@ about 7 million characters, near the Answers tab's whole text (about 7.2 million
 column but the name, typed-text and device columns), so the budget was set to 300,000 a subject: about 620,000 in
 all, under 8% of the sheet's text (Answers and the Stats tabs' served rows alone hold about 8 million). It keeps about
 a week of the fish (one whole row and some 40 deltas) and about three to four weeks of the corals: the replay's
-extraction (`statskept.js --plan`) is run within a week to lose none. Cells: the rows fit inside the Stats tabs'
+extraction (`statskept.js --plan`) is run within a week to lose none, as snapshots every 3 days or less in Drive Reef_ID,
+merged by stamp, a possible gap named (`tools/sheetdata/keptarchive.js`, REE-525; its
+[README](../../tools/sheetdata/README.md#the-kept-pooled-statistics-replies-their-archive)). Cells: the rows fit inside the Stats tabs'
 existing grids (1,000 rows each), so the spreadsheet's 1.33 million grid cells (of Google Sheets' 10 million) do not
 grow, and no cell passes 45,000 characters (Sheets' limit is 50,000). Read offline only by
 `tools/sheetdata/statskept.js` (its plan of ranges, the rows rebuilt and checked against their stamps, and the device's
