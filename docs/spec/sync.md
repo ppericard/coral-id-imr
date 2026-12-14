@@ -480,15 +480,14 @@ other index is null, so a page reading another column would see no value, never 
 carries `short: 1`; `me`, `roster` and `excluded` are the full reply's. The script reads the tab's first six columns and its
 Subject column, not its width up to Context, and none of the progress cells. With `lean`, the rows are packed as the full
 ones are (all-null columns cost a few bytes).
-- **Gate (rule D4), by the reply**: the admin reads `short` in the reply, not the script's version (`admin.js` `logRead`). A
-  script before vNEXT ignores the flag and sends the whole log, which the admin reads as it always has: its first answer is
-  then the whole log and no second read follows. A request without `short`, one with `devs`, and every other reader
-  (`tools/analyses.js`, an older admin) get the full log as before.
-- **The admin** (`admin.js` `loadStats` first): the short form is Activity's alone (`ANS_EARLY`, marked `short`); the whole
-  log, the photo ratings and the player list are asked once Activity has drawn (`ratingsGo`), and `ANS`, which every other page
-  reads, is the whole log, set with the ratings as before. Another page asking for the log meanwhile releases them at once.
+- **Gate (rule D4), by the reply**: the admin reads `short` in the reply, not the script's version. A script before vNEXT
+  ignores the flag and sends the whole log, which the admin reads as it always has: its first answer is then the whole log
+  and no second read follows. A request without `short`, one with `devs`, and every other reader (`tools/analyses.js`, an
+  older admin) get the full log as before.
+- **Timings**: the short read is its own operation in the Timings tab (`admin answers short`, its tab read `read Answers
+  short`), so its real time reads apart from the whole log's.
 - Tests: `tests/ansrows.test.js` (the sheet's reply, its columns, the cells read, the narrow tab, the surprise card, `devs`),
-  `tests/live.test.js` (the admin's side, a script before vNEXT included).
+  `tests/timings.test.js`.
 
 ## Report images
 
