@@ -131,7 +131,7 @@ own slope had a spread of 0.11 in both subjects [measured: study A, section 10.2
    table that are not the gain on the answers in the subject), and the size agrees between forms: 0.6 to 1 logit
    over a unit's first 20 answers. The fish show less, or nothing.
 3. **No form predicts the very next answer better beyond chance.** The state already follows a player answer by
-   answer, so a trend adds little to that judge (study A, section 9, said so before its run).
+   answer, so a trend adds little to that judge (study A says so in its sections 6 and 9).
 4. **Three alternatives are not supported**: a wider unit spread (never chosen in any fold of study B), a drift the
    state learns per player (worse), and a gain on the answers in the subject (the two instruments disagree on its
    sign for the corals).
@@ -146,8 +146,8 @@ own slope had a spread of 0.11 in both subjects [measured: study A, section 10.2
   scored on it.
 - **Whether the drift can fall once learning has its own term.** In study B's folds the corals' model with growth
   took the largest root noise offered more often than the model without it (× 4 in 10 folds of 15, against 6), not
-  less often [measured: its section 2.2]. That model gave
-  every player the same gain. Whether a rate per player changes it is not known.
+  less often [measured: its section 2.2]. That model gave every player the same gain. Whether a rate per player
+  changes it is not known.
 - **Whether players differ in their rate.** A spread of 0.11 in one form, none in 14 sets of 15 in another.
 - **The curve's shape.** The logarithm and the fading rise agree over a unit's first 20 answers and part after: the
   first keeps rising slowly, the second stops.
@@ -156,8 +156,8 @@ own slope had a spread of 0.11 in both subjects [measured: study A, section 10.2
   typed answers). The photo parts and the corals' computed guess hold some of it; the corals' negative slope on the
   answers in the subject is still unexplained (study A, section 9). Reference questions drawn at random (REE-505)
   would measure learning without that bias.
-- **Independence.** The five tests read the same players' same answers (rows 2 to 16,225). A sixth look at the next
-  answer is not a new experiment.
+- **Independence.** The five runs read the same players' answers: rows 4268 to 11748 by device for PR 6, rows up
+  to 16,225 for the runs of 2026-12-11. A sixth look at the next answer is not a new experiment.
 
 ## 2. The proposed form
 
@@ -194,8 +194,8 @@ is exactly study B's unit term, which the core already reads as a fixed part (`M
   learning rates finds initial knowledge very different between students and rates much alike [literature: Koedinger
   et al. 2023]. So the spread may come out small. It is estimated, and at 0.02 or under the rate is one pooled
   number, with no part per player (the fit's own rule for a part with a spread).
-- **The logarithm.** It has no number of its own, it is the form of the three tests that leaned in both subjects,
-  and it lets a unit keep improving slowly. Learning curves of single learners are often better described by a curve
+- **The logarithm.** It has no number of its own, it is the form of the two tests that leaned in both subjects
+  (each player's own unit slope, and study B's unit gain), and it lets a unit keep improving slowly. Learning curves of single learners are often better described by a curve
   that levels off than by a power law, which averaging favours [literature: Heathcote et al. 2000]. The fading rise
   is therefore read beside it (section 3.3), and replaces it only by its own test at a later refit.
 - **In the ability, where the photo memory is not.** The gain is knowledge of the unit: it counts on a specimen
@@ -320,7 +320,7 @@ Each test player is left out in turn; the corals and the fish are judged apart.
   mean over their forecasts.
 - **The rule.** A judge passes when the players' mean gain is positive and the one-sided exact sign-flip p is at most
   5%, corrected by Holm over the two judges. **The term passes in a subject when one judge passes and the other is
-  not worse** (a mean gain at or above 0, or below 0 with a two-sided p above 5%, the drift study's wording).
+  not worse** (a mean gain at or above 0, or below 0 with a two-sided p above 5%).
 
 **Why a second judge, said plainly.** J2 is added after five tests on J1 did not pass. It is declared before any
 learning form has been scored on it, it is rule L12's calibration read as a score, and J1 keeps its full weight. It
@@ -340,8 +340,8 @@ goes to Pierre").
 
 **Readings, descriptive, never a second gate.**
 
-- **The later rows alone**: both judges on the answers after row 16,225, which no earlier test read. The refit
-  asked the same of the specimen (its Part A). Under 5 judged players there, the measure cannot tell.
+- **The later rows alone**: both judges on the answers after row 16,225, the last row the runs of 2026-12-11 read.
+  The refit asked the same of the specimen (its Part A). Under 5 judged players there, the measure cannot tell.
 - **What Pierre looks at**: for the players of 1,000 answers or more, the level shown at answers 201 to 300 and over
   the last 100, with its margin, under `live` and `learn`.
 - **Where the gain is**: a unit's answers 1 to 5, 6 to 20 and later, right minus expected.
@@ -364,7 +364,7 @@ goes to Pierre").
 corals, with a 95% interval of −0.0004 to +0.0035 over 15 players, and +0.0008 for the fish (−0.0004 to +0.0020, 12
 players). Read as a mean and two standard errors, that is an effect of about 0.4 standard deviation between players.
 A test at 5% sees such an effect about four times in ten with 15 players, and eight times in ten with about 40. So
-**J1 will most likely not pass in 2026**, whatever is true. J2 is a first look: its power is not known.
+**J1 will most likely not pass at today's number of players**, whatever is true. J2 is a first look: its power is not known.
 
 ### 3.5 One mechanics check, by simulation
 
@@ -404,7 +404,7 @@ brought to today, the elements grouped by state.
 | **Missing, cannot tell** | The sea slugs' unit difficulty (REE-497, Backlog) | The same |
 | **Missing, never tested** | The descriptors' weights hung from the tree (REE-504, Backlog); reference questions by design (REE-505, Backlog; the typed share is decided, REE-520) | Linear, read 2026-12-14 |
 | **In shadow** | The value as expected information (the value draw; #1920 serves it, built switched off, and waits for Pierre) | REE-522, sections B and E1 |
-| **Not in the synthesis: added by Pierre on 2026-12-11** | **The learning term** (this note). The synthesis has knowledge move with answers through the process noise only, and puts "what each kind of exposure teaches" after its ten steps | The synthesis, sections 6.5 and 11 |
+| **Not in the synthesis: added by Pierre on 2026-12-11** | **The learning term** (this note). The synthesis says the engine has no model of what a question teaches, and puts "what each kind of exposure teaches" in the "Later" row of its build path | The synthesis, sections 4 and 11 |
 | **Not in the synthesis: asked of Pierre** | A part for the variation between stretches of play (REE-506, Backlog) | REE-522, section E3 |
 
 **Read by the rule as written, seven missing elements block any switch.** Whether "tested on the log, not passing,
