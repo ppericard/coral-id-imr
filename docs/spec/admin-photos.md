@@ -93,14 +93,17 @@ slugs' the `tree` builder's, in `admin-fish.js`:
 - **Sure rule** (`autosort.js` `photoSure`, the one home of the rule for every subject: one mechanism, each subject's
   judgement record, and the named exceptions `SURE_EXCEPT`, each with its reason, tested in `tests/sure.test.js`; the
   corals read it through `autoSure`, from the pass's fields, no `unsure` at all): best of its observation in its view, or
-  another zoom, framing or angle of it (`alt`, as on every subject: decision record 2026-11-24-what-a-duplicate-is), Fair
-  or Good, view and form given → added to that view (`cellView`, only the views `capViews` allows) with quality, form and
-  suggested crop; `dup`, several corals or Poor (the exception `poorOut`) → rejected; `exclude` → excluded; `cmp` → left
-  to Pierre. The pass never judges a photo's genus (visual criteria only: Pierre, 2026-11-04 and 2026-12-09;
+  another zoom, framing or angle of it (`alt`, as on every subject: decision record 2026-11-24-what-a-duplicate-is), Good,
+  Fair or Poor (rule P3: decision record 2026-12-10-coral-poor-enter), view and form given → added to that view
+  (`cellView`, only the views `capViews` allows) with quality, form and suggested crop; `dup` or several corals →
+  rejected; `exclude` → excluded; `cmp` → left to Pierre. The corals have no named exception today. **The route back**
+  (`autosort.js` `poorBack`, through `autoTake`): a Poor photo the run had rejected before Poor photos entered (its log
+  code exactly `r`, still rejected only, not stopped by the metrics) comes back as a sure add, logged as the run's add on
+  that day's map; a Check, an Undo, an answer or his own reject keeps it his, and a full cell keeps it set aside until a
+  later load finds room. No other photo the run rejected comes back this way. The pass never judges a photo's genus (visual criteria only: Pierre, 2026-11-04 and 2026-12-09;
   [judging/BRIEF.md](../../judging/BRIEF.md#visual-criteria-only)): the admin reads `data/suggest.json` through
   `visualOnly`, which drops any older "another genus" and any doubt on the genus, the photo staying Pierre's (`u` keep).
-  Not this genus stays his own action. A sure judgment the metrics contradict (`metFlag`: Good under 1000 px or among the 5% softest candidates, Poor
-  among the 5% sharpest) is left to him with the reason in the judgment line, and is never set aside.
+  Not this genus stays his own action. A sure judgment the metrics contradict (`metFlag`: Good under 1000 px or among the 5% softest candidates) is left to him with the reason in the judgment line, and is never set aside.
 - **Caps**: adds fill each genus × view up to `capOf` colonies, the nearest first (Dauin, the Philippines, abroad: the
   photo's `loc`), whoever took it (rule P1: no source priority, so Pierre's own Fair photo never takes the last slot
   ahead of another observer's Good one), then Good first, then the sharper (`data/metrics.json`), then an open licence

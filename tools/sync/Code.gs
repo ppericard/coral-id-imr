@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 306 (2026-12-14). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 308 (2026-12-15). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 306;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 308;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -575,10 +575,10 @@ function doPost_(e){
   if (p.readStats || p.readAnswers || p.readLive) {  // admin: per-player numbers, see doGet; readLive (live_)
     const who = gate_(p.token, 'players', p.readLive ? 'readLive' : p.readStats ? 'readStats' : 'readAnswers');  // roles (gate_)
     if (!who) return json_({ok: false, error: 'token'});
-    if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
+    if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = p.short && !p.devs ? 'admin answers short' : 'admin answers';  // timed (timEnd_); the short form (answers_) apart, so its time reads on its own
     else if (p.readStats && !p.readLive) TIM_.op = 'admin stats';  // the photo ratings, timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
-    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
+    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs, short: p.short}));
   }
   if (p.roles || p.roleGrant || p.roleRevoke || p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return json_(roles_(p));  // the admin list, roles and assignments (roles_, roleDo_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
@@ -1437,6 +1437,12 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 // index 24 stays null: it is the replay rows' answer id (core.js LOG_RID), which a row read here never carries. The
 // Cards tab's rows (readEvents cards: 1) carry the same id, so a reader joins what a device was shown to what it answered.
 // A request without devs gets the rows as before.
+// q.short (the admin from v307, REE-411 e, admin.js shortOn): the first, short answer of Players › Activity: the same rows
+// at the same indexes, but with only the columns Activity draws from filled (id 0, time 1, right 4, mode 5, anonymous 11,
+// subject 17), the rest null, each row ending at the subject (18 values); `players` empty (no progress cell is read); the
+// reply carries `short: 1`. Only the Answers tab's first 6 columns and its Subject are read. A request without short, and a
+// script before v307, send the whole log: the admin reads `short` in the reply (rule D4), never assumes it. A request with
+// devs gets the full form (the short one carries no Device).
 // q.lean (the admin from v232, admin.js leanOn): the same rows as lean (core.js rowsPack: column by column, about half
 // the bytes) in place of rows; a request without it (tools/analyses.js, an older admin) gets rows as before.
 function answers_(q){
@@ -1456,6 +1462,13 @@ function answers_(q){
       if (q.who && !archived_(row) && adminAcct_() === h) try { rolesSeed_(name, h, q.who); } catch (e) { roleLog_('seed failed, tried again at the next read: ' + errText_(e)); }
     } else if (r) failed_(name);
   }
+  if (q && q.short && !q.devs) {  // the short form (above): the rows Activity draws from, no player summaries
+    out.short = 1;
+    if (sh && sh.getLastRow() > 1) out.rows = shortRows_(sh, id, arch);
+    const sl = q.lean ? CORE_.rowsPack(out.rows) : null;
+    if (sl) { out.lean = sl; delete out.rows; }
+    return out;
+  }
   const big = Object.create(null); const dt = ss.getSheetByName(DATA_TAB);
   if (dt && dt.getLastRow() > 1) dt.getRange(2, 1, dt.getLastRow() - 1, dt.getLastColumn()).getValues().forEach(r => { big[String(r[0]).toLowerCase()] = r.slice(2).map(String).join(''); });
   // A surprise card's answer (core.js winkRow) is served to no reader: the admin's pages and analyses never count it.
@@ -1464,6 +1477,27 @@ function answers_(q){
     .forEach(r => out.players[id(r[0])] = [Number(r[2]) || 0, Number(r[3]) || 0, Number(r[4]) || 0, abilities_(big[String(r[0]).toLowerCase()] || r[7])]);
   const lean = q && q.lean ? CORE_.rowsPack(out.rows) : null;
   if (lean) { out.lean = lean; delete out.rows; }
+  return out;
+}
+// The short form's rows (answers_ with short): one Answers row's id, time, right, mode, anonymous flag and subject, as
+// answerOut_ serves them, at the same indexes, every other value null, the row ending at the subject. Reads the tab's first
+// 6 columns and its Subject column, not its whole width (READ_W). A surprise card's answer is left out, as in the full read.
+const SHORT_W = SUBJ_COL + 1;
+function shortRows_(sh, id, arch){
+  const n = sh.getLastRow() - 1, t0 = Date.now();
+  if (n < 1) return [];
+  const mc = sh.getMaxColumns ? sh.getMaxColumns() : SHORT_W, a = sh.getRange(2, 1, n, Math.min(6, mc)).getValues(),
+    s = mc > SUBJ_COL ? sh.getRange(2, SUBJ_COL + 1, n, 1).getValues() : null;  // a tab older than its Subject column reads blank
+  TIM_.n = n; tim_('read Answers short', t0, n, 7);  // the Timings tab, as logRows_ (its own name: 7 columns, not READ_W)
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const r = a[i];
+    if (!r[0] || CORE_.winkRow(r)) continue;
+    const row = new Array(SHORT_W).fill(null);
+    row[0] = id(r[0]); row[1] = new Date(r[1]).getTime() || 0; row[4] = Number(r[4]) ? 1 : 0; row[5] = String(r[5] === undefined ? '' : r[5]);
+    row[11] = anonFlag_(r[0], arch); row[SUBJ_COL] = CORE_.rowSubject({[SUBJ_COL]: s ? s[i][0] : ''});
+    out.push(row);
+  }
   return out;
 }
 // One Answers row as readAnswers serves it (above): id, the player's admin id (aid_, memoised by the caller); arch, the
@@ -4402,12 +4436,17 @@ function board_(sid){
     // A player with answers is listed before the level shows, at 0% too: any record of the saved
     // progress with answers.
     const answered = P => !!P && Object.keys(P).some(k => n_(P[k]) > 0), adm = adminAcct_(), listed = boardRows_(ra);
+    // The Level board (levelGate_): who it lists, as the same rows ordered by level; the Progress rows above stay as they were.
+    const gate = levelGate_(S, list), lvAll = [];
     const all = listed
       // A blank Progress cell: learned / total until the player's next sync writes it.
       // Level only from ELO_MIN answers (fewer do not settle the score): null before.
       .map(r => { const P = nowOf(r), lv = levelOf(P), own = !P ? null : !Array.isArray(list) ? (S.score ? CORE_.treeScore(P, list, S.score).pct : null) : list.length ? pctOf_(P, list) : null,
           pct = own != null || !sum ? own : r[8] === '' ? (Number(r[4]) ? Math.round(100 * Number(r[2]) / Number(r[4])) : null) : Number(r[8]);
-        return lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null; })
+        const row = lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null;
+        const th = row && gate ? gate.admit(String(r[0]), P) : null;
+        if (th !== null) lvAll.push([row[0], row[1], th].concat(row.slice(3)));
+        return row; })
       .filter(Boolean)
       .sort((a, b) => (b[1] || 0) - (a[1] || 0) || (b[2] == null ? -99 : b[2]) - (a[2] == null ? -99 : a[2]));
     // The groups' boards (docs/ARCHITECTURE.md "Player groups"): the one ranking above, split by who is where
@@ -4416,9 +4455,79 @@ function board_(sid){
     const top = L => L.slice(0, 200);
     out.rows = top(all);
     try { const g = groupBoards_(all, top); out.rows = g.rows; out.groups = g.groups; } catch (e) { delete out.groups; }
+    // The Level board: the same scopes over the listed players, ordered by level (then progress, then name); lvl is
+    // absent for a subject with no gate (an app reads the Progress board alone then, rule D4). Players already listed are
+    // kept for the exit margin (levelGate_).
+    if (gate) {
+      gate.save();
+      lvAll.sort((a, b) => b[2] - a[2] || (b[1] || 0) - (a[1] || 0) || (a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1));
+      out.lvl = {rows: top(lvAll), gate: {d: CORE_.LEVEL_GATE.D, r: CORE_.LEVEL_GATE.R, floor: CORE_.LEVEL_GATE.FLOOR}};
+      try { const g = groupBoards_(lvAll, top); out.lvl.rows = g.rows; out.lvl.groups = g.groups; } catch (e) {}
+    }
   }
   try { cache.put(key, JSON.stringify(out), 300); } catch (e) {}  // a reply over the cache's 100 KB is served uncached
   return out;
+}
+// The Level board's gate for subject S over its board units list (REE-441; Pierre, 2026-12-10 07:59 and 09:54 Manila:
+// core.js LEVEL_GATE, levelRef, levelAdmit): a player is listed when the 90% interval of their level, on the common scale
+// (the expected success on the subject's reference draw, in points), is at most D = 20 wide, and has opened at least 25%
+// of the units (provisional, until REE-443); a player already listed stays while the interval is at most 1.25 D (and the
+// floor holds). {admit(name, P): the player's level th when listed, else null; save(): keeps who is listed}, or null when
+// the subject has no gate: no served model, no units, or a model of another rules version than the player's state
+// (the player's record names its model, G.sv: such a player is listed once their replay is made under today's).
+// Who is listed is kept in the script's properties (LEVEL_IN_<subject>: the lower-case names), read here and written by
+// save() only when it changed: the board takes no lock, so two reads at once may each write theirs, and a name lost that
+// way is listed again at the next read while its interval is at most D (nothing but the margin is at stake).
+// A tree's units are its families (T.f): the same units the studies counted (docs/reviews/2026-12-10-ree414-low-coverage.md).
+const LEVEL_IN_ = 'LEVEL_IN_';
+function levelGate_(S, list){
+  const M = CORE_.stateModelsAsk({[S.id]: stmNow_()[S.id]}, CORE_.idKept)[S.id],
+    units = Array.isArray(list) ? list : list && Array.isArray(list.f) ? list.f.map(x => x[0]) : [];
+  if (!M || typeof M !== 'object' || !units.length) return null;
+  const B = CORE_.levelRef(M, units), props = PropertiesService.getScriptProperties(), was = Object.create(null), now = Object.create(null);
+  try { const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'); (Array.isArray(v) ? v : []).forEach(k => (was[String(k)] = 1)); } catch (e) {}
+  return {
+    admit: (name, P) => {
+      const G = P && P['~level'], k = lc_(name);
+      if (!G || typeof G.th !== 'number' || !isFinite(G.th) || G.sv !== M.v) return null;
+      const w = CORE_.levelWidth(B, G.st);
+      if (!CORE_.levelAdmit(w, CORE_.levelOpened(P, units), units.length, !!was[k])) return null;
+      now[k] = 1;
+      return G.th;
+    },
+    save: () => {
+      const a = Object.keys(was).sort().join('\n'), b = Object.keys(now).sort().join('\n');
+      if (a === b) return;
+      // Under the script lock a delete, a merge or an archive holds (as adminClaim_): this read began before one of them
+      // may have, so the names still live in RAs are read again here and only those are kept, and a removed account's
+      // name never comes back (rule D7; a new account with it inherits no exit margin). Lock busy: nothing written, the
+      // next read saves (the exit margin only waits).
+      const lock = LockService.getScriptLock();
+      if (!lock.tryLock(LOCK_MS)) return;
+      try {
+        const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), live = Object.create(null);
+        if (ra && ra.getLastRow() > 1) ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().forEach(r => { if (r[0] && !archived_(r)) live[lc_(r[0])] = 1; });
+        const json = JSON.stringify(Object.keys(now).filter(k => live[k]).sort());
+        if (json.length > 8000) return boardLog_(S.id, 'the Level board keeps no list of who is listed (over 8000 characters): no exit margin', json.length);
+        try { props.setProperty(LEVEL_IN_ + S.id, json); } catch (e) {}
+      } finally { lock.releaseLock(); }
+    }
+  };
+}
+// An account that leaves normal operation (deleted, archived, merged: deleteAccount_, the archive and the merge in users_)
+// leaves every subject's LEVEL_IN_ list at once (rule D7: no trace of the name, and a new account taking it starts
+// outside the board, with no exit margin to inherit). A merge also drops the name kept: its answers changed, so it is
+// judged again at the next read, by D alone. The board's own save only rewrites a changed list, so this is the one
+// cleanup; the board lists names from RAs only, so a read in flight never puts a removed name back.
+function levelDrop_(...names){
+  const props = PropertiesService.getScriptProperties(), drop = new Set(names.map(lc_).filter(Boolean));
+  if (!drop.size) return;
+  CORE_.SUBJECTS.filter(S => S.board).forEach(S => {
+    try {
+      const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'), keep = (Array.isArray(v) ? v : []).filter(k => !drop.has(String(k)));
+      if (Array.isArray(v) && keep.length !== v.length) props.setProperty(LEVEL_IN_ + S.id, JSON.stringify(keep));
+    } catch (e) {}
+  });
 }
 // The RAs rows a leaderboard lists: with a name, not opted out (Board 0), hidden by an admin (-1) or archived (-2).
 const boardRows_ = ra => ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().filter(r => r[0] && !(r[9] !== '' && Number(r[9]) <= 0));
@@ -5036,6 +5145,7 @@ function deleteAccount_(name, all, by, o){
   // and their answers and reports never go under the deleted name (nor to someone who takes it later).
   relabel_('Removed', 3, name, '');
   redact_(name, del);
+  levelDrop_(name);  // off the Level board's list of who is listed (rule D7)
   rosterChanged_();
   return {ok: true, answers: answers, reports: reports};
 }
@@ -5314,6 +5424,7 @@ function usersDo_(p, who){
         redact_(from, into);  // its name in the log tabs follows it, so deleting the archive leaves none
         sxMove_(from, into);  // its answers stay out of the statistics if they were
         rplDrop_(from);  // the replays (every subject's) are made again under the new name when asked
+        levelDrop_(from);  // the name is free again: it leaves the Level board's list of who is listed
         rosterChanged_();  // the caches and the Analyses report
         return {ok: true, answers: answers, reports: reports};
       }
@@ -5359,6 +5470,7 @@ function usersDo_(p, who){
       redact_(from, into);  // its name in the log tabs becomes the name it joined
       relabel_('Removed', 3, from, into);  // names merged into from earlier now point to into
       removed_(from, a.v[6], into);
+      levelDrop_(from, into);  // neither name keeps its place on the Level board: the merged account is judged again by D alone
       rosterChanged_();
       return {ok: true, rev: cur.rev + 1, answers: answers, reports: reports, join: plan.join, drop: plan.drop, admin: plan.admin};
     } finally { lock.releaseLock(); }
@@ -14124,6 +14236,57 @@ const CORE_ = (function () { const module = {exports: {}};
     typeof th !== 'number' || !isFinite(th)
       ? '–'
       : Math.round(scOk(sc) ? ELO_SHOW.B + ELO_SHOW.E * sc[1] + ELO_SHOW.P * (th - sc[1]) : ELO_SHOW.B + ELO_SHOW.E * th);
+  // The Level board's gate (REE-441; Pierre, 2026-12-10 07:59 «le classement par niveau, ça serait bien que ça soit par
+  // défaut», 09:54 «ok» to the width gate with a provisional coverage floor; the studies docs/reviews/2026-12-10-ree414-*.md).
+  // A player enters when the 90% interval of their level, read on the one common scale (the expected success on a
+  // reference draw of the subject, in points), is at most D wide; leaves above R times D; and, provisionally, has opened
+  // FLOOR of the subject's units (dropped once the engine predicts a level on unopened units: REE-443).
+  const LEVEL_GATE = {D: 20, R: 1.25, Z: 1.6449, FLOOR: 0.25};
+  // B, the curve of that common scale for a served model M over the subject's end units (their ids, in the form the
+  // model's nodes are in): the expected success on the reference draw of a player known by their root alone, every unit
+  // deviation unknown. The reference draw weighs each unit equally, and within a unit (a model with a species level: the
+  // corals) each of its species' nodes equally; the question is the standard one (guess 0), and what the model leaves
+  // unread of it (the format, a photo's memory and its pooled difficulty) is folded into the chance by the
+  // logistic-normal approximation (ST_LN), as the state reads a question (stateChance). The studies' own reference
+  // (tools/studies/ree414/replay.js, ref-1) draws the same by Monte Carlo, with the observations' own weights within a
+  // unit and without the photo level's spread; this one is closed-form so the sheet can serve it, and
+  // tests/levelgate.test.js holds it to a Monte Carlo draw of its own cells.
+  // Returns the function root a (the model's logits) -> a share, 0 to 1.
+  function levelRef(M, units) {
+    const lv = id => ((M && M.b) || []).find(L => L && L.id === id),
+      LU = lv('unit'),
+      LS = lv('species'),
+      node = (L, k) => (L && L.nodes && Array.isArray(L.nodes[k]) ? L.nodes[k] : [0, L ? L.sd * L.sd : 0]),
+      spread = L => (L && L.sd > 0 ? L.sd * L.sd : 0),
+      p = (M && M.p) || {},
+      vFixed = spread(lv('fmt')) + spread(lv('photo')) + (Array.isArray(p.photo) ? p.photo[0] * p.photo[0] : 0),
+      vu = Array.isArray(p.unit) ? p.unit[0] * p.unit[0] : 0,
+      genus = u => String(u).split(':').pop(),
+      sp = LS && LS.nodes ? Object.keys(LS.nodes) : [],
+      cells = [];
+    (units || []).forEach(u => {
+      const nu = node(LU, u),
+        mine = sp.filter(k => k.split(' ')[0] === genus(u));
+      if (!mine.length) return cells.push([(LU ? LU.sign : 0) * nu[0], vu + nu[1], 1 / units.length]);
+      mine.forEach(k => {
+        const ns = node(LS, k);
+        cells.push([(LU ? LU.sign : 0) * nu[0] + LS.sign * ns[0], vu + nu[1] + ns[1], 1 / units.length / mine.length]);
+      });
+    });
+    return a => cells.reduce((t, [m, v, w]) => t + w * sigm((a + m) / Math.sqrt(1 + ST_LN * (vFixed + v))), 0);
+  }
+  // The width of a level record's 90% interval on that scale, in points of expected success: the root's [mean, variance]
+  // (st) through B. null for a record with no state.
+  const levelWidth = (B, st) =>
+    Array.isArray(st) && st.length >= 2 && isFinite(st[0]) && st[1] >= 0
+      ? 100 * (B(st[0] + LEVEL_GATE.Z * Math.sqrt(st[1])) - B(st[0] - LEVEL_GATE.Z * Math.sqrt(st[1])))
+      : null;
+  // The units of units that a player's progress P holds a part of their own for (they have answered it: st on its record).
+  const levelOpened = (P, units) => (units || []).filter(u => Array.isArray(((P || {})[u] || {}).st)).length;
+  // Whether the Level board lists a player: the width at most D (at most R times D for a player already listed), with
+  // at least FLOOR of the units opened. width null (no state): no.
+  const levelAdmit = (width, opened, total, was) =>
+    width !== null && total > 0 && opened >= LEVEL_GATE.FLOOR * total && width <= LEVEL_GATE.D * (was ? LEVEL_GATE.R : 1);
   // The key of a photo's memory (st.ph): its observation (a colony, an iNaturalist observation: the photo record's o, an
   // iNaturalist address as i + its number), else the photo itself, as the draw counts a colony seen (model.js colonyMem).
   function obsKey(o, f) {
@@ -17349,6 +17512,11 @@ const CORE_ = (function () { const module = {exports: {}};
     obsKey,
     eloShow,
     ELO_SHOW,
+    LEVEL_GATE,
+    levelRef,
+    levelWidth,
+    levelOpened,
+    levelAdmit,
     rvState,
     stateOn,
     stateAny,
