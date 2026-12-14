@@ -10,7 +10,8 @@ const test = require('node:test'),
   path = require('path'),
   {execFileSync} = require('child_process');
 const ROOT = path.join(__dirname, '..');
-const C = require('../core.js');
+const C = require('../core.js'),
+  {load} = require('./load.js');
 const py = code =>
   JSON.parse(execFileSync('python3', ['-c', `import sys, json; sys.path.insert(0, 'tools')\n${code}`], {cwd: ROOT, encoding: 'utf8'}));
 
@@ -213,6 +214,49 @@ test('the core reads a photo down to its ct, in the question and in every replay
     row[6] = fs.join(' ');
     assert.deepStrictEqual(C.stateOpt({}, pm).keys(row), q(fs.map(f => ph.find(p => p.f === f))), fs.join(' '));
   });
+});
+
+// REE-511: a coral photo's ct is a taxon name, never a unit, so the app's reading of data.json (app.js rawIn, core.js
+// idsFlat, which spells each genus name as its unit id) leaves it as it is; a ct spelt coral:genus:Isopora never equals t.
+test('the app reads a coral photo down to its ct: a ct that names its genus stays a name in data.json as the app reads it', () => {
+  const {app} = load(['app.js', 'model.js']);
+  const ph = [
+    {f: 'g1', o: 'https://www.inaturalist.org/observations/1', t: 'Isopora', ct: 'Isopora'},
+    {f: 'g2', o: 'https://www.inaturalist.org/observations/2', t: 'Isopora palifera', ct: 'Isopora'},
+    {f: 'g3', o: 'https://www.inaturalist.org/observations/3', t: 'Isopora palifera', ct: 'Isopora palifera'}
+  ];
+  app.DATA = app.rawIn({gen: {Isopora: {views: {wide: ph}}, Acropora: {look: ['Isopora']}}, x: {gen: {}}});
+  assert.strictEqual(app.DATA.gen['coral:genus:Acropora'].look[0], 'coral:genus:Isopora', 'a unit still moves');
+  const read = app.DATA.gen['coral:genus:Isopora'].views.wide;
+  assert.deepStrictEqual(
+    read.map(p => [p.t, p.ct]),
+    ph.map(p => [p.t, p.ct]),
+    't and ct stay names'
+  );
+  assert.deepStrictEqual(read.map(C.stateTaxon), ['Isopora', 'Isopora', 'Isopora palifera'], 'each confirmed down to its ct');
+  assert.deepStrictEqual(app.statePm(), {g1: ['Isopora', 'i1'], g2: ['Isopora', 'i2'], g3: ['Isopora palifera', 'i3']}, 'the replay map');
+  // the real data.json: every photo record reads the same confirmed taxon through the app's reading as in the file
+  const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'data.json'), 'utf8')),
+    recs = x => {
+      const out = [];
+      const walk = y => {
+        if (Array.isArray(y)) return y.forEach(walk);
+        if (!y || typeof y !== 'object') return;
+        if (typeof y.f === 'string' && typeof y.ct === 'string') out.push(y);
+        Object.values(y).forEach(walk);
+      };
+      walk(x);
+      return out;
+    };
+  const before = recs(raw),
+    after = recs(app.rawIn(raw));
+  assert.strictEqual(after.length, before.length);
+  assert.ok(
+    before.some(p => p.ct === p.t && raw.gen[p.ct]),
+    'the file holds photos confirmed at their genus'
+  );
+  const off = after.filter((p, i) => C.stateTaxon(p) !== C.stateTaxon(before[i])).map(p => p.f);
+  assert.deepStrictEqual(off, [], 'no photo loses its confirmed taxon in the app');
 });
 
 test('the content files: no record keeps cs; a record’s ct is its t or a taxon on its line', () => {
