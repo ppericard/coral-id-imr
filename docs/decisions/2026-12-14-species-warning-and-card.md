@@ -1,6 +1,6 @@
 # Species that look different: a warning on a miss, and a card once per account
 
-Date: 2026-12-14. PR: #0000. Rules or docs touched: C2, C3, D6, D7, S1; docs/spec/data.md "Species notes", docs/spec/cards.md; REE-529, REE-397.
+Date: 2026-12-14. PR: #1957. Rules or docs touched: C2, C3, D6, D7, S1; docs/spec/data.md "Species notes", docs/spec/cards.md; REE-529, REE-397.
 
 ## Context
 
