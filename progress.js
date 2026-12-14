@@ -367,12 +367,15 @@ function quizBoard() {
   bindSync();
   // The player's rank, on the first board of the Leaderboard page that lists them (boardScopes: their groups', then the
   // general one). The board brings the rank only: the Elo stays the device's own, so nothing jumps when the reply comes.
+  // On the Level board, the page's first, when the player is listed there; else on the Progress board, as before.
   const rank = B => {
     const a = document.getElementById('pbrank'),
-      L = B && B.rows ? boardScopes(B).top.find(x => boardMe(x.rows) >= 0) : null,
+      at = b => (b && b.rows ? boardScopes(b).top.find(x => boardMe(x.rows) >= 0) : null),
+      onLvl = boardLvl(B) ? at(boardAsLevel(B)) : null,
+      L = onLvl || at(B),
       i = L ? boardMe(L.rows) : -1;
     if (!a || i < 0) return;
-    const elo = eloLine(P[LEVEL]);
+    const elo = onLvl ? eloNow(P[LEVEL]) : eloLine(P[LEVEL]);
     a.innerHTML = `🏆 <b>#${i + 1}</b>${elo ? ' · ' + elo : ''}`;
     a.hidden = false;
   };
@@ -603,7 +606,15 @@ const loadBoard = (S = boardSubj()) => {
       .catch(() => ({err: 'offline'}))
       .then(j => {
         if (!j.err)
-          store.set(subjDev(S.id, BOARD_C), {rows: j.rows, staff: j.staff, cohorts: j.cohorts, groups: j.groups, t: Date.now(), v: j.v});
+          store.set(subjDev(S.id, BOARD_C), {
+            rows: j.rows,
+            staff: j.staff,
+            cohorts: j.cohorts,
+            groups: j.groups,
+            lvl: j.lvl,
+            t: Date.now(),
+            v: j.v
+          });
         else boardAt[k] = 0; // a failure is not kept for a minute: the next visit tries again
         return j;
       });
@@ -660,9 +671,19 @@ function boardScopes(B) {
     ];
   return top.length < 2 && !C.length ? one : {top, others: C.filter(c => c !== own).map(c => ({k: 'other', t: c.n, rows: c.rows}))};
 }
+// The page's two boards (REE-441; Pierre, 2026-12-10 07:59: «le classement par niveau, ça serait bien que ça soit par
+// défaut»): Level first, then Progress. The Level board is the reply's lvl (Code.gs board_: the players the gate lists,
+// core.js LEVEL_GATE, ordered by Elo); a reply with none (an older script, rule D4) has the Progress board alone, as before.
+// The choice lasts for the visit: the page opens on Level.
+let boardTab = 'level';
+const boardLvl = B => !!B && !!B.lvl && Array.isArray(B.lvl.rows);
+// Another reading of a board reply: its Level board as the board to show (rows, groups).
+const boardAsLevel = B => ({...B, rows: B.lvl.rows, groups: B.lvl.groups, staff: undefined, cohorts: undefined});
+// The Elo of a level record as the Level board shows it, with no answer count to wait for: the gate is the board's.
+const eloNow = G => (G && typeof G.th === 'number' ? `Elo ${eloScore(G.th, G)}` : '');
 function viewBoard() {
   // The title sits inside .board: pageHelp drops top-level titles where the header names the page, and here it doesn't.
-  $v.innerHTML = `<p class="lede">Everyone who signed in, ranked by progress, then by Elo: your level from all your answers, which keeps rising as you name harder photos right, so it still counts at 100%. The Elo shows from ${ELO_MIN} answers: before that it moves too much to mean anything. Your groups' leaderboards come first; this general one shows everyone, whatever their groups. To leave the leaderboards, ⚙ Settings, Leaderboard: Off.</p>
+  $v.innerHTML = `<p class="lede"><b>Level</b> ranks players by Elo: your level from all your answers, which keeps rising as you name harder photos right, so it still counts at 100%. You are listed once the app is sure enough of your level and you have opened a quarter of the ${boardSubj().many}, and you stay listed while it stays sure enough. <b>Progress</b> ranks everyone who signed in by progress, then by Elo, which shows there from ${ELO_MIN} answers: before that it moves too much to mean anything. Your groups' leaderboards come first; the general one shows everyone, whatever their groups. To leave the leaderboards, ⚙ Settings, Leaderboard: Off.</p>
   <div class="board">${boardTabs('board')}<div id="board"><p class="note">Loading…</p></div></div>`;
   const S = boardSubj(),
     C = boardCached(S);
@@ -682,25 +703,31 @@ function viewBoard() {
 function paintBoard(B, S = boardSubj()) {
   const box = document.getElementById('board');
   if (!box || hashNow() !== 'board') return;
-  const sc = boardScopes(B),
+  // Two boards when the reply has the Level board (boardLvl), Level first; else the Progress board alone, as before.
+  const two = boardLvl(B),
+    lvl = two && boardTab === 'level',
+    sc = boardScopes(lvl ? boardAsLevel(B) : B),
     me = [...sc.top, ...sc.others].some(x => boardMe(x.rows) >= 0) ? 0 : -1,
-    // The player's own row: this device's level (eloLine), as My progress shows it; the sheet's copy only when this
-    // device has none to show, or when the subject on screen is not the board's (P is another subject's progress).
-    // Other rows: the level the sheet read from their saved progress.
-    mine = me >= 0 && S === SUBJ ? eloLine(P[LEVEL]) : '';
+    // On the Level board, whether the player is on the Progress one: signed in, on the board, not listed by level yet.
+    onProgress = lvl && me < 0 && [...boardScopes(B).top, ...boardScopes(B).others].some(x => boardMe(x.rows) >= 0),
+    // The player's own row: this device's level (eloLine, from 200 answers; the Level board's own: eloNow, its gate being
+    // the board's), as My progress shows it; the sheet's copy only when this device has none to show, or when the subject
+    // on screen is not the board's (P is another subject's progress). Other rows: the level the sheet read from their
+    // saved progress.
+    mine = me >= 0 && S === SUBJ ? (lvl ? eloNow : eloLine)(P[LEVEL]) : '';
   // One board's list, the player's row marked; a titled board (staff and cohorts) under its heading.
   const list = rows => {
     const at = boardMe(rows),
       // another player's level: on the board subject's readers' scale while its state is on (model.js eloSc)
       eloOf = (r, i) => (i === at && mine ? mine : r[2] == null ? '' : `Elo ${eloScore(r[2], null, S)}`);
     return rows.length
-      ? `<ol class="blist">${rows
+      ? `<ol class="blist${lvl ? ' bylevel' : ''}">${rows
           .map(
             (r, i) =>
               `<li${i === at ? ' class="me" aria-current="true"' : ''}><span class="brank">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span><span class="bwho"><b class="bname">${esc(r[0])}</b>${markRow(r) ? markHtml() : ''}</span><span class="belo" title="${eloOf(r, i) ? 'Elo: level from all answers' : `Elo shows from ${ELO_MIN} answers`}">${eloOf(r, i)}</span><span class="bpct">${r[1] == null ? '–' : r[1] + '%'}</span></li>`
           )
           .join('')}</ol>`
-      : '<p class="note">Nobody yet: be the first.</p>';
+      : `<p class="note">${lvl ? 'Nobody is listed yet.' : 'Nobody yet: be the first.'}</p>`;
   };
   const part = x =>
     x.t ? `<section class="bscope" data-scope="${x.k}"><h3 class="bhead">${esc(x.t)}</h3>${list(x.rows)}</section>` : list(x.rows);
@@ -709,17 +736,35 @@ function paintBoard(B, S = boardSubj()) {
     ? '<p class="note"><button class="linkish" type="button" id="bsign">Sign in</button> to appear on the leaderboard.</p>'
     : !boardOn()
       ? '<p class="note">You are not on the leaderboard (⚙ Settings, Leaderboard: Off).</p>'
-      : me < 0
-        ? '<p class="note">You will appear here after your next answers are saved.</p>'
-        : '';
+      : onProgress
+        ? `<p class="note">You are not on the Level board yet: it lists a player once the app is sure enough of their level and they have opened a quarter of the ${S.many}. Your place on the Progress board is under Progress.</p>`
+        : me < 0
+          ? '<p class="note">You will appear here after your next answers are saved.</p>'
+          : '';
   const when = B.off ? `<p class="note">Offline: the leaderboard as seen ${ago(B.t)}.</p>` : '';
   box.innerHTML =
+    (two
+      ? `<div class="seg bseg" role="group" aria-label="Board">${[
+          ['level', 'Level'],
+          ['progress', 'Progress']
+        ]
+          .map(([k, t]) => `<button type="button" data-bt="${k}" aria-pressed="${boardTab === k}">${t}</button>`)
+          .join('')}</div>`
+      : '') +
     when +
     note +
     sc.top.map(part).join('') +
     (sc.others.length
       ? `<details class="bmore"><summary>${sc.more || 'Other cohorts'}</summary>${sc.others.map(part).join('')}</details>`
       : '');
+  if (two)
+    box.querySelectorAll('[data-bt]').forEach(
+      b =>
+        (b.onclick = () => {
+          boardTab = b.dataset.bt;
+          paintBoard(B, S);
+        })
+    );
   const bs = box.querySelector('#bsign');
   if (bs) bs.onclick = e => document.getElementById('signb').onclick(e);
   const m = box.querySelector('.me');

@@ -993,6 +993,21 @@ sent (`boardUnits_`), else the tree the sheet makes (`subjTreeKept_`), else, for
 the subject of the unprefixed fields, the corals), the "By genus" columns (`sumUnits_`); that subject alone falls back on
 the RAs Progress column when its % cannot be read.
 
+**The Level board** (REE-441; `board_`, `levelGate_`; the page, [achievements.md](achievements.md#the-leaderboard)). Beside
+`rows`, the reply carries `lvl: {rows, groups, gate}` for a subject with a served model (`stmNow_`, read in the form of the
+rows, `stateModelsAsk` with `idKept`) and units to count over (the board's list, or a tree's families `T.f`): the same
+rows, only the players the gate lists (`core.js` `levelAdmit`), ordered by level (then progress, then name), their level
+the `th` of their record whatever its answer count, in the same scopes (`groupBoards_`). A player is read from the same
+progress as the Progress board (the saved copy, or the replay kept for a player behind the rules, rule D8) and is
+listed when their record is on the state of today's model (`G.sv` is the model's `v`: another model's logits are not read),
+their root's 90% interval through B is at most D = 20 points of expected success wide (1.25 D for a player already listed),
+and a quarter of the units hold a part of their own (`st`). B is closed-form, from the served model alone (equal weight
+per unit, and per species of a unit where the model has a species level; the format, photo memory and photo level
+folded into the chance): `core.js` `levelRef`. Who is listed is kept in the script property `LEVEL_IN_<subject>` (the
+lower-case names), written when it changed, by a board read that takes no lock; two reads at once may lose a name, which
+the next read lists again while the width is at most D. The Progress rows and the 200-answer Elo are unchanged. Cached
+5 minutes with the board.
+
 The records are made ahead by the 15-minute trigger (`autoUpdate`, once it finds the script up to date, after the
 one-shot migrations: `boardWarm_`): every listed player (opt-out, admin hide and archive left out) behind the rules
 whose record is missing or stale gets the replay `replay_` would make (`rplMake_`, outside the script lock; `data.json`,

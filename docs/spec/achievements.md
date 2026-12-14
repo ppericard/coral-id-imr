@@ -224,12 +224,32 @@ not change when the board loads).
 
 ## The leaderboard
 
-🏆 in the header on every page (`#boardgo`), the first tab of the 🏆 page (Leaderboard / Achievements): the signed-in
-players by progress %, then Elo, shown only from `ELO_MIN` = 200 answers (before, the badge says how many answers are
-left: `eloLine()`). `eloScore()` = 1000 + 200 × the player's global level (`P['~level'].th`), which the sheet's `board_`
-reads from each player's saved progress, `ELO_MIN` counted on that record: one level shown everywhere. The player's row
-is highlighted and shows this device's level (`eloLine()`, as My progress). From the sheet's `?board=1` (`loadBoard()`,
-kept 1 minute in memory).
+🏆 in the header on every page (`#boardgo`), the first tab of the 🏆 page (Leaderboard / Achievements). It holds **two
+boards, Level first and Progress second** (REE-441; Pierre, 2026-12-10 07:59: «le classement par niveau, ça serait bien
+que ça soit par défaut»; one segmented switch, `.seg.bseg`, the page opens on Level; the choice lasts for the visit):
+
+- **Progress**: the signed-in players by progress %, then Elo, shown only from `ELO_MIN` = 200 answers (before, the badge
+  says how many answers are left: `eloLine()`). `eloScore()` = 1000 + 200 × the player's global level
+  (`P['~level'].th`), which the sheet's `board_` reads from each player's saved progress, `ELO_MIN` counted on that
+  record: one level shown everywhere. The player's row is highlighted and shows this device's level (`eloLine()`, as My
+  progress). Unchanged by REE-441.
+- **Level**: the players whom the **width gate** lists, ordered by level, best first (the Elo in bold, the % quiet), in
+  the same scopes as Progress (the player's groups, then all players). The gate replaces the 200 answers (Pierre,
+  2026-12-10 09:54, «ok» to option (a)): a player is listed when the 90% interval of their level, on the one common
+  scale (the expected success on the subject's reference draw, in points), is at most **D = 20** wide (about 184 Elo),
+  stays listed up to **1.25 D**, and has opened at least **25% of the subject's units**. The floor is provisional: it
+  goes once the engine predicts a player's level on unopened units (REE-443; the low-coverage check, #1871, found the
+  level overestimated by 4.6 points for fish players admitted with under 25% of the families opened). The width is the
+  root's interval through B (`core.js` `levelRef`, `levelWidth`), the Elo the board shows (the level shown is the root
+  Elo with its interval, #1864), and who is listed is kept by the sheet (`LEVEL_IN_<subject>`) for the exit margin. A
+  signed-in player not listed is told why, and which board they are on. The player's own row shows this device's level
+  (`eloNow`, with no answer count to wait for: the gate is the board's).
+
+From the sheet's `?board=1` (`loadBoard()`, kept 1 minute in memory): `rows` (Progress) and, from the script that has the
+gate (`Code.gs` `levelGate_`; D4: no gate on a version, the page shows a Level board only when the reply carries `lvl`),
+`lvl: {rows, groups, gate: {d, r, floor}}`, the same row shape ordered by level. A subject whose model or units the sheet
+does not have serves no `lvl`, and its page shows Progress alone, as before. The 🏆 rank on My progress is the Level
+board's when the player is listed there, else the Progress board's.
 
 **One leaderboard per subject** (`SUBJECTS` `board`), no merged ranking. The page shows the subject on screen's
 (`boardSubj()`; the header's subject switch redraws it, the address stays `#leaderboard`): the corals' by coral %, the

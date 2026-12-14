@@ -4396,12 +4396,17 @@ function board_(sid){
     // A player with answers is listed before the level shows, at 0% too: any record of the saved
     // progress with answers.
     const answered = P => !!P && Object.keys(P).some(k => n_(P[k]) > 0), adm = adminAcct_(), listed = boardRows_(ra);
+    // The Level board (levelGate_): who it lists, as the same rows ordered by level; the Progress rows above stay as they were.
+    const gate = levelGate_(S, list), lvAll = [];
     const all = listed
       // A blank Progress cell: learned / total until the player's next sync writes it.
       // Level only from ELO_MIN answers (fewer do not settle the score): null before.
       .map(r => { const P = nowOf(r), lv = levelOf(P), own = !P ? null : !Array.isArray(list) ? (S.score ? CORE_.treeScore(P, list, S.score).pct : null) : list.length ? pctOf_(P, list) : null,
           pct = own != null || !sum ? own : r[8] === '' ? (Number(r[4]) ? Math.round(100 * Number(r[2]) / Number(r[4])) : null) : Number(r[8]);
-        return lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null; })
+        const row = lv != null || pct || answered(P) ? [String(r[0]), pct, lv].concat(adm && r[6] === adm ? [1] : []) : null;
+        const th = row && gate ? gate.admit(String(r[0]), P) : null;
+        if (th !== null) lvAll.push([row[0], row[1], th].concat(row.slice(3)));
+        return row; })
       .filter(Boolean)
       .sort((a, b) => (b[1] || 0) - (a[1] || 0) || (b[2] == null ? -99 : b[2]) - (a[2] == null ? -99 : a[2]));
     // The groups' boards (docs/ARCHITECTURE.md "Player groups"): the one ranking above, split by who is where
@@ -4410,9 +4415,54 @@ function board_(sid){
     const top = L => L.slice(0, 200);
     out.rows = top(all);
     try { const g = groupBoards_(all, top); out.rows = g.rows; out.groups = g.groups; } catch (e) { delete out.groups; }
+    // The Level board: the same scopes over the listed players, ordered by level (then progress, then name); lvl is
+    // absent for a subject with no gate (an app reads the Progress board alone then, rule D4). Players already listed are
+    // kept for the exit margin (levelGate_).
+    if (gate) {
+      gate.save();
+      lvAll.sort((a, b) => b[2] - a[2] || (b[1] || 0) - (a[1] || 0) || (a[0].toLowerCase() < b[0].toLowerCase() ? -1 : 1));
+      out.lvl = {rows: top(lvAll), gate: {d: CORE_.LEVEL_GATE.D, r: CORE_.LEVEL_GATE.R, floor: CORE_.LEVEL_GATE.FLOOR}};
+      try { const g = groupBoards_(lvAll, top); out.lvl.rows = g.rows; out.lvl.groups = g.groups; } catch (e) {}
+    }
   }
   try { cache.put(key, JSON.stringify(out), 300); } catch (e) {}  // a reply over the cache's 100 KB is served uncached
   return out;
+}
+// The Level board's gate for subject S over its board units list (REE-441; Pierre, 2026-12-10 07:59 and 09:54 Manila:
+// core.js LEVEL_GATE, levelRef, levelAdmit): a player is listed when the 90% interval of their level, on the common scale
+// (the expected success on the subject's reference draw, in points), is at most D = 20 wide, and has opened at least 25%
+// of the units (provisional, until REE-443); a player already listed stays while the interval is at most 1.25 D (and the
+// floor holds). {admit(name, P): the player's level th when listed, else null; save(): keeps who is listed}, or null when
+// the subject has no gate: no served model, no units, or a model of another rules version than the player's state
+// (the player's record names its model, G.sv: such a player is listed once their replay is made under today's).
+// Who is listed is kept in the script's properties (LEVEL_IN_<subject>: the lower-case names), read here and written by
+// save() only when it changed: the board takes no lock, so two reads at once may each write theirs, and a name lost that
+// way is listed again at the next read while its interval is at most D (nothing but the margin is at stake).
+// A tree's units are its families (T.f): the same units the studies counted (docs/reviews/2026-12-10-ree414-low-coverage.md).
+const LEVEL_IN_ = 'LEVEL_IN_';
+function levelGate_(S, list){
+  const M = CORE_.stateModelsAsk({[S.id]: stmNow_()[S.id]}, CORE_.idKept)[S.id],
+    units = Array.isArray(list) ? list : list && Array.isArray(list.f) ? list.f.map(x => x[0]) : [];
+  if (!M || typeof M !== 'object' || !units.length) return null;
+  const B = CORE_.levelRef(M, units), props = PropertiesService.getScriptProperties(), was = Object.create(null), now = Object.create(null);
+  try { const v = JSON.parse(props.getProperty(LEVEL_IN_ + S.id) || '[]'); (Array.isArray(v) ? v : []).forEach(k => (was[String(k)] = 1)); } catch (e) {}
+  return {
+    admit: (name, P) => {
+      const G = P && P['~level'], k = lc_(name);
+      if (!G || typeof G.th !== 'number' || !isFinite(G.th) || G.sv !== M.v) return null;
+      const w = CORE_.levelWidth(B, G.st);
+      if (!CORE_.levelAdmit(w, CORE_.levelOpened(P, units), units.length, !!was[k])) return null;
+      now[k] = 1;
+      return G.th;
+    },
+    save: () => {
+      const a = Object.keys(was).sort().join('\n'), b = Object.keys(now).sort().join('\n');
+      if (a === b) return;
+      const json = JSON.stringify(Object.keys(now).sort());
+      if (json.length > 8000) return boardLog_(S.id, 'the Level board keeps no list of who is listed (over 8000 characters): no exit margin', json.length);
+      try { props.setProperty(LEVEL_IN_ + S.id, json); } catch (e) {}
+    }
+  };
 }
 // The RAs rows a leaderboard lists: with a name, not opted out (Board 0), hidden by an admin (-1) or archived (-2).
 const boardRows_ = ra => ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().filter(r => r[0] && !(r[9] !== '' && Number(r[9]) <= 0));
@@ -14117,6 +14167,57 @@ const CORE_ = (function () { const module = {exports: {}};
     typeof th !== 'number' || !isFinite(th)
       ? '–'
       : Math.round(scOk(sc) ? ELO_SHOW.B + ELO_SHOW.E * sc[1] + ELO_SHOW.P * (th - sc[1]) : ELO_SHOW.B + ELO_SHOW.E * th);
+  // The Level board's gate (REE-441; Pierre, 2026-12-10 07:59 «le classement par niveau, ça serait bien que ça soit par
+  // défaut», 09:54 «ok» to the width gate with a provisional coverage floor; the studies docs/reviews/2026-12-10-ree414-*.md).
+  // A player enters when the 90% interval of their level, read on the one common scale (the expected success on a
+  // reference draw of the subject, in points), is at most D wide; leaves above R times D; and, provisionally, has opened
+  // FLOOR of the subject's units (dropped once the engine predicts a level on unopened units: REE-443).
+  const LEVEL_GATE = {D: 20, R: 1.25, Z: 1.6449, FLOOR: 0.25};
+  // B, the curve of that common scale for a served model M over the subject's end units (their ids, in the form the
+  // model's nodes are in): the expected success on the reference draw of a player known by their root alone, every unit
+  // deviation unknown. The reference draw weighs each unit equally, and within a unit (a model with a species level: the
+  // corals) each of its species' nodes equally; the question is the standard one (guess 0), and what the model leaves
+  // unread of it (the format, a photo's memory and its pooled difficulty) is folded into the chance by the
+  // logistic-normal approximation (ST_LN), as the state reads a question (stateChance). The studies' own reference
+  // (tools/studies/ree414/replay.js, ref-1) draws the same by Monte Carlo, with the observations' own weights within a
+  // unit and without the photo level's spread; this one is closed-form so the sheet can serve it, and
+  // tests/levelgate.test.js holds it to a Monte Carlo draw of its own cells.
+  // Returns the function root a (the model's logits) -> a share, 0 to 1.
+  function levelRef(M, units) {
+    const lv = id => ((M && M.b) || []).find(L => L && L.id === id),
+      LU = lv('unit'),
+      LS = lv('species'),
+      node = (L, k) => (L && L.nodes && Array.isArray(L.nodes[k]) ? L.nodes[k] : [0, L ? L.sd * L.sd : 0]),
+      spread = L => (L && L.sd > 0 ? L.sd * L.sd : 0),
+      p = (M && M.p) || {},
+      vFixed = spread(lv('fmt')) + spread(lv('photo')) + (Array.isArray(p.photo) ? p.photo[0] * p.photo[0] : 0),
+      vu = Array.isArray(p.unit) ? p.unit[0] * p.unit[0] : 0,
+      genus = u => String(u).split(':').pop(),
+      sp = LS && LS.nodes ? Object.keys(LS.nodes) : [],
+      cells = [];
+    (units || []).forEach(u => {
+      const nu = node(LU, u),
+        mine = sp.filter(k => k.split(' ')[0] === genus(u));
+      if (!mine.length) return cells.push([(LU ? LU.sign : 0) * nu[0], vu + nu[1], 1 / units.length]);
+      mine.forEach(k => {
+        const ns = node(LS, k);
+        cells.push([(LU ? LU.sign : 0) * nu[0] + LS.sign * ns[0], vu + nu[1] + ns[1], 1 / units.length / mine.length]);
+      });
+    });
+    return a => cells.reduce((t, [m, v, w]) => t + w * sigm((a + m) / Math.sqrt(1 + ST_LN * (vFixed + v))), 0);
+  }
+  // The width of a level record's 90% interval on that scale, in points of expected success: the root's [mean, variance]
+  // (st) through B. null for a record with no state.
+  const levelWidth = (B, st) =>
+    Array.isArray(st) && st.length >= 2 && isFinite(st[0]) && st[1] >= 0
+      ? 100 * (B(st[0] + LEVEL_GATE.Z * Math.sqrt(st[1])) - B(st[0] - LEVEL_GATE.Z * Math.sqrt(st[1])))
+      : null;
+  // The units of units that a player's progress P holds a part of their own for (they have answered it: st on its record).
+  const levelOpened = (P, units) => (units || []).filter(u => Array.isArray(((P || {})[u] || {}).st)).length;
+  // Whether the Level board lists a player: the width at most D (at most R times D for a player already listed), with
+  // at least FLOOR of the units opened. width null (no state): no.
+  const levelAdmit = (width, opened, total, was) =>
+    width !== null && total > 0 && opened >= LEVEL_GATE.FLOOR * total && width <= LEVEL_GATE.D * (was ? LEVEL_GATE.R : 1);
   // The key of a photo's memory (st.ph): its observation (a colony, an iNaturalist observation: the photo record's o, an
   // iNaturalist address as i + its number), else the photo itself, as the draw counts a colony seen (model.js colonyMem).
   function obsKey(o, f) {
@@ -17342,6 +17443,11 @@ const CORE_ = (function () { const module = {exports: {}};
     obsKey,
     eloShow,
     ELO_SHOW,
+    LEVEL_GATE,
+    levelRef,
+    levelWidth,
+    levelOpened,
+    levelAdmit,
     rvState,
     stateOn,
     stateAny,
