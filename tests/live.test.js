@@ -461,10 +461,11 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
       sheetFetch: (u, o) => reply(JSON.parse(o.body).readStats ? stats : answers)
     });
     vm.runInContext(
-      'const SHEET_READS = {}, SHEET_GEN = {};\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, MEID = "";\n' +
+      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "";\n' +
         block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
-        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly) {', {file: 'admin.js'}) +
-        block(admin, 'function loadStats(ratingsOnly) {', '\n}\n', {file: 'admin.js', through: true}) +
+        block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
+        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
+        block(admin, 'function loadStats(ratingsOnly, first) {', '\n}\n', {file: 'admin.js', through: true}) +
         '\nthis.run = () => loadStats().then(() => ({ANS, STATS, GD, SCONF}));',
       ctx
     );
@@ -479,6 +480,67 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
     old.ANS.all.some(r => r[2] === 'f:Damselfishes'),
     'the other subjects’ rows read too (ANS.all)'
   );
+});
+
+test('admin.js loadStats first (Players › Activity, REE-411 c): the log alone, ANS_EARLY at once, the ratings only once asked, ANS the same log after them', async () => {
+  const S = speller('old'),
+    calls = [],
+    stats = {ok: true, v: 250, photos: {f1: [0.2, 3, 2, 4, S('Acropora')]}, gd: {}, mem: {}, conf: {}},
+    answers = {ok: true, v: 250, rows: ALL(S, 'ans'), players: {p0: [1, 2, 3, {}]}, roster: 0};
+  const ctx = ctxOf({
+    sheetFetch: (u, o) => {
+      const r = JSON.parse(o.body);
+      calls.push(r.readStats ? 'stats' : 'answers');
+      return reply(r.readStats ? stats : answers);
+    }
+  });
+  vm.runInContext(
+    'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "players/activity";\n' +
+      block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+      block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
+      block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
+      block(admin, 'function loadStats(ratingsOnly, first) {', '\n}\n', {file: 'admin.js', through: true}) +
+      '\nlet KEPT = null;\nconst liveArm = () => {}, render = () => {}, logWait = () => new Promise(f => (ANS || ANS_EARLY ? f() : LOG_WAIT.push(f)));' +
+      '\nthis.first = () => loadStats(false, true);\nthis.later = () => loadStats();\nthis.go = () => ratingsGo();' +
+      '\nthis.wait = logWait;\nthis.keep = () => (KEPT = ANS_EARLY);' +
+      '\nthis.now = () => ({ans: !!ANS, early: !!ANS_EARLY, stats: !!STATS, same: !!KEPT && ANS === KEPT, rows: ((ANS || ANS_EARLY || {}).rows || []).length});',
+    ctx
+  );
+  const p = ctx.first();
+  await ctx.wait();
+  assert.deepStrictEqual(
+    copy(ctx.now()),
+    {ans: false, early: true, stats: false, same: false, rows: copy(ctx.now()).rows},
+    'the log, not the ratings'
+  );
+  assert.ok(ctx.now().rows > 4);
+  ctx.keep();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(calls, ['answers'], 'only the log asked for until the page has drawn');
+  ctx.go();
+  await p;
+  const n = copy(ctx.now());
+  assert.deepStrictEqual([n.ans, n.early, n.stats, n.same], [true, false, true, true], 'ANS is that same log, once the ratings are in');
+  assert.deepStrictEqual(calls, ['answers', 'stats']);
+  // any other page asking for the log meanwhile releases the ratings at once (no wait for Activity's first draw)
+  // (asked after the log is in, or before: a release that comes before the log is not lost)
+  for (const wait of [20, 0]) {
+    const ctx2 = ctxOf({sheetFetch: (u, o) => reply(JSON.parse(o.body).readStats ? stats : answers)});
+    vm.runInContext(
+      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "players/list";\n' +
+        block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
+        block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
+        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
+        block(admin, 'function loadStats(ratingsOnly, first) {', '\n}\n', {file: 'admin.js', through: true}) +
+        '\nconst liveArm = () => {}, render = () => {};\nthis.first = () => loadStats(false, true);\nthis.later = () => loadStats();\nthis.now = () => ({ans: !!ANS, stats: !!STATS});',
+      ctx2
+    );
+    const q1 = ctx2.first();
+    if (wait) await new Promise(f => setTimeout(f, wait));
+    await ctx2.later();
+    await q1;
+    assert.deepStrictEqual(copy(ctx2.now()), {ans: true, stats: true}, `asked ${wait} ms after`);
+  }
 });
 
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {
