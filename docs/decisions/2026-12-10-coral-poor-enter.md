@@ -1,6 +1,6 @@
 # The Poor coral photos enter like the Fair ones, and the Poor photos the auto-sort had rejected come back
 
-Date: 2026-12-10. PR: #1960. Rules or docs touched: judging/BRIEF.md; docs/spec/admin-photos.md "Sure rule"; the
+Date: 2026-12-10. PR: #1962. Rules or docs touched: judging/BRIEF.md; docs/spec/admin-photos.md "Sure rule"; the
 admin's Candidates help; tools/excluded.py (applies P3, A1, S1); REE-422 (3), REE-420.
 
 ## Context
