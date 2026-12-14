@@ -1835,6 +1835,8 @@
       // published before them).
       if (/[?&]slow=stats\b/.test(location.search) && /readStats|[?&]stats=/.test(String(opts.body || '') + url))
         await new Promise(r => setTimeout(r, 1000));
+      // ?demo&slow=users: the player list answers a second after the rest (the Activity tab draws without it, REE-411 c).
+      if (/[?&]slow=users\b/.test(location.search) && /"users":/.test(String(opts.body || ''))) await new Promise(r => setTimeout(r, 1000));
       if ((opts.method || 'GET') !== 'POST') {
         const q = new URL(url).searchParams;
         // ?stm=1 (Code.gs STATE_MODEL_): the player state's models, answered as the script that serves them
