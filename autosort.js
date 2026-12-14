@@ -98,11 +98,11 @@
   // the metrics stop (mf), one he decided (done: added or rejected), one already in the log x (autoIdx's entry) but a
   // Check not applied (?) he has not answered: autoRun applies it once its add finds room, and the Gap column counts it as
   // the add it would be. A sure add goes to the cell cellOf(view) names (admin.js cellView), and only into a view of views
-  // (capViews: a Key-only genus takes no Corallites candidate).
+  // (capViews: a Key-only genus takes no Corallites candidate). done 'reject' (rejected and not added: curation seen) is the
+  // one decision a route back can take: a Poor photo the run set aside (poorBack), its sure add marked back.
   function autoTake(p, x, done, views, cellOf) {
-    if (!p || p.from || !p.j || p.mf || done) return null;
-    if (x && !(x.d && x.d.held)) return null;
-    const s = autoSure(p.j);
+    if (!p || p.from || !p.j || p.mf) return null;
+    const s = done === 'reject' ? poorBack(x, p.j) : done || (x && !(x.d && x.d.held)) ? null : autoSure(p.j);
     if (!s) return null;
     if (s.keep === 'add') {
       s.view = cellOf(s.view);
@@ -215,16 +215,9 @@
   const recOf = S => (S && S.flat ? 'flat' : 'tree');
   // The named exceptions to the shared steps (rule S1): each names the subjects it applies to (on), the step it changes
   // (reject at step 6, or his at step 8), its reason and its source. tests/sure.test.js lists them and shows each one bites.
-  const SURE_EXCEPT = [
-    {
-      name: 'poorOut',
-      on: S => !!S.flat,
-      // step 6: a Poor coral photo is rejected; the tree subjects' low-ease photos are added
-      reject: j => (j.q === 1 ? 'poor' : null),
-      reason:
-        "judging/BRIEF.md's reading of photos Pierre rejected by hand, not his words; rule P3 has Poor photos in the games (REE-422 (3) removes it)"
-    }
-  ];
+  // None today: a Poor coral photo is added like a Fair one, as the tree subjects' low-ease photos are (rule P3;
+  // docs/decisions/2026-12-10-coral-poor-enter.md).
+  const SURE_EXCEPT = [];
   function photoSure(S, j, except = SURE_EXCEPT) {
     const R = SURE_REC[recOf(S)],
       X = except.filter(x => x.on(S || {}));
@@ -245,6 +238,19 @@
   const shaped = flat => (C.SUBJECTS || []).find(S => !!S.flat === flat) || {flat};
   const autoSure = j => photoSure(shaped(true), j),
     treeSure = j => photoSure(shaped(false), j);
+  // The route back of the Poor coral photos the run set aside (docs/decisions/2026-12-10-coral-poor-enter.md): the sure
+  // rule used to reject a Poor coral photo; one it rejected and Pierre only let through is a proposal (rule A1), which
+  // its sure add now replaces. Its sure add, marked back, or null, when all of these hold:
+  // - its log entry x is the run's own plain reject, exactly 'r': a Check ('?r'), an Undo ('-r') or a time (@t: he
+  //   answered or corrected it) means he touched it;
+  // - its judgement j is Poor (quality 1) and a sure add today (autoSure).
+  // The caller (autoTake) checks the rest: still rejected, not added, a candidate of its own genus, not stopped by the
+  // metrics. Any other photo the run rejected stays rejected: this route takes back only the rule that changed.
+  function poorBack(x, j) {
+    if (!x || x.code !== 'r' || !j || j.q !== 1) return null;
+    const s = autoSure(j);
+    return s && s.keep === 'add' ? {...s, back: true} : null;
+  }
 
   // ---- Fish curation (curation.json "fish") ----
   // The fish choices live under one key, with the coral key names inside: add {f: species id} (in play for that species),
@@ -1943,13 +1949,13 @@
   // Objective metrics as a sanity flag (tools/photo_metrics.py, data/metrics.json [sharp, peak, px, cast]): a sure judgment
   // they contradict goes to the admin instead of being applied. Never a decision on their own: they only ever stop one.
   // Measured on 133 photos he rated: size tells Poor apart (AUC 0.90), sharpness at 960 px hardly does (AUC 0.4-0.6), so
-  // only the extremes count. ref = {lo, hi}: 5th and 95th percentiles of sharp over the candidates measured.
+  // only the extremes count. ref = {lo, hi}: 5th and 95th percentiles of sharp over the candidates measured. A Good add
+  // is checked; a Poor one is not: Poor is a difficulty, never a gate (rule P3), so a wrong Poor costs no photo.
   function metFlag(s, j, m, ref) {
     if (!s || !Array.isArray(m)) return null;
     const [sharp, , px] = m;
     if (s.keep === 'add' && j.q === 3 && px < 1000) return `small for Good (${px} px)`;
     if (s.keep === 'add' && j.q === 3 && ref && sharp < ref.lo) return 'soft for Good';
-    if (s.why === 'poor' && ref && sharp > ref.hi && px >= 1000) return 'sharp for Poor';
     return null;
   }
   // Percentile of a value in a sorted list (0-100), for the evidence line.
@@ -1981,6 +1987,7 @@
     SURE_EXCEPT,
     autoSure,
     autoTake,
+    poorBack,
     cellRoom,
     covObs,
     treeAfter,
