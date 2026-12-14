@@ -307,7 +307,9 @@ aim: real diversity of colonies and views, so the players learn the genus, not t
    reasons to reject: watermarks, logos, date stamps, extended tentacles.
 3. `python3 tools/judging_cand.py --check <Genus>` until it passes, then `python3 tools/judging_cand.py` imports
    every passing genus into `data/suggest.json` `"cand"` (admin only: players never download it). Commit only
-   `judging/cand/*.json` and `data/suggest.json`.
+   `judging/cand/*.json` and `data/suggest.json`. Judgments of candidates added, rejected or excluded since stay in the
+   file as history, and the `best` of an observation and view may be one of them; `python3 tools/judging_cand.py --check --backlog`
+   (every genus, candidates not judged yet a warning) runs in CI.
 
 ### What happens to a sure judgment (auto-sort)
 

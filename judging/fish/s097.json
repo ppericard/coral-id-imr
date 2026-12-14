@@ -225,6 +225,14 @@
     0.75,
     0.7
    ]
+  },
+  "fish-s097-cand-773104769": {
+   "code": "p1g2sl13",
+   "keep": "best"
+  },
+  "fish-s097-cand-773104760": {
+   "code": "p1g2ml13",
+   "keep": "dup"
   }
  }
 }

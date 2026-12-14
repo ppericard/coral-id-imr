@@ -231,6 +231,24 @@
   "fish-s008-cand-306290318": {
    "code": "t1d1bl11",
    "keep": "best"
+  },
+  "fish-s008-cand-773104538": {
+   "code": "p1g0sl14",
+   "keep": "best",
+   "bb": [
+    0.25,
+    0.25,
+    0.75,
+    0.8
+   ]
+  },
+  "fish-s008-cand-773104624": {
+   "code": "p1g0slo3",
+   "keep": "best"
+  },
+  "fish-s008-cand-773104611": {
+   "code": "p1d1slo2",
+   "keep": "alt"
   }
  }
 }
