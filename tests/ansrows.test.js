@@ -265,3 +265,88 @@ test('admin.js leanIn: the lean rows read back, a reply with rows as it is, an u
   // the request asks for it
   assert.match(src, /post\(\{readAnswers: 1, lean: 1,/);
 });
+
+// The short first answer of Players › Activity (REE-411 e; Code.gs answers_ with short, readlog.gs shortRows_): the same
+// rows at the same indexes with only the six columns Activity draws from filled, no player summaries, and fewer cells read
+// from the tab. A request without `short`, or one with `devs`, gets the full log as before (an older admin).
+const SHORT_COLS = [0, 1, 4, 5, 11, 17];
+test('Code.gs readAnswers short: the same rows at the columns Activity draws from, null elsewhere, 18 values, no players', () => {
+  const s = sheetOf(synthLog(2000, 11)),
+    full = JSON.parse(s.read({})),
+    sh = JSON.parse(s.read({short: 1})),
+    lean = JSON.parse(s.read({short: 1, lean: 1}));
+  assert.strictEqual(sh.short, 1, 'the reply says it is the short form');
+  assert.ok(!('short' in full), 'the full reply never says it');
+  assert.strictEqual(sh.rows.length, full.rows.length, 'the same answers in the same order');
+  assert.ok(
+    sh.rows.length > 1500 && full.rows.some(r => r[17] === 'fish') && full.rows.some(r => r[11] === 1) && full.rows.some(r => r[11] === 2)
+  );
+  sh.rows.forEach((r, i) => {
+    assert.strictEqual(r.length, 18);
+    r.forEach((v, j) => assert.strictEqual(v, SHORT_COLS.includes(j) ? full.rows[i][j] : null, `row ${i} column ${j}`));
+  });
+  assert.deepStrictEqual(sh.players, {}, 'no progress cell is read');
+  const {rows, players, short, ...restS} = sh,
+    {rows: r2, players: p2, ...restF} = full;
+  assert.deepStrictEqual(restS, restF, 'me, roster, excluded ids and version as the full reply');
+  // lean: the same rows through rowsPack, and much smaller than the full log's lean form
+  assert.ok(!('rows' in lean) && lean.short === 1);
+  assert.strictEqual(JSON.stringify(C.rowsUnpack(copy(lean.lean))), JSON.stringify(sh.rows));
+  const leanFull = s.read({lean: 1}),
+    leanShort = s.read({short: 1, lean: 1}),
+    gz = t => zlib.gzipSync(t).length;
+  assert.ok(leanShort.length < 0.25 * leanFull.length, `${leanShort.length} of ${leanFull.length} bytes`);
+  assert.ok(gz(leanShort) < 0.5 * gz(leanFull), `${gz(leanShort)} of ${gz(leanFull)} bytes gzipped`);
+});
+
+test('Code.gs readAnswers short: an older admin and a read with devices get the full log; the tab is read in 7 columns', () => {
+  const s = sheetOf(synthLog(300, 5)),
+    full = JSON.parse(s.read({})),
+    devs = JSON.parse(s.read({short: 1, devs: 1}));
+  assert.ok(!('short' in devs) && devs.rows.length === full.rows.length && devs.rows.every(r => r.length === 26), 'devs: the full form');
+  assert.ok(
+    JSON.parse(s.read({short: 0})).rows.every(r => r.length === 24),
+    'short: 0 is no request for it'
+  );
+  assert.ok(Object.keys(full.players).length > 0, 'the full reply still has the players');
+  // the cells read from the Answers tab: 7 of its columns, against every column before Context
+  const A = s.s.sheets.Answers,
+    get = A.getRange,
+    seen = [];
+  A.getRange = (r, c, nr = 1, nc = 1) => (r === 2 && seen.push([c, nc]), get(r, c, nr, nc));
+  s.read({short: 1});
+  assert.deepStrictEqual(seen, [
+    [1, 6],
+    [18, 1]
+  ]);
+  seen.length = 0;
+  s.read({});
+  assert.deepStrictEqual(seen, [[1, vm.runInContext('READ_W', s.s.ctx)]]);
+});
+
+test('Code.gs readAnswers short: a surprise card, a row without a player, a narrow tab, one row and none', () => {
+  const s = sheetOf(synthLog(60, 3)),
+    A = s.s.sheets.Answers.rows;
+  A.push(Object.assign([...A[1]], {5: 'wink'}), ['', new Date(), 'Acropora']);
+  const both = () => {
+    const f = JSON.parse(s.read({})),
+      h = JSON.parse(s.read({short: 1}));
+    assert.deepStrictEqual(
+      h.rows.map(r => SHORT_COLS.map(j => r[j])),
+      f.rows.map(r => SHORT_COLS.map(j => r[j]))
+    );
+    return h.rows;
+  };
+  assert.ok(both().length > 50);
+  // a subject cell left blank reads as the first subject's (core.js rowSubject), in both
+  A[2][17] = '';
+  assert.strictEqual(both()[1][17], 'coral');
+  // a tab narrower than its Subject column: the short read never asks past the grid
+  s.s.sheets.Answers.maxCols = 12;
+  assert.ok(both().every(r => r[17] === 'coral'));
+  s.s.sheets.Answers.maxCols = Infinity;
+  A.splice(2);
+  assert.strictEqual(both().length, 1);
+  A.splice(1);
+  assert.deepStrictEqual(both(), []);
+});

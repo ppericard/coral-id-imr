@@ -964,6 +964,51 @@ test('Gap, corals: the projected colonies of every genus x view are the real gam
   Object.keys(stat).forEach(k => assert.ok(stat[k] > 0, `the random drafts exercise ${k}: ${JSON.stringify(stat)}`));
 });
 
+test('autoRun: a Poor photo the run set aside comes back into play, projected by the Gap; his own and other rejects stay', () => {
+  const g = (wide = []) => ({x: false, levels: 3, views: {wide, medium: [], macro: []}, more: {wide: [], medium: [], macro: []}}),
+    poor = (f, j = {}) => ({f, o: 'o-' + f, loc: 'dauin', j: {k: 'best', v: 'wide', q: 1, fm: 'B', ...j}}),
+    names = ['back', 'undone', 'touched', 'his', 'dup', 'fair'],
+    fx = (cap, wide) => ({
+      gen: {G: g(wide)},
+      cand: {G: [poor('back'), poor('undone'), poor('touched'), poor('his'), poor('dup', {k: 'dup'}), poor('fair', {q: 2})]},
+      caps: {G: cap},
+      draft: {
+        genera: {},
+        seen: Object.fromEntries(names.map(f => ['cand:' + f, 1])),
+        auto: {'2026-12-01': {back: 'r', undone: '-r', touched: 'r@t5a1kq', dup: 'r', fair: 'r'}}
+      }
+    }),
+    run = F => {
+      const ctx = coralCtx(F);
+      ctx.DRAFT = clone(F.draft);
+      ctx.memoReset();
+      const after = ctx.covAfter()('G', 'wide'),
+        R = plain(ctx.autoRun());
+      ctx.memoReset();
+      return {ctx, D: plain(ctx.DRAFT), R, after, now: ctx.covOf('G', 'wide').cap};
+    };
+  let {D, R, after, now} = run(fx(8));
+  assert.deepStrictEqual(D.genera.G.add, {back: 'wide'}, 'only the Poor photo the run had set aside comes back');
+  assert.deepStrictEqual(
+    Object.keys(D.seen).sort(),
+    names
+      .filter(f => f !== 'back')
+      .map(f => 'cand:' + f)
+      .sort()
+  );
+  const today = Object.keys(D.auto).find(d => d !== '2026-12-01');
+  assert.deepStrictEqual(D.auto[today], {back: 'aw1B'}, "logged as the run's add, on today's map");
+  assert.strictEqual(D.auto['2026-12-01'].back, 'r', 'its reject stays in the log, before its add');
+  assert.strictEqual(D.quality.back, 1, 'its quality written, Poor');
+  assert.deepStrictEqual([R.add, R.back, R.check], [1, 1, 0], 'one add, brought back, no Check');
+  assert.deepStrictEqual([after, now], [1, 1], 'the Gap projected it as the run adds it');
+  // A full cell: it stays set aside until a later load finds room.
+  ({D, R} = run(fx(1, [{f: 'w1', o: 'ow1'}])));
+  assert.ok(!(D.genera.G || {}).add, 'no room: not added');
+  assert.strictEqual(D.seen['cand:back'], 1, 'still set aside');
+  assert.strictEqual(R.full, 1);
+});
+
 const xSrc = () => block(ADMIN, '// cov extra: begin', '// cov extra: end', {file: 'admin.js'});
 
 test('the shared renderer: three sortable headers, three cells', () => {
