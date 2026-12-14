@@ -1,6 +1,6 @@
 function reports_(token){
   if (!gate_(token, 'players', 'readReports')) return {ok: false, error: 'token'};
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reports'), key = {}; Object.keys(WHY).forEach(k => key[WHY[k]] = k);
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reports'), key = {}; Object.keys(WHY).forEach(k => CORE_.SUBJECTS.forEach(S => key[whyText_(k, S)] = k));  // every subject's words (REE-533)
   if (!sh || sh.getLastRow() < 2) return {ok: true, rows: []};
   // verified 2 = the reporter is an archived record (Players › Archived), so the Inbox says so without the player list.
   const arch = archivedSet_();
