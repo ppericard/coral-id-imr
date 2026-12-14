@@ -7521,13 +7521,13 @@ const JKT = {
   alt: 'another angle of its observation',
   dup: 'near-duplicate of another photo of its observation'
 };
-// Set aside by the pre-sort (no sorting by hand of the obvious): a candidate the judging agent found unusable (no coral,
-// aquarium, museum specimen or label, drawing, hand over the frame…), a comparison image, a near-duplicate of another
-// photo of its observation (candidate or live), a photo of several corals or a Poor one (rules learnt from 85 photos the
-// admin rejected, judging/BRIEF.md), without any doubt (no `unsure`), no longer comes up; a count and a Show link keep
-// them reachable. Same rule as tools/excluded.py set_aside: keep both identical.
-const aside = p =>
-  !!(p.j && (p.j.g === 'exclude' || p.j.g === 'cmp' || p.j.k === 'dup' || p.j.m || p.j.q === 1) && !(p.j.u && p.j.u.length));
+// Set aside by the pre-sort (no sorting by hand of the obvious): a candidate the sure rule excludes or rejects
+// (autosort.js photoSure, through autoSure), or a comparison image it is sure of, no longer comes up; a count and a Show
+// link keep them reachable. tools/excluded.py set_aside is still a Python copy (tests/onehome.test.js lists it).
+const aside = p => {
+  const s = p.j && autoSure(p.j);
+  return !!(s ? s.keep !== 'add' : p.j && p.j.g === 'cmp' && !(p.j.u && p.j.u.length));
+};
 const jLine = p => {
   const j = p.j;
   if (!j) return '';

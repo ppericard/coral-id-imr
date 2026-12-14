@@ -60,14 +60,6 @@
   const autoCheck = f => fnv('check|' + f) % AUTO.every === 0;
   const fL = v => (v || '').replace(/[pn]/g, '');
 
-  // What the judging pass is sure of for one candidate (data/suggest.json "cand" entry j), or null when it is the admin's:
-  // - any field in `u` (unsure): his;
-  // - `exclude` (unusable): excluded, as his ×;
-  // - another genus or a comparison image: his call (a sure comparison image stays set aside, admin.js aside);
-  // - a near-duplicate, several corals or Poor: rejected, as his ✕ Reject (judging/BRIEF.md);
-  // - the best photo of its observation in its view, Fair or Good, with a view and a growth form: added to that view
-  //   with that quality, form and suggested crop;
-  // - another angle (alt): his (an extra angle of a colony already offered is an editorial choice).
   // The coral judging pass reads what it sees, never the photo's genus (visual criteria only: Pierre, 2026-11-04 for the
   // fish and the sea slugs; 2026-12-09 for the corals, judging/BRIEF.md). data/suggest.json as the admin reads it, without
   // any identity judgement an older pass left: a candidate's or a photo's "another genus" (g / genus other than exclude or
@@ -100,15 +92,6 @@
       if (e.genus || e.view || e.multi) photo[f] = e;
     });
     return {...S, ...(S.cand ? {cand} : {}), ...(S.photo ? {photo} : {})};
-  }
-  function autoSure(j) {
-    if (!j || (j.u && j.u.length)) return null;
-    if (j.g === 'exclude') return {keep: 'exclude'};
-    if (j.g) return null;
-    if (j.k === 'dup' || j.m || j.q === 1) return {keep: 'reject', why: j.k === 'dup' ? 'dup' : j.m ? 'multi' : 'poor'};
-    if (j.k === 'best' && V1[j.v] && (j.q === 2 || j.q === 3) && j.fm)
-      return {keep: 'add', view: j.v, quality: j.q, form: j.fm, crop: j.c || null};
-    return null;
   }
   // One coral candidate as the auto-sort takes it (admin.js autoPlan, for autoRun and the coverage's Gap column): its sure
   // decision (autoSure), or null. Not taken: a photo the admin sent here from another genus (from), one not judged, one
@@ -174,39 +157,102 @@
     return {dauin: d.size, own: o.size, ownIn: (play || []).filter(p => p && p.own).length};
   }
 
-  // The fish candidate pre-sort's sure decision (data/suggest.json "fish" entry j, tools/judging_fish.py), or null when it is
-  // the admin's. Same shape as autoSure, so the fish candidates go the same path (autoRun, the "auto" log, Checks).
-  // j.jt is the rubric's visual code (judging/FISH.md: view, whole, light, colour loss, clarity, size, count, flags; the
-  // same tags as fish-photos.json jt), j.e the ease 1-5, j.k best / alt / dup within the observation, j.ph an IMR sex or
-  // colour phase, j.c a crop. Visual criteria only: the species is the iNaturalist experts' identification.
-  // - any field in `u` (unsure): the admin's;
-  // - a near-duplicate: rejected;
-  // - the subject not obvious (count x), other species one could take for it at the game's rank (count k: rule P3) or
-  //   out of the water, a photo of a screen or a video capture (flag a, judging/FISH.md): rejected;
-  // - other species in view, not sorted yet (count m): his, never added; other species with no risk of confusion (count
-  //   o): added like one fish. The counts it may add are core.js TREE_COUNT.play, as tools/fish_game.py judged_sure.
-  // - best or alt with its tags and ease: added (Poor-looking photos too: they stand in for SVS video frames).
-  // tools/fetch_fish.py sure_out mirrors the rejects. Flags after the seven tags: j c a w typed by the judge (w: a
-  // watermark or text, which only Home skips), p (phase) and r (a reference photo) added by the tool. The sea slugs'
-  // rubric (judging/SEASLUG.md) adds the view v (ventral) and the flag f (rhinophores or gills hidden), accepted too.
+  // ---- The sure rule: one home for every subject (rules S1 and W12: one engine, one module per rule) ----
+  // What the judging pass is sure of for one judgement j of subject S's candidates (data/suggest.json), or null when the
+  // photo is the admin's: {keep: 'add', ...the fields the add writes}, {keep: 'reject', why} (as his ✕ Reject) or
+  // {keep: 'exclude'} (as his ×). One mechanism, the same steps in the same order for every subject:
+  //  1. a doubt that weighs on the photo itself: his;
+  //  2. set aside for what the frame shows, first of all;
+  //  3. his by what the record names;
+  //  4. a near-duplicate of another photo of its observation (dup): rejected;
+  //  5. a record the rule cannot read: his;
+  //  6. rejected for what the frame shows;
+  //  7. a count no automatic route puts in play: his;
+  //  8. the best photo of its observation, or another zoom, framing, angle or pose of it (alt: what is not a duplicate,
+  //     docs/decisions/2026-11-24-what-a-duplicate-is.md), with the fields its add writes: added;
+  //  9. anything else: his.
+  // Visual criteria only: the unit is the identifiers' (visualOnly drops any identity judgement an older pass left).
+  // What differs by subject is the judgement's record (SURE_REC, by the subject's shape: the corals' flat record, the tree
+  // subjects' rubric code) and the named exceptions (SURE_EXCEPT), each with its reason and a test (tests/sure.test.js).
+  // The tree subjects' rubric (judging/FISH.md, judging/SEASLUG.md): the seven tags (view, whole, light, colour loss,
+  // clarity, size, count) and the flags after them: j c a w typed by the judge (w: a watermark or text, which only Home
+  // skips), p (phase) and r (a reference photo) added by the tool; the sea slugs' rubric adds the view v (ventral) and the
+  // flag f (rhinophores or gills hidden).
   const TREE_TAGS = /^[pohtdv][01][gdn][0-3][smb][lms][1smxok][jcawprf]*$/;
   // The doubts that weigh on the photo itself: every unsure field but the fish's box (bb), whose doubt only withholds the
   // photo's tile (tools/fish_game.py unsure, box_of).
   const treeUnsure = j => ((j && j.u) || []).filter(x => x !== 'bb');
-  function treeSure(j) {
-    if (!j || treeUnsure(j).length) return null;
-    // An egg mass (the sea slugs' egg rule, judging/SEASLUG.md: {egg: 1}, never a code): never a candidate, set aside as
-    // a near-duplicate is (tools/seaslug_game.py sure never puts one in play). The fish's judgements carry no egg.
-    if (j.egg) return {keep: 'reject', why: 'egg'};
+  const SURE_REC = {
+    // The corals' record (data/suggest.json "cand": {v, q, k, fm, m, g, c, u, n}; judging/BRIEF.md).
+    flat: {
+      doubt: j => !!(j.u && j.u.length),
+      // unusable (no coral, an aquarium, a museum specimen or label, a drawing, a hand over the frame): excluded
+      aside: j => (j.g === 'exclude' ? {keep: 'exclude'} : null),
+      // a comparison image (admin.js aside keeps a sure one set aside) or another genus an older pass left
+      his: j => !!j.g,
+      reads: () => true,
+      reject: j => (j.m ? 'multi' : null),
+      plays: () => true,
+      // added to its view with its quality, growth form and suggested crop
+      add: j => (V1[j.v] && j.q >= 1 && j.q <= 3 && j.fm ? {keep: 'add', view: j.v, quality: j.q, form: j.fm, crop: j.c || null} : null)
+    },
+    // The fish's and the sea slugs' record (data/suggest.json "fish", "seaslug": {jt, e, k, ph, c, bb, u}, or {egg}).
+    tree: {
+      doubt: j => treeUnsure(j).length > 0,
+      // an egg mass (the sea slugs' egg rule, judging/SEASLUG.md): never a candidate; the fish's judgements carry no egg
+      aside: j => (j.egg ? {keep: 'reject', why: 'egg'} : null),
+      his: () => false,
+      reads: j => TREE_TAGS.test(j.jt || '') && j.e >= 1 && j.e <= 5,
+      // the subject not obvious (count x), other species one could take for it at the game's rank (count k: rule P3), out of
+      // the water, a photo of a screen or a video capture (flag a)
+      reject: j => (j.jt[6] === 'x' ? 'unclear' : j.jt[6] === 'k' ? 'other species' : j.jt.slice(7).includes('a') ? 'out of water' : null),
+      // other species in view not sorted yet (count m) is his; the counts that play: core.js TREE_COUNT.play
+      plays: j => TREE_COUNT.play.includes(j.jt[6]),
+      // added with its tags, ease (any 1-5: the ease is the photo's prior difficulty), phase and suggested crop
+      add: j => ({keep: 'add', tags: j.jt, ease: j.e, phase: j.ph || null, crop: j.c || null})
+    }
+  };
+  const recOf = S => (S && S.flat ? 'flat' : 'tree');
+  // The named exceptions to the shared steps (rule S1): each names the subjects it applies to (on), the step it changes
+  // (reject at step 6, his at step 8), its reason and its source. tests/sure.test.js lists them and shows each one bites.
+  const SURE_EXCEPT = [
+    {
+      name: 'poorOut',
+      on: S => !!S.flat,
+      // step 6: a Poor coral photo is rejected; the tree subjects' low-ease photos are added
+      reject: j => (j.q === 1 ? 'poor' : null),
+      reason:
+        "judging/BRIEF.md's reading of photos Pierre rejected by hand, not his words; rule P3 has Poor photos in the games (REE-422 (3) removes it)"
+    },
+    {
+      name: 'altHis',
+      on: S => !!S.flat,
+      // step 8: a coral alt waits for Pierre; the tree subjects' alt is added like a best
+      his: j => j.k === 'alt',
+      reason:
+        "a comment of the first coral auto-sort, on no decision of Pierre's; docs/decisions/2026-11-24-what-a-duplicate-is.md has an alt enter on every subject (REE-422 (2) removes it)"
+    }
+  ];
+  function photoSure(S, j, except = SURE_EXCEPT) {
+    const R = SURE_REC[recOf(S)],
+      X = except.filter(x => x.on(S || {}));
+    if (!j || R.doubt(j)) return null;
+    const set = R.aside(j);
+    if (set) return set;
+    if (R.his(j)) return null;
     if (j.k === 'dup') return {keep: 'reject', why: 'dup'};
-    if (!TREE_TAGS.test(j.jt || '') || !(j.e >= 1 && j.e <= 5)) return null;
-    if (j.jt[6] === 'x') return {keep: 'reject', why: 'unclear'};
-    if (j.jt[6] === 'k') return {keep: 'reject', why: 'other species'};
-    if (j.jt.slice(7).includes('a')) return {keep: 'reject', why: 'out of water'};
-    if (!TREE_COUNT.play.includes(j.jt[6])) return null;
-    if (j.k === 'best' || j.k === 'alt') return {keep: 'add', tags: j.jt, ease: j.e, phase: j.ph || null, crop: j.c || null};
-    return null;
+    if (!R.reads(j)) return null;
+    const why = R.reject(j) || X.reduce((w, x) => w || (x.reject ? x.reject(j) : null), null);
+    if (why) return {keep: 'reject', why};
+    if (!R.plays(j)) return null;
+    if (!(j.k === 'best' || j.k === 'alt') || X.some(x => x.his && x.his(j))) return null;
+    return R.add(j);
   }
+  // Each shape's reader, for the callers that hold one shape's judgements: the corals' (autoRun, the Gap, admin.js aside)
+  // and the tree subjects' (treeRun, the routes back and out, the queues). Both are photoSure itself.
+  const shaped = flat => (C.SUBJECTS || []).find(S => !!S.flat === flat) || {flat};
+  const autoSure = j => photoSure(shaped(true), j),
+    treeSure = j => photoSure(shaped(false), j);
 
   // ---- Fish curation (curation.json "fish") ----
   // The fish choices live under one key, with the coral key names inside: add {f: species id} (in play for that species),
@@ -1939,6 +1985,8 @@
     AUTO,
     fnv,
     autoCheck,
+    photoSure,
+    SURE_EXCEPT,
     autoSure,
     autoTake,
     cellRoom,
