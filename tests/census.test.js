@@ -104,6 +104,8 @@ REPLY = {
  W + "AphiaRecordByAphiaID/1010": {"AphiaID": 1010, "phylum": "Rhodophyta"},
  W + "AphiaSourcesByAphiaID/66": [{"use": "basis of record", "reference": "Park B, Kim C. (2017). Phylogeny of Bb and Aa. Journal. 1: 1-9.", "doi": "10.1/abc"}],
  W + "AphiaSourcesByAphiaID/77": [],
+ W + "AphiaRecordByAphiaID/77": {"AphiaID": 77, "phylum": "Cnidaria", "parentNameUsageID": 700},
+ W + "AphiaRecordByAphiaID/700": {"AphiaID": 700, "scientificname": "Bb", "authority": "Park, 2010"},
  W + "AphiaRecordByAphiaID/33": {"AphiaID": 33, "scientificname": "Zz three"},
 }
 `;
@@ -121,6 +123,7 @@ print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
       how: 'revision',
       src: {t: 'Park B, Kim C. (2017). Phylogeny of Bb and Aa. Journal. 1: 1-9.', u: 'https://doi.org/10.1/abc'}
     },
+    {was: 'Aa seven', now: 'Bb seven', y: 2010, how: 'genus'},
     {
       was: 'Zz three',
       now: 'Aa three',
@@ -129,7 +132,33 @@ print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
       src: {t: 'Lee A. (2009). The new genus Aa.', u: 'https://www.marinespecies.org/aphia.php?p=sourcedetails&id=5'}
     }
   ]);
-  assert.strictEqual(r.und, 2, 'Aa two (a catalogue only, described 1850: undated) and Aa seven (no source): only counted');
+  assert.strictEqual(r.und, 1, 'Aa two (a catalogue only, described 1850: undated): only counted');
+});
+
+// Codex review of #1959: a move out of a genus into one established since 2000 is dated by that genus's year, in or out
+// of the app (Aa seven, described 1930, moved to Bb, established 2010).
+test('census_genus: a move out into a genus established since 2000 is dated by the new genus, with no source', () => {
+  const r = py(`${REPLY}
+print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
+  assert.ok(r.moves.some(m => m.was === 'Aa seven' && m.how === 'genus' && m.y === 2010));
+});
+
+// Codex review of #1959: WoRMS may not give a species' original name (no originalNameUsageID); the move keeps `was` null and
+// neither the build nor the check stops on it.
+test('a move whose original name WoRMS does not give has no was, and the build and the check go on', () => {
+  const r = py(`${REPLY}
+for k in KIDS:
+    if k["AphiaID"] == 3:
+        k["originalNameUsageID"] = None
+census = X.census_genus(lambda u: REPLY[u], 100, "Aa")
+sec = X.build_census({"genera": lambda: ["Aa"]}, {"gen": {"Aa": {"id": 100}}}, lambda u: REPLY[u], None)
+lin = {"gen": {"Aa": {"id": 100}}}
+sec["since"] = 2000
+print(json.dumps({"moves": census["moves"], "built": sec["gen"]["Aa"]["moves"], "problems": X.census_problems(sec, ["Aa"], lin)}))`);
+  const m = r.moves.find(x => x.now === 'Aa three');
+  assert.ok(m && m.was === null, 'the move is kept, its original name unknown');
+  assert.deepStrictEqual(r.built, r.moves);
+  assert.deepStrictEqual(r.problems, []);
 });
 
 test('date_move: a field guide, a first record or a regional list is not the paper that moved a species', () => {
@@ -138,10 +167,14 @@ mk = lambda t: [{"use": "basis of record", "reference": t}]
 print(json.dumps({"guide": X.date_move(mk("Gosliner T. et al. (2023). Southern African Sea Slugs. Southern Underwater Research Group."), 2000),
   "record": X.date_move(mk("Sabour W. (2023). First record of the Rosy goatfish in the sea."), 2000),
   "guide2": X.date_move(mk("Gosliner T. (2018). Nudibranch & sea slug identification: Indo-Pacific."), 2000),
+  "occurrence": X.date_move(mk("Cabebe R. (2023). Two new records of moray eels representing genera Gymnothorax and Strophidon from the Philippines."), 2000),
+  "distribution": X.date_move(mk("Lee B. (2015). Phylogeography and distribution of the genus Aa."), 2000),
   "revision": X.date_move(mk("Pola M. (2006). Taxonomic revision and phylogenetic analysis of Tambja."), 1990)}))`);
   assert.strictEqual(r.guide[1], 'described');
   assert.strictEqual(r.record[1], 'described');
   assert.strictEqual(r.guide2[1], 'described');
+  assert.strictEqual(r.occurrence[1], 'described', 'Codex review of #1959: "genera" in a record of occurrence is no revision');
+  assert.strictEqual(r.distribution[1], 'described');
   assert.deepStrictEqual(r.revision.slice(0, 2), [2006, 'revision']);
 });
 
@@ -154,7 +187,7 @@ def get(u):
     return REPLY[u]
 a = X.census_genus(get, 100, "Aa")
 print(json.dumps({"moves": [m["now"] for m in a["moves"]], "asked": len(asked)}))`);
-  assert.deepStrictEqual(r.moves, ['Bb six']);
+  assert.deepStrictEqual(r.moves, ['Bb six', 'Bb seven']);
 });
 
 test('build_census: one move has one date in both genera, the exact one over a lower bound, and a hand-kept verified move is added', () => {

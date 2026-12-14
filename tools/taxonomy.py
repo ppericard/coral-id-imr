@@ -1037,7 +1037,8 @@ YEAR = re.compile(r"(?<!\d)(1[5-9]\d\d|20\d\d)(?!\d)")
 # A source that lists names is not the paper that moved one: WoRMS often cites a catalogue as the "basis of record".
 CATALOGUE = re.compile(r"catalog|checklist|check-list|check list|list of|nomenclator|classification and|fishbase|database|"
                        r"register|species of the world|annotated|inventory|compendium|world list|guide|atlas|handbook|"
-                       r"algaebase|electronic publication|corals of the world|eponym|identification:|systematic index|sea slugs", re.I)
+                       r"algaebase|electronic publication|corals of the world|eponym|identification:|systematic index|sea slugs|"
+                       r"new records?\b|first records?\b|records? of\b|occurrences?\b|distribution|range extension", re.I)
 # What a paper that moved species is called. WoRMS's "basis of record" is also a field guide, a first record, a diet study:
 # a title with none of these words is not taken for the move (the first run, 2026-12-14, dated 362 sea-slug moves by
 # guides and regional lists). The title is the only text WoRMS gives; a hit is reported to be read, never trusted.
@@ -1058,6 +1059,12 @@ def authority_year(a):
 def recombined(a):
     """An authority in parentheses: the species was described in another genus (zoological convention)."""
     return (a or "").strip().startswith("(")
+
+
+def genus_of(name):
+    """The first word of a name, None for an unknown one (a move whose original name WoRMS does not give has `was` None)."""
+    w = (name or "").split()
+    return w[0] if w else None
 
 
 def source_year(s):
@@ -1145,11 +1152,21 @@ def census_genus(get, gid, name):
             continue
         if epithet(norm(x["scientificname"])) != epithet(norm(x["valid_name"])):
             continue  # another epithet: a synonym of another species, not a move
-        d = dated(x["valid_AphiaID"], authority_year(x.get("valid_authority") or x.get("authority")))
+        y0 = authority_year(x.get("valid_authority") or x.get("authority"))
+        d = dated(x["valid_AphiaID"], y0)
+        vr = None
+        if d is None or d[1] in ("described", "genus"):
+            # no source dates it: the year its new genus was established is a bound (a species cannot move into a genus
+            # before it exists), as for a move in; the genus is the parent of the accepted record, in or out of the app
+            vr = get(f"{WORMS}AphiaRecordByAphiaID/{x['valid_AphiaID']}") or {}
+            gr = get(f"{WORMS}AphiaRecordByAphiaID/{vr['parentNameUsageID']}") if vr.get("parentNameUsageID") else None
+            yg2 = authority_year((gr or {}).get("authority"))
+            if yg2:
+                d = dated(x["valid_AphiaID"], y0, yg2)
         if d is None:
             und += 1
         elif d[0] >= CENSUS_SINCE:
-            if (get(f"{WORMS}AphiaRecordByAphiaID/{x['valid_AphiaID']}") or {}).get("phylum") != x.get("phylum"):
+            if (vr or get(f"{WORMS}AphiaRecordByAphiaID/{x['valid_AphiaID']}") or {}).get("phylum") != x.get("phylum"):
                 continue  # an old name of the genus that is now an alga or a snail (Millepora, Astrea): not a move of this subject
             m = {"was": x["scientificname"], "now": x["valid_name"], "y": d[0], "how": d[1]}
             if d[2]:
@@ -1186,7 +1203,7 @@ def build_census(spec, lin, get, prev=None):
     for n, c in now.items():
         mine = {(m.get("was"), m["now"]): m for m in c["moves"]}
         for k, m in best_of.items():
-            if n in {(m.get("was") or "").split()[0], m["now"].split()[0]} and mine.get(k) != m:
+            if n in {genus_of(m.get("was")), genus_of(m["now"])} and mine.get(k) != m:
                 if k not in mine and c.get("und"):
                     c["und"] -= 1
                     if not c["und"]:
@@ -1232,7 +1249,7 @@ def move_problems(moves, genus):
             errs.append(f"{at}move {m['now']}: year {m['y']!r} or how {m['how']!r}")
         elif (m["how"] not in ("described", "genus") or not genus) and not (m.get("src") or {}).get("t"):
             errs.append(f"{at}move {m['now']} has no source")
-        elif genus and genus not in (m["now"].split()[0], (m.get("was") or "").split()[0]):
+        elif genus and genus not in (genus_of(m["now"]), genus_of(m.get("was"))):
             errs.append(f"{at}move {m.get('was')} -> {m['now']} is not of this genus")
     return errs
 
