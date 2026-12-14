@@ -1671,6 +1671,28 @@ function status() {
   const m = MEMO['status|'] && MEMO['status|'].saved === SAVED ? MEMO['status|'] : (MEMO['status|'] = {saved: SAVED, ...status0()});
   statusDraw(m);
 }
+// status() after the page is drawn, at idle (REE-411 b): the header's numbers (the draft's changes for Publish, the suggestions,
+// the cells over the cap: 0.2-0.3 s on a phone at CPU x4, with the draft's comparison) are not what Players › Activity's first
+// draw waits for. The tabs come at once (from the numbers last computed, else without them), the numbers at idle, one run
+// however many draws came before it. Why status0 runs again in a load (measured twice on a made-up draft: the first draw,
+// then once the suggestions are laid): sugLoad's laying empties the whole MEMO (memoReset, then status()), the header's
+// suggestion count among it, and the draft is compared again from scratch. It is off the first draw now.
+let STATUS_IDLE = false;
+function statusIdle() {
+  const m = MEMO['status|'];
+  if (m) statusDraw(m);
+  else {
+    navs(0);
+    fitModes();
+  }
+  if (STATUS_IDLE) return;
+  STATUS_IDLE = true;
+  const go = () => {
+    STATUS_IDLE = false;
+    status();
+  };
+  'requestIdleCallback' in window ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 100);
+}
 // The button's state and its title read the one difference Publish's review lists (pubParts, REE-415): on, the published
 // file would change; parts, those changes in words (admin-publish-pure.js pubNames), key order never counted.
 function status0() {
@@ -10840,6 +10862,10 @@ function renderKcov() {
 // player (same scale: a player whose level equals a photo's difficulty gets it right about half the time beyond
 // chance). The views of Activity, Photo stats, To do › Health and the live Analyses views (LIVE_STATS); their tab and view switch are in #subnav (navs()).
 let ANS = null,
+  // Players › Activity draws from the answer log before the photo ratings are in (loadStats first): ANS_EARLY, the log as
+  // read, is what ANS becomes once they are. Only Activity reads it (ansNow); every other page waits for ANS (the log and
+  // the ratings). logWait(): a promise kept until a log, early or complete, is in.
+  ANS_EARLY = null,
   RAS = {},
   GD = {}, // the genus offsets of the hierarchical photo Elo (?stats=1 gd): {genus: [offset, weighed answers]}
   SMEM = memOf(null),
@@ -10852,10 +10878,31 @@ let ANS = null,
 // render, sort or filter click (the log keeps growing). ANS is
 // replaced, never changed in place, whenever the log is loaded again.
 let ANS_MEMO = {a: null, m: {}};
+// The log a page draws from: ANS, else, on Players › Activity alone, the log read before the ratings (ANS_EARLY: the same
+// object once they are in). No other page ever sees it.
+const ansNow = () => ANS || (cur === 'players/activity' ? ANS_EARLY : null);
+// What is computed from the early log (before the ratings) is kept apart: a number that needs the ratings is never kept
+// from a time they were missing.
+let EARLY_MEMO = {a: null, m: {}};
 const ofAns = (k, fn) => {
+  if (!ANS) {
+    if (EARLY_MEMO.a !== ANS_EARLY) EARLY_MEMO = {a: ANS_EARLY, m: {}};
+    return k in EARLY_MEMO.m ? EARLY_MEMO.m[k] : (EARLY_MEMO.m[k] = fn());
+  }
   if (ANS_MEMO.a !== ANS) ANS_MEMO = {a: ANS, m: {}};
   return k in ANS_MEMO.m ? ANS_MEMO.m[k] : (ANS_MEMO.m[k] = fn());
 };
+const LOG_WAIT = [],
+  RATINGS_WAIT = []; // the ratings' read, held back until Activity's first draw is out (loadStats first)
+// Once let go (Activity has drawn, or another page asked for the log or the ratings) it stays so: a log that comes in after
+// that asks for the ratings at once.
+let RATINGS_FREE = false;
+const ratingsGo = () => {
+  RATINGS_FREE = true;
+  RATINGS_WAIT.splice(0).forEach(f => f());
+};
+const logIn = () => LOG_WAIT.splice(0).forEach(f => f());
+const logWait = () => new Promise(f => (ANS || ANS_EARLY ? f() : LOG_WAIT.push(f)));
 // Reads of the sync sheet, one per kind on its way at a time (never the whole answer log three times at once, each
 // render before the first reply starting another): sheetRead(k, go) gives the read k on its way, or starts it with
 // go(fresh), whose reply is used only while fresh() (the read was not dropped since).
@@ -10884,6 +10931,7 @@ function sheetAgain(...kinds) {
     sheetDrop(k);
     if (k === 'ans') {
       ANS = null;
+      ANS_EARLY = null;
       // the Cards log is joined to the answer log by device: a delete or merge that leaves the answers leaves its join
       CRD = null;
       sheetDrop('cards');
@@ -10914,7 +10962,7 @@ function sheetEarly(h) {
       : /^players\/list\/(journey|anon)\//.test(h)
         ? ['users', 'ans', 'pages']
         : h === 'players/activity'
-          ? ['users', 'ans']
+          ? ['ans1'] // the log alone: the ratings and the player list follow it (loadStats first, renderStats)
           : h === 'players/visits'
             ? ['pages', 'events', 'ans', 'users']
             : h === 'analyses/learning/stops'
@@ -10936,6 +10984,7 @@ function sheetEarly(h) {
                             : [];
   const go = {
     ans: () => loadStats(),
+    ans1: () => loadStats(false, true),
     ratings: () => loadStats(true),
     users: loadUsers,
     pages: loadPages,
@@ -10962,7 +11011,11 @@ function leanIn(j) {
   delete j.lean;
 }
 // ratingsOnly (Photo stats › Overview): the photo ratings alone (?stats=1), not the whole answer log.
-function loadStats(ratingsOnly) {
+// first (Players › Activity's opening, REE-411 c): the answer log is asked alone, and Activity draws from it (ANS_EARLY) the
+// moment it is in; the photo ratings (and the player list, actUsers) are asked only then, so they neither share the line
+// with the log nor hold the first draw. ANS, the log the other pages read, is still set only once the ratings are in too.
+function loadStats(ratingsOnly, first) {
+  if (!first) ratingsGo(); // any other page asking for the log or the ratings: no more waiting for Activity's first draw
   // The sheet keeps the anonymous-id salt secret and returns the caller's own id (me) for its name and code; the local
   // digest below only matches a very old script.
   const sy = store.get('reefid-account', null) || {},
@@ -10993,27 +11046,30 @@ function loadStats(ratingsOnly) {
   const old = (j, q) => (j && j.error === 'input' ? get(q) : j);
   // The answer log and the photo ratings are two reads, each reused while on its way (sheetRead): a page drawn again
   // before they are in, or another page asking for them, starts no second read.
-  const gs = STATS
-    ? null
-    : sheetRead('stats', fresh =>
-        // The player state's models (?stm=1, core.js STATE_SHEET) in the same chain, for the replays of a subject whose rules
-        // switch it on: the statistics land with them, never before (progOf, stateMissing); never asked while none does.
-        Promise.all([
-          (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn),
-          typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
-        ]).then(([s, m]) => {
-          if (!fresh() || !s) return;
-          // each model's time block only from the script that serves it (core.js stateServed, STATE_TIME_SHEET)
-          SSTM = m && m.ok && m.stm && typeof m.stm === 'object' ? stateServed(m.stm, m.v) : null;
-          STATS = s.ok ? s.photos || {} : {};
-          RAS = s.ok ? s.ras || {} : {};
-          GD = (s.ok && s.gd) || {};
-          // The photo memory offsets and pooled confusions the app plays with (its PMEM, PCONF), for the full replay.
-          SMEM = memOf(s.ok && s.mem);
-          SCONF = (s.ok && s.conf) || {};
-          SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
-        })
-      );
+  const startStats = () =>
+    STATS
+      ? null
+      : sheetRead('stats', fresh =>
+          // The player state's models (?stm=1, core.js STATE_SHEET) in the same chain, for the replays of a subject whose rules
+          // switch it on: the statistics land with them, never before (progOf, stateMissing); never asked while none does.
+          Promise.all([
+            (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn),
+            typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
+          ]).then(([s, m]) => {
+            if (!fresh() || !s) return;
+            // each model's time block only from the script that serves it (core.js stateServed, STATE_TIME_SHEET)
+            SSTM = m && m.ok && m.stm && typeof m.stm === 'object' ? stateServed(m.stm, m.v) : null;
+            STATS = s.ok ? s.photos || {} : {};
+            RAS = s.ok ? s.ras || {} : {};
+            GD = (s.ok && s.gd) || {};
+            // The photo memory offsets and pooled confusions the app plays with (its PMEM, PCONF), for the full replay.
+            SMEM = memOf(s.ok && s.mem);
+            SCONF = (s.ok && s.conf) || {};
+            SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
+          })
+        );
+  // first: the ratings wait for the log (below), the one read in flight until Activity can draw.
+  let gs = first && !ratingsOnly && !STATS ? null : startStats();
   const ga = ratingsOnly
     ? null
     : sheetRead('ans', fresh =>
@@ -11021,22 +11077,37 @@ function loadStats(ratingsOnly) {
           TOKEN
             ? post({readAnswers: 1, lean: 1, ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j => old(j, '?answers=1'))
             : {ok: false, error: 'token'},
-          digest,
-          // The answer log is published with the photo ratings, never before them: the pages that
-          // read it (Health, To do's Health line) take the ratings as read with it.
-          gs
+          digest
         ]).then(([a]) => {
           if (!fresh()) return;
           if (a && a.me) MEID = a.me;
           leanIn(a);
           a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
-          ANS = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
+          const A = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
           // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
           // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
           // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
-          ANS.all = ANS.rows.filter(r => !winkRow(r));
-          ANS.rows = subjRows(ANS.all);
-          ANS.at = Date.now(); // when it was read (Recent sessions: "as of")
+          A.all = A.rows.filter(r => !winkRow(r));
+          A.rows = subjRows(A.all);
+          A.at = Date.now(); // when it was read (Recent sessions: "as of")
+          // The answer log is published with the photo ratings, never before them: the pages that read it (Health, To do's
+          // Health line) take the ratings as read with it. Players › Activity reads the log alone: it draws from it at once
+          // (ANS_EARLY, the same object ANS becomes) and the ratings are asked once it has drawn (ratingsGo), so they never
+          // share the line with what the first draw still waits for.
+          if (!gs && !STATS) {
+            ANS_EARLY = A;
+            logIn();
+            gs = RATINGS_FREE ? startStats() : new Promise(f => RATINGS_WAIT.push(f)).then(startStats);
+          }
+          return Promise.resolve(gs).then(() => {
+            if (!fresh()) return;
+            ANS = A;
+            ANS_EARLY = null;
+            logIn();
+            // An unfolded session's summary waited for the log and the ratings ("…"): drawn again now. Otherwise the page
+            // is as drawn; the live read (liveArm), which needs the complete log, is armed.
+            if (cur === 'players/activity') SOPEN.size ? render() : liveArm();
+          });
         })
       );
   return Promise.all([ga, gs, digest]).then(() => {});
@@ -12880,11 +12951,43 @@ function bindUsers() {
       })
   );
 }
+// The player list asked for Players › Activity once its first draw is out (REE-411 c): the page is drawn again when it is in
+// (Recent sessions names the signed-in players). One ask at a time; a list that cannot be read (USERS {err}) is an answer too.
+let ACT_USERS = false;
+function actUsers() {
+  if (USERS || ACT_USERS) return;
+  ACT_USERS = true;
+  loadUsers().finally(() => {
+    ACT_USERS = false;
+    if (cur === 'players/activity') render();
+  });
+}
 function renderStats() {
-  status();
-  // Activity's Recent sessions and the Heatmap's player picker (admin-heatmap.js) name the signed-in players (USERS); the
-  // other views need the answer log only.
-  const named = (cur === 'players/activity' || cur === 'analyses/difficulty/heatmap') && !USERS;
+  const act = cur === 'players/activity';
+  // Activity's header (its numbers: the draft, the suggestions, the cells over the cap) follows the first draw at idle
+  // (REE-411 b); every other page draws it first, as before.
+  act ? statusIdle() : status();
+  // The Heatmap's player picker (admin-heatmap.js) names the signed-in players (USERS), the other views need the answer log
+  // only. Players › Activity draws from the log alone, as soon as it is in, before the photo ratings and the player list
+  // (its names show "…" until the list lands, actUsers): REE-411 c.
+  if (act) {
+    if (!ansNow()) {
+      $v.innerHTML = '<p class="note">Loading…</p>';
+      loadStats(false, true);
+      logWait().then(() => cur === 'players/activity' && render());
+      return;
+    }
+    statsPlayers();
+    // Drawn: now the player list and the photo ratings, which the draw never waited for (they would share the line with the
+    // reads that did).
+    actUsers();
+    if (!ANS) setTimeout(ratingsGo, 50);
+    // The log is in whole but the ratings are not (↻ or "Leave out" forgot them, sheetAgain('stats')): no read of the log
+    // will ask for them, so ask here; an unfolded session's summary waits for them ("…") and is drawn once they land.
+    else if (!STATS) loadStats(true).then(() => STATS && cur === 'players/activity' && SOPEN.size && render());
+    return;
+  }
+  const named = cur === 'analyses/difficulty/heatmap' && !USERS;
   if (!ANS || named) {
     $v.innerHTML = '<p class="note">Loading…</p>';
     Promise.all([ANS ? null : loadStats(), named ? loadUsers() : null]).then(() => {
@@ -12913,7 +13016,8 @@ const playerRows = () => (ANS.rows || []).filter(r => !goneRow(r));
 // A subject's answer rows (ANS.all holds every subject's, ANS.rows the replayed one's), a deleted account's left out: the
 // Players pages read the subject on screen's (Activity, a Journey, a session's summary; the list of players, each
 // subject's in its own columns).
-const rowsOf = (S = ASUBJ) => (ANS ? ofAns('rows:' + S.id, () => subjRows(ANS.all || ANS.rows || [], S.id).filter(r => !goneRow(r))) : []);
+const rowsOf = (S = ASUBJ) =>
+  ansNow() ? ofAns('rows:' + S.id, () => subjRows(ansNow().all || ansNow().rows || [], S.id).filter(r => !goneRow(r))) : [];
 // Recent sessions (who played last, is anyone playing now): the last RECENT.N sessions of every
 // player (sessionsOf), newest first, by name when signed in (USERS ids), else by anonymous id as on Players. Playing
 // now = its last answer less than RECENT.NOW minutes old. Modes: quiz (look-alike duels slipped into it included, as on
@@ -12975,14 +13079,18 @@ function recentSessions(R, o = {}) {
         .map(k => (Object.keys(c).length > 1 ? `${k} <small>${c[k]}</small>` : k))
         .join(' · ');
     },
-    who = id =>
+    // The player list not in yet (Activity draws from the log alone): a signed-in player's name is "…" until it lands, a
+    // device not signed in (the log's anonymous flag, index 11) is known by its id already.
+    who = (id, flag) =>
       NM[id]
         ? `<a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
-        : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
+        : !USERS && !flag
+          ? '…'
+          : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
   const live = S.filter(s => isNow(s.L[s.L.length - 1][1])).length;
   return `<section class="adm-scard adm-recent${o.own ? ' adm-jwide' : ''}" data-recent><h3>${o.own ? `Sessions <small>${sessionsOf(R).length}</small>` : 'Recent sessions'}${
     live ? ` <span class="adm-ago now">${live} playing now</span>` : ''
-  } <small class="note" title="When the answers were loaded (↻ reloads)">as of ${dateText(ANS.at || Date.now(), 'hm')}</small></h3>${
+  } <small class="note" title="When the answers were loaded (↻ reloads)">as of ${dateText(ansNow().at || Date.now(), 'hm')}</small></h3>${
     S.length
       ? `<div class="adm-tscroll"><table class="adm-tbl"><thead><tr>${o.own ? '' : '<th>Player</th>'}<th>Last</th><th class="n">Answers</th><th class="n">Right</th><th title="From the first to the last answer">Length</th><th>Started</th><th>Modes</th><th></th></tr></thead><tbody>${S.map(
           s => {
@@ -12990,12 +13098,18 @@ function recentSessions(R, o = {}) {
               open = SOPEN.has(k);
             // A tap on the row (not on the player's link) unfolds the session's summary under it (sessionSummary,
             // admin-journey.js), as a Players row unfolds its actions.
-            return `<tr class="adm-urow${open ? ' open' : ''}${isNow(s.L[s.L.length - 1][1]) ? ' now' : ''}" data-sopen="${esc(k)}" tabindex="0" aria-expanded="${open}">${o.own ? '' : `<td>${who(s.id)}${isMe(s.id) ? ' <small>you</small>' : ''}</td>`}<td>${ago(s.L[s.L.length - 1][1])}</td><td class="n">${s.L.length}</td><td class="n">${pct(
+            return `<tr class="adm-urow${open ? ' open' : ''}${isNow(s.L[s.L.length - 1][1]) ? ' now' : ''}" data-sopen="${esc(k)}" tabindex="0" aria-expanded="${open}">${o.own ? '' : `<td>${who(s.id, s.L[0][11])}${isMe(s.id) ? ' <small>you</small>' : ''}</td>`}<td>${ago(s.L[s.L.length - 1][1])}</td><td class="n">${s.L.length}</td><td class="n">${pct(
               s.L.filter(r => r[4]).length,
               s.L.length
             )}</td><td>${dur(s)}</td><td>${clock(s.L[0][1])}</td><td>${modes(s)}</td><td>${open ? '▾' : '▸'}</td></tr>${
               open
-                ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${o.own ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R}) : sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)}</td></tr>`
+                ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${
+                    o.own
+                      ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R})
+                      : ANS && USERS && STATS
+                        ? sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)
+                        : '<p class="note">…</p>'
+                  }</td></tr>`
                 : ''
             }`;
           }
@@ -13228,10 +13342,11 @@ function typedText(R) {
 function statsPlayers() {
   const log = cur === 'analyses/learning/answer-log',
     head = `<div class="adm-shead"><button type="button" class="adm-fchip plain" data-sload title="Reload the answers">↻</button></div>`;
-  if (ANS.old) {
+  const A = ansNow(); // Activity: the log read before the ratings is enough (ANS_EARLY)
+  if (A.old) {
     $v.innerHTML =
       head +
-      `<p class="warn">${ANS.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(ANS.v || '?')}: needs v4 (v5 for calibration and variety).`} <a href="https://raw.githubusercontent.com/${REPO}/main/tools/sync/Code.gs" target="_blank" rel="noopener">Code.gs</a></p>`;
+      `<p class="warn">${A.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(A.v || '?')}: needs v4 (v5 for calibration and variety).`} <a href="https://raw.githubusercontent.com/${REPO}/main/tools/sync/Code.gs" target="_blank" rel="noopener">Code.gs</a></p>`;
     bindStats();
     return;
   }
@@ -13239,8 +13354,31 @@ function statsPlayers() {
   // A4). Another subject's units are named from its entries (fishAdmin, read once).
   if (!ASUBJ.replay && !FISHA)
     fishAdmin().then(() => (cur === 'players/activity' || cur === 'analyses/learning/answer-log') && FISHA && render());
-  const R = rowsOf(),
-    P = {};
+  const R = rowsOf();
+  // Activity needs the rows alone, for its four numbers and its two cards: the Answer log page's sets (learning curve,
+  // calibration, conditions, genera, mix-ups: a pass over every row each, 0.1-0.15 s on a phone) are left to that page
+  // (REE-411 a). Same numbers as the sets below give: players, answers, right, players whose last answer is under 7 days old.
+  if (!log) {
+    const last = Object.create(null);
+    let ok = 0;
+    R.forEach(r => {
+      if (r[4]) ok++;
+      if (!(last[r[0]] >= r[1])) last[r[0]] = r[1];
+    });
+    const ids = Object.keys(last);
+    $v.innerHTML =
+      head +
+      kpis([
+        ['Players', ids.length],
+        ['Answers', R.length],
+        ['Right', pct(ok, R.length)],
+        ['Active 7 d', ids.filter(id => Date.now() - last[id] < 7 * 864e5).length]
+      ]) +
+      (R.length ? recentSessions(R) + activityCard(R) : '<p class="note">No answers yet.</p>');
+    bindStats();
+    return;
+  }
+  const P = {};
   R.forEach(r => {
     const p = (P[r[0]] = P[r[0]] || {id: r[0], L: [], d: new Set()});
     p.L.push(r);
@@ -13257,7 +13395,7 @@ function statsPlayers() {
         ok,
         last: last.filter(r => r[4]).length / last.length,
         lv: (RAS[p.id] || [])[0],
-        sum: ANS.players[p.id],
+        sum: A.players[p.id],
         at: p.L[p.L.length - 1][1],
         ph: new Set(p.L.flatMap(r => r[6].split(' ').filter(Boolean))).size
       };
@@ -13340,12 +13478,9 @@ function statsPlayers() {
       ['Right', pct(ok, R.length)],
       ['Active 7 d', wk]
     ]) +
-    (R.length && !log ? recentSessions(R) + activityCard(R) : '') +
     (!R.length
       ? '<p class="note">No answers yet.</p>'
-      : !log
-        ? ''
-        : `
+      : `
     <div class="adm-sgrid">
     <section class="adm-scard"><h3>Learning curve</h3><div class="adm-cols">${cv.map((b, k) => `<div title="Answers ${k * blk + 1}-${(k + 1) * blk}: ${b[0]}/${b[1]}"${b[1] < 10 ? ' class="few"' : ''}><i style="height:${Math.round((100 * b[0]) / b[1])}%"></i><small>${Math.round((100 * b[0]) / b[1])}</small></div>`).join('')}</div>
       <p class="adm-axis"><span>Answer 1</span><span>${blk} per bar</span><span>${cv.length * blk}</span></p></section>
@@ -13358,7 +13493,7 @@ function statsPlayers() {
             ['New photo', pct(NW, E.length)]
           ])}
       <table class="adm-tbl"><thead><tr><th>Expected</th><th>Actual</th><th></th><th>n</th></tr></thead><tbody>${cal.map(([a, b, n, se, ok]) => `<tr><td>${pct(se, n)}</td><td>${pct(ok, n)}</td><td>${sbar(ok, n, ok / n < se / n - 0.15 ? 'bad' : '')}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>`
-        : `<p class="note">Needs answers logged by sheet script v5${ANS.v >= 5 ? '' : ` (now v${esc(ANS.v || '?')})`}.</p>`
+        : `<p class="note">Needs answers logged by sheet script v5${A.v >= 5 ? '' : ` (now v${esc(A.v || '?')})`}.</p>`
     }</section>
     <section class="adm-scard"><h3>Conditions</h3><table class="adm-tbl">${cond.map(([t, n, r]) => `<tr><td>${t}</td><td>${pct(r, n)}</td><td>${sbar(r, n)}</td><td class="n">${n}</td></tr>`).join('')}</table></section>
     <section class="adm-scard"><h3>${esc(manyWord(ASUBJ))}</h3><div class="adm-tscroll tall"><table class="adm-tbl"><thead><tr><th>Shown</th><th>Right</th><th></th><th>n</th><th title="Given wrongly">Given ✗</th>${elo ? `<th title="Median player Elo on the genus (${eloRule(ASUBJ, 'their level on it', true)})">Elo</th>` : ''}</tr></thead><tbody>

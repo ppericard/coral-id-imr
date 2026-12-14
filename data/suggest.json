@@ -403,8 +403,8 @@
   "Tubipora": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-03",
-    "n": 8
+    "at": "2026-12-14",
+    "n": 9
    }
   },
   "Turbinaria": {
@@ -6962,8 +6962,8 @@
   "Zoopilus": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 8
+    "at": "2026-12-14",
+    "n": 19
    }
   },
   "Caulastraea": {
@@ -9022,7 +9022,7 @@
   "ctenactis-cand-605666226": {
    "v": "macro",
    "q": 2,
-   "k": "best",
+   "k": "alt",
    "fm": "U",
    "n": "Another part than the live Close-up photo"
   },
@@ -26201,6 +26201,13 @@
    ],
    "n": "Milky veil, soft at 100%; mound shape and polyps hard to read"
   },
+  "tubipora-cand-470227777": {
+   "v": "medium",
+   "q": 2,
+   "g": "exclude",
+   "fm": "x",
+   "n": "A bare red skeleton lying on bamboo, out of the water"
+  },
   "tubipora-cand-566701141": {
    "v": "medium",
    "q": 2,
@@ -26915,6 +26922,18 @@
    ],
    "n": "Strong blue cast; leafy corals fill the rest of the frame"
   },
+  "zoopilus-cand-231633891": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "U"
+  },
+  "zoopilus-cand-231633925": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "U"
+  },
   "zoopilus-cand-283504952": {
    "v": "wide",
    "q": 2,
@@ -26931,12 +26950,87 @@
    "k": "best",
    "fm": "U"
   },
+  "zoopilus-cand-544814649": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "F",
+   "u": [
+    "form"
+   ],
+   "n": "A large folded plate with an arch; plating or mushroom shape"
+  },
+  "zoopilus-cand-544814666": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "F",
+   "u": [
+    "form"
+   ],
+   "n": "Part of a large folded plate; plating or mushroom shape"
+  },
+  "zoopilus-cand-585470255": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "U",
+   "c": [
+    0.025,
+    0.04,
+    0.92,
+    1.0
+   ]
+  },
+  "zoopilus-cand-585470315": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "fm": "U",
+   "n": "Small in the frame",
+   "c": [
+    0.1,
+    0.09,
+    0.89,
+    0.89
+   ]
+  },
+  "zoopilus-cand-590652781": {
+   "v": "wide",
+   "q": 2,
+   "g": "exclude",
+   "fm": "U",
+   "u": [
+    "aside"
+   ],
+   "n": "A ruler and a gloved hand at the left; a crop would cut the colony's edge"
+  },
+  "zoopilus-cand-590652798": {
+   "v": "wide",
+   "q": 2,
+   "g": "exclude",
+   "fm": "U",
+   "u": [
+    "aside"
+   ],
+   "n": "A ruler and a gloved hand at the bottom left; the ruler touches the colony's edge"
+  },
   "zoopilus-cand-593546218": {
    "v": "wide",
    "q": 2,
    "k": "best",
    "fm": "U",
    "n": "Part of the colony; branching corals in front; watermark"
+  },
+  "zoopilus-cand-593547441": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "U",
+   "u": [
+    "keep"
+   ],
+   "n": "A fish crosses the top left of the colony; watermark at the bottom left"
   },
   "zoopilus-cand-639430783": {
    "v": "wide",
@@ -26968,6 +27062,20 @@
    "k": "best",
    "fm": "U",
    "n": "1000 px"
+  },
+  "zoopilus-cand-692634408": {
+   "v": "wide",
+   "q": 2,
+   "k": "alt",
+   "m": 1,
+   "fm": "U"
+  },
+  "zoopilus-cand-692634409": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "m": 1,
+   "fm": "U"
   }
  },
  "fish": {

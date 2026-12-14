@@ -563,6 +563,11 @@ subject is a test case, not the definition of the target.
   prints the usage on stderr and exits 2. Both come before anything is read or written: the bare call is a write (the
   import) only when it is a bare call, never by fall-through. `tests/toolargs.test.js` runs each on a scratch copy and
   asserts `data/` and `judging/` unchanged.
+  **`judging_cand.py --check`** (REE-537): a judgment of a candidate added, rejected or excluded since stays in its
+  `judging/cand/<Genus>.json` as history (the admin reads it in `data/suggest.json` "cand" for every candidate, and
+  re-importing a genus replaces all of its candidates' entries), so it is no error and counts for its observation's one
+  `best` per view; an id that is not the genus's own is a typo. `--check --backlog` (with `--check` only) makes the
+  candidates not judged yet a warning: the Checks workflow runs it on every genus.
   **The same for every `apply_*.py`, `fetch_approved.py`, `fetch_imr_originals.py`, `fetch_local.py`, `commonness.py`,
   `coral_presence.py`, `curplay.py`, `photo_metrics.py`, `r2_move.py` and `tree_section.py`** (REE-385, second part):
   `--help` exits 0, and an unknown flag, a stray word (a genus or subject that does not exist, a directory that is not

@@ -10,6 +10,7 @@ const test = require('node:test'),
   path = require('path'),
   vm = require('vm');
 const block = require('./block.js');
+const {load} = require('./load.js');
 const C = require('../core.js');
 const {loadCodeGs} = require('./gas.js');
 
@@ -461,10 +462,11 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
       sheetFetch: (u, o) => reply(JSON.parse(o.body).readStats ? stats : answers)
     });
     vm.runInContext(
-      'const SHEET_READS = {}, SHEET_GEN = {};\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, MEID = "";\n' +
+      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "";\n' +
         block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
-        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly) {', {file: 'admin.js'}) +
-        block(admin, 'function loadStats(ratingsOnly) {', '\n}\n', {file: 'admin.js', through: true}) +
+        block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
+        block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
+        block(admin, 'function loadStats(ratingsOnly, first) {', '\n}\n', {file: 'admin.js', through: true}) +
         '\nthis.run = () => loadStats().then(() => ({ANS, STATS, GD, SCONF}));',
       ctx
     );
@@ -479,6 +481,99 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
     old.ANS.all.some(r => r[2] === 'f:Damselfishes'),
     'the other subjects’ rows read too (ANS.all)'
   );
+});
+
+// admin.js as the page runs it (tests/load.js: the real file, its own loadStats, sheetRead, logWait, renderStats), the sheet
+// stubbed at its one door (sheetFetch, rule D1).
+const activityPage = (cur, extra = {}) => {
+  const S = speller('old'),
+    calls = [],
+    stats = {ok: true, v: 250, photos: {f1: [0.2, 3, 2, 4, S('Acropora')]}, gd: {}, mem: {}, conf: {}},
+    answers = {ok: true, v: 250, rows: ALL(S, 'ans'), players: {p0: [1, 2, 3, {}]}, roster: 0},
+    renders = [];
+  const {app} = load(['idin.js', 'autosort.js', 'admin.js'], {
+    stubs: {
+      TOKEN: 'tok',
+      cur,
+      sheetFetch: (u, o) => {
+        if (!o) return reply({ok: false}); // a GET (the player state's models, ?stm=1): none served
+        const r = JSON.parse(o.body);
+        calls.push(r.readStats ? 'stats' : 'answers');
+        return reply(r.readStats ? stats : answers);
+      },
+      liveArm: () => {},
+      render: () => renders.push(copy({ans: !!app.ANS, stats: !!app.STATS})),
+      ...extra
+    }
+  });
+  return {app, calls, renders};
+};
+
+test('admin.js loadStats first (Players › Activity, REE-411 c): the log alone, ANS_EARLY at once, the ratings only once asked, ANS the same log after them', async () => {
+  const {app, calls} = activityPage('players/activity');
+  const p = app.loadStats(false, true);
+  await app.logWait();
+  assert.ok(app.ANS_EARLY && !app.ANS && !app.STATS, 'the log, not the ratings');
+  assert.ok(app.ANS_EARLY.rows.length > 4);
+  const early = app.ANS_EARLY;
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(calls, ['answers'], 'only the log asked for until the page has drawn');
+  app.ratingsGo();
+  await p;
+  assert.ok(app.ANS === early && !app.ANS_EARLY && app.STATS, 'ANS is that same log, once the ratings are in');
+  assert.deepStrictEqual(calls, ['answers', 'stats']);
+});
+
+test('admin.js loadStats first: any other page asking for the log meanwhile releases the ratings at once, before or after the log lands (a release that comes first is not lost)', async () => {
+  for (const wait of [20, 0]) {
+    const {app, calls} = activityPage('players/list');
+    const q1 = app.loadStats(false, true);
+    if (wait) await new Promise(f => setTimeout(f, wait));
+    await app.loadStats();
+    await q1;
+    assert.ok(app.ANS && app.STATS, `asked ${wait} ms after`);
+    assert.deepStrictEqual(calls, ['answers', 'stats'], `one read of each, ${wait} ms after`);
+  }
+});
+
+test('admin.js renderStats on Activity with the log in and the ratings forgotten (Leave out, Count again: sheetAgain stats) asks for the ratings and draws an unfolded session again (Codex review)', async () => {
+  const {app, calls, renders} = activityPage('players/activity', {
+    ANS: {ok: true, rows: [], all: [], players: {}, at: 1},
+    USERS: {users: []},
+    STATS: null,
+    SOPEN: new Set(['p0|1']),
+    statusIdle: () => {},
+    statsPlayers: () => {},
+    actUsers: () => {}
+  });
+  app.renderStats();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(calls, ['stats'], 'the ratings asked for, not the log again');
+  assert.deepStrictEqual(renders, [{ans: true, stats: true}], 'drawn again once they are in');
+  // nothing unfolded: they are read, the page as drawn
+  const b = activityPage('players/activity', {
+    ANS: {ok: true, rows: [], all: [], players: {}, at: 1},
+    USERS: {users: []},
+    STATS: null,
+    statusIdle: () => {},
+    statsPlayers: () => {},
+    actUsers: () => {}
+  });
+  b.app.renderStats();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual([b.calls, b.renders], [['stats'], []]);
+  // the ratings in: no read
+  const c = activityPage('players/activity', {
+    ANS: {ok: true, rows: [], all: [], players: {}, at: 1},
+    USERS: {users: []},
+    STATS: {},
+    statusIdle: () => {},
+    statsPlayers: () => {},
+    actUsers: () => {}
+  });
+  c.app.renderStats();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(c.calls, []);
 });
 
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {

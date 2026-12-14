@@ -261,7 +261,7 @@ test('the Activity tab counts no wink answer: its formula leaves them out, the o
 
 test("the app's and the admin's other readers of the raw log leave it out", () => {
   // The admin: ANS.all (every subject's rows: last answer, anonymous devices' counts) and ANS.rows (core.js subjRows).
-  assert.match(read('admin.js'), /ANS\.all = ANS\.rows\.filter\(r => !winkRow\(r\)\);\n\s+ANS\.rows = subjRows\(ANS\.all\);/);
+  assert.match(read('admin.js'), /A\.all = A\.rows\.filter\(r => !winkRow\(r\)\);\n\s+A\.rows = subjRows\(A\.all\);/);
   // The app: the "answers waiting" count, the "the N answers played on this device" note, the tips' seed counts.
   assert.match(read('app.js'), /const n = \(SYNC\.log \|\| \[\]\)\.filter\(a => !winkEntry\(a\)\)\.length;/);
   assert.match(read('sync.js'), /mine = store\.get\(LOG0, \[\]\)\.filter\(a => !winkEntry\(a\)\)\.length;/);
