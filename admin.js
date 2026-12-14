@@ -11072,8 +11072,8 @@ function loadStats(ratingsOnly, first) {
   // first: the ratings wait for the log (below), the one read in flight until Activity can draw.
   let gs = first && !ratingsOnly && !STATS ? null : startStats();
   // One read of the answer log, as the pages read it. short (Players › Activity's first read, REE-411 e): the short form
-  // is asked for, the six columns Activity draws from (Code.gs answers_ with short, vNEXT); the reply says it is the short
-  // form (A.short), and a script before vNEXT sends the whole log without it, which is then read as any whole log (rule D4).
+  // is asked for, the six columns Activity draws from (Code.gs answers_ with short, v307); the reply says it is the short
+  // form (A.short), and a script before v307 sends the whole log without it, which is then read as any whole log (rule D4).
   const logRead = short =>
     Promise.all([
       TOKEN

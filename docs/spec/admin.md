@@ -426,7 +426,7 @@ order included), "Read-only" without a token.
     `tests/admin.smoke.js` (`?demo&slow=stats&slow=users`) and `tests/live.test.js` check the order.
   - **Activity's first answer is the short log** (REE-411 e, same «ok»): the first read asks for `short: 1` (`logRead`; sync.md
     "The short answer log"), the six columns Activity draws from and no player summaries, and Activity draws from it
-    (`ANS_EARLY`, marked `short`). The reply says whether it is the short form (rule D4: a script before vNEXT sends the whole
+    (`ANS_EARLY`, marked `short`). The reply says whether it is the short form (rule D4: a script before v307 sends the whole
     log, taken as any whole log, and no second read follows). The whole log, the ratings and the player list are asked
     together once Activity has drawn (`ratingsGo`), and `ANS` is the whole log, set with the ratings as before; ↻ and a
     fresh visit ask short again, any other page asking for the log asks the whole one and releases the rest at once.
