@@ -369,7 +369,7 @@ order included), "Read-only" without a token.
   is on its way, or another page, reuses it instead of asking again (kinds `ans`, `stats`, `users`, `pages`, `events`,
   `reports`); ↻ and the account actions call `sheetAgain(...kinds)` (forget, drop the read on its way, its late reply
   ignored), a forced reload `sheetDrop`. The landing page's reads leave as soon as the token is known (`sheetEarly`, by
-  address: Players the player list and the answer log, a Journey also the pages opened, To do the log, events and
+  address: Players › List the player list and the answer log, Activity the answer log alone (below), a Journey also the pages opened, To do the log, events and
   reports, Visits all four…), in parallel with the GitHub token check and `start()`'s data files, which they do not
   need; a refused token drops them. Health and the Journey ask for the pages opened together with the answer log.
   Nothing read from the sheet is stored on the device. `tests/admin.smoke.js` checks the reads through the demo's call
@@ -411,6 +411,19 @@ order included), "Read-only" without a token.
     opened on a Players page: once its suggestions are in, `sugLater`, then idle, 4 s at most), at every admin load
     whatever page the admin stays on (rule A1). A Publish that comes before it has finished runs it, or waits for it,
     first (`asortDone`: the draft it reads holds the load's fish proposals).
+  - **Activity draws from the answer log alone** (REE-411, Pierre 2026-12-09 «ok»: the plan's parts a, b and c; part d is
+    sheet-side, part e, a lean 6-column read, follows). The log is read first (`loadStats(false, true)`, `sheetEarly`
+    `ans1`); the moment it is in, Activity draws from it (`ANS_EARLY`: the same object `ANS` becomes, seen only by
+    Activity through `ansNow`, its memos kept apart in `ofAns`). The photo ratings and the player list are asked once it
+    has drawn (`ratingsGo`, `actUsers`), so they never share the line with what the first draw still waits for; `ANS`
+    itself, which Health and the other pages read, is still set only once the ratings are in. Until the list lands a
+    signed-in player's name shows "…" (a device not signed in is known by its id), and an unfolded session shows "…" for
+    its summary until the log, the ratings and the list are all in (with the log in and the ratings forgotten by
+    `sheetAgain('stats')`, after Leave out or Count again, Activity asks for the ratings itself and draws again).
+    `statsPlayers` leaves the Answer log page's sets
+    (learning curve, calibration, conditions, genera, mix-ups) to that page. The header (`status()`: Publish, the
+    suggestions, the cells over the cap) follows the first draw at idle (`statusIdle`); its tabs are drawn at once.
+    `tests/admin.smoke.js` (`?demo&slow=stats&slow=users`) and `tests/live.test.js` check the order.
   - **The answer log** comes lean from the sheet script that serves it (sync.md "The lean answer log"; `leanIn`): the
     same rows in about half the bytes (0.22 MB gzipped in place of 0.40 MB for a made-up log of 7,700 answers).
   Left, ROADMAP "Admin opening": the data files' revalidation in one call (a deploy manifest), and a reply holding only
