@@ -5842,6 +5842,10 @@ async function lazyPart(b, base, fails) {
               fails.push(
                 `${w}px Activity first draw: the ratings and the list were asked before the log was in ${JSON.stringify({a1, st, us})}`
               );
+            // Activity's first answer is the short log (REE-411 e); the whole log follows it, after the first draw
+            const al = cl.filter(c => c.k === 'answers');
+            if (al.length !== 2 || !al[0].short || al[1].short || al[1].t0 < al[0].t1)
+              fails.push(`${w}px Activity first draw: the log was not asked short, then whole ${JSON.stringify(al)}`);
             if (!names.length || names.some(n => n === '…' || n === '') || (await r.$('[data-sdet]')))
               fails.push(`${w}px Activity first draw: names after the list landed ${JSON.stringify(names)}`);
             // an unfolded session waits for the log, the ratings and the list ("…"), then shows its summary
