@@ -1,4 +1,4 @@
-// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 304 (2026-12-12). History: tools/sync/HISTORY.md in the repository.
+// IMR Reef ID: progress sync for the RAs, stored in this Google Sheet. VERSION 306 (2026-12-14). History: tools/sync/HISTORY.md in the repository.
 // Setup: Extensions > Apps Script, paste this file, Deploy > New deployment > Web app,
 // Execute as: Me, Who has access: Anyone. Put the /exec URL in SYNC_URL in app.js.
 // Each RA picks a name and a 4-digit code in the app; the code only stops accidental overwrites.
@@ -242,7 +242,7 @@ function codesRun_(log){
   } catch (e) { log('codes: failed, tried again at the next run: ' + errText_(e)); return 0; }
 }
 // codes-migration: end
-const VERSION = 304;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
+const VERSION = 306;  // assigned at merge with the header line (tools/sheet_version.py --assign; a PR never edits either: rule D3); every reply carries it as v
 function json_(o){ o.v = VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function find_(sh, name){
   if (sh.getLastRow() < 1) return 0;  // an empty tab holds no name (a range of no row throws)
@@ -2133,8 +2133,14 @@ function statsKeepTrim_(sh, size){
 // in the "Report images" tab (repImgPut_), else nothing; a Reports tab made before it gets the header at the first image.
 const REP = ['Time', 'Reporter', 'Verified', 'Reason', 'Expected', 'Answered', 'Suggested genus', 'Note', 'Mode', 'Photos', 'Where', 'Id', 'Image'];
 const REP_ID = REP.indexOf('Id'), REP_IMG = REP.indexOf('Image');
-const WHY = {wrong: 'Wrong answer', multi: 'Several corals', photo: 'Bad photo', info: 'Wrong information', bug: 'Bug', idea: 'Suggestion', other: 'Other'};
-const text_ = (x, n) => safe_(String(x == null ? '' : x).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n));
+const WHY = {wrong: 'Wrong answer', multi: 'Several {things}',photo: 'Bad photo', info: 'Wrong information', bug: 'Bug', idea: 'Suggestion', other: 'Other'};
+// A reason's words for a report: {things} takes its subject's plural (core.js SUBJECTS several: "corals", "fish species",
+// "sea slug species"), as the app's dialog and the admin put it (sync.js REP_WHY, reports.js repWhyText). The subject is the
+// unit's when the unit is an id of the scheme (idParts), else the one the page address names (routeIn; an address with no
+// subject's prefix is the corals', so a coral report, an old one too, reads as before). reports_ reads the text back to its key.
+const repSubj_ = r => { const P = CORE_.idParts(String(r.g == null ? '' : r.g)); return (P && CORE_.SUBJECTS.find(S => S.id === P.subject)) || CORE_.routeIn(String(r.w == null ? '' : r.w)).S; };
+const whyText_ = (k, S) => WHY[k].replace('{things}', S.several);
+const text_ =(x, n) => safe_(String(x == null ? '' : x).replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, n));
 // An image sent with a report (docs/spec/sync.md "Report images"; Pierre, 2026-11-21, Q446): a screenshot or photo the app
 // reduced on the device (about 800 px, JPEG, no EXIF), at most one a report, in `img` {t: 'image/jpeg', d: base64}.
 // Kept in the "Report images" tab, one row a report: Id (the report's), Time, Player (the reporter's anonymous id, aid_;
@@ -2255,7 +2261,7 @@ function logReports_(p){
     const cell = (r, k, f) => { const v = r[k], t = v == null ? '' : String(v), w = idOld_(t) || (k === 'm' && t.split('|').some(x => idOld_(x))) ? '' : f(t);
       if (t && !w) off.push([r, k, t]);
       return w; };
-    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, WHY[r.why], cell(r, 'g', t => whole_(t, G, CAP_.unit)), cell(r, 'a', t => whole_(t, G, CAP_.unit)),
+    const rows = L.filter(r => !seen.has(String(r.id))).map(r => [new Date(r.t || Date.now()), safe_(who), ok, whyText_(r.why, repSubj_(r)), cell(r, 'g', t => whole_(t, G, CAP_.unit)), cell(r, 'a', t => whole_(t, G, CAP_.unit)),
       text_(r.fix, CAP_.unit), text_(r.note, 1000), cell(r, 'm', t => whole_(t, M, CAP_.mode)), word_(r.ph, PH, 400), text_(r.w, 120), String(r.id), keep[r.id] ? String(r.id) : '']);
     if (off.length) { const ev = sheet_('Events', EVH), NAME = {g: 'Expected', a: 'Answered', m: 'Mode'}, at = ev.getLastRow() + 1, extra = at + off.length - 1 - ev.getMaxRows();
       if (extra > 0) ev.insertRowsAfter(ev.getMaxRows(), extra);
@@ -3611,7 +3617,7 @@ function liveAs_(r, form){
 
 function reports_(token){
   if (!gate_(token, 'players', 'readReports')) return {ok: false, error: 'token'};
-  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reports'), key = {}; Object.keys(WHY).forEach(k => key[WHY[k]] = k);
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Reports'), key = {}; Object.keys(WHY).forEach(k => CORE_.SUBJECTS.forEach(S => key[whyText_(k, S)] = k));  // every subject's words (REE-533)
   if (!sh || sh.getLastRow() < 2) return {ok: true, rows: []};
   // verified 2 = the reporter is an archived record (Players › Archived), so the Inbox says so without the player list.
   const arch = archivedSet_();
@@ -9503,9 +9509,10 @@ const CORE_ = (function () { const module = {exports: {}};
   // from the words around it by its being exactly one of the file's own names (names, a Set: the keys of gen and x.gen), never
   // by a colon. Every such string is mapped by f, in keys, in lists, in the halves of a pair "A|B": a genus's record key, the
   // keys of its ap, apsrc and lsrc maps, its look list, the course and cand maps, the compare lists, the key's leaves, the
-  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t), and the spelling and the glossary tables
-  // (spell, terms). The file itself comes back when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
-  const FLAT_SKIP = ['t', 'spell', 'terms'];
+  // extra groups. Not mapped: a name that is only a name, a photo's taxon (t) and its confirmed taxon (ct, a name core.js
+  // stateTaxon compares with t: REE-511), and the spelling and the glossary tables (spell, terms). The file itself comes back
+  // when no name moves. tests/idswitchcoral.test.js lists every path a unit is met at.
+  const FLAT_SKIP = ['t', 'ct', 'spell', 'terms'];
   function idsFlat(v, names, f) {
     const one = s => (names.has(s) ? f(s) : s),
       str = s => (s.includes('|') && s.split('|').every(x => names.has(x)) ? s.split('|').map(f).join('|') : one(s));
