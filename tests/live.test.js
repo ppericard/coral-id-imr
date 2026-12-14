@@ -576,6 +576,71 @@ test('admin.js renderStats on Activity with the log in and the ratings forgotten
   assert.deepStrictEqual(c.calls, []);
 });
 
+// Activity's first answer in its short form (REE-411 e; Code.gs answers_ with short): the admin asks for it, reads from the
+// reply whether it is the short form (rule D4), draws from it, then reads the whole log with the ratings once Activity has
+// drawn. A script before that change sends the whole log to the same request: read as any whole log, no second read.
+test('admin.js loadStats first, the short answer (REE-411 e): asked, read when the reply says it is short, the whole log after the first draw; an older script answers the whole log at once', async () => {
+  const S = speller('old'),
+    whole = ALL(S, 'ans'),
+    shortOf = r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18),
+    stats = {ok: true, v: 250, photos: {f1: [0.2, 3, 2, 4, S('Acropora')]}, gd: {}, mem: {}, conf: {}};
+  const mk = (cur, newScript) => {
+    const calls = [],
+      page = activityPage(cur, {
+        sheetFetch: (u, o) => {
+          if (!o) return reply({ok: false});
+          const r = JSON.parse(o.body);
+          calls.push(r.readStats ? 'stats' : r.short ? 'short' : 'answers');
+          if (r.readStats) return reply(stats);
+          return reply(
+            newScript && r.short
+              ? {ok: true, v: 307, short: 1, rows: whole.map(shortOf), players: {}, roster: 0}
+              : {ok: true, v: newScript ? 307 : 250, rows: whole, players: {p0: [1, 2, 3, {}]}, roster: 0}
+          );
+        }
+      });
+    return {app: page.app, calls};
+  };
+  const widths = app => [app.ANS, app.ANS_EARLY, app.STATS].map(x => !!x).concat([((app.ANS || app.ANS_EARLY).rows[0] || []).length]);
+  // the new script
+  let {app, calls} = mk('players/activity', true);
+  const p = app.loadStats(false, true);
+  await app.logWait();
+  await new Promise(f => setTimeout(f, 20));
+  assert.deepStrictEqual(calls, ['short'], 'the short form asked for, nothing else until the page has drawn');
+  assert.ok(app.ANS_EARLY.short && !app.ANS, 'Activity draws from the short log');
+  assert.deepStrictEqual(widths(app), [false, true, false, 18]);
+  assert.deepStrictEqual(Object.keys(app.ANS_EARLY.players), [], 'no player summaries');
+  app.ratingsGo();
+  await p;
+  assert.ok(app.ANS && !app.ANS.short && !app.ANS_EARLY && app.STATS, 'ANS is the whole log, with the ratings');
+  assert.strictEqual(app.ANS.all[0].length, whole[0].length);
+  assert.deepStrictEqual(Object.keys(app.ANS.players), ['p0']);
+  assert.deepStrictEqual(
+    calls.slice(0, 1).concat(calls.slice(1).sort()),
+    ['short', 'answers', 'stats'],
+    'the whole log and the ratings after the first draw'
+  );
+  // another page asking for the log while the short answer is on its way gets the whole log, read once
+  ({app, calls} = mk('players/list', true));
+  const q = app.loadStats(false, true);
+  await app.loadStats();
+  await q;
+  assert.ok(app.ANS && !app.ANS.short && app.STATS);
+  assert.strictEqual(calls.filter(c => c === 'answers').length, 1, 'one whole read');
+  // a script before that change: the reply to the same request is the whole log, taken as it is, no second read
+  ({app, calls} = mk('players/activity', false));
+  const o = app.loadStats(false, true);
+  await app.logWait();
+  assert.ok(
+    app.ANS_EARLY && !app.ANS_EARLY.short && app.ANS_EARLY.all[0].length === whole[0].length,
+    'the whole log is Activity’s first answer'
+  );
+  app.ratingsGo();
+  await o;
+  assert.deepStrictEqual(calls, ['short', 'stats'], 'the one read asked for the short form; no second read of the log');
+});
+
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {
   const run = async form => {
     const S = speller(form),

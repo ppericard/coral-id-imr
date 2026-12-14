@@ -424,6 +424,12 @@ order included), "Read-only" without a token.
     (learning curve, calibration, conditions, genera, mix-ups) to that page. The header (`status()`: Publish, the
     suggestions, the cells over the cap) follows the first draw at idle (`statusIdle`); its tabs are drawn at once.
     `tests/admin.smoke.js` (`?demo&slow=stats&slow=users`) and `tests/live.test.js` check the order.
+  - **Activity's first answer is the short log** (REE-411 e, same «ok»): the first read asks for `short: 1` (`logRead`; sync.md
+    "The short answer log"), the six columns Activity draws from and no player summaries, and Activity draws from it
+    (`ANS_EARLY`, marked `short`). The reply says whether it is the short form (rule D4: a script before vNEXT sends the whole
+    log, taken as any whole log, and no second read follows). The whole log, the ratings and the player list are asked
+    together once Activity has drawn (`ratingsGo`), and `ANS` is the whole log, set with the ratings as before; ↻ and a
+    fresh visit ask short again, any other page asking for the log asks the whole one and releases the rest at once.
   - **The answer log** comes lean from the sheet script that serves it (sync.md "The lean answer log"; `leanIn`): the
     same rows in about half the bytes (0.22 MB gzipped in place of 0.40 MB for a made-up log of 7,700 answers).
   Left, ROADMAP "Admin opening": the data files' revalidation in one call (a deploy manifest), and a reply holding only
