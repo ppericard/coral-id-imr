@@ -39,8 +39,9 @@ test('sure rule: what the pass is sure of, field by field', () => {
     crop: [0.1, 0, 1, 1]
   });
   assert.strictEqual(autoSure({k: 'best', v: 'macro', q: 3, fm: 'x'}).keep, 'add');
-  // Not an add: another angle, no form, no view, no quality.
-  assert.strictEqual(autoSure({k: 'alt', v: 'wide', q: 3, fm: 'B'}), null);
+  // Another zoom, framing or angle of the observation (alt) is added like the best (the duplicate decision of every subject).
+  assert.deepStrictEqual(autoSure({k: 'alt', v: 'wide', q: 3, fm: 'B'}), {keep: 'add', view: 'wide', quality: 3, form: 'B', crop: null});
+  // Not an add: no form, no view, no quality.
   assert.strictEqual(autoSure({k: 'best', v: 'wide', q: 3}), null);
   assert.strictEqual(autoSure({k: 'best', q: 3, fm: 'B'}), null);
   assert.strictEqual(autoSure({k: 'best', v: 'wide', fm: 'B'}), null);
