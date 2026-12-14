@@ -139,7 +139,9 @@ Each then adds its own part:
   proposal in pilote" above).
 - **The evening**, sent at 16:30 Manila so that Pierre has an hour before Rule 0's 17:30, adds "tonight": what the
   agents will do in the quiet hours if he answers (in pilote, only what he has already picked). In mode auto it also
-  gives the agents figures above.
+  gives the agents figures above. In both modes its run first makes a snapshot of the pooled-statistics replies the
+  sheet keeps when the newest in Drive is 3 days old or more, and uploads it ([tools/sheetdata/README.md](../tools/sheetdata/README.md#the-kept-pooled-statistics-replies-their-archive),
+  REE-525: the sheet keeps about a week of the fish's); an exit code 3, 4 or 5 goes into its problems and on REE-525.
 
 The evening summary's wake is a daily scheduled task at 16:28 Manila, so the message is ready at 16:30. In mode pilote
 it is the only scheduled task. It goes into the integrator's reply when Pierre is in the session at that time. Rule 0
