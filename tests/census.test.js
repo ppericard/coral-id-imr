@@ -93,12 +93,27 @@ KIDS = [
  sp(11, "Aa (Sub) eleven", "Smith, 1960", status="superseded combination", valid_AphiaID=1111, valid_name="Bb eleven", valid_authority="(Smith, 1960)"),
  sp(10, "Aa ten", "Smith, 1950", status="superseded combination", valid_AphiaID=1010, valid_name="Algae ten", valid_authority="(Smith, 1950)"),
  {"AphiaID": 9, "scientificname": "Aa (Sub)", "rank": "Subgenus", "status": "superseded combination", "valid_name": "Sub"},
+ # a revision older than the genus it moved into (Aa twelve, 1930, revision 1989, into Cc, established 2011): the genus's year
+ sp(12, "Aa twelve", "Smith, 1930", status="superseded combination", valid_AphiaID=1212, valid_name="Cc twelve", valid_authority="(Smith, 1930)"),
+ # one former combination written with and without its subgenus
+ sp(13, "Aa (Aa) thirteen", "Smith, 1960", status="superseded combination", valid_AphiaID=1313, valid_name="Bb thirteen", valid_authority="(Smith, 1960)"),
+ sp(14, "Aa thirteen", "Smith, 1960", status="superseded combination", valid_AphiaID=1313, valid_name="Bb thirteen", valid_authority="(Smith, 1960)"),
+ # a basionym in a subgenus of the same genus: no move, and not an undated one
+ sp(15, "Aa fifteen", "(Smith, 1850)", originalNameUsageID=1515),
 ]
 REPLY = {
  W + "AphiaChildrenByAphiaID/100?marine_only=false&offset=1": KIDS,
  W + "AphiaSourcesByAphiaID/2": [{"use": "basis of record", "reference": "Catalog of the corals. (2010). A list of names."}],
  W + "AphiaSourcesByAphiaID/3": [{"use": "new combination reference", "reference": "Lee A. (2009). The new genus Aa.", "url": "https://www.marinespecies.org/aphia.php?p=sourcedetails&id=5"}],
  W + "AphiaSourcesByAphiaID/5": [{"use": "basis of record", "reference": "Veron JEN. (1985). Revision of the old genus."}],
+ W + "AphiaSourcesByAphiaID/1212": [{"use": "basis of record", "reference": "Hoeksema BW. (1989). Taxonomy, phylogeny and biogeography of mushroom corals."}],
+ W + "AphiaRecordByAphiaID/1212": {"AphiaID": 1212, "phylum": "Cnidaria", "parentNameUsageID": 1213},
+ W + "AphiaRecordByAphiaID/1213": {"AphiaID": 1213, "scientificname": "Cc", "authority": "Park, 2011"},
+ W + "AphiaSourcesByAphiaID/1313": [{"use": "basis of record", "reference": "Lee A. (2012). Taxonomic revision of Bb."}],
+ W + "AphiaRecordByAphiaID/1313": {"AphiaID": 1313, "phylum": "Cnidaria"},
+ W + "AphiaRecordByAphiaID/1515": {"AphiaID": 1515, "scientificname": "Aa (Sub) fifteen"},
+ W + "AphiaRecordByAphiaID/22": {"AphiaID": 22, "scientificname": "Zz two"},
+ W + "AphiaRecordByAphiaID/55": {"AphiaID": 55, "scientificname": "Zz five"},
  W + "AphiaSourcesByAphiaID/1111": [{"use": "basis of record", "reference": "Lee A. (2015). Taxonomic revision of Bb."}],
  W + "AphiaRecordByAphiaID/1111": {"AphiaID": 1111, "phylum": "Cnidaria"},
  W + "AphiaSourcesByAphiaID/1010": [{"use": "basis of record", "reference": "Guiry M. (2020). Taxonomy of an alga."}],
@@ -116,7 +131,7 @@ test('census_genus: the count, the moves since 2000 with year, how and source, a
   const r = py(`${REPLY}
 print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
   assert.strictEqual(r.id, 100);
-  assert.strictEqual(r.n, 4, 'accepted extant species: one, two, three, five');
+  assert.strictEqual(r.n, 5, 'accepted extant species: one, two, three, five, fifteen');
   assert.strictEqual(r.x, 1, 'the extinct one counted apart');
   assert.deepStrictEqual(r.moves, [
     {
@@ -126,9 +141,12 @@ print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
       how: 'revision',
       src: {t: 'Park B, Kim C. (2017). Phylogeny of Bb and Aa. Journal. 1: 1-9.', u: 'https://doi.org/10.1/abc'}
     },
-    // a move out into a genus established since 2000 is dated by that genus's year (Aa seven, described 1930, moved to Bb,
-    // established 2010), with no source: Codex review of #1959
     {was: 'Aa (Sub) eleven', now: 'Bb eleven', y: 2015, how: 'revision', src: {t: 'Lee A. (2015). Taxonomic revision of Bb.'}},
+    // one former combination written with and without its subgenus is one move, in the spelling without it (Codex, #1959)
+    {was: 'Aa thirteen', now: 'Bb thirteen', y: 2012, how: 'revision', src: {t: 'Lee A. (2012). Taxonomic revision of Bb.'}},
+    // a revision older than the genus it moved into is not the move: the genus's year is (Aa twelve, revision 1989, Cc 2011)
+    {was: 'Aa twelve', now: 'Cc twelve', y: 2011, how: 'genus'},
+    // a move out into a genus established since 2000 is dated by that genus's year, with no source (Aa seven, Bb 2010)
     {was: 'Aa seven', now: 'Bb seven', y: 2010, how: 'genus'},
     {
       was: 'Zz three',
@@ -185,30 +203,43 @@ def get(u):
     return REPLY[u]
 a = X.census_genus(get, 100, "Aa")
 print(json.dumps({"moves": [m["now"] for m in a["moves"]], "asked": len(asked)}))`);
-  assert.deepStrictEqual(r.moves, ['Bb six', 'Bb eleven', 'Bb seven']);
+  assert.deepStrictEqual(r.moves, ['Bb six', 'Bb eleven', 'Bb thirteen', 'Cc twelve', 'Bb seven']);
 });
 
 test('build_census: one move has one date in both genera, the exact one over a lower bound, and a hand-kept verified move is added', () => {
   const r = py(`
 mv = lambda was, now, y, how, **k: dict(was=was, now=now, y=y, how=how, **k)
 SRC = {"t": "Lee A. (2011). Revision."}
-DATA = {"Aa": {"id": 1, "n": 3, "moves": [mv("Bb one", "Aa one", 2017, "described"), mv("Bb two", "Aa two", 2011, "revision", src=SRC)]},
-        "Bb": {"id": 2, "n": 4, "moves": [mv("Bb one", "Aa one", 2020, "genus"), mv("Bb nine", "Cc nine", 2005, "described")], "und": 2},
+DATA = {"Aa": {"id": 1, "n": 3, "moves": [mv("Bb one", "Aa one", 2017, "described"), mv("Bb two", "Aa two", 2011, "revision", src=SRC)], "und": 1},
+        "Bb": {"id": 2, "n": 4, "moves": [mv("Bb one", "Aa one", 2020, "genus"), mv("Bb nine", "Cc nine", 2005, "described"),
+                                          mv("Bb zed", "Aa zed", 2012, "revision", src=SRC)], "und": 2},
         "Cc": {"id": 3, "n": 9, "moves": []}}
-X.census_genus = lambda get, gid, name: json.loads(json.dumps(DATA[name]))
+# the species each genus counted undated: Bb's two are the moves the study knows and Aa two dated; Aa's own is another species
+UND = {"Aa": [("Yy other", "Aa other")], "Bb": [("Bb two", "Aa two"), ("Bb three", "Aa three")], "Cc": []}
+def census_genus(get, gid, name, undated=None):
+    undated.extend(UND[name])
+    return json.loads(json.dumps(DATA[name]))
+X.census_genus = census_genus
 lin = {"gen": {n: {"id": d["id"]} for n, d in DATA.items()}}
 prev = {"known": [mv("Bb three", "Aa three", 2011, "study", src=SRC)]}
 sec = X.build_census({"genera": lambda: ["Aa", "Bb", "Cc"]}, lin, None, prev)
 print(json.dumps(sec))`);
   const moves = g => r.gen[g].moves.map(m => `${m.was} > ${m.now} ${m.y} ${m.how}`);
-  assert.deepStrictEqual(moves('Aa'), ['Bb one > Aa one 2020 genus', 'Bb three > Aa three 2011 study', 'Bb two > Aa two 2011 revision']);
+  assert.deepStrictEqual(moves('Aa'), [
+    'Bb one > Aa one 2020 genus',
+    'Bb zed > Aa zed 2012 revision',
+    'Bb three > Aa three 2011 study',
+    'Bb two > Aa two 2011 revision'
+  ]);
   assert.deepStrictEqual(moves('Bb'), [
     'Bb one > Aa one 2020 genus',
+    'Bb zed > Aa zed 2012 revision',
     'Bb three > Aa three 2011 study',
     'Bb two > Aa two 2011 revision',
     'Bb nine > Cc nine 2005 described'
   ]);
-  assert.strictEqual(r.gen.Bb.und, undefined, 'two moves WoRMS had no date for are known now (one more in Aa: none counted there)');
+  assert.strictEqual(r.gen.Bb.und, undefined, 'the two moves WoRMS had no date for in Bb are dated now');
+  assert.strictEqual(r.gen.Aa.und, 1, "Aa's undated species is another one: a move added to Aa does not take it off (Codex, #1959)");
   assert.deepStrictEqual(moves('Cc'), ['Bb nine > Cc nine 2005 described'], 'a genus that a move enters gets it');
   assert.deepStrictEqual(r.known, [{was: 'Bb three', now: 'Aa three', y: 2011, how: 'study', src: {t: 'Lee A. (2011). Revision.'}}]);
 });
