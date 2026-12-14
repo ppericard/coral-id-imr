@@ -52,6 +52,34 @@ test('autoTake: the auto-sort filters, a Check not applied taken again (autoRun 
   assert.strictEqual(AS.autoTake({f: 'p', j: best('medium')}, null, false, ['wide', 'macro'], () => 'wide').view, 'wide');
 });
 
+test('autoTake: a Poor photo the run set aside comes back as a sure add (poorBack); nothing he touched, no other reject', () => {
+  const poor = best('wide', {q: 1}),
+    lg = code => ({day: '2026-12-01', code, d: AS.autoParse(code)});
+  assert.deepStrictEqual(take({f: 'p', j: poor}, lg('r'), 'reject'), {
+    keep: 'add',
+    view: 'wide',
+    quality: 1,
+    form: 'B',
+    crop: null,
+    back: true
+  });
+  for (const code of ['?r', '-r', 'r@t5a1kq']) assert.strictEqual(take({f: 'p', j: poor}, lg(code), 'reject'), null, `${code}: his`);
+  assert.strictEqual(take({f: 'p', j: poor}, null, 'reject'), null, 'his own reject (not logged)');
+  assert.strictEqual(take({f: 'p', j: {k: 'dup', q: 1}}, lg('r'), 'reject'), null, 'a near-duplicate stays set aside');
+  assert.strictEqual(take({f: 'p', j: {...poor, m: 1}}, lg('r'), 'reject'), null, 'several corals stay set aside');
+  assert.strictEqual(take({f: 'p', j: best()}, lg('r'), 'reject'), null, 'a Fair photo the run rejected: not this route');
+  assert.strictEqual(take({f: 'p', j: {...poor, u: ['quality']}}, lg('r'), 'reject'), null, 'a doubt: his');
+  assert.strictEqual(take({f: 'p', j: poor}, lg('r'), true), null, 'added since');
+  assert.strictEqual(take({f: 'p', j: poor}, lg('r')), null, 'no longer rejected: a candidate of his');
+  assert.strictEqual(take({f: 'p', j: poor, mf: 'soft'}, lg('r'), 'reject'), null, 'stopped by the metrics');
+  assert.strictEqual(take({f: 'p', j: poor, from: 'Other'}, lg('r'), 'reject'), null, 'sent here from another genus');
+  assert.strictEqual(
+    take({f: 'p', j: best('macro', {q: 1})}, lg('r'), 'reject', ['wide', 'medium']),
+    null,
+    'a view its genus does not take'
+  );
+});
+
 test('cellRoom: a colony once, several corals take no room, nothing past the cap', () => {
   const R = AS.cellRoom(
     (n, v) => (n === 'G' && v === 'wide' ? ['o1', 'o2'] : []),
