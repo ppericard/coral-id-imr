@@ -89,6 +89,27 @@ test('Code.gs Timings: a sampled save logs its reads and itself, with a header, 
   assert.strictEqual(sv[4], '');
 });
 
+test('Code.gs Timings: the short answer log (REE-411 e) is timed under its own names, 7 columns, so its time reads apart from the whole log’s', () => {
+  const s = load({EVERY: 1, SLOW: 0});
+  save(s, 'Ana', [ans('a1', 1), ans('a2', 2)]);
+  s.post({readAnswers: 1, token: TOK, short: 1});
+  const rows = body(s);
+  const rd = rows.find(r => r[1] === 'read Answers short');
+  assert.ok(rd && rd[3] === 2 && rd[4] === 7, 'the tab read, its rows and 7 columns');
+  assert.ok(
+    rows.some(r => r[1] === 'admin answers short'),
+    'the request'
+  );
+  assert.ok(!rows.some(r => r[1] === 'admin answers'), 'not the whole log’s name');
+  s.post({readAnswers: 1, token: TOK});
+  s.post({readAnswers: 1, token: TOK, short: 1, devs: 1});
+  assert.strictEqual(
+    rows.length && body(s).filter(r => r[1] === 'admin answers').length,
+    2,
+    'the whole log, and a read with devs, as before'
+  );
+});
+
 test('Code.gs Timings: never a name, code, device, answer id or answer content in the tab', () => {
   const s = load({EVERY: 1, SLOW: 0});
   save(s, 'Zorvanka', [ans('qx7731', 1), ans('qx7732', 2)]);
@@ -117,10 +138,12 @@ test('Code.gs Timings: never a name, code, device, answer id or answer content i
     'load',
     'stats',
     'admin answers',
+    'admin answers short',
     'admin stats',
     'admin users',
     'token check',
     'read Answers',
+    'read Answers short',
     'read Answer ids',
     'stats build',
     'read Progress data',
