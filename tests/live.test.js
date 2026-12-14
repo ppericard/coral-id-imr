@@ -219,6 +219,7 @@ function liveAdmin({v = C.SHEET_FLOOR, rows = [row('A', 1)], reply} = {}) {
         const j = typeof reply === 'function' ? reply(calls.length) : reply || {ok: true, rows: [], last: {}, n: 1, k: 1};
         return Promise.resolve({json: () => Promise.resolve(j)});
       },
+      earlyKept: () => false, // admin.js's, outside the block run here
       sheetFetch: (u, o) => ctx.fetch(u, o) // admin.js's gate (REE-348), open here: the test's fetch is the sheet's stand-in
     };
   ctx.ANS.at = ctx.now;
@@ -462,7 +463,7 @@ test('admin.js loadStats: the answer log, the players’ genera and the pooled s
       sheetFetch: (u, o) => reply(JSON.parse(o.body).readStats ? stats : answers)
     });
     vm.runInContext(
-      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "";\n' +
+      'const SHEET_READS = {}, SHEET_GEN = {}, SOPEN = new Set();\nlet STATS = null, RAS = null, GD = null, SMEM = null, SCONF = null, SFMT = null, ANS = null, ANS_EARLY = null, MEID = "", cur = "";\nconst earlyKept = () => false;\n' +
         block(admin, 'function sheetRead(k, go) {', '\nfunction sheetAgain(', {file: 'admin.js'}) +
         block(admin, 'const LOG_WAIT = [],', '\nconst logWait', {file: 'admin.js'}) +
         block(admin, 'function leanIn(j) {', 'function loadStats(ratingsOnly, first) {', {file: 'admin.js'}) +
