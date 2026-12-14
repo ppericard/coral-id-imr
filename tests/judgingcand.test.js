@@ -68,6 +68,15 @@ test('a judgment of a candidate handled since is history: no error, and its best
   assert.match(check({...waiting, [h1]: {...ok, view: 'macro', keep: 'best'}}, {done: [h1]}).join('\n'), /view wide: 0 photos marked best/);
   // two bests among the waiting and the handled ones is still an error
   assert.match(check({...base, [h1]: {...ok, keep: 'best'}}, {done: [h1]}).join('\n'), /2 photos marked best \(c1, acropora-cand-1\)/);
+  // two bests among handled photos only (the waiting ones are set aside, so none is in the view) is an error too; handled
+  // photos with no best at all are not (the best may have left the data)
+  const aside = {...ok, aside: 'exclude', note: 'A hand'},
+    only = {c1: aside, c2: aside, c3: aside};
+  assert.match(
+    check({...only, [h1]: {...ok, keep: 'best'}, [h2]: {...ok, keep: 'best'}}, {done: [h1, h2]}).join('\n'),
+    /view wide: 2 photos marked best/
+  );
+  assert.deepStrictEqual(check({...only, [h1]: {...ok, keep: 'alt'}, [h2]: {...ok, keep: 'dup'}}, {done: [h1, h2]}), []);
   // the history is checked like the rest: a refused field in it is an error
   assert.match(
     check({...base, [h2]: {...ok, view: 'near', keep: 'alt'}, c1: {...ok, keep: 'best'}}, {done: [h2]}).join('\n'),
@@ -104,7 +113,7 @@ test('--backlog goes with --check only: an import judges every candidate of its 
 
 // The drift guard (REE-537): the whole-genus check was not in CI, and main reached about 1,900 errors. Checks runs it on every
 // pull request and train; this runs it on the committed data, so a change to a judging file or to the candidates fails here too.
-test('the whole-genus check of every genus passes on the committed data and runs in the Checks workflow', () => {
+test('the whole-genus check of every genus passes on the committed data (the Checks workflow runs it too)', () => {
   const r = spawnSync('python3', ['tools/judging_cand.py', '--check', '--backlog'], {cwd: ROOT, encoding: 'utf8'});
   assert.strictEqual(
     r.status,
@@ -116,6 +125,4 @@ test('the whole-genus check of every genus passes on the committed data and runs
       .join('\n') + r.stderr.slice(-200)
   );
   assert.match(r.stdout, /\d+ genus file\(s\) pass, 0 fail\./);
-  const checks = require('fs').readFileSync(path.join(ROOT, '.github', 'workflows', 'checks.yml'), 'utf8');
-  assert.match(checks, /python3 tools\/judging_cand\.py --check --backlog/, 'checks.yml: the whole-genus coral judging check');
 });

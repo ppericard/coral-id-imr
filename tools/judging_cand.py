@@ -214,12 +214,14 @@ def check(n, backlog=False):
     # excluded since included (judging/BRIEF.md: the pass's best of its observation for this view is one photo, and it is
     # the first to be added); none only when every waiting one is a dup and the observation has photos already live or
     # added (a near-duplicate of a live photo, rule R1).
+    # The groups are every judged photo the genus knows, waiting and handled alike. A group of handled photos only may have no
+    # best (its best may have left the data: an id with no record is not counted); more than one is an error everywhere.
     grp = defaultdict(list)
     for f, x in J.items():
-        if f in mine and isinstance(x, dict) and not x.get('aside') and x.get('view') in vs: grp[(obs_of(mine[f]), x['view'])].append(f)
+        if f in known and isinstance(x, dict) and not x.get('aside') and x.get('view') in vs: grp[(obs_of(known[f]), x['view'])].append(f)
     for k, L in grp.items():
         b = best.get(k, [])
-        if not b and live(k[0]) and all(J[f].get('keep') == 'dup' for f in L): continue
+        if not b and (not any(f in mine for f in L) or live(k[0]) and all(J[f].get('keep') == 'dup' for f in L if f in mine)): continue
         if len(b) != 1: E.append(f'{n}: observation {k[0]}, view {k[1]}: {len(b)} photos marked best ({", ".join(b) or "none"}); exactly one: {", ".join(L)}')
     return E, W, j
 
