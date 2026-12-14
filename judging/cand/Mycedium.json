@@ -304,6 +304,35 @@
    "form": "x",
    "keep": "alt",
    "note": "Another part, septa ridges at the right"
+  },
+  "mycedium-cand-773104251": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0.1,
+    0.86,
+    0.92
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Another coral at the left and one at the top; the crop trims most of them"
+  },
+  "mycedium-cand-773104250": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "note": "Plate edge and surface, crisp at 100%"
+  },
+  "mycedium-cand-773104227": {
+   "view": "macro",
+   "quality": 2,
+   "form": "F",
+   "keep": "best"
   }
  }
 }
