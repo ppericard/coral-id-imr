@@ -1061,6 +1061,11 @@ def recombined(a):
     return (a or "").strip().startswith("(")
 
 
+def no_subgenus(name):
+    """A name without its parenthesized subgenus ("Fungia (Pleuractis) seychellensis" -> "Fungia seychellensis")."""
+    return " ".join(re.sub(r"\([^)]*\)", " ", name or "").split())
+
+
 def genus_of(name):
     """The first word of a name, None for an unknown one (a move whose original name WoRMS does not give has `was` None)."""
     w = (name or "").split()
@@ -1150,7 +1155,7 @@ def census_genus(get, gid, name):
         v = (x.get("valid_name") or "").split()
         if x.get("status") != "superseded combination" or len(v) < 2 or v[0] == name or x.get("isExtinct") == 1:
             continue
-        if epithet(norm(x["scientificname"])) != epithet(norm(x["valid_name"])):
+        if epithet(norm(no_subgenus(x["scientificname"]))) != epithet(norm(no_subgenus(x["valid_name"]))):
             continue  # another epithet: a synonym of another species, not a move
         y0 = authority_year(x.get("valid_authority") or x.get("authority"))
         d = dated(x["valid_AphiaID"], y0)

@@ -90,6 +90,7 @@ KIDS = [
  sp(6, "Aa six", "Smith, 1920", status="superseded combination", valid_AphiaID=66, valid_name="Bb six", valid_authority="(Smith, 1920)"),
  sp(7, "Aa seven", "Smith, 1930", status="superseded combination", valid_AphiaID=77, valid_name="Bb seven", valid_authority="(Smith, 1930)"),
  sp(8, "Aa eight", "Smith, 1940", status="junior subjective synonym", valid_AphiaID=88, valid_name="Cc nine", valid_authority="Smith, 1940"),
+ sp(11, "Aa (Sub) eleven", "Smith, 1960", status="superseded combination", valid_AphiaID=1111, valid_name="Bb eleven", valid_authority="(Smith, 1960)"),
  sp(10, "Aa ten", "Smith, 1950", status="superseded combination", valid_AphiaID=1010, valid_name="Algae ten", valid_authority="(Smith, 1950)"),
  {"AphiaID": 9, "scientificname": "Aa (Sub)", "rank": "Subgenus", "status": "superseded combination", "valid_name": "Sub"},
 ]
@@ -98,6 +99,8 @@ REPLY = {
  W + "AphiaSourcesByAphiaID/2": [{"use": "basis of record", "reference": "Catalog of the corals. (2010). A list of names."}],
  W + "AphiaSourcesByAphiaID/3": [{"use": "new combination reference", "reference": "Lee A. (2009). The new genus Aa.", "url": "https://www.marinespecies.org/aphia.php?p=sourcedetails&id=5"}],
  W + "AphiaSourcesByAphiaID/5": [{"use": "basis of record", "reference": "Veron JEN. (1985). Revision of the old genus."}],
+ W + "AphiaSourcesByAphiaID/1111": [{"use": "basis of record", "reference": "Lee A. (2015). Taxonomic revision of Bb."}],
+ W + "AphiaRecordByAphiaID/1111": {"AphiaID": 1111, "phylum": "Cnidaria"},
  W + "AphiaSourcesByAphiaID/1010": [{"use": "basis of record", "reference": "Guiry M. (2020). Taxonomy of an alga."}],
  W + "AphiaRecordByAphiaID/100": {"AphiaID": 100, "scientificname": "Aa", "authority": "Smith, 1900"},
  W + "AphiaRecordByAphiaID/66": {"AphiaID": 66, "phylum": "Cnidaria"},
@@ -123,6 +126,9 @@ print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
       how: 'revision',
       src: {t: 'Park B, Kim C. (2017). Phylogeny of Bb and Aa. Journal. 1: 1-9.', u: 'https://doi.org/10.1/abc'}
     },
+    // a move out into a genus established since 2000 is dated by that genus's year (Aa seven, described 1930, moved to Bb,
+    // established 2010), with no source: Codex review of #1959
+    {was: 'Aa (Sub) eleven', now: 'Bb eleven', y: 2015, how: 'revision', src: {t: 'Lee A. (2015). Taxonomic revision of Bb.'}},
     {was: 'Aa seven', now: 'Bb seven', y: 2010, how: 'genus'},
     {
       was: 'Zz three',
@@ -133,14 +139,6 @@ print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
     }
   ]);
   assert.strictEqual(r.und, 1, 'Aa two (a catalogue only, described 1850: undated): only counted');
-});
-
-// Codex review of #1959: a move out of a genus into one established since 2000 is dated by that genus's year, in or out
-// of the app (Aa seven, described 1930, moved to Bb, established 2010).
-test('census_genus: a move out into a genus established since 2000 is dated by the new genus, with no source', () => {
-  const r = py(`${REPLY}
-print(json.dumps(X.census_genus(lambda u: REPLY[u], 100, "Aa")))`);
-  assert.ok(r.moves.some(m => m.was === 'Aa seven' && m.how === 'genus' && m.y === 2010));
 });
 
 // Codex review of #1959: WoRMS may not give a species' original name (no originalNameUsageID); the move keeps `was` null and
@@ -187,7 +185,7 @@ def get(u):
     return REPLY[u]
 a = X.census_genus(get, 100, "Aa")
 print(json.dumps({"moves": [m["now"] for m in a["moves"]], "asked": len(asked)}))`);
-  assert.deepStrictEqual(r.moves, ['Bb six', 'Bb seven']);
+  assert.deepStrictEqual(r.moves, ['Bb six', 'Bb eleven', 'Bb seven']);
 });
 
 test('build_census: one move has one date in both genera, the exact one over a lower bound, and a hand-kept verified move is added', () => {
