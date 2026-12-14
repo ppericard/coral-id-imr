@@ -240,6 +240,36 @@ test('the sheet: an archived account leaves the Level board lists of every subje
   inheritsNothing(s);
 });
 
+test('the sheet: a board read that began before an account was deleted never writes its name back (Codex, #1956)', () => {
+  const s = sheet(),
+    S = C.subjectOf('fish'),
+    P = saved(6, 15),
+    open = () => s.ctx.levelGate_(S, FAMS);
+  put(s, 'Ana', P);
+  put(s, 'Bo', P);
+  const gate = open(); // a read that began now: both are admitted from the rows it holds
+  assert.ok(gate.admit('Ana', P) !== null && gate.admit('Bo', P) !== null);
+  assert.ok(s.post({userDelete: 'Ana', answers: true, token: TOK}).ok); // the delete lands before the read saves
+  gate.save();
+  assert.strictEqual(s.props['LEVEL_IN_fish'], '["bo"]', 'only the accounts still there are kept');
+  // The same read, the lock held by a delete or a merge: nothing is written, the next read saves.
+  const next = open();
+  // (it admits nobody: Bo left the list, to be written when the lock is free)
+  s.lock.busy = true;
+  next.save();
+  s.lock.busy = false;
+  assert.strictEqual(s.props['LEVEL_IN_fish'], '["bo"]');
+  // An archived account is no longer listed either.
+  put(s, 'Cy', P);
+  const g2 = open();
+  g2.admit('Bo', P);
+  g2.admit('Cy', P);
+  assert.ok(s.post({userArchive: {from: 'Cy', into: 'Cy-old'}, token: TOK}).ok);
+  g2.save();
+  assert.strictEqual(s.props['LEVEL_IN_fish'], '["bo"]');
+  assert.strictEqual(s.lock.held || 0, 0, 'the lock is let go');
+});
+
 test('the sheet: a merge takes both names off the Level board lists of every subject: the merged account is judged again by D', () => {
   const s = listed();
   put(s, 'Cy', saved(6, 15));

@@ -311,9 +311,19 @@ function levelGate_(S, list){
     save: () => {
       const a = Object.keys(was).sort().join('\n'), b = Object.keys(now).sort().join('\n');
       if (a === b) return;
-      const json = JSON.stringify(Object.keys(now).sort());
-      if (json.length > 8000) return boardLog_(S.id, 'the Level board keeps no list of who is listed (over 8000 characters): no exit margin', json.length);
-      try { props.setProperty(LEVEL_IN_ + S.id, json); } catch (e) {}
+      // Under the script lock a delete, a merge or an archive holds (as adminClaim_): this read began before one of them
+      // may have, so the names still live in RAs are read again here and only those are kept, and a removed account's
+      // name never comes back (rule D7; a new account with it inherits no exit margin). Lock busy: nothing written, the
+      // next read saves (the exit margin only waits).
+      const lock = LockService.getScriptLock();
+      if (!lock.tryLock(LOCK_MS)) return;
+      try {
+        const ra = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('RAs'), live = Object.create(null);
+        if (ra && ra.getLastRow() > 1) ra.getRange(2, 1, ra.getLastRow() - 1, HEAD.length).getValues().forEach(r => { if (r[0] && !archived_(r)) live[lc_(r[0])] = 1; });
+        const json = JSON.stringify(Object.keys(now).filter(k => live[k]).sort());
+        if (json.length > 8000) return boardLog_(S.id, 'the Level board keeps no list of who is listed (over 8000 characters): no exit margin', json.length);
+        try { props.setProperty(LEVEL_IN_ + S.id, json); } catch (e) {}
+      } finally { lock.releaseLock(); }
     }
   };
 }
