@@ -62,8 +62,9 @@ genus WoRMS marks "superseded combination" with the same epithet in another genu
 kept when dated since 2000: `how` combination (the source WoRMS marks "new combination reference"), revision (the source
 WoRMS gives as the record's basis, after the description and not a catalogue) or described (the year the species was
 described in another genus: the move is that year or later). Never the earliest source after the description
-(docs/reviews/2026-12-05-genus-intake-check.md section 2: Heliofungia fralinae would be 1989, not 2011). `und` counts the
-moves WoRMS gives no date for, and nothing else is kept of them. `flagged` lists the genera with 5 species or fewer and a
+(docs/reviews/2026-12-05-genus-intake-check.md section 2: Heliofungia fralinae would be 1989, not 2011). Every candidate
+move goes once through screen_moves (same genus, phylum, one line per move), dated or not; then it is dated, or counted in
+`und`, the moves WoRMS gives no date for (nothing else is kept of them). `flagged` lists the genera with 5 species or fewer and a
 move since 2000, the step the builders and the admin build on (REE-398 steps 3 and 4). `--census` refreshes only it.
 
 Network: WoRMS REST (batched AphiaRecordsByNames, 50 names a call; children and synonyms by AphiaID, 50 a page) and the
@@ -1118,19 +1119,30 @@ def move_key(m):
     return (no_subgenus(m.get("was")) or None, no_subgenus(m["now"]))
 
 
-def dedupe_moves(moves):
-    """One line per move: the best-dated (an exact date over a lower bound, the later bound), the spelling without a
-    subgenus when two are as good."""
-    best = {}
-    for m in moves:
-        k = move_key(m)
-        if k not in best or (MOVE_RANK(m), "(" not in (m.get("was") or "")) > (MOVE_RANK(best[k]), "(" not in (best[k].get("was") or "")):
-            best[k] = m
-    return list(best.values())
-
-
 def sort_moves(moves):
     return sorted(moves, key=lambda m: (-m["y"], m["was"] or "", m["now"]))
+
+
+def screen_moves(cands, name):
+    """The one filter every candidate move goes through, dated or not, before it is dated: a candidate is
+    {was, now, aid, y0, yg, phyla: (the species', its other name's)}. Dropped, in this order:
+    - the same genus (a basionym or a name in a subgenus or a spelling of this genus is no move);
+    - another phylum (an old name of the genus that is now an alga or a snail, Millepora, Astrea: not a move of this
+      subject); a phylum WoRMS does not give is no evidence;
+    - a move already seen: two names are one move when they are the same without their subgenus ("Acropora (Acropora)
+      togianensis" and "Acropora togianensis"), the spelling without a subgenus kept.
+    Returns the candidates left, each with its identity `key` (move_key's: (was or None, now))."""
+    seen = {}
+    for c in cands:
+        if genus_of(no_subgenus(c["was"])) == genus_of(no_subgenus(c["now"])):
+            continue
+        a, b = c["phyla"]
+        if a and b and a != b:
+            continue
+        k = (no_subgenus(c["was"]) or None, no_subgenus(c["now"]))
+        if k not in seen or ("(" in (seen[k]["was"] or "") and "(" not in (c["was"] or "")):
+            seen[k] = {**c, "key": k}
+    return list(seen.values())
 
 
 def census_genus(get, gid, name, undated=None):
@@ -1139,12 +1151,13 @@ def census_genus(get, gid, name, undated=None):
     """One genus of the census: {id, n: accepted extant species, x?: accepted extinct species, moves: [{was, now, y, how,
     src?}], und?: moved species with no date}, from WoRMS (`gid`, the accepted genus's AphiaID; `name` its name).
     - n counts the accepted species-rank children, subgenera opened (`children`).
-    - A move IN: an accepted species with its authority in parentheses (described in another genus), dated by
-      date_move from the sources of its record; `was` is the name of its basionym (originalNameUsageID).
+    - A move IN: an accepted species with its authority in parentheses (described in another genus), `was` the name of its
+      basionym (originalNameUsageID).
     - A move OUT: a child that WoRMS marks "superseded combination", now written in another genus with the same
-      epithet (its `valid_name`): dated by date_move from the sources of the accepted record.
-    A move is kept only when dated since CENSUS_SINCE; a move with no date at all is only counted (`und`).
-    Extinct species are left out of the moves."""
+      epithet (its `valid_name`).
+    One order for both, dated or not: candidates (the two lists above), screen_moves (same genus, phylum, one line per
+    move), then each is dated by date_move from the sources of its accepted record. A move is kept when dated since
+    CENSUS_SINCE; one with no date is only counted (`und`). Extinct species are left out of the moves."""
     kids = children(get, gid)
     sp = [x for x in kids if x.get("rank") == "Species" and x["scientificname"].split()[0] == name]
     live = [x for x in sp if x.get("status") == "accepted"]
@@ -1152,57 +1165,46 @@ def census_genus(get, gid, name, undated=None):
     dead = len(live) - out["n"]
     if dead:
         out["x"] = dead
-    moves, und = [], 0
     undated = [] if undated is None else undated
-
     yg = authority_year((get(f"{WORMS}AphiaRecordByAphiaID/{gid}") or {}).get("authority"))
+    rec = lambda aid: (get(f"{WORMS}AphiaRecordByAphiaID/{aid}") if aid is not None else None) or {}
 
-    def dated(aid, y0, yg=None):
-        d = date_move(get(f"{WORMS}AphiaSourcesByAphiaID/{aid}") or [], y0, yg)
-        if d and d[1] in ("described", "genus") and d[0] < CENSUS_SINCE:
-            d = None  # only "moved after it was described, in 1850": the date is not known, and may be since 2000
-        return d
-
+    cands = []
     for x in live:
         if x.get("isExtinct") == 1 or not recombined(x.get("authority")):
             continue
-        # the original name first: a basionym in the same genus (a subgenus, a spelling) is no move, dated or not
         o = x.get("originalNameUsageID")
-        was = ((get(f"{WORMS}AphiaRecordByAphiaID/{o}") if o not in (None, x["AphiaID"]) else None) or {}).get("scientificname")
-        if was and genus_of(was) == name:
-            continue
-        d = dated(x["AphiaID"], authority_year(x.get("authority")), yg)
-        if d is None:
-            und += 1
-            undated.append((no_subgenus(was) or None, no_subgenus(x["scientificname"])))
-        elif d[0] >= CENSUS_SINCE:
-            m = {"was": was, "now": x["scientificname"], "y": d[0], "how": d[1]}
-            if d[2]:
-                m["src"] = source_ref(d[2])
-            moves.append(m)
+        wr = rec(o if o != x["AphiaID"] else None)
+        cands.append({"was": wr.get("scientificname"), "now": x["scientificname"], "aid": x["AphiaID"],
+                      "y0": authority_year(x.get("authority")), "yg": yg, "phyla": (x.get("phylum"), wr.get("phylum"))})
     for x in sp:
         v = (x.get("valid_name") or "").split()
         if x.get("status") != "superseded combination" or len(v) < 2 or v[0] == name or x.get("isExtinct") == 1:
             continue
         if epithet(norm(no_subgenus(x["scientificname"]))) != epithet(norm(no_subgenus(x["valid_name"]))):
             continue  # another epithet: a synonym of another species, not a move
-        # the genus it moved into: the parent of the accepted record, in or out of the app. A species cannot move into a
-        # genus before it exists, so its year bounds the date even when a source gives an older one.
-        vr = get(f"{WORMS}AphiaRecordByAphiaID/{x['valid_AphiaID']}") or {}
-        gr = get(f"{WORMS}AphiaRecordByAphiaID/{vr['parentNameUsageID']}") if vr.get("parentNameUsageID") else None
-        d = dated(x["valid_AphiaID"], authority_year(x.get("valid_authority") or x.get("authority")),
-                  authority_year((gr or {}).get("authority")))
+        # the genus it moved into, the parent of the accepted record, in or out of the app: a species cannot move into a
+        # genus before it exists, so its year bounds the date even when a source gives an older one
+        vr = rec(x["valid_AphiaID"])
+        gr = rec(vr.get("parentNameUsageID"))
+        cands.append({"was": x["scientificname"], "now": x["valid_name"], "aid": x["valid_AphiaID"],
+                      "y0": authority_year(x.get("valid_authority") or x.get("authority")),
+                      "yg": authority_year(gr.get("authority")), "phyla": (x.get("phylum"), vr.get("phylum"))})
+
+    moves, und = [], 0
+    for c in screen_moves(cands, name):  # the only place a move is dated or counted undated
+        d = date_move(get(f"{WORMS}AphiaSourcesByAphiaID/{c['aid']}") or [], c["y0"], c["yg"])
+        if d and d[1] in ("described", "genus") and d[0] < CENSUS_SINCE:
+            d = None  # only "moved after it was described, in 1850": the date is not known, and may be since 2000
         if d is None:
-            und += 1
-            undated.append((no_subgenus(x["scientificname"]), no_subgenus(x["valid_name"])))
+            und += 1  # `und`: this and the next line are all that counts undated moves
+            undated.append(c["key"])
         elif d[0] >= CENSUS_SINCE:
-            if vr.get("phylum") != x.get("phylum"):
-                continue  # an old name of the genus that is now an alga or a snail (Millepora, Astrea): not a move of this subject
-            m = {"was": x["scientificname"], "now": x["valid_name"], "y": d[0], "how": d[1]}
+            m = {"was": c["was"], "now": c["now"], "y": d[0], "how": d[1]}
             if d[2]:
                 m["src"] = source_ref(d[2])
             moves.append(m)
-    out["moves"] = sort_moves(dedupe_moves(moves))
+    out["moves"] = sort_moves(moves)
     if und:
         out["und"] = und
     return out

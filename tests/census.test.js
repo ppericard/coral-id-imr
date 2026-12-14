@@ -177,6 +177,65 @@ print(json.dumps({"moves": census["moves"], "built": sec["gen"]["Aa"]["moves"], 
   assert.deepStrictEqual(r.problems, []);
 });
 
+// Codex review of #1967: `und` is a count of candidate moves, so it goes through the same filters as the dated moves.
+const OLDSP = `
+def old(i, name, valid, phylum="Cnidaria", dated=False, auth="Smith, 1850"):
+    # a superseded combination written in Aa, now in another genus: described in 1850 (a lower bound before 2000), its
+    # accepted record's sources give 2010 when dated, nothing otherwise
+    k = sp(i, name, auth, status="superseded combination", valid_AphiaID=i + 5000, valid_name=valid, valid_authority="(" + auth + ")", phylum="Cnidaria")
+    REPLY[W + "AphiaSourcesByAphiaID/%d" % (i + 5000)] = [{"use": "basis of record", "reference": "Lee A. (2010). Taxonomic revision of Bb."}] if dated else []
+    REPLY[W + "AphiaRecordByAphiaID/%d" % (i + 5000)] = {"AphiaID": i + 5000, "phylum": phylum}
+    return k
+def only(*kids):
+    KIDS[:] = list(kids)
+    return X.census_genus(lambda u: REPLY[u], 100, "Aa")
+`;
+test('census_genus: an undated name of the genus that is now in another phylum (an alga) is not counted', () => {
+  const r = py(`${REPLY}${OLDSP}
+print(json.dumps({"homonym": only(old(31, "Aa algal", "Algae algal", phylum="Rhodophyta")), "animal": only(old(32, "Aa animal", "Bb animal"))}))`);
+  assert.strictEqual(r.homonym.und, undefined, 'Codex, #1967: a cross-phylum homonym is no move, dated or not');
+  assert.deepStrictEqual(r.homonym.moves, []);
+  assert.strictEqual(r.animal.und, 1, 'the same name in the same phylum is an undated move');
+});
+
+test('census_genus: an undated move written with and without its subgenus is counted once, and as one identity', () => {
+  const r = py(`${REPLY}${OLDSP}
+undated = []
+KIDS[:] = [old(33, "Aa (Aa) twin", "Bb twin"), old(34, "Aa twin", "Bb twin")]
+a = X.census_genus(lambda u: REPLY[u], 100, "Aa", undated)
+print(json.dumps({"und": a.get("und"), "ids": undated}))`);
+  assert.strictEqual(r.und, 1, 'Codex, #1967: one former combination, one undated move');
+  assert.deepStrictEqual(r.ids, [['Aa twin', 'Bb twin']]);
+});
+
+test('census_genus: dated and undated moves meet the same filters (one pipeline: same genus, phylum, one line per move)', () => {
+  const r = py(`${REPLY}${OLDSP}
+REPLY[W + "AphiaRecordByAphiaID/9001"] = {"AphiaID": 9001, "scientificname": "Aa (Sub) inside"}
+REPLY[W + "AphiaRecordByAphiaID/9002"] = {"AphiaID": 9002, "scientificname": "Aa (Sub) inside two"}
+REPLY[W + "AphiaSourcesByAphiaID/41"] = [{"use": "new combination reference", "reference": "Lee A. (2010). New combination."}]
+REPLY[W + "AphiaSourcesByAphiaID/42"] = []
+def inside(i, name, orig, auth="(Smith, 1850)"):
+    return sp(i, name, auth, originalNameUsageID=orig)
+twins = lambda dated: {
+    "phylum": old(51, "Aa phy", "Algae phy", phylum="Rhodophyta", dated=dated),
+    "subgenus": old(52, "Aa (Aa) sub", "Bb sub", dated=dated),
+    "plain": old(53, "Aa sub", "Bb sub", dated=dated),
+    "inside": inside(41 if dated else 42, "Aa inside" if dated else "Aa inside two", 9001 if dated else 9002),
+}
+out = {}
+for dated in (True, False):
+    t = twins(dated)
+    a = only(*t.values())
+    out["dated" if dated else "undated"] = {"moves": [m["now"] for m in a["moves"]], "und": a.get("und", 0)}
+print(json.dumps(out))`);
+  assert.deepStrictEqual(r.dated, {moves: ['Bb sub'], und: 0}, 'one line for the pair, nothing for the alga or the subgenus basionym');
+  assert.deepStrictEqual(
+    r.undated,
+    {moves: [], und: 1},
+    'the same filters: the pair counted once, nothing for the alga or the subgenus basionym'
+  );
+});
+
 test('date_move: a field guide, a first record or a regional list is not the paper that moved a species', () => {
   const r = py(`
 mk = lambda t: [{"use": "basis of record", "reference": t}]
