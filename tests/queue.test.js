@@ -628,6 +628,9 @@ test('nightq trains only on a completed security review read for the very head i
 });
 
 // Exercise the queue at the boundary between prstate's review gates and the train. No GitHub or repository writes.
+// Both nightq fixtures can run all 60 polls. Even with sleep stubbed, their child processes can
+// take over 15 seconds on the shared machine. This limit only detects a hung test.
+const NIGHTQ_TEST_TIMEOUT = 45000;
 const runNightq = ({
   code = "Didn't find any major issues.",
   security = 'completed ' + SHA,
@@ -670,7 +673,7 @@ const runNightq = ({
     );
     const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), ...prs], {
       encoding: 'utf8',
-      timeout: 15000,
+      timeout: NIGHTQ_TEST_TIMEOUT,
       env: {
         ...process.env,
         PATH: d + path.delimiter + process.env.PATH,
@@ -739,10 +742,10 @@ test('nightq refuses missing code or security approval, the wrong security SHA, 
 
 // ---- prstate: Codex's clean receipt from its review-state marker alone (REE-344) ----
 // prstate.sh run against fixture API answers: a gh shim serves each call from files, no network. The issue comments
-// are the fixture; the head is SHA, checks green, no review comments, no threads.
+// and optional review data are the fixtures. The head is SHA.
 // The check-runs answer is a fixture too (25 green runs unless given): the shim applies the script's own --jq to it.
 const GREEN_RUNS = Array.from({length: 25}, (_, i) => ({name: `job ${i}`, status: 'completed', conclusion: 'success'}));
-const runPrstate = (issueComments, runs = GREEN_RUNS) =>
+const runPrstate = (issueComments, runs = GREEN_RUNS, {review = [], ccr = [], ccrError, pages = []} = {}) =>
   tmp(d => {
     fs.writeFileSync(path.join(d, 'runs.json'), JSON.stringify({check_runs: runs}));
     fs.writeFileSync(
@@ -750,14 +753,18 @@ const runPrstate = (issueComments, runs = GREEN_RUNS) =>
       JSON.stringify({head: {sha: SHA}, state: 'open', mergeable_state: 'clean', body: '## Choices I made\n\nNone\n'})
     );
     fs.writeFileSync(path.join(d, 'issue.json'), issueComments.map(p => JSON.stringify(p)).join('\n')); // gh --paginate pages
+    fs.writeFileSync(path.join(d, 'review.json'), JSON.stringify(review));
+    fs.writeFileSync(path.join(d, 'ccr.json'), JSON.stringify(ccrError ? {status: ccrError} : ccr));
+    pages.forEach((p, i) => fs.writeFileSync(path.join(d, `page${i}.json`), JSON.stringify(p)));
     fs.writeFileSync(
       path.join(d, 'gh'),
       '#!/bin/bash\ncase "$*" in\n' +
         '  *"/check-runs"*) while [ $# -gt 0 ]; do [ "$1" = --jq ] && { jq -r "$2" "$FX/runs.json"; exit; }; shift; done ;;\n' +
         '  *"/issues/1 --jq"*) echo "" ;;\n' +
         '  *"/issues/1/comments"*) cat "$FX/issue.json" ;;\n' +
-        '  *"/pulls/1/comments"*) echo "[]" ;;\n' +
-        '  *"/pulls/1/ccr/review_threads") echo "[]" ;;\n' +
+        '  *"/pulls/1/comments"*) cat "$FX/review.json" ;;\n' +
+        `  *"/pulls/1/ccr/review_threads") cat "$FX/ccr.json"; exit ${ccrError ? 1 : 0} ;;\n` +
+        '  "api graphql "*) case "$*" in *"after=next"*) cat "$FX/page1.json" ;; *) cat "$FX/page0.json" ;; esac ;;\n' +
         '  *"--jq .commit.committer.date") echo 2026-11-22T09:00:00Z ;;\n' +
         '  *"/pulls/1") cat "$FX/pr.json" ;;\n' +
         '  *) exit 1 ;;\nesac\n',
@@ -773,6 +780,53 @@ const runPrstate = (issueComments, runs = GREEN_RUNS) =>
   });
 const codexOf = line => (line.match(/ \| codex@head: ([^|]*) \| /) || [])[1];
 const CLEAN = /^Didn't find any major issues/;
+
+const thread = (id, isResolved) => ({id: 'thread' + id, isResolved, comments: {nodes: [{fullDatabaseId: String(id), replyTo: null}]}});
+const threadPage = (nodes, totalCount = nodes.length, more = false, headRefOid = SHA) => {
+  const reviewThreads = {nodes, totalCount, pageInfo: {hasNextPage: more, endCursor: more ? 'next' : 'last'}};
+  return {data: {repository: {nameWithOwner: 'o/r', pullRequest: {number: 1, headRefOid, reviewThreads}}}};
+};
+const withThreads = (pages, options = {}) => runPrstate([[c(summary(SHA, 'completed'))]], GREEN_RUNS, {ccrError: '404', pages, ...options});
+
+test('prstate: on a missing CCR route, count every thread and match the root comment to its REST finding', () => {
+  const review = [4914025684, 4914025685, 4914025686].map(id => ({id, commit_id: SHA, user: CODEX}));
+  const first = threadPage([thread(review[0].id, true)], 2, true);
+  const line = withThreads([first, threadPage([thread(review[1].id, false)], 2)], {review});
+  // One resolved on page one, one open on page two, one bot finding without a thread yet.
+  assert.match(line, /head comments: 3 \| open threads: 1 \| unanswered@head: 2 \|/);
+  assert.match(runNightq({env: {GATES: line}}).out, /SKIPPED \(open threads\)/);
+  const empty = withThreads([threadPage([])]);
+  assert.match(empty, /open threads: 0 \| unanswered@head: 0 \|/);
+  const ccr = [{resolved: false, comment_ids: [42]}];
+  assert.match(withThreads([threadPage([])], {ccrError: null, ccr}), /open threads: 1 \|/);
+});
+
+test('prstate: incomplete or inconsistent thread evidence leaves both gates unreadable', () => {
+  const first = threadPage([thread(1, true)], 2, true);
+  const partial = withThreads([first]); // second call failed
+  for (const line of [
+    partial,
+    withThreads([first, threadPage([thread(2, true)], 2, false, OTHER)]),
+    withThreads([first, threadPage([thread(1, true)], 2)]),
+    withThreads([threadPage([], 1)]),
+    withThreads([{...threadPage([]), errors: [{message: 'partial'}]}]),
+    withThreads([threadPage([thread(1, 'false')])]),
+    withThreads([threadPage([thread('bad', true)])]),
+    withThreads([threadPage([])], {ccrError: '403'}),
+    withThreads([threadPage([])], {ccrError: null, ccr: [{}]})
+  ])
+    assert.match(line, /open threads: \? \| unanswered@head: \? \|/, line);
+  const blocked = runNightq({env: {GATES: partial}});
+  assert.ok(!blocked.calls.some(s => s.startsWith('train ')));
+});
+
+test('prstate: resolved threads and clean code never clear conflicting security markers on older heads', () => {
+  const markers = summary(OTHER, 'completed', {state: 'failed', stateSha: 'a'.repeat(40), code: {commit_sha: SHA}});
+  const line = runPrstate([[c(markers)]], GREEN_RUNS, {ccrError: '404', pages: [threadPage([thread(1, true)])]});
+  assert.match(codexOf(line), CLEAN);
+  assert.match(line, /security@head: \? .*open threads: 0 \| unanswered@head: 0 \|/);
+  assert.match(runNightq({env: {GATES: line}}).out, /SKIPPED \(Codex security review not completed/);
+});
 
 test("prstate: Codex's review-state marker, completed for the full head with no findings, is the clean receipt (REE-344)", () => {
   // #1622: the summary comment with its markers is Codex's only comment on the head, no "Codex Review:" line
@@ -896,7 +950,7 @@ const runAskLoop = fails =>
     shim('python3', 'echo "train $*" >> "$CALLS"');
     const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), '1'], {
       encoding: 'utf8',
-      timeout: 15000,
+      timeout: NIGHTQ_TEST_TIMEOUT,
       env: {
         ...process.env,
         PATH: d + path.delimiter + process.env.PATH,
