@@ -1,6 +1,6 @@
 {
  "photos": {
-  "seaslug-142294-cand-735205772": {"code": "d1g0sm14"},
+  "seaslug-142294-cand-735205772": {"code": "d1g0sm14", "bb": [0.36, 0.22, 0.64, 0.71]},
   "seaslug-142294-cand-613391548": {"code": "o0g0sl13"},
   "seaslug-142294-cand-733605166": {"code": "o1g0sl15", "bb": [0.2425, 0.2433, 0.7225, 0.6584]},
   "seaslug-142294-cand-718593162": {"code": "p1g0sl15", "bb": [0.2562, 0.3333, 0.9138, 0.8084]},
@@ -29,6 +29,6 @@
   "seaslug-142294-cand-719972516": {"code": "o1g0sl15", "bb": [0.23, 0.3187, 0.8625, 0.7]},
   "seaslug-142294-cand-505610156": {"code": "d1g0sl15", "bb": [0.2695, 0.0781, 0.6915, 0.8813]},
   "seaslug-142294-cand-513880636": {"code": "o1g0ml14"},
-  "seaslug-142294-cand-735206651": {"code": "d1g0sl14", "note": "a flake of debris over the rear of the body"}
+  "seaslug-142294-cand-735206651": {"code": "d1g0sl14", "note": "a flake of debris over the rear of the body", "bb": [0.25, 0.12, 0.73, 0.76]}
  }
 }
