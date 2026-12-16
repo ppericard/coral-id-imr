@@ -276,7 +276,7 @@ test("photos-push refuses a patch outside the photos job's files, a rename, a sy
   refused(change, 'photos-push', 'a path edited to leave img/', 'the patch touches img/\\.\\./tools');
 });
 
-test("fish-push commits only the fish job's two files", () => {
+test("fish-push commits only the fish job's three files", () => {
   refused(
     build(d => write(d, 'data.json', '{"a": 9}\n'), {crafted: true}),
     'fish-push',
@@ -287,6 +287,7 @@ test("fish-push commits only the fish job's two files", () => {
     d => {
       write(d, 'data/fish-cand.json', '{"a": 5}\n');
       write(d, 'tools/fish_refill.json', '{"a": 6}\n');
+      write(d, 'data/suggest.json', '{"a": 8}\n');
       write(d, 'data.json', '{"a": 7}\n'); // left out by the job's own git add
     },
     {jobName: 'fish'}
@@ -295,8 +296,27 @@ test("fish-push commits only the fish job's two files", () => {
   assert.strictEqual(git(ORIGIN, 'log', '-1', '--format=%s', 'main'), 'Candidate photos: refill the short fish species');
   assert.deepStrictEqual(git(ORIGIN, 'diff', '--name-only', 'main~1', 'main').split('\n').sort(), [
     'data/fish-cand.json',
+    'data/suggest.json',
     'tools/fish_refill.json'
   ]);
+});
+
+// The refill tags the covers again (tools/fetch_fish.py --rep): the fish job then re-applies the reference flag to the
+// judged candidates (tools/judging_fish.py rep), before its commit, so data/suggest.json never lags behind
+// data/fish-cand.json on main (tests/fishbase.test.js "every tagged judged candidate carries the flag r").
+test('the fish job re-applies the reference flag after the refill, and commits it', () => {
+  const lines = job('fish').split('\n'),
+    at = re => lines.findIndex(l => re.test(l)),
+    refill = at(/^\s+- run: python tools\/fetch_fish\.py --refill\b/),
+    rep = at(/^\s+- run: python tools\/judging_fish\.py rep$/),
+    commit = at(/^\s+- name: Prepare the commit$/);
+  assert.ok(refill > 0 && rep > refill && commit > rep, `refill ${refill}, rep ${rep}, commit ${commit}`);
+  assert.ok(
+    step('fish', 'Prepare the commit')
+      .run.match(/^git add (.+)$/m)[1]
+      .split(' ')
+      .includes('data/suggest.json')
+  );
 });
 
 test("the push jobs share one check, the job's files only differ", () => {

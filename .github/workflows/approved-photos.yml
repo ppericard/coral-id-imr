@@ -230,11 +230,14 @@ jobs:
       # shell: bash sets pipefail, so a failed refill fails the step despite the tee.
       - run: python tools/fetch_fish.py --refill --circle 1 --circle 2 --circle 3 | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      # The refill tags the covers again (--rep): a judged candidate that became its taxon's cover, or stopped being it,
+      # gets or loses the reference flag r in data/suggest.json "fish" (offline), as tests/fishbase.test.js checks.
+      - run: python tools/judging_fish.py rep
       # The commit to make, for fish-push, as in the photos job.
       - name: Prepare the commit
         shell: bash
         run: |
-          git add data/fish-cand.json tools/fish_refill.json
+          git add data/fish-cand.json tools/fish_refill.json data/suggest.json
           mkdir -p "$RUNNER_TEMP/change"
           git rev-parse HEAD > "$RUNNER_TEMP/change/base"
           git diff --cached --binary --no-renames > "$RUNNER_TEMP/change/change.patch"
@@ -264,12 +267,12 @@ jobs:
         with:
           name: fish-change
           path: ${{ runner.temp }}/change
-      # As in photos-push, with the fish job's two files.
+      # As in photos-push, with the fish job's three files.
       - name: Apply and check the change
         shell: bash
         env:
           CHANGE: ${{ runner.temp }}/change
-          ALLOWED: '^(data/fish-cand\.json|tools/fish_refill\.json)$'
+          ALLOWED: '^(data/fish-cand\.json|tools/fish_refill\.json|data/suggest\.json)$'
         run: |
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
