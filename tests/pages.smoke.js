@@ -1823,6 +1823,13 @@ async function signin(base) {
       await p.waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#view .q'), null, {timeout: 15000});
       await qa.install(p);
       const r = await p.evaluate(async SEL => {
+        // Read the whole first group. ulClose skips the remaining cards, so a fish can be met by an answer alone
+        // and a new first-meeting card can still take the fifth break (openPace, guestCardArm).
+        for (let i = 0; i < INTRO.START; i++) {
+          const next = document.querySelector('.unlock.intro [data-b="1"]');
+          if (!next) throw new Error(`Missing starting fish card ${i + 1} of ${INTRO.START}`);
+          next.click();
+        }
         // The fish achievements already held: their pop-ups would hold the card a few answers (quiz.js promptOk: no prompt
         // with an achievement toast), which is not what this checks.
         store.set(ACHK, {_v: ACH_V, ...Object.fromEntries(FISH_ACH.map(a => [a.id, 1]))});
