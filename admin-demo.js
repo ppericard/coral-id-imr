@@ -1886,6 +1886,8 @@
           a.rows = a.rows.map(r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18));
           a.players = {};
           a.short = 1;
+          // its names (Code.gs shortNames_, REE-411): the live accounts as the player list serves them
+          a.names = userList().users.map(u => ({name: u.name, id: u.id, board: u.board}));
         }
         const lean = p.lean ? rowsPack(a.rows) : null;
         if (lean) {
