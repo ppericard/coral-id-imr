@@ -6,10 +6,10 @@
 //   node tools/studies/ree395/rewrite-pr6/timereplay.js <export.json> <folds.json> [--served <checkout>] [--json <report.json>]
 //        [--baseline v1|live]
 //
-// The served models are those tools/studies/ree395/switchon/served.js builds (build: PR 6's fit, the photo memory, the
-// first-launch priors, the time block of rewrite-pr5's params.json), from this checkout or from --served <checkout>.
-// They are replayed as the switch-on replays them: core.js stateOpt with the subject's photo records (statePhotoMap of the
-// file the sheet reads, statePm_), the pooled side read as served (fix), through core.js replayProgress.
+// The served models are those the rules in force select from the sheet's tables (../switchon/levels.js modelsAt),
+// from this checkout or from --served <checkout>.
+// They are replayed as the switch-on replays them: core.js stateOpt with the subject's photo records (statePhotoMapFor),
+// the pooled side read as served (fix), through core.js replayProgress.
 //
 // The four arms, each answer predicted before it is given (declared before the real run):
 //   time   the state with its time block (the served model as it is);
@@ -50,6 +50,7 @@ const fs = require('fs'),
 const REPO = path.join(__dirname, '..', '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
 const RP = require('./replay.js');
+const LV = require('../switchon/levels.js');
 const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 // Today's scorer, arms today and flat (and the logged Expected's reading): the frozen baseline the command line names
 // (--baseline, v1 by default; live: this checkout's core.js; tools/baseline/README.md), this checkout's core.js when
@@ -74,6 +75,21 @@ const r4 = x => Math.round(x * 1e4) / 1e4;
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 
 // ---- The models.
+// Shared by the time, guess and level replays. The reference models are the sheet's. The held-out folds still
+// use the study's own builder and fitted inputs.
+function replayInputs(root = REPO) {
+  const ST = path.join(root, 'tools', 'studies', 'ree395'),
+    SRV = require(path.join(ST, 'switchon', 'served.js'));
+  if (typeof SRV.timeOf !== 'function') throw new Error('served.js has no time block (REE-406 lane T4): --served <a checkout that has it>');
+  const models = root === REPO ? LV.STM : LV.modelsAt(root),
+    mem = {subjects: {}};
+  // baseOf reads the scale and both noises from the memory estimate. Give it the selected model's values so
+  // the original photo-memory study cannot overwrite a refit's estimates.
+  for (const [s, {p, sc}] of Object.entries(models))
+    if (Array.isArray(p.photo)) mem.subjects[s] = {unshrunk: {k: sc.k, estimate: [p.root[1], p.unit[1], ...p.photo]}};
+  return {SRV, models, mem, params: read(path.join(ST, 'rewrite-pr5', 'params.json'))};
+}
+
 // A model without its time block: what core.js stateServed gives from an older script's reply.
 const withoutTime = M => Object.fromEntries(Object.entries(M).filter(([k]) => k !== 't'));
 // A test player's model, built the served way from PR 6's fold without them (folds.py "pure": {c, sd, nodes}): the fold's
@@ -226,8 +242,7 @@ function subject(s, rows, F, ctx) {
     // today's scorer and its replay units, built by its own code
     TD = TODAY,
     genTD = TD === C ? gen : RP.genOf(TD, s),
-    pmFile = S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0],
-    pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
+    pm = LV.photoMap(S, models[s]),
     // The served model's unit ids are in the scheme's form (coral:genus:Acropora), the log's rows in the form of before
     // (Acropora; idin.js): the model is read with its units renamed as an app that holds that form reads it (core.js
     // stateModelsAsk with idAsk, the ?stm=1 reply), the keys the game looks up. The raw model is arm "sheet": a replay
@@ -510,7 +525,7 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {foldModel, withoutTime, paceTrack, cellMean, thirds, cell, slope, ARMS};
+  module.exports = {replayInputs, foldModel, withoutTime, paceTrack, cellMean, thirds, cell, slope, ARMS};
   return;
 }
 const argv = process.argv.slice(2);
@@ -525,16 +540,7 @@ const inside = f => {
 };
 if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json')))) throw new Error('the export, the folds and the report stay outside the repository (rule D2)');
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/rewrite-pr6/timereplay.js'); // one heavy run at a time (rule W24)
-const ROOT = path.resolve(opt('--served') || REPO),
-  ST = path.join(ROOT, 'tools', 'studies', 'ree395'),
-  SRV = require(path.join(ST, 'switchon', 'served.js'));
-if (typeof SRV.timeOf !== 'function') throw new Error('served.js has no time block (REE-406 lane T4): --served <a checkout that has it>');
-const ctx = {
-  SRV,
-  models: SRV.build(),
-  mem: fs.existsSync(path.join(ST, 'photo-memory', 'state.json')) ? read(path.join(ST, 'photo-memory', 'state.json')) : null,
-  params: read(path.join(ST, 'rewrite-pr5', 'params.json'))
-};
+const ctx = replayInputs(path.resolve(opt('--served') || REPO));
 const X = read(EXPORT),
   F = read(FOLDS).subjects;
 if (!X.rows.length || !('zm' in X.rows[0])) throw new Error('an export of prep.js with the enlarging mark and the rank (zm, rk)');
