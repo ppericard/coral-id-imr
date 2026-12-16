@@ -115,6 +115,14 @@ draft is not listed and goes at the next click. A report that carries a photo is
 
 ### Each subject's admin part (`SUBJECTS` `admin`)
 
+The admin reads unit ids in either spelling through `idin.js` `doorIn` before building a registry or joining files.
+`admin.js` `start` brings in `data.json` with its course layer, picks, candidates, duplicates and excluded photos.
+`sugGet` handles the shared suggestions on both immediate and deferred loads. Photo checks read the item’s unit
+for photos missing from the registry. `readContent` covers the tree sections,
+tree subjects' files, recomputed analyses and the demo. The pages still use bare genus names and prefixed tree units.
+Species record keys, teaching entries and photo ids keep their existing meanings. `tests/iddoors.test.js` compares
+the rendered Tree and Candidates pages across both spellings and a mix of files.
+
 Each subject describes its admin in `core.js` `SUBJECTS` `admin`; the engine never names a subject:
 
 - `hash`, the prefix of its addresses (`coral/` for the corals, `fish/` for the fish, so `#coral/inbox/todo/reports` is

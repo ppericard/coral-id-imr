@@ -2658,15 +2658,23 @@ const fuWink = (u, cover) =>
 // the rows show them, is made here). The section holds what the sources give; what comes from the photos is added at load:
 // the genus-level leaves (fuGlLeaves) and each node's unit record (u, g), read from the units the page holds.
 let TT = null; // {units, T}
+// A subject's public content, in the admin's spelling before any registry, photo list or demo answer uses it.
+// A registry needs every file (null on a missing file); pages with optional data use an empty map instead.
+async function readContent(S, file, get = fetch) {
+  const r = await get(file, {cache: 'no-cache'});
+  if (!r.ok) return null;
+  const j = await r.json();
+  // The demo also reads the published curation for its pools. Keep that shared file as it came.
+  return file === FILE ? j : doorIn(j, S.id);
+}
+const optionalContent = (S, file) =>
+  readContent(S, file).then(
+    j => j || {},
+    () => ({})
+  );
 // The builds' tree sections by subject id ({} when a file is missing), and the one read of a subject's file.
 const TSEC = {},
-  treeSecLoad = S =>
-    TSEC[S.id]
-      ? Promise.resolve(TSEC[S.id])
-      : fetch(`data/${S.id}-tree.json`, {cache: 'no-cache'})
-          .then(r => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-          .then(x => (TSEC[S.id] = x));
+  treeSecLoad = S => (TSEC[S.id] ? Promise.resolve(TSEC[S.id]) : optionalContent(S, `data/${S.id}-tree.json`).then(x => (TSEC[S.id] = x)));
 // A view of the section of the subject whose units these are (FISHS: FISHC's), never the page's (the trees are kept per units,
 // and another subject's page may build them first: Covers, a third subject); null while it is not read.
 const fuSection = view => ttSection(TSEC[(FISHS || ASUBJ).id], view);
@@ -6550,7 +6558,7 @@ const infraCard = () =>
 const unitRead = S => {
   const W = (S && S.admin.files) || {},
     k = ['f', 'ph', 'gm'].filter(x => W[x]);
-  return Promise.all(k.map(x => fetch(W[x], {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))).then(L => {
+  return Promise.all(k.map(x => readContent(S, W[x]))).then(L => {
     const J = Object.fromEntries(k.map((x, i) => [x, L[i]]));
     return !W.f || k.some(x => !J[x]) || (W.ph && !J.ph.photos) ? null : unitBuild(S, J);
   });
@@ -7731,16 +7739,12 @@ const TLOAD = {};
 async function fishLoad(withGame, S = FISHS) {
   if (!S) return null;
   const T = (TLOAD[S.id] = TLOAD[S.id] || {}),
-    W = S.admin.files || {},
-    get = u =>
-      fetch(u, {cache: 'no-cache'})
-        .then(r => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+    W = S.admin.files || {};
   if (!T.C)
     await (T.L =
       T.L ||
       // (with its tree section, the build's classification: tools/tree_section.py, treeSecLoad)
-      Promise.all([get(W.cand), get(W.f), treeSecLoad(S)]).then(([C, F]) => {
+      Promise.all([optionalContent(S, W.cand), optionalContent(S, W.f), treeSecLoad(S)]).then(([C, F]) => {
         // Its candidate lists by the unit they are candidates of (tools/fetch_fish.py keys them by species id;
         // tools/fetch_seaslugs.py by iNaturalist taxon id, genus name for a genus-level list, an informal species' key):
         // each key read through the tree's own ids (a species' inat, a genus's name, an id's part after its prefix).
@@ -7785,7 +7789,7 @@ async function fishLoad(withGame, S = FISHS) {
   if (withGame && !T.C.plays)
     await (T.G =
       T.G ||
-      get(W.gm).then(G0 => {
+      optionalContent(S, W.gm).then(G0 => {
         const G = treeGameRead(G0), // its records whole (core.js: the file's short form)
           L = Object.values((G && G.photos) || {}).flat();
         // The judgment a game record carries (a reference photo is judged outside data/suggest.json), with its resolved phase.
@@ -9190,7 +9194,8 @@ const sugOwn = h => /^players\//.test(h),
       .then(r => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       // no identity judgement from the judging pass, whatever the page the admin opens on (autosort.js visualOnly)
-      .then(visualOnly);
+      // The pass covers every subject. Its by keys and the corals' photo, add and dup entries can name units.
+      .then(j => doorIn(visualOnly(j)));
 let SUG_LATE = null,
   SUG_P = null,
   // The fish auto-sort of this load: ASORT_GO starts it (once: ASORT_P is its run), set when the laying has run (sugRun); the
@@ -9256,7 +9261,8 @@ async function start() {
           .catch(e => {
             console.warn(`${u} not loaded:`, e.message);
             return {};
-          })).then(j => (j && j[k]) || {});
+          })).then(j => (j && j[k]) || {}),
+    unitsIn = x => doorIn(x, ADM0.id);
   // The demo opens as before (the suggestions first) unless asked with ?demo&late: the smoke's steps start from a page
   // whose auto-sort has run, and only tests/admin.smoke.js loadPart opens it late.
   const late = sugOwn(landing()) && (!DEMO || /[?&]late\b/.test(location.search));
@@ -9267,19 +9273,20 @@ async function start() {
       // with the instance's course file laid on where data.json lacks the lecture's photo records (core.js courseLoad; REE-294 (b))
       fetch('data.json', {cache: 'no-cache'})
         .then(r => r.json())
-        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))),
+        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))))
+        .then(unitsIn),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
       side('forms.json', 'gunsure'),
-      side('picks.json', 'feat'),
+      side('picks.json', 'feat').then(unitsIn),
       // The judging agent's suggestions (3.5 MB, 0.4 MB gzipped): a Players page does not read them, so it opens without them
       // and they follow (sugLater); every other page waits for them as before.
       late ? {} : sugGet(),
       loadSaved(),
-      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? x : [])),
+      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? unitsIn(x) : [])),
       // Candidates waiting live in data/cand.json (tools/datajson.py; data.json, which every player downloads, keeps only those
       // curation.json names): merged in here, as one list per genus.
-      side('data/cand.json', 'cand'),
+      side('data/cand.json', 'cand').then(unitsIn),
       // Objective metrics (tools/photo_metrics.py): tie-breakers and sanity flags for the auto-sort only.
       side('data/metrics.json', 'm'),
       // The presence rule per photo species (tools/coral_presence.py; rule C8): the "out of rule" flag.
@@ -9293,7 +9300,7 @@ async function start() {
         .catch(() => null),
       // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
       // keeps its source and rights tags (REE-363).
-      side('data/excluded.json', 'photos')
+      side('data/excluded.json', 'photos').then(unitsIn)
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {
