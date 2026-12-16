@@ -19,7 +19,7 @@
   "seaslug-780919-cand-352597288": {"code": "d1g0sm14", "bb": [0.355, 0.185, 0.6394, 0.7568]},
   "seaslug-780919-cand-64831702": {"code": "o1g0smk3", "unsure": ["code"], "note": "a sharp pink slug of about half its length touches it: plainly another colour, much the same shape"},
   "seaslug-780919-cand-35093260": {"code": "p1g1sl14", "bb": [0.1333, 0.075, 0.9367, 0.895]},
-  "seaslug-780919-cand-714368343": {"code": "d1g0sm1f3"},
+  "seaslug-780919-cand-714368343": {"code": "d1g0sm1f3", "bb": [0.31, 0.32, 0.68, 0.84]},
   "seaslug-780919-cand-720595141": {"code": "h1g0sl13"},
   "seaslug-780919-cand-513855174": {"code": "o1g0sl15", "bb": [0.1825, 0.1687, 0.8669, 0.5938]},
   "seaslug-780919-cand-720595139": {"code": "p1g0sl15", "keep": "alt", "bb": [0.2, 0.03, 0.93, 0.78]}

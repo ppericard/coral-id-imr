@@ -147,6 +147,10 @@ are no box: cut by the frame, two animals, hidden, or a square that would show a
 is cut by the next R2 run (the Candidate photos workflow, `SEASLUG_R2`), and the format is drawn (`planFind` finds tiles)
 as the tiles exist. Since 2026-11-21 it does: 2,037 photos carry a tile (`xc`), in 79 genera (77 with two or more), and a
 genus met is asked with three others (`tests/seaslug.smoke.js` part 11, `tests/findx.test.js` "the sea slug data"). The pass's model and figures: `docs/decisions/2026-11-20-seaslug-box-model.md`.
+On 2026-12-16 a batch of 100 of the 413 photos then in play that pass the rule and carry no box (Pierre's own 34 first,
+then the others in `seaslug-game.json`'s order; rule P7) was boxed on the same rules: 84 boxes, 16 no box; 2,069
+photos then carry a box (the weekly licence refresh of 2026-12-15 had taken 240 photos out of play, 96 of them boxed).
+The other 313 wait for Pierre's OK (rule P7).
 
 ## English names as information
 
