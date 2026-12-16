@@ -15,6 +15,15 @@ alone; if none holds the branch they make their own (`up<N>`, `av<N>`).
 `prstate.sh`'s checks field reads `N runs, P pending, 0 failed`, or `N runs, P pending, failed: name, name` when some
 check failed; `nightq.sh` skips a PR on the names after `failed: `.
 
+`prstate.sh` reads review threads through `reviewthreads.py`. If the Claude Code route
+`pulls/N/ccr/review_threads` returns HTTP 404, the helper queries GitHub's read-only
+[`reviewThreads` field](https://docs.github.com/en/graphql/reference/objects#pullrequest) with `gh api graphql`.
+Each page must name the same repository, PR and full head SHA. The helper counts every unresolved thread,
+including outdated ones, and matches each root comment's full numeric ID to the REST comments used by
+`headfind.py`. An incomplete list, a changed head or a failed read leaves both `open threads` and
+`unanswered@head` at `?`, which blocks the train. This fallback only reads threads. The draft and ready
+calls for a missing security review still require the CCR routes.
+
 | Script | What it does |
 |---|---|
 | `nightq.sh N…` | One PR at a time: wait for every check, Codex's receipt and completed security review for the full head SHA. Dry-run and train that SHA on current main under W26. A draft, red PR, unresolved thread or finding, missing review, pending VERSION assign or refused train is skipped and logged. |

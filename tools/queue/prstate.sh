@@ -46,8 +46,7 @@ for n in "$@"; do
       else $text end' "$d/issue.json" 2>/dev/null || echo none)
   gh api --paginate "$R/pulls/$n/comments?per_page=100" > "$d/review.json" 2>/dev/null || ok=0
   rc=$(jq -rs --arg sha "$sha" '(add // []) | [.[]|select(.commit_id==$sha)]|length' "$d/review.json" 2>/dev/null || echo "?")
-  gh api $R/pulls/$n/ccr/review_threads > "$d/threads.json" 2>/dev/null || ok=0
-  th=$(jq -r '[.[]|select(.resolved==false)]|length' "$d/threads.json" 2>/dev/null || echo "?")
+  th=$(python3 -I "$Q/reviewthreads.py" "$QUEUE_REPO_NAME" "$n" "$sha" "$d/threads.json" 2>/dev/null) || { ok=0; th="?"; }
   hd=$(gh api $R/commits/$sha --jq .commit.committer.date 2>/dev/null) || ok=0
   [ -n "$hd" ] || ok=0
   un="?"
