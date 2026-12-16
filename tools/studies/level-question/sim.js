@@ -7,7 +7,7 @@
 //
 // The rated world (tools/ratedworld.js world, playerOf), unchanged, scored by the player state (core/ability.js
 // stateScore): the study wraps core.js scoreAnswer in this process to hand each question the state's inputs (q.st), with
-// a model whose player side is the served one (tools/sync/src/statemodel.gs) and whose pooled side holds the world's true
+// a model whose player side is the served one (core.js stateServing) and whose pooled side holds the world's true
 // difficulty of the question (the d0 the app passes under --app truth), so the state's logits are the world's. Once a
 // record is scored by the state, the world's model.js (the draw, the aim, shaky, the opening) reads the state through
 // abilityOf, as the app does. The arms (Q, Qa, N, R, X), the rule of R, the measures and the reading: the note's section 1.
@@ -20,6 +20,8 @@ const ROOT = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(ROOT, 'core.js'));
 const RW = require(path.join(ROOT, 'tools', 'ratedworld.js'));
 const LP = require(path.join(ROOT, 'tools', 'learnprof.js'));
+const {STM} = require('../ree395/switchon/levels.js');
+const {CHOICE, startCheck} = require('../ree458/startrules.js'); // the question as it was before removal
 
 // The plan (section 1 of the note), in one place.
 const PLAN = {
@@ -54,12 +56,6 @@ const ARMS = {
   X: {asks: true, prior: true}
 };
 
-// The served model of each subject (STATE_MODEL_), read from the sheet's copy: its player side only.
-function servedModels() {
-  const src = fs.readFileSync(path.join(ROOT, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-  return vm.runInNewContext(src + '\nSTATE_MODEL_;', {});
-}
-
 const clip = q => Math.min(0.995, Math.max(0.005, q)),
   lgt = q => Math.log(clip(q) / (1 - clip(q))), // tools/ratedworld.js logit
   sig = x => 1 / (1 + Math.exp(-x)),
@@ -74,7 +70,8 @@ const clip = q => Math.min(0.995, Math.max(0.005, q)),
 // The world's model of the state for a subject: the served player side (the root's process noise, the unit's spread and
 // noise), the root's neutral start [c, s2], the first-launch priors pr ({} for none: every answer starts at c), the
 // readers' scale the identity, and one pooled level 'd' whose node for each question is set to its true difficulty.
-function worldModel(served, c, s2, pr = {}) {
+function worldModel(subject, c, s2, pr = {}) {
+  const served = STM[subject];
   return {
     v: 'world',
     c,
@@ -146,7 +143,7 @@ function offerDue(L, gd, bar) {
 }
 
 // One run: a profile, a seed and an arm.
-function runOne({U, subject, learner, arm, profile, seed, pop, served, N, trace = null}) {
+function runOne({U, subject, learner, arm, profile, seed, pop, N, trace = null}) {
   const A = ARMS[arm],
     choice0 = LP.choiceOf(profile) || 'new',
     W = RW.world(U, seed, 'normal'),
@@ -168,9 +165,9 @@ function runOne({U, subject, learner, arm, profile, seed, pop, served, N, trace 
     M.startSet('new', 'card');
   }
   const c = A.asks ? choice0 : '',
-    neutral = Object.fromEntries(C.CHOICE.opts.map(o => [o[0], [pop.c, pop.s2]])),
+    neutral = Object.fromEntries(CHOICE.opts.map(o => [o[0], [pop.c, pop.s2]])),
     pr = A.prior ? {...neutral, [choice0]: [pop.starts[profile], pop.s2]} : neutral,
-    WM = worldModel(served, pop.c, pop.s2, pr),
+    WM = worldModel(subject, pop.c, pop.s2, pr),
     slate = U.slate,
     targetE = V.introLeft(),
     knows = new Set(pl.result().knows),
@@ -212,12 +209,12 @@ function runOne({U, subject, learner, arm, profile, seed, pop, served, N, trace 
         out.met[n] = slate.filter(M.introduced).length;
         out.root[n] = [r3(st[0]), r3(Math.sqrt(st[1]))];
       }
-      // Today's fallback check (model.js startStep, core/start.js startCheck), for an answer given.
-      if (A.asks && win.length < Math.max(...C.CHOICE.AT)) {
+      // Only the arms that ask the former level question use its fallback check.
+      if (A.asks && win.length < Math.max(...CHOICE.AT)) {
         if (M.introHold()) held = 1;
         win.push([Math.round(r.dm * 100) / 100, r.k > 0 && isFinite(r.k) ? Math.round(1000 / r.k) / 1000 : 0, s.ok ? 1 : 0, r.first ? 1 : 0]);
-        if (C.CHOICE.AT.includes(win.length))
-          out.fb[win.length] = C.startCheck(win, choice0, ctx.P[C.LEVEL].th, slate.filter(M.introduced).length, held) || 'none';
+        if (CHOICE.AT.includes(win.length))
+          out.fb[win.length] = startCheck(win, choice0, ctx.P[C.LEVEL].th, slate.filter(M.introduced).length, held) || 'none';
       }
       // R's rule, after a right answer, once.
       if (A.rule && out.offer === null && n >= PLAN.offerFrom && s.ok) {
@@ -267,7 +264,7 @@ function summary(runs, N) {
     offerMed: median(runs.filter(r => r.offer !== null).map(r => r.offer)),
     met: Object.fromEntries([20, 50, 100].map(n => [n, median(runs.map(r => r.met[n]))])),
     fb: Object.fromEntries(
-      C.CHOICE.AT.map(a => [a, runs.reduce((o, r) => (r.fb[a] ? ((o[r.fb[a]] = (o[r.fb[a]] || 0) + 1), o) : o), {})])
+      CHOICE.AT.map(a => [a, runs.reduce((o, r) => (r.fb[a] ? ((o[r.fb[a]] = (o[r.fb[a]] || 0) + 1), o) : o), {})])
     )
   };
 }
@@ -304,12 +301,11 @@ function main(argv) {
   // run would score an unreached value as N + 1 and a missing window as zero, and could read "met".
   const minAnswers = PLAN.windows[PLAN.windows.length - 1][1];
   if (!(N >= minAnswers)) throw new Error(`--answers ${N}: the declared reading needs at least ${minAnswers} answers`);
-  const served = servedModels(),
-    report = {plan: PLAN, seeds, N, model: {}, cells: [], readings: [], cut: false};
+  const report = {plan: PLAN, seeds, N, model: {}, cells: [], readings: [], cut: false};
   for (const subject of subjects) {
     const U = RW.unitsOf(subject),
       pop = population(U, subject);
-    report.model[subject] = {c: r3(pop.c), s2: r3(pop.s2), starts: Object.fromEntries(Object.entries(pop.starts).map(([k, v]) => [k, r3(v)])), served: served[subject].p};
+    report.model[subject] = {c: r3(pop.c), s2: r3(pop.s2), starts: Object.fromEntries(Object.entries(pop.starts).map(([k, v]) => [k, r3(v)])), served: STM[subject].p};
     for (const learner of learners)
       for (const profile of PLAN.profiles) {
         const cells = {};
@@ -321,7 +317,7 @@ function main(argv) {
               report.cut = true;
               break;
             }
-            cells[arm].push({profile, ...runOne({U, subject, learner, arm, profile, seed, pop, served: served[subject], N})});
+            cells[arm].push({profile, ...runOne({U, subject, learner, arm, profile, seed, pop, N})});
           }
           report.cells.push({subject, learner, profile, arm, summary: summary(cells[arm], N), runs: cells[arm]});
         }

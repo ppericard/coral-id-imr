@@ -11,10 +11,11 @@ data, nothing served, nothing written to the sheet or reaching it (rules D1, D2)
   (beginner, lectureRA, expert).
 - **The engine is the player state.** The rated world scores with the Elo; `sim.js` wraps `core.js` `scoreAnswer` in its
   own process to hand each question the state's inputs (`q.st`), with a model whose player side is the served one
-  (`tools/sync/src/statemodel.gs`, read at run time) and whose pooled side holds the world's true difficulty of the
+  (`../ree395/switchon/levels.js` `STM`, selected by the rules in force) and whose pooled side holds the world's true difficulty of the
   question (the `d0` the app passes under `--app truth`). Once a record is scored by the state, the world's `model.js`
   reads the state through `abilityOf`, as the app does.
-- **The arms**: Q (today: the truthful answer, the first cards' Open all box pressed by the expert), Qa (the lectureRA
+- **The arms** use the former question's fallback checks from [the study's frozen rules](../ree458/startrules.js)
+  where the question is asked. Q (the truthful answer, the first cards' Open all box pressed by the expert), Qa (the lectureRA
   presses it too), N (no level question, no offer), R (no level question, the declared Open all rule), X (exploratory:
   the answer used as the root's prior with an exact mean). The IMR question is kept on its own in every arm.
 - **The measures and the reading**: the note's section 1. `results.json` keeps every run's figures (simulated players

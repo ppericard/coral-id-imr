@@ -2,9 +2,11 @@
 
 The model each subject's player state starts from, as the sheet serves it, and the aggregates behind its first-launch
 priors and its readers' scale (the [decision](../../../../docs/decisions/2026-12-08-player-state-served.md);
-[LEARNING.md › The player state](../../../../docs/LEARNING.md#the-player-state)). The served copy is
-`tools/sync/src/statemodel.gs` (`STATE_MODEL_`), generated here; `tests/statesrv.test.js` checks it is what this tool
-builds. Nothing here reaches the sheet from a test (rule D1).
+[LEARNING.md › The player state](../../../../docs/LEARNING.md#the-player-state)). The sheet holds two tables,
+`tools/sync/src/statemodel.gs` and `staterefit.gs`. To read the models it serves now, studies use `levels.js` `STM`.
+`modelsAt` passes both tables to the checkout's `core.js` `stateServing`, as the sheet's `stmNow_` does. The builders
+`served.js` `build` and `buildRefit` produce the individual tables for generation, checks and before/after comparisons.
+Nothing here reaches the sheet from a test (rule D1).
 
     node tools/studies/ree395/switchon/served.js --priors <raw dir> [--json priors.json]
     node tools/studies/ree395/switchon/served.js --fix | --check
@@ -32,7 +34,7 @@ written. **Public inputs**: PR 6's `../rewrite-pr6/state.json`, the photo memory
   own two numbers, read from the model being built: a refit moves them.
 - **The computed guess** (`served.js` `GUESS_SERVED`, `guessOf`; REE-438). The corals' class rates and the units'
   descriptors, no pair of its own (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»), served only where that form
-  passed its test: today's models carry none.
+  passed its test. The refitted coral model carries the block.
 - **The time block** (`t`; REE-406, lane T4; `served.js` `timeOf`), from the offline fit's block in
   `../rewrite-pr5/params.json` (its README, "The time block"), in the form `core.js` `stateObs` and `stateTime` read.
   Only what the fit judged is served (Pierre, 2026-12-08, REE-406 Q1: «ok», the time observed from day one, its links at
@@ -90,7 +92,7 @@ the Device column have no readable first answer.
 
 The export is `../rewrite-pr6/prep.js`'s (its private inputs and rules there). Each device's rows are replayed twice
 through `core.js` `replayProgress`: under the subject's last rules version before the state (the Elo) and under the
-rules in force with the served model (`STATE_MODEL_`, its units in the rows' form, the subject's photo records, the
+rules in force with the served model (`STM`, its units in the rows' form, the subject's photo records, the
 rows with the enlarging mark and the rank). The level shown is the global level's `core.js` `eloShow`, from 200
 answers; the progress % is the board's (`pctOf` over the corals' game, a tree subject's `treeScore`). Aggregates only:
 no device id is printed or written.
