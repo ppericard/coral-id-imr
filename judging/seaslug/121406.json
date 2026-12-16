@@ -4,7 +4,7 @@
   "seaslug-121406-cand-500753960": {"code": "d1g0sl15", "bb": [0.2828, 0.0562, 0.7422, 0.8925]},
   "seaslug-121406-cand-90223": {"code": "d1g0ml14"},
   "seaslug-121406-cand-502097306": {"code": "p0g0sl13"},
-  "seaslug-121406-cand-624473600": {"code": "o1g0sl14"},
+  "seaslug-121406-cand-624473600": {"code": "o1g0sl14", "bb": [0.2, 0.09, 0.78, 0.87]},
   "seaslug-121406-cand-703389934": {"code": "o1g2sl13"},
   "seaslug-121406-cand-711509604": {"code": "o0g1sl12"},
   "seaslug-121406-cand-108289973": {"code": "o1g0sl14", "bb": [0.1062, 0.0332, 0.7513, 0.867]},

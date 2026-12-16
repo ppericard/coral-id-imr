@@ -11091,6 +11091,10 @@ function loadStats(ratingsOnly, first) {
       a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
       const A = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
       A.short = !A.old && a.short === 1; // the reply carries the short form: Activity's columns only, no players
+      // The short form's names (Code.gs shortNames_, REE-411): the live accounts as the player list serves them ({name, id,
+      // board}), so Activity names its sessions at its first draw. Read from the reply (rule D4): a script that sends none
+      // leaves Activity waiting for the player list instead (renderStats).
+      A.names = A.short && Array.isArray(a.names) ? a.names.filter(u => u && typeof u.id === 'string' && typeof u.name === 'string') : null;
       // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
       // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
       // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
@@ -11126,12 +11130,14 @@ function loadStats(ratingsOnly, first) {
             if (!fresh()) return;
             const was = earlyKept(),
               got = W || A;
+            // The names the short log brought stay with the whole log until the player list is in (recentSessions).
+            if (W && !W.names && A.names) W.names = A.names;
             ANS = got;
             // A whole read that fails after a valid short log leaves Activity on that log (earlyKept), with a note: the page
             // is drawn again, and the next light read's time asks again (liveArm). Any other page has the failed read as before.
             if (!(got.old && ANS_EARLY && ANS_EARLY.short)) ANS_EARLY = null;
             logIn();
-            // An unfolded session's summary waited for the log and the ratings ("…"): drawn again now. Otherwise the page
+            // An unfolded session's summary waited for the log and the ratings ("Loading…"): drawn again now. Otherwise the page
             // is as drawn; the live read (liveArm), which needs the complete log, is armed.
             if (cur === 'players/activity') SOPEN.size || was || earlyKept() ? render() : liveArm();
           });
@@ -12991,6 +12997,11 @@ function bindUsers() {
 // The player list asked for Players › Activity once its first draw is out (REE-411 c): the page is drawn again when it is in
 // (Recent sessions names the signed-in players). One ask at a time; a list that cannot be read (USERS {err}) is an answer too.
 let ACT_USERS = false;
+// Activity can name every session it draws (REE-411): the player list is in (or could not be read), or the log brought the
+// names (the short log's, Code.gs shortNames_); a log that could not be read draws no session.
+const actNamed = () => !!USERS || !ansNow() || !!ansNow().old || !!ansNow().names;
+// The signed-in players a page names its sessions from: the player list, else the names the short log brought.
+const namesNow = () => (USERS && USERS.users) || (ansNow() && ansNow().names) || [];
 function actUsers() {
   if (USERS || ACT_USERS) return;
   ACT_USERS = true;
@@ -13006,12 +13017,20 @@ function renderStats() {
   act ? statusIdle() : status();
   // The Heatmap's player picker (admin-heatmap.js) names the signed-in players (USERS), the other views need the answer log
   // only. Players › Activity draws from the log alone, as soon as it is in, before the photo ratings and the player list
-  // (its names show "…" until the list lands, actUsers): REE-411 c.
+  // (REE-411 c), its sessions named from the short log's names (REE-411, actNamed).
   if (act) {
     if (!ansNow()) {
       $v.innerHTML = '<p class="note">Loading…</p>';
       loadStats(false, true);
       logWait().then(() => cur === 'players/activity' && render());
+      return;
+    }
+    // No row is drawn without its player's name (REE-411, after #1968): the short log brings the names (A.names); a log
+    // without them (a script before the short log's names, the whole log of an older one) waits for the player list,
+    // asked now, and the page is drawn once it is in (actUsers; a list that cannot be read is an answer too).
+    if (!actNamed()) {
+      $v.innerHTML = '<p class="note">Loading…</p>';
+      actUsers();
       return;
     }
     statsPlayers();
@@ -13020,7 +13039,7 @@ function renderStats() {
     actUsers();
     if (!ANS) setTimeout(ratingsGo, 50);
     // The log is in whole but the ratings are not (↻ or "Leave out" forgot them, sheetAgain('stats')): no read of the log
-    // will ask for them, so ask here; an unfolded session's summary waits for them ("…") and is drawn once they land.
+    // will ask for them, so ask here; an unfolded session's summary waits for them ("Loading…") and is drawn once they land.
     else if (!STATS) loadStats(true).then(() => STATS && cur === 'players/activity' && SOPEN.size && render());
     return;
   }
@@ -13103,7 +13122,7 @@ function bindSess() {
 // device's included): the last RECENT.OWN, no player column, unfolding the same.
 function recentSessions(R, o = {}) {
   const NM = Object.create(null);
-  ((USERS && USERS.users) || []).forEach(u => u.id && (NM[u.id] = u));
+  namesNow().forEach(u => u.id && (NM[u.id] = u));
   const S = sessionsOf(R)
     .sort((a, b) => b.L[b.L.length - 1][1] - a.L[a.L.length - 1][1])
     .slice(0, o.own ? RECENT.OWN : RECENT.N);
@@ -13116,14 +13135,12 @@ function recentSessions(R, o = {}) {
         .map(k => (Object.keys(c).length > 1 ? `${k} <small>${c[k]}</small>` : k))
         .join(' · ');
     },
-    // The player list not in yet (Activity draws from the log alone): a signed-in player's name is "…" until it lands, a
-    // device not signed in (the log's anonymous flag, index 11) is known by its id already.
-    who = (id, flag) =>
+    // A signed-in player by name (the player list, else the short log's names: Activity never draws before one is in,
+    // actNamed), a device not signed in by its id.
+    who = id =>
       NM[id]
         ? `<a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
-        : !USERS && !flag
-          ? '…'
-          : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
+        : `<a href="#${esc(ASUBJ.hash)}players/list/anon/${encodeURIComponent(id)}" title="Not signed in"><code>${esc(id)}</code></a>`;
   const live = S.filter(s => isNow(s.L[s.L.length - 1][1])).length;
   return `<section class="adm-scard adm-recent${o.own ? ' adm-jwide' : ''}" data-recent><h3>${o.own ? `Sessions <small>${sessionsOf(R).length}</small>` : 'Recent sessions'}${
     live ? ` <span class="adm-ago now">${live} playing now</span>` : ''
@@ -13135,7 +13152,7 @@ function recentSessions(R, o = {}) {
               open = SOPEN.has(k);
             // A tap on the row (not on the player's link) unfolds the session's summary under it (sessionSummary,
             // admin-journey.js), as a Players row unfolds its actions.
-            return `<tr class="adm-urow${open ? ' open' : ''}${isNow(s.L[s.L.length - 1][1]) ? ' now' : ''}" data-sopen="${esc(k)}" tabindex="0" aria-expanded="${open}">${o.own ? '' : `<td>${who(s.id, s.L[0][11])}${isMe(s.id) ? ' <small>you</small>' : ''}</td>`}<td>${ago(s.L[s.L.length - 1][1])}</td><td class="n">${s.L.length}</td><td class="n">${pct(
+            return `<tr class="adm-urow${open ? ' open' : ''}${isNow(s.L[s.L.length - 1][1]) ? ' now' : ''}" data-sopen="${esc(k)}" tabindex="0" aria-expanded="${open}">${o.own ? '' : `<td>${who(s.id)}${isMe(s.id) ? ' <small>you</small>' : ''}</td>`}<td>${ago(s.L[s.L.length - 1][1])}</td><td class="n">${s.L.length}</td><td class="n">${pct(
               s.L.filter(r => r[4]).length,
               s.L.length
             )}</td><td>${dur(s)}</td><td>${clock(s.L[0][1])}</td><td>${modes(s)}</td><td>${open ? '▾' : '▸'}</td></tr>${
@@ -13145,7 +13162,9 @@ function recentSessions(R, o = {}) {
                       ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R})
                       : ANS && !ANS.old && USERS && STATS
                         ? sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)
-                        : '<p class="note">…</p>'
+                        : // its summary waits for the whole log, the ratings and the player list, said (REE-411): drawn
+                          // again once they are in (loadStats, actUsers)
+                          '<p class="note">Loading…</p>'
                   }</td></tr>`
                 : ''
             }`;
