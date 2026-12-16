@@ -19,9 +19,7 @@ const fs = require('fs'),
   path = require('path');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
-const ST = path.join(REPO, 'tools', 'studies', 'ree395');
 const RP = require('./replay.js');
-const SRV = require(path.join(ST, 'switchon', 'served.js'));
 
 const RATIOS = [1, 1.1, 1.25, 1.5, 2],
   STRONG = 1 / 3, // the top third by level
@@ -62,15 +60,7 @@ const inside = f => {
 if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json')))) throw new Error('the export, the folds and the report stay outside the repository (rule D2)');
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree414/perimeters.js'); // one heavy run at a time (rule W24)
 const draws = Math.max(50, Number(opt('--draws')) || 400);
-const base = {
-  models: SRV.build(),
-  mem: read(path.join(ST, 'photo-memory', 'state.json')),
-  params: read(path.join(ST, 'rewrite-pr5', 'params.json')),
-  draws,
-  boot: Math.max(100, Number(opt('--boot')) || 2000),
-  Z0: RP.normals(draws, RP.rng(10)),
-  ratios: RATIOS
-};
+const base = {...RP.context(draws, Math.max(100, Number(opt('--boot')) || 2000)), ratios: RATIOS};
 const X = read(EXPORT),
   F = read(FOLDS).subjects,
   report = {v: 1, draws, boot: base.boot, ratios: RATIOS, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, subjects: {}};

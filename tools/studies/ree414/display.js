@@ -40,7 +40,7 @@ const fs = require('fs'),
   path = require('path');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
-const {STM} = require(path.join(__dirname, '..', 'ree395', 'switchon', 'levels.js'));
+const {stateSetup} = require('../ree395/switchon/levels.js');
 
 const SHOW = 200, // progress.js ELO_MIN
   MIN = 30, // a device counts in the orders from 30 answers (../ree395/switchon/levels.js SOME)
@@ -122,17 +122,9 @@ function compare(L, ca, cb) {
 }
 
 function subject(s, xs, step) {
-  const S = C.subjectOf(s),
-    doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
-    gen = S.replayed.gen(doc),
-    pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc)),
-    pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
-    rv = C.rvOf(s),
-    asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm(''))),
-    M = asked[s];
-  if (!C.rvState(s, rv)) throw new Error(s + ': the rules in force do not switch the state on');
-  const state = C.stateFor(s, rv, asked, pm);
-  if (!state) throw new Error(s + ': no model for rules version ' + rv);
+  const {S, doc, gen, rv, state} = stateSetup(s),
+    M = state.M,
+    pct = S.score ? (T => P => C.treeScore(P, T, S.score).pct)(C.treeBoardTree(doc)) : (L => P => C.pctOf(P, L))(C.gameOf(doc));
   // U: the units of the rank the log asks most, in the rows' form
   const pre = id => (String(id).includes(':') ? String(id).split(':')[0] + ':' : ''),
     tally = {};
@@ -231,7 +223,7 @@ function subject(s, xs, step) {
     some = D.filter(d => d.end.n >= MIN),
     shown = D.filter(d => d.end.n >= SHOW),
     at = (d, n) => d.path.find(z => z.n >= n && d.end.n >= n) || null,
-    out = {rv, sv: STM[s].v, units: U.length, answers: xs.length, devices: D.length, some: some.length, shown: shown.length, fresh: D.filter(d => d.fresh).length};
+    out = {rv, sv: M.v, units: U.length, answers: xs.length, devices: D.length, some: some.length, shown: shown.length, fresh: D.filter(d => d.fresh).length};
   out.coverage = {
     cuts: [0, 0.25, 0.5, 0.75, 1],
     all: band(D.map(d => d.end.cov), [0, 0.25, 0.5, 0.75, 1]),

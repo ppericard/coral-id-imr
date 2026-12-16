@@ -6,13 +6,14 @@ plausible choices (`model.js` `plausibleK`). The results and their reading:
 [docs/reviews/2026-12-09-engine-rewrite-pr7-guess.md](../../../../docs/reviews/2026-12-09-engine-rewrite-pr7-guess.md).
 Offline only: nothing here is served, changes the app, writes the sheet or reaches it from a test (rules D1, L11,
 L12). The guess itself is in `core/ability.js` (`stateGuess`, `guessQ`), read only from a model that carries the block
-`gs`; no served model does.
+`gs`. The refitted coral model carries it.
 
 **Inputs, private (rules D1, D2, L12)**: PR 6's export and folds, made as
 [../rewrite-pr6/README.md](../rewrite-pr6/README.md) says (the Answers tab read read-only, columns B to O, R to W and
 Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only), kept outside the repository and deleted after the run.
-**Public inputs**, from the checkout: `../switchon/served.js` (the served models), `../photo-memory/state.json`,
-`../rewrite-pr5/params.json`, the content files, `tools/ratedworld.js` (the units' forms as the game reads them).
+**Public inputs**, from the checkout: `../rewrite-pr6/timereplay.js` `replayInputs` (the models selected by the
+subject's current rules, including their photo memory), `../rewrite-pr5/params.json`, the content files and
+`tools/ratedworld.js` (the units' forms as the game reads them).
 
     node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
@@ -36,7 +37,7 @@ Y, and A for the player; never P, Q or X; players as P1, P2..., in memory only),
   scheme's ids, with the acceptance figures (the guess's, the class rates' with their rates on every device, `classes`,
   and each format part's). Aggregates only, no player data. `../switchon/served.js` serves the corals' class rates from
   it only while `classes` passes (`GUESS_SERVED`). The committed record is the run of 2026-12-09, which holds no
-  `classes`: today's models carry no guess. The refit of REE-478 judges the class rates in its own tool
+  `classes`. The refit of REE-478 judges the class rates in its own tool
   (`../refit/refit.js`) and keeps them in `../refit/state.json`.
 
 Tests: `tests/guess.test.js` (the core's arithmetic, a pair's class, the switch off, the served ids, the estimate on

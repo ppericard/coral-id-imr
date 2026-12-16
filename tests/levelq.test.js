@@ -49,7 +49,7 @@ test("R's rule: the units left clear shaky's bar on average at the level's lower
 
 test("the world's model: the served player side, a neutral root or the answer's prior, the readers' scale the identity", () => {
   const served = STM.coral,
-    M = S.worldModel(served, -0.5, 4, {know: [2.5, 4]});
+    M = S.worldModel('coral', -0.5, 4, {know: [2.5, 4]});
   assert.deepStrictEqual(C.stateRoot(M, ''), [-0.5, 4]);
   assert.deepStrictEqual(C.stateRoot(M, 'know'), [2.5, 4]);
   assert.strictEqual(M.p.root[1], served.p.root[1], "the served root's process noise");
@@ -60,14 +60,15 @@ test("the world's model: the served player side, a neutral root or the answer's 
 test('a short corals run: every answer scored by the state, the measures read', () => {
   const U = RW.unitsOf('coral'),
     pop = S.population(U, 'coral'),
-    served = STM.coral,
     trace = [];
   assert.ok(pop.starts.beginner < pop.starts.lectureRA && pop.starts.lectureRA < pop.starts.expert);
-  const r = S.runOne({U, subject: 'coral', learner: 'count', arm: 'R', profile: 'expert', seed: 3, pop, served, N: 25, trace});
+  const r = S.runOne({U, subject: 'coral', learner: 'count', arm: 'R', profile: 'expert', seed: 3, pop, N: 25, trace});
   assert.strictEqual(trace.length, 25);
   trace.forEach(x => assert.ok(typeof x.root === 'number', 'the state holds the root after each answer'));
   // the first answer is predicted from the neutral root
   assert.ok(Math.abs(trace[0].th0 - Math.round(pop.c * 1e3) / 1e3) < 1e-3);
   assert.strictEqual(r.band.length, 3);
   assert.ok(r.offer === null || r.offer >= S.PLAN.offerFrom);
+  assert.deepStrictEqual(r.fb, {});
+  assert.deepStrictEqual(S.summary([r], 25).fb, {40: {}, 60: {}}, 'the summary keeps the historical checkpoints even without the question');
 });
