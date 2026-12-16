@@ -286,7 +286,7 @@ test('Code.gs readAnswers short: the same rows at the columns Activity draws fro
     r.forEach((v, j) => assert.strictEqual(v, SHORT_COLS.includes(j) ? full.rows[i][j] : null, `row ${i} column ${j}`));
   });
   assert.deepStrictEqual(sh.players, {}, 'no progress cell is read');
-  const {rows, players, short, ...restS} = sh,
+  const {rows, players, short, names, ...restS} = sh,
     {rows: r2, players: p2, ...restF} = full;
   assert.deepStrictEqual(restS, restF, 'me, roster, excluded ids and version as the full reply');
   // lean: the same rows through rowsPack, and much smaller than the full log's lean form
@@ -322,6 +322,40 @@ test('Code.gs readAnswers short: an older admin and a read with devices get the 
   seen.length = 0;
   s.read({});
   assert.deepStrictEqual(seen, [[1, vm.runInContext('READ_W', s.s.ctx)]]);
+});
+
+// The short read names the players (REE-411, after #1968: Activity's first draw showed every signed-in player as "…" until
+// the player list came in): each live account as the player list serves it, archives left out, from the RAs tab's Name
+// and Board columns; the full read carries no names.
+test('Code.gs readAnswers short: names, the live accounts as the player list serves them, from two RAs columns', () => {
+  const s = sheetOf(synthLog(300, 6)),
+    R = s.s.sheets.RAs.rows,
+    bc = vm.runInContext("HEAD.indexOf('Board')", s.s.ctx);
+  R[1][bc] = -1; // hidden from the leaderboard
+  R[2][bc] = vm.runInContext('ARCHIVED', s.s.ctx); // an archive
+  R[3][bc] = ''; // never set: shown
+  const sh = JSON.parse(s.read({short: 1}));
+  s.s.post({users: 1, token: TOK});
+  const list = JSON.parse(s.text).users.map(u => ({name: u.name, id: u.id, board: u.board}));
+  assert.ok(list.length >= 4 && list.some(u => u.board === -1) && list.some(u => u.board === 1));
+  assert.ok(!list.some(u => u.name === R[2][0]), 'the archive is not in the list');
+  assert.deepStrictEqual(sh.names, list, 'the same names, ids and boards as the player list, in its order');
+  const signedIn = new Set(sh.rows.filter(r => r[11] === 0).map(r => r[0]));
+  assert.ok(
+    [...signedIn].every(id => sh.names.some(u => u.id === id)),
+    'every signed-in id of the rows has its name'
+  );
+  assert.ok(!('names' in JSON.parse(s.read({}))) && !('names' in JSON.parse(s.read({short: 1, devs: 1}))), 'the full read has none');
+  // the names read from two RAs columns, Name and Board
+  const get = s.s.sheets.RAs.getRange,
+    seen = [];
+  s.s.sheets.RAs.getRange = (r, c, nr = 1, nc = 1) => (seen.push([c, nc]), get(r, c, nr, nc));
+  s.read({short: 1});
+  s.s.sheets.RAs.getRange = get;
+  assert.ok(seen.some(x => x[0] === 1 && x[1] === 1) && seen.some(x => x[0] === bc + 1 && x[1] === 1), JSON.stringify(seen));
+  // a tab with no account: none
+  R.splice(1);
+  assert.deepStrictEqual(JSON.parse(s.read({short: 1})).names, []);
 });
 
 test('Code.gs readAnswers short: a surprise card, a row without a player, a narrow tab, one row and none', () => {
