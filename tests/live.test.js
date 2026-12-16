@@ -735,8 +735,9 @@ const firstDraw = ({names = NAMES} = {}) => {
       }
     }
   });
-  const players = () =>
-    [...app.$v.innerHTML.matchAll(/<tr class="adm-urow[^>]*>(?:<td>(.*?)<\/td>)/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
+  // Each session's player cell as text: its text nodes read (the parts between tags), no markup removed from a string.
+  const textOf = cell => (cell.includes('<') ? [...cell.matchAll(/>([^<]*)</g)].map(x => x[1]).join('') : cell).trim();
+  const players = () => [...app.$v.innerHTML.matchAll(/<tr class="adm-urow[^>]*><td>(.*?)<\/td>/g)].map(m => textOf(m[1]));
   // the list let go, and the page's timers run (the ratings are released 50 ms after the first draw)
   const settle = async () => {
     letUsers();
