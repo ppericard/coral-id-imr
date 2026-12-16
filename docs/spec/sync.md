@@ -486,7 +486,7 @@ ones are (all-null columns cost a few bytes).
   older admin) get the full log as before.
 - **Timings**: the short read is its own operation in the Timings tab (`admin answers short`, its tab read `read Answers
   short`), so its real time reads apart from the whole log's.
-- **Names** (from vNEXT, REE-411; Pierre, 2026-12-15 11:05, «J'ai plus les noms»: Activity named nobody until the player
+- **Names** (from v309, REE-411; Pierre, 2026-12-15 11:05, «J'ai plus les noms»: Activity named nobody until the player
   list came in). The short reply adds `names`, each live account as the player list serves it, `{name, id, board}` (the
   board 1 when blank, -1 hidden from the leaderboard), archives left out, in the RAs tab's order (`shortNames_`: the tab's
   Name and Board columns read). The admin names its sessions from it without waiting for the player list, whose `users_`

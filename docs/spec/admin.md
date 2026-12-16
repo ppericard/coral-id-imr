@@ -435,9 +435,9 @@ order included), "Read-only" without a token.
     If the whole read fails once Activity has drawn from the short log, Activity keeps that log (`earlyKept`), says in a
     warning that the whole log could not be read, and asks again within a minute (`wholeAgain`; ↻ asks now), drawing
     again once it is in. Any other page sees the failed read as for any failed read.
-    From vNEXT the short log carries the players' names (`names`, sync.md "The short answer log"): Recent sessions names
+    From v309 the short log carries the players' names (`names`, sync.md "The short answer log"): Recent sessions names
     every signed-in player at the first draw from them (`namesNow`; the player list, once in, takes over), and they stay with
-    the whole log until the list is in. A short log without them (a script before vNEXT) or the whole log of a script
+    the whole log until the list is in. A short log without them (a script before v309) or the whole log of a script
     before v307 makes Activity wait for the player list, asked at once, before it draws. Activity's four numbers (players,
     answers, right, active in 7 days) read only the short log's columns: on the same rows they are the whole log's
     (`tests/live.test.js`).

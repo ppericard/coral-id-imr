@@ -32,7 +32,7 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 // q.short (the admin from v307, REE-411 e, admin.js shortOn): the first, short answer of Players › Activity: the same rows
 // at the same indexes, but with only the columns Activity draws from filled (id 0, time 1, right 4, mode 5, anonymous 11,
 // subject 17), the rest null, each row ending at the subject (18 values); `players` empty (no progress cell is read); the
-// reply carries `short: 1`, and from vNEXT `names`, the live accounts' names, ids and Board (shortNames_). Only the
+// reply carries `short: 1`, and from v309 `names`, the live accounts' names, ids and Board (shortNames_). Only the
 // Answers tab's first 6 columns and its Subject are read. A request without short, and a script before v307, send the
 // whole log: the admin reads `short` in the reply (rule D4), never assumes it; it reads `names` the same way. A request
 // with devs gets the full form (the short one carries no Device).
@@ -94,7 +94,7 @@ function shortRows_(sh, id, arch){
   }
   return out;
 }
-// The short form's names (answers_ with short, from vNEXT, REE-411): each live account's name, admin id and Board as the
+// The short form's names (answers_ with short, from v309, REE-411): each live account's name, admin id and Board as the
 // player list serves them (users_: {name, id, board}, the board 1 when blank, -1 hidden from the leaderboard), archives left
 // out, in the RAs tab's order. Players › Activity names its sessions from them at its first draw, without waiting for the
 // player list (users_ reads the whole Answers tab and replays every player). Only the tab's Name and Board columns are read.
