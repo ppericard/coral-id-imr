@@ -500,7 +500,7 @@ function contentFiles(scheme) {
     files[W.gm] = {
       photos: {
         [f]: [
-          {f: 'game', sp: 's001'},
+          {f: S.id + '-game', sp: 's001', e: 2, jt: 'o0g0sm1j', ph: 'juvenile'},
           {f: 'genus', gl: true, sp: g}
         ]
       }
@@ -569,6 +569,8 @@ async function contentPage(files) {
       const R = await app.unitRead(S),
         F = await app.fishLoad(true, S);
       Object.assign(view, {registry: R, candidates: F, game: await analyses.anGame(S), mods: await analyses.anMods(S)});
+      assert.deepStrictEqual(clean(analyses.ANALYSIS.photoMetaFish(view.game)), {[S.id + '-game']: [2, 'juvenile', 'o', '0']});
+      assert.strictEqual(view.mods['s:s001'].g, 'g:Genus');
     }
     app.renderTree(S, S.flat ? 'Acropora' : 'f:Family');
     assert.match(app.$v.innerHTML, /adm-treep/);
