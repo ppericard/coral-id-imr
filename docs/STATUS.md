@@ -9,15 +9,22 @@ when one of these lines changes, never on the sweep's rhythm. `python3 tools/bri
 
 Last checked: reports and events: 2026-12-14 ~19:05 Manila (6 new reports since 12-05, all fish; 8 err events 12-05→12-11, none since; 3 rate-limit alerts on one device)
 
-Last summary sent: 2026-12-12 ~05:37 Manila, the night report (the last evening summary: 2026-12-11 ~16:30)
+Last summary sent: 2026-12-15 ~10:27 Manila, the morning summary with the night report (a status follow-up 2026-12-16 07:53; the last evening summary: 2026-12-11 ~16:30)
 
 Last question number: Q463
 
 ## Resume notes
 
-The handover issue REE-522 was resumed on 2026-12-14 by a new integrator session. Linear was cleaned (issues closed or
-created, REE-523 to REE-532). The catch-up PRs are #1951 (REE-525), #1952 (REE-440), #1953 (REE-422, the sure-rule module and coral alt) and the ones still being built.
-REE-522 holds the order to resume in, the open PRs with their merge order, the decided work not built and the gaps found.
+**The handover issue is REE-539 (2026-12-16)**: start with its "Resume in this order". It follows REE-522
+(2026-12-12, now closed), whose sections C and D stay the reference for what REE-539 does not list. First item: the
+REE-411 regression (the admin's Activity shows "…" in place of names until the whole log lands, from #1968); a fix
+was launched 2026-12-16 07:55 Manila: check whether its PR exists, else relaunch it from the REE-411 comment.
+Sixteen PRs merged 2026-12-14 → 12-15 (REE-539 lists them); sheet script v308 live.
+
+- A sentence saying work is launched comes after the launch, and a question to Pierre never replaces the work it
+  does not block (REE-538, rule not followed).
+- A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
+- #1960 waits for a completed Codex security review (REE-412): never merge without one.
 
 - Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
 - REE-521 (#1933 merged with two Codex findings unanswered) is fixed by #1947, which merges two keys of one unit.
