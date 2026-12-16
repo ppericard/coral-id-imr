@@ -3564,3 +3564,43 @@ his remarks that answer no question are left out (the report keeps them).
 - **15:39, old PRs are merged, not closed (REE-522).** Source: REE-522 comment. «Pourquoi les anciennes pull requests
   seraient à fermer sans les intégrer? Ça veut dire que tu proposes qu'on perde les études parce que tu ne sais pas
   régler le problème». Scope: #1902 and #1861 are to be merged. Applied: no doc change (Linear REE-522).
+
+## 2026-12-10 (recovered 2026-12-16, REE-440)
+
+- **12:00, IMR membership (REE-456).** In the issue description, «il y a des genres en plus, et des limitations
+  en terme de cercles. Quelqu'un qui ne suit pas le programme d'IMR n'a pas forcément besoin des chromis et
+  dacylus pour les poissons, ou même d'être limités aux cercles 1 et 2». This explains why the player's context
+  matters separately from experience. Applied: Linear REE-456.
+
+## 2026-12-11 (recovered 2026-12-16, REE-440)
+
+- **14:24 and 14:25, the level and its uncertainty (REE-485).** «Stable mais dont l'incertitude diminue avec le
+  nombre de réponses, et dont la valeur peut évoluer (plutôt vers le haut) en fonction de l'apprentissage. La seule
+  raison qui ferait tomber un niveau réel, c'est le temps entre les moments de pratique pour la personne, en jeu ou
+  dans la réalité.» His qualification at 14:25 was «A condition que le moteur modélise les processus correctement.
+  C'est une grosse hypothèse et objectif ambitieux». A hypothesis to check, with no guarantee about any particular
+  score. Applied: Linear REE-485 comments and docs/reviews/2026-12-11-level-drift.md (#1922).
+- **14:47, two timescales of forgetting (REE-485).** «en science de l'apprentissage il y a 2 temporalités pour
+  l'oubli. Une pause courte se rattrape vite. On est "rouillé" mais l'information est encore dans notre cerveau.
+  Mais plus la pause est longue et plus on a tendance à vraiment oublier des trucs, notamment ceux qu'on connaît
+  le moins. Et il faudra donc plus de travail de rattrapage pour revenir au niveau d'avant.» On his fish session,
+  «Là c'est juste que j'étais pas échauffé». Test warm-up and longer-term loss separately. Applied: REE-485,
+  REE-499 and docs/reviews/2026-12-11-level-drift.md (#1922).
+
+## 2026-12-16
+
+- **~17:10, Q464 (item 8.1), learning and the displayed level (REE-474).** «ok pour ta reco». Include demonstrated
+  gains from practice. Review the design independently and compare on real histories before activation. The
+  estimator and activation remain open. Applied: Linear REE-474 and REE-510.
+- **~17:10, item 8.2, automatic inclusion (REE-422).** «tout doit fonctionner pareil (et utiliser un code commun)
+  sauf exception justifiée. Est-ce qu'on a une exception justifiée?» Apply S1. The question asks for evidence
+  of an exception. It grants no new permission to publish or change a file format. Applied: Linear REE-422.
+- **~17:10, Q465 (item 8.3), Heliofungia (REE-529).** «ok» to the optional `w: 1` field on a `tax.spp` entry for
+  the previously agreed warning. Applied: Linear REE-529 for #1957.
+- **~17:10, item 9, pilot scope (REE-539).** «Ok pour les 5 points à lancer. Dans le suivi Linear, je suis aussi
+  persuadé qu'il y a un paquet d'issues qui sont en doublons ou mériteraient d'être regroupées au sein de la même
+  issue.» Start the engine review, ID readers, refit checks, integration continuity and tracking cleanup in that
+  order. Check overlaps before consolidating tickets. Applied: Linear REE-539.
+- **~17:22, project records (REE-539).** «Linear est LE service interne au coeur de mon projet. S'il y a bien
+  un endroit où on doit pouvoir écrire tous les détails c'est dans Linear». Keep the evidence needed to resume
+  project work on its Linear issue. Applied: Linear REE-536 and REE-539.

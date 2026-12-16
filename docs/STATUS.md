@@ -7,30 +7,24 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-14 ~19:05 Manila (6 new reports since 12-05, all fish; 8 err events 12-05→12-11, none since; 3 rate-limit alerts on one device)
+Last checked: reports and events: 2026-12-16 ~16:45 Manila (see REE-539)
 
-Last summary sent: 2026-12-15 ~10:27 Manila, the morning summary with the night report (a status follow-up 2026-12-16 07:53; the last evening summary: 2026-12-11 ~16:30)
+Last summary sent: 2026-12-16 ~17:00 Manila, integration summary
 
-Last question number: Q463
+Last question number: Q465
 
 ## Resume notes
 
-**The handover issue is REE-539 (2026-12-16)**: start with its "Resume in this order". It follows REE-522
-(2026-12-12, now closed), whose sections C and D stay the reference for what REE-539 does not list. First item: the
-REE-411 regression (the admin's Activity shows "…" in place of names until the whole log lands, from #1968); a fix
-was launched 2026-12-16 07:55 Manila: check whether its PR exists, else relaunch it from the REE-411 comment.
-Sixteen PRs merged 2026-12-14 → 12-15 (REE-539 lists them); sheet script v308 live.
+**Start with the 16 December update on REE-539** for the five pilot tasks. #1971 fixed Activity, #1970 the
+failing checks. REE-522 sections C and D cover earlier decisions.
 
-- A sentence saying work is launched comes after the launch, and a question to Pierre never replaces the work it
-  does not block (REE-538, rule not followed).
+- Report a launch only once it happens. Continue unblocked work while waiting for an answer (REE-538).
 - A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
-- #1960 waits for a completed Codex security review (REE-412): never merge without one.
-
+- #1960 waits for a completed Codex security review on its current head (REE-412).
 - Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
-- REE-521 (#1933 merged with two Codex findings unanswered) is fixed by #1947, which merges two keys of one unit.
 - The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
-- `docs/ANSWERS.md` lacks most of his answers since 2026-12-04: REE-522 lists their times; REE-440 holds the work.
-- Reports and events were not read after the date above: read them first.
+- #1952 recovered 68 entries for 4–12 December. Three more were found on 16 December. REE-440 lists six gaps.
+- Check reports and events since the date above. REE-525 holds the archive transfer evidence.
 - Every decided piece of work and every rule not followed gets its own Linear issue at once (REE-444, REE-445).
   Agents do not remember across compactions: what is not in the repository or Linear is lost.
 - A red `main` never waits on one answer: ask at once with a fallback applied the same day (2026-12-11 18:21).
