@@ -653,7 +653,7 @@ function partEdit(C, S, fn) {
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
 // The flags go into the draft through the out door (idin.js doorOut): a flag's unit is kept in the form curation.json holds.
 function flagsSet(C, S, F) {
-  partEdit(C, S, P => ({...P, flag: doorOut(F, S.id)}));
+  partEdit(C, S, P => ({...P, flag: doorOut({flag: F}, S.id, SAVED).flag}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -8751,21 +8751,26 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-// The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
-// unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
-// draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below. Each part goes out with its
-// subject: a tree subject's own part (TREES, by its curation key), and every other key the corals' (ADM0).
-const draftOut = D =>
-  Object.keys(D || {}).reduce((out, k) => {
-    const S = TREES.find(x => curKey(x) === k) || ADM0,
-      v = doorOut(D[k], S && S.id);
-    return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
-  }, D);
+// Publish and Download share one body. Each subject's part follows SAVED, the latest published file. Keep the flat
+// subject's keys together so the out door can tell a genus id from a name for display.
+const draftOut = D => {
+  const flat = {...D};
+  TREES.forEach(S => delete flat[curKey(S)]);
+  const out = {...D, ...doorOut(flat, ADM0.id, SAVED)};
+  TREES.forEach(S => {
+    const k = curKey(S);
+    if (D[k]) out[k] = doorOut(D[k], S.id, SAVED);
+  });
+  return out;
+};
 const output = (C0 = DRAFT) => {
   const C = draftOut(C0);
-  const genera = {};
+  // The content file and the curation can move separately. Keep DATA's order and the published spelling.
+  const genera = {},
+    keys = new Map(Object.keys(C.genera).map(n => [idIn(n, ADM0.id), n]));
   Object.keys(DATA.gen)
-    .filter(n => C.genera[n])
+    .map(n => keys.get(idIn(n, ADM0.id)))
+    .filter(n => n && C.genera[n])
     .forEach(n => {
       genera[n] = C.genera[n];
     });
@@ -14325,7 +14330,7 @@ function loadOwnStats(S) {
       .then(r => r.json())
       .catch(() => null)
       .then(j => {
-        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j), S);
+        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j, undefined, S.id), S);
       })
   );
 }
@@ -14346,7 +14351,7 @@ function ownRasOf(S) {
       .catch(() => null)
       .then(j => {
         if (!fresh()) return;
-        const x = j && j.ok ? idStatsIn(j) : null;
+        const x = j && j.ok ? idStatsIn(j, undefined, S.id) : null;
         OWNRAS[S.id] = x && x.ras && typeof x.ras === 'object' ? {ras: x.ras, photos: x.photos || {}} : null;
         if (/^players\/list\/(journey|anon)\//.test(cur)) render();
       })

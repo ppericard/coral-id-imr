@@ -47,10 +47,39 @@ test('the doors leave what holds no unit of the other form as it is, the very ob
   assert.strictEqual(D.doorOut(null), null);
 });
 
+test('doorIn can read units, pairs, lists and maps into the scheme', () => {
+  assert.strictEqual(D.doorIn('Acropora', 'coral', C.idUp), 'coral:genus:Acropora');
+  assert.deepStrictEqual(D.doorIn({unit: 'Acropora', genus: 'Acropora'}, 'coral', C.idUp), {
+    unit: 'coral:genus:Acropora',
+    genus: 'Acropora'
+  });
+  assert.deepStrictEqual(D.doorIn([['Acropora', 'Porites', 2]], 'coral', C.idUp), [['coral:genus:Acropora', 'coral:genus:Porites', 2]]);
+  assert.deepStrictEqual(D.doorIn({pairs: {'Acropora|Porites': 2}}, 'coral', C.idUp), {
+    pairs: {'coral:genus:Acropora|coral:genus:Porites': 2}
+  });
+  for (const s of ['fish', 'seaslug']) {
+    assert.deepStrictEqual(D.doorIn({unit: 'g:Example'}, s, C.idUp), {unit: s + ':genus:Example'});
+  }
+});
+
+test('the Cards reader maps a card and both halves of a comparison with the subject in Detail', () => {
+  const {cardsParse} = require('../admin-cards.js'),
+    card = (s, k, u) => ['c1', 1e12, 'dev1', k, u, '', '', JSON.stringify({s})];
+  for (const [s, a, b, x, y] of [
+    ['coral', 'Acropora', 'Porites', 'coral:genus:Acropora', 'coral:genus:Porites'],
+    ['fish', 'f:Damselfishes', 'g:Chromis', 'fish:family:Damselfishes', 'fish:genus:Chromis'],
+    ['seaslug', 'f:Chromodorididae', 'g:Goniobranchus', 'seaslug:family:Chromodorididae', 'seaslug:genus:Goniobranchus']
+  ]) {
+    const [one, cmp] = cardsParse([card(s, 'card', a), card(s, 'cmp', b + '|' + a)], C.idUp);
+    assert.deepStrictEqual([one.u, cmp.a, cmp.b], [x, x, y]);
+  }
+});
+
 test('the out door gives curation.json back as it is: no byte of the published file moves', () => {
-  const cur = JSON.parse(read('curation.json'));
-  assert.strictEqual(D.doorOut(cur), cur, 'the same object: no id of the other form in it');
-  assert.strictEqual(JSON.stringify(D.doorOut(cur)), JSON.stringify(cur));
+  const cur = JSON.parse(read('curation.json')),
+    {app} = admin();
+  app.SAVED = cur;
+  assert.strictEqual(JSON.stringify(app.draftOut(cur)), JSON.stringify(cur));
 });
 
 test('the doors use the shared mapper: an id the scheme cannot spell is left alone', () => {
@@ -165,6 +194,68 @@ test('output: a draft in the old ids comes out as before (nothing moves)', () =>
     mont: {'Acropora|Porites': {v: 'a'}},
     fish: {genera: {'f:Damselfishes': {cover: 'fi1'}}}
   });
+});
+
+test('output follows each published part independently, including a part with only a flag', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}, Porites: {}}};
+  app.SAVED = {
+    genera: {'coral:genus:Acropora': {}},
+    fish: {genera: {'f:Wrasses': {}}},
+    seaslug: {flag: {x: {unit: 'seaslug:genus:Goniobranchus'}}}
+  };
+  app.DRAFT = {
+    genera: {'coral:genus:Acropora': {hide: ['a']}, Acropora: {out: {p: 'Porites', q: 'cmp'}}, Porites: {}},
+    flag: {p: {genus: 'Acropora', unit: 'Acropora'}},
+    mont: {'Acropora|Porites': {v: 'wide'}},
+    content: {
+      nodes: {
+        Acropora: {'lsrc/Porites': {v: 'Old', src: 'A'}},
+        'coral:genus:Acropora': {'lsrc/coral:genus:Porites': {v: 'Acropora', by: 'P1'}}
+      }
+    },
+    fish: {genera: {'fish:family:Wrasses': {cover: 'f1'}}},
+    seaslug: {genera: {'g:Goniobranchus': {cover: 's1'}}}
+  };
+  app.flagsSet(app.DRAFT, C.subjectOf('seaslug'), {x: {unit: 'g:Goniobranchus', sp: 's119434'}});
+  const before = clean(app.DRAFT),
+    out = clean(app.output());
+  assert.deepStrictEqual(out.genera, {
+    'coral:genus:Acropora': {hide: ['a'], out: {p: 'coral:genus:Porites', q: 'cmp'}},
+    'coral:genus:Porites': {}
+  });
+  assert.deepStrictEqual(out.flag.p, {genus: 'Acropora', unit: 'coral:genus:Acropora'});
+  assert.deepStrictEqual(out.mont, {'coral:genus:Acropora|coral:genus:Porites': {v: 'wide'}});
+  assert.deepStrictEqual(out.content.nodes, {'coral:genus:Acropora': {'lsrc/coral:genus:Porites': {v: 'Acropora', src: 'A', by: 'P1'}}});
+  assert.deepStrictEqual(out.fish.genera, {'f:Wrasses': {cover: 'f1'}});
+  assert.deepStrictEqual(out.seaslug.genera, {'seaslug:genus:Goniobranchus': {cover: 's1'}});
+  assert.deepStrictEqual(out.seaslug.flag.x, {unit: 'seaslug:genus:Goniobranchus', sp: 'seaslug:sciname:s119434'});
+  assert.deepStrictEqual(before.seaslug.flag.x, out.seaslug.flag.x);
+  assert.deepStrictEqual(clean(app.DRAFT), before);
+  assert.deepStrictEqual(clean(app.output(out)), out);
+});
+
+test('the same draft can be published in either form without losing species choices or changing photo ids', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}}};
+  const draft = (unit, species) => ({
+    v: 1,
+    genera: {Acropora: {}},
+    fish: {
+      add: {'fish-s091-cand-1': species},
+      out: {p2: species},
+      cn: {[species]: ['Blue']},
+      flag: {p: {unit, sp: species}},
+      genera: {[unit]: {feat: {[species]: ['p1']}}},
+      names: {Blue: {[unit]: 'on'}}
+    }
+  });
+  const old = draft('f:Damselfishes', 's091'),
+    full = draft('fish:family:Damselfishes', 'fish:species:s091');
+  app.SAVED = full;
+  assert.deepStrictEqual(clean(app.output(old)), full);
+  app.SAVED = old;
+  assert.deepStrictEqual(clean(app.output(full)), old);
 });
 
 test('output: a draft that holds one unit in both forms keeps every choice of both entries (rule A1)', () => {
