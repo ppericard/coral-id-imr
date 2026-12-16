@@ -702,6 +702,113 @@ test('admin.js loadStats first, the whole read failing after the short answer: A
   assert.ok(o.app.ANS.old && o.app.ansNow() === o.app.ANS);
 });
 
+// Activity's first draw names its players (REE-411, after #1968: Pierre, 2026-12-15 11:05, «J'ai plus les noms»; every
+// signed-in player showed "…" until the player list came in, seconds later). The page as it runs (renderStats, statsPlayers,
+// recentSessions), the sheet stubbed at sheetFetch; the player list is held back (`users` answers only when let go).
+const NAMES = [
+  {name: 'Ana Demo', id: 'p0', board: 1},
+  {name: 'Bo Demo', id: 'p1', board: -1}
+];
+const firstDraw = ({names = NAMES} = {}) => {
+  const S = speller('old'),
+    whole = ALL(S, 'ans'),
+    shortOf = r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18),
+    calls = [];
+  let letUsers;
+  const usersIn = new Promise(f => (letUsers = f));
+  const {app, page} = load(['idin.js', 'autosort.js', 'admin.js'], {
+    stubs: {
+      TOKEN: 'tok',
+      cur: 'players/activity',
+      liveArm: () => {},
+      statusIdle: () => {},
+      render: () => app.renderStats(),
+      sheetFetch: (u, o) => {
+        if (!o) return reply({ok: false});
+        const r = JSON.parse(o.body);
+        calls.push(r.users ? 'users' : r.readStats ? 'stats' : r.short ? 'short' : 'answers');
+        if (r.users) return usersIn.then(() => reply({ok: true, v: 308, users: NAMES.map(u => ({...u, answers: 1}))}));
+        if (r.readStats) return reply({ok: true, v: 308, photos: {}, gd: {}, mem: {}, conf: {}});
+        if (r.short)
+          return reply({ok: true, v: 308, short: 1, rows: whole.map(shortOf), players: {}, roster: 0, ...(names ? {names} : {})});
+        return reply({ok: true, v: 308, rows: whole, players: {p0: [1, 2, 3, {}]}, roster: 0});
+      }
+    }
+  });
+  const players = () =>
+    [...app.$v.innerHTML.matchAll(/<tr class="adm-urow[^>]*>(?:<td>(.*?)<\/td>)/g)].map(m => m[1].replace(/<[^>]+>/g, '').trim());
+  // the list let go, and the page's timers run (the ratings are released 50 ms after the first draw)
+  const settle = async () => {
+    letUsers();
+    for (let i = 0; i < 5; i++) {
+      page.flush();
+      await tick();
+    }
+  };
+  return {app, calls, players, settle};
+};
+const tick = (ms = 20) => new Promise(f => setTimeout(f, ms));
+
+test('Activity first draw: every player named from the short log, before the player list is in (REE-411)', async () => {
+  const {app, calls, players, settle} = firstDraw();
+  app.renderStats();
+  await app.logWait();
+  await tick();
+  const names = players();
+  assert.ok(names.length > 0, 'Recent sessions is drawn');
+  assert.ok(!calls.includes('users') || !app.USERS, 'the player list is not in');
+  assert.ok(!names.includes('…') && !names.includes(''), `no "…" in place of a name: ${JSON.stringify(names)}`);
+  assert.ok(names.includes('Ana Demo') && names.includes('Bo Demo'), JSON.stringify(names));
+  assert.ok(names.includes('p2'), 'an id with no name is shown by its id');
+  // the list in: the same names
+  await settle();
+  assert.deepStrictEqual(players(), names);
+});
+
+test('Activity first draw: a short log without names (a script before them) waits for the player list, never drawing "…"', async () => {
+  const {app, calls, players, settle} = firstDraw({names: null});
+  app.renderStats();
+  await app.logWait();
+  await tick();
+  assert.match(app.$v.innerHTML, /Loading…/, 'the page waits');
+  assert.deepStrictEqual(players(), []);
+  assert.ok(calls.includes('users'), 'the player list is asked at once');
+  await settle();
+  const names = players();
+  assert.ok(names.length && names.includes('Ana Demo') && !names.includes('…'), JSON.stringify(names));
+});
+
+test('Activity: an unfolded session waits for its rows with "Loading…", never an empty "…", then shows its summary (REE-411)', async () => {
+  const {app, players, settle} = firstDraw();
+  app.sessionSummary = () => '<p data-summary>summary</p>'; // admin-journey.js, not loaded here
+  app.renderStats();
+  await app.logWait();
+  await tick();
+  assert.ok(players().length);
+  app.SOPEN.add(/data-sopen="([^"]+)"/.exec(app.$v.innerHTML)[1]); // a tap on the first session (bindSess)
+  app.renderStats();
+  const det = () => (/<tr class="adm-udet" data-sdet><td[^>]*>(.*?)<\/td><\/tr>/.exec(app.$v.innerHTML) || [])[1];
+  assert.strictEqual(det(), '<p class="note">Loading…</p>', 'unfolded before the whole log, the ratings and the list are in');
+  await settle();
+  assert.ok(app.ANS && app.STATS && app.USERS);
+  assert.strictEqual(det(), '<p data-summary>summary</p>', 'drawn again once they are');
+});
+
+test('Activity first draw: the header numbers from the short log are the whole log’s (REE-411)', async () => {
+  const {app, settle} = firstDraw();
+  const kpi = () => (/^(.*?)<section/s.exec(app.$v.innerHTML) || [])[1];
+  app.renderStats();
+  await app.logWait();
+  await tick();
+  assert.ok(app.ANS_EARLY && app.ANS_EARLY.short && !app.ANS);
+  const early = kpi();
+  await settle();
+  assert.ok(app.ANS && !app.ANS.short);
+  app.renderStats();
+  assert.ok(early && /Players/.test(early));
+  assert.strictEqual(kpi(), early);
+});
+
 test('admin.js liveRead: the rows of the light read are added in the old form whichever form the sheet sends', async () => {
   const run = async form => {
     const S = speller(form),

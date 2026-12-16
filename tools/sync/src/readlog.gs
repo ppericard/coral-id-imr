@@ -32,9 +32,10 @@ const anonFlag_ = (w, arch) => (String(w).indexOf('~anon ') === 0 ? 1 : String(w
 // q.short (the admin from v307, REE-411 e, admin.js shortOn): the first, short answer of Players › Activity: the same rows
 // at the same indexes, but with only the columns Activity draws from filled (id 0, time 1, right 4, mode 5, anonymous 11,
 // subject 17), the rest null, each row ending at the subject (18 values); `players` empty (no progress cell is read); the
-// reply carries `short: 1`. Only the Answers tab's first 6 columns and its Subject are read. A request without short, and a
-// script before v307, send the whole log: the admin reads `short` in the reply (rule D4), never assumes it. A request with
-// devs gets the full form (the short one carries no Device).
+// reply carries `short: 1`, and from vNEXT `names`, the live accounts' names, ids and Board (shortNames_). Only the
+// Answers tab's first 6 columns and its Subject are read. A request without short, and a script before v307, send the
+// whole log: the admin reads `short` in the reply (rule D4), never assumes it; it reads `names` the same way. A request
+// with devs gets the full form (the short one carries no Device).
 // q.lean (the admin from v232, admin.js leanOn): the same rows as lean (core.js rowsPack: column by column, about half
 // the bytes) in place of rows; a request without it (tools/analyses.js, an older admin) gets rows as before.
 function answers_(q){
@@ -57,6 +58,7 @@ function answers_(q){
   if (q && q.short && !q.devs) {  // the short form (above): the rows Activity draws from, no player summaries
     out.short = 1;
     if (sh && sh.getLastRow() > 1) out.rows = shortRows_(sh, id, arch);
+    out.names = shortNames_(ra, id);
     const sl = q.lean ? CORE_.rowsPack(out.rows) : null;
     if (sl) { out.lean = sl; delete out.rows; }
     return out;
@@ -89,6 +91,21 @@ function shortRows_(sh, id, arch){
     row[0] = id(r[0]); row[1] = new Date(r[1]).getTime() || 0; row[4] = Number(r[4]) ? 1 : 0; row[5] = String(r[5] === undefined ? '' : r[5]);
     row[11] = anonFlag_(r[0], arch); row[SUBJ_COL] = CORE_.rowSubject({[SUBJ_COL]: s ? s[i][0] : ''});
     out.push(row);
+  }
+  return out;
+}
+// The short form's names (answers_ with short, from vNEXT, REE-411): each live account's name, admin id and Board as the
+// player list serves them (users_: {name, id, board}, the board 1 when blank, -1 hidden from the leaderboard), archives left
+// out, in the RAs tab's order. Players › Activity names its sessions from them at its first draw, without waiting for the
+// player list (users_ reads the whole Answers tab and replays every player). Only the tab's Name and Board columns are read.
+function shortNames_(ra, id){
+  if (!ra || ra.getLastRow() < 2) return [];
+  const n = ra.getLastRow() - 1, bc = HEAD.indexOf('Board'), mc = ra.getMaxColumns ? ra.getMaxColumns() : bc + 1,
+    nm = ra.getRange(2, 1, n, 1).getValues(), bd = mc > bc ? ra.getRange(2, bc + 1, n, 1).getValues() : null, out = [];  // a tab without its Board column: all shown
+  for (let i = 0; i < n; i++) {
+    const b = bd ? bd[i][0] : '', row = []; row[bc] = b;
+    if (!nm[i][0] || archived_(row)) continue;
+    out.push({name: String(nm[i][0]), id: id(nm[i][0]), board: b === '' ? 1 : Number(b)});
   }
   return out;
 }

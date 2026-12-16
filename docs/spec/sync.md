@@ -486,7 +486,14 @@ ones are (all-null columns cost a few bytes).
   older admin) get the full log as before.
 - **Timings**: the short read is its own operation in the Timings tab (`admin answers short`, its tab read `read Answers
   short`), so its real time reads apart from the whole log's.
-- Tests: `tests/ansrows.test.js` (the sheet's reply, its columns, the cells read, the narrow tab, the surprise card, `devs`),
+- **Names** (from vNEXT, REE-411; Pierre, 2026-12-15 11:05, «J'ai plus les noms»: Activity named nobody until the player
+  list came in). The short reply adds `names`, each live account as the player list serves it, `{name, id, board}` (the
+  board 1 when blank, -1 hidden from the leaderboard), archives left out, in the RAs tab's order (`shortNames_`: the tab's
+  Name and Board columns read). The admin names its sessions from it without waiting for the player list, whose `users_`
+  reads the whole Answers tab and replays every player. The same `players` right reads both. Gate by the reply: a short
+  reply without `names` makes the admin wait for the player list before drawing.
+- Tests: `tests/ansrows.test.js` (the sheet's reply, its columns, the cells read, the narrow tab, the surprise card, `devs`,
+  the names),
   `tests/timings.test.js`.
 
 ## Report images

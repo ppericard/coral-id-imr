@@ -5797,9 +5797,10 @@ async function lazyPart(b, base, fails) {
           await quiet();
           if (await q.evaluate(() => window.__early)) fails.push('sheet reads: the answer log was published before the photo ratings');
           // (5) Activity draws from the answer log alone (REE-411 c): Recent sessions is on screen while the photo ratings and
-          // the player list (a second late each here) are not in, a signed-in player's name is "…" until the list lands, the
-          // ratings and the list are asked only after the log is in, and nothing is left at "…" once they are. The header
-          // (tabs) is drawn with the page, its numbers at idle (REE-411 b).
+          // the player list (a second late each here) are not in, every signed-in player named from the short log's names
+          // (never "…": REE-411, after #1968), a session unfolded then says "Loading…" and shows its summary once they are in,
+          // the ratings and the list are asked only after the log is in. The header (tabs) is drawn with the page, its numbers
+          // at idle (REE-411 b).
           {
             const r = await p.context().newPage();
             r.on('pageerror', e => fails.push(`${w}px Activity first draw page error: ${e.message}`));
@@ -5808,7 +5809,7 @@ async function lazyPart(b, base, fails) {
               const t = setInterval(() => {
                 try {
                   const v = document.getElementById('view');
-                  if (!window.__first && v.querySelector('[data-recent] .adm-urow'))
+                  if (!window.__first && v.querySelector('[data-recent] .adm-urow')) {
                     window.__first = {
                       stats: !!STATS,
                       users: !!USERS,
@@ -5816,6 +5817,10 @@ async function lazyPart(b, base, fails) {
                       names: [...v.querySelectorAll('[data-recent] .adm-urow td:first-child')].map(x => x.innerText.trim()),
                       tabs: [...document.querySelectorAll('#modes a:not([hidden])')].length
                     };
+                    // a session unfolded at once, before the whole log, the ratings and the list are in (REE-411)
+                    v.querySelector('[data-recent] .adm-urow').click();
+                    window.__first.unfold = (v.querySelector('[data-sdet]') || {}).innerText;
+                  }
                   if (window.__first) clearInterval(t);
                 } catch (e) {} // before admin.js has run
               }, 5);
@@ -5833,11 +5838,14 @@ async function lazyPart(b, base, fails) {
               f.stats ||
               f.users ||
               f.ans ||
-              !f.names.some(n => n.replace(/ you$/, '') === '…') ||
-              f.names.some(n => /\s/.test(n.replace(/ you$/, ''))) ||
-              !f.tabs
+              f.names.some(n => n.replace(/ you$/, '') === '…' || n === '') ||
+              !f.names.some(n => /\s/.test(n.replace(/ you$/, ''))) ||
+              !f.tabs ||
+              (f.unfold || '').trim() !== 'Loading…'
             )
-              fails.push(`${w}px Activity first draw waited for the ratings or the player list ${JSON.stringify(f)}`);
+              fails.push(
+                `${w}px Activity first draw waited for the ratings or the player list, or drew "…" for a name or an unfolded session ${JSON.stringify(f)}`
+              );
             if (!a1 || !st || !us || st.t0 < a1.t1 || us.t0 < a1.t1)
               fails.push(
                 `${w}px Activity first draw: the ratings and the list were asked before the log was in ${JSON.stringify({a1, st, us})}`
@@ -5846,13 +5854,13 @@ async function lazyPart(b, base, fails) {
             const al = cl.filter(c => c.k === 'answers');
             if (al.length !== 2 || !al[0].short || al[1].short || al[1].t0 < al[0].t1)
               fails.push(`${w}px Activity first draw: the log was not asked short, then whole ${JSON.stringify(al)}`);
-            if (!names.length || names.some(n => n === '…' || n === '') || (await r.$('[data-sdet]')))
-              fails.push(`${w}px Activity first draw: names after the list landed ${JSON.stringify(names)}`);
-            // an unfolded session waits for the log, the ratings and the list ("…"), then shows its summary
-            await r.click('[data-recent] .adm-urow');
-            await calmed(r, fails, async () => 'Activity first draw: a session unfolds', {tail: 800, draft: true});
+            if (!names.length || names.some(n => n === '…' || n === '') || JSON.stringify(names) !== JSON.stringify(f.names))
+              fails.push(`${w}px Activity first draw: names after the list landed ${JSON.stringify({first: f.names, names})}`);
+            // the session unfolded at the first draw ("Loading…" above) shows its summary once the log, the ratings and the
+            // list are in, without another tap
             const sd = await r.$eval('[data-sdet]', e => e.innerText.trim()).catch(() => '');
-            if (!sd || sd === '…') fails.push(`${w}px Activity first draw: an unfolded session shows no summary (${JSON.stringify(sd)})`);
+            if (!sd || sd === '…' || sd === 'Loading…')
+              fails.push(`${w}px Activity first draw: an unfolded session shows no summary (${JSON.stringify(sd)})`);
             await r.close();
           }
           await q.close();

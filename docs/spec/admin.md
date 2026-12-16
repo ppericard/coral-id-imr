@@ -416,9 +416,11 @@ order included), "Read-only" without a token.
     `ans1`); the moment it is in, Activity draws from it (`ANS_EARLY`: the same object `ANS` becomes, seen only by
     Activity through `ansNow`, its memos kept apart in `ofAns`). The photo ratings and the player list are asked once it
     has drawn (`ratingsGo`, `actUsers`), so they never share the line with what the first draw still waits for; `ANS`
-    itself, which Health and the other pages read, is still set only once the ratings are in. Until the list lands a
-    signed-in player's name shows "…" (a device not signed in is known by its id), and an unfolded session shows "…" for
-    its summary until the log, the ratings and the list are all in (with the log in and the ratings forgotten by
+    itself, which Health and the other pages read, is still set only once the ratings are in. No session is drawn without
+    its player's name (REE-411, after #1968: Pierre, 2026-12-15 11:05, «J'ai plus les noms»): the short log brings the
+    names (below); a log without them waits for the player list before drawing (`actNamed`), and a device not signed in
+    is known by its id. An unfolded session says "Loading…" for its summary until the whole log, the ratings and the list
+    are all in, then shows it without another tap (with the log in and the ratings forgotten by
     `sheetAgain('stats')`, after Leave out or Count again, Activity asks for the ratings itself and draws again).
     `statsPlayers` leaves the Answer log page's sets
     (learning curve, calibration, conditions, genera, mix-ups) to that page. The header (`status()`: Publish, the
@@ -433,6 +435,12 @@ order included), "Read-only" without a token.
     If the whole read fails once Activity has drawn from the short log, Activity keeps that log (`earlyKept`), says in a
     warning that the whole log could not be read, and asks again within a minute (`wholeAgain`; ↻ asks now), drawing
     again once it is in. Any other page sees the failed read as for any failed read.
+    From vNEXT the short log carries the players' names (`names`, sync.md "The short answer log"): Recent sessions names
+    every signed-in player at the first draw from them (`namesNow`; the player list, once in, takes over), and they stay with
+    the whole log until the list is in. A short log without them (a script before vNEXT) or the whole log of a script
+    before v307 makes Activity wait for the player list, asked at once, before it draws. Activity's four numbers (players,
+    answers, right, active in 7 days) read only the short log's columns: on the same rows they are the whole log's
+    (`tests/live.test.js`).
   - **The answer log** comes lean from the sheet script that serves it (sync.md "The lean answer log"; `leanIn`): the
     same rows in about half the bytes (0.22 MB gzipped in place of 0.40 MB for a made-up log of 7,700 answers).
   Left, ROADMAP "Admin opening": the data files' revalidation in one call (a deploy manifest), and a reply holding only
