@@ -962,13 +962,29 @@ print(json.dumps({'plan': [r for r, _, _ in todo] + list(keep.values()), 'fish':
   // tests/fishgame.test.js checks the routes on a fixture). A species met only on the surprise cards keeps its 5 best
   // (tools/fish_game.py wink_trim, tests/winkstock.test.js), the auto-sort's adds among the others.
   const wink = new Set(F.teach.filter(t => t.wink).flatMap(t => t.species || []));
+  // An add is in play while data/fish-cand.json still holds its photo (tools/fish_game.py in_play). The weekly licence
+  // refresh takes a photo whose new licence the rules refuse out of every fish list, an add of his with it
+  // (tools/licences.py; docs/spec/data.md "The licence refresh"): such an add is out of play, and out of every list.
+  const REC = new Map(Object.values(read('data/fish-cand.json').cand || {}).flatMap(L => L.map(p => [p.f, p]))),
+    adds = Object.keys(FC.add || {}).filter(
+      f => !wink.has(FC.add[f]) && C.treePhotoOn(FC, f, FC.add[f]) && !C.treeOther((FC.tags || {})[f], (S[f] || {}).jt)
+    ),
+    left = adds.filter(f => !(REC.get(f) || {}).src);
   assert.strictEqual(
     plan.filter(p => !p.auto && !wink.has(p.sp)).length,
-    Object.keys(FC.add || {}).filter(
-      f => !wink.has(FC.add[f]) && C.treePhotoOn(FC, f, FC.add[f]) && !C.treeOther((FC.tags || {})[f], (S[f] || {}).jt)
-    ).length,
+    adds.length - left.length,
     'every photo Pierre has in play is listed, but other species one could take for the subject (Q323)'
   );
+  // The adds that left: their photo is in no fish list at all, as the licence refresh leaves it (its photo id, under any
+  // name: a candidate, a reference photo, a game record, a first or sheet-only photo).
+  const ids = new Set(),
+    walk = v =>
+      Array.isArray(v)
+        ? v.forEach(walk)
+        : v && typeof v === 'object' && (typeof v.f === 'string' ? ids.add(C.treePid(v.f)) : Object.values(v).forEach(walk));
+  ['data/fish-cand.json', 'tools/fish_refs.json', 'fish-game.json', 'fish-photos.json'].forEach(f => walk(read(f)));
+  plan.forEach(walk);
+  left.forEach(f => assert.ok(!ids.has(C.treePid(f)), `${f}: Pierre's add has no candidate record, yet its photo is still listed`));
   // Pierre's own photos sit outside the limit (REE-412: the one rule, autosort.js towardTarget).
   const {towardTarget} = require('../autosort.js');
   wink.forEach(s =>
