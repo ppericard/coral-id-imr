@@ -872,6 +872,57 @@ def fish_todo():
     return sum(n.values()), sum(1 for v in n.values() if v)
 
 
+def own_todo():
+    """(corals, fish): Pierre's own candidate photos (the candidates' "own" field) not yet judged, as `todo --own` of
+    tools/judging_cand.py and tools/judging_fish.py counts them (REE-412): read-only, local files only, no network. Corals
+    are data/cand.json's (not added, excluded or seen in curation.json, not in data/suggest.json cand). None when a file
+    is missing."""
+    try:
+        rd = lambda f: json.load(open(os.path.join(ROOT, f), encoding='utf8'))  # noqa: E731
+        cc, fc = rd('data/cand.json').get('cand') or {}, rd('data/fish-cand.json').get('cand') or {}
+        cur, sug = rd('curation.json'), rd('data/suggest.json')
+    except (OSError, ValueError):
+        return None
+    gen, seen, X = cur.get('genera') or {}, cur.get('seen') or {}, cur.get('exclude') or {}
+    sc, sf = sug.get('cand') or {}, sug.get('fish') or {}
+    waiting_c = [p for g, L in cc.items() for p in L if p['f'] not in sc and p['f'] not in X
+                 and p['f'] not in ((gen.get(g) or {}).get('add') or {}) and 'cand:' + p['f'] not in seen]
+    fc_cur = cur.get('fish') or {}
+    done = set().union(*(fc_cur.get(k) or {} for k in ('add', 'seen', 'exclude', 'out')), sf)
+    waiting_f = [p for L in fc.values() for p in L if p.get('f') not in done]
+    counts = trusted_flags(waiting_c + waiting_f)
+    if counts is None:
+        return None
+    k = len(waiting_c)
+    return counts[:k].count(False), counts[k:].count(False)
+
+
+def trusted_flags(records):
+    """[bool] whether each record counts toward a target (his own photos are the ones that do not): the one rule (rule S1,
+    autosort.js towardTarget, through tools/toward.js, what tools/toward.py runs for the other tools), run from the
+    reviewed MAIN ref and never from the checkout: this brief runs from the SessionStart hook, where no unreviewed branch
+    code may execute (Codex review #1960). The three files are read from the ref into a temporary directory. None when
+    the ref, git or node is unavailable."""
+    if not records:
+        return []
+    import tempfile
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            os.mkdir(os.path.join(tmp, 'tools'))
+            for f in ('tools/toward.js', 'autosort.js', 'core.js'):  # git show: `git archive` honours export-ignore
+                g = subprocess.run(['git', '-C', ROOT, 'show', MAIN + ':' + f], capture_output=True, timeout=5,
+                                   stdin=subprocess.DEVNULL)
+                if g.returncode:
+                    return None
+                with open(os.path.join(tmp, f), 'wb') as out:
+                    out.write(g.stdout)
+            r = subprocess.run(['node', os.path.join(tmp, 'tools', 'toward.js')], input=json.dumps({'records': records}),
+                               capture_output=True, text=True, timeout=10)
+        return json.loads(r.stdout)['flags'] if r.returncode == 0 else None
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired):
+        return None
+
+
 # --- Output --------------------------------------------------------------------------------------------------------------
 
 
@@ -1002,6 +1053,9 @@ def brief(short, at):
         lines[-1] += ' · ' + ml
     elif ml:
         lines.append(ml)
+    ot = own_todo() if short else None  # REE-412: in the short brief, on the last line (the 5-line cut keeps it)
+    if ot and any(ot):
+        lines[-1] += ' · unjudged own photos: %d corals, %d fish (todo --own)' % ot
     ft = None if short else fish_todo()
     if ft and ft[0]:
         lines.append('Fish candidates waiting for the judging pass: %d in %d species (python3 tools/judging_fish.py todo)' % ft)
