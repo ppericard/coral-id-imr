@@ -182,6 +182,50 @@ is 50,000). LibreOffice opens such a cell from this file whole. Such cells are i
 stats' `Stats` snapshots, the `Replayed` tabs) and also in three it does not: the `Progress` data pieces, the RAs Data
 cell and `Report images`. The answer log, which progress is rebuilt from (rule D9), holds short cells only.
 
+## The id rewrite
+
+The one rewrite of the stored unit ids into `subject:rank:Key` ([spec/sync.md](spec/sync.md#the-stored-ids-rewritten-once);
+[decision](decisions/2026-11-26-stored-ids-rewritten-once.md)) changes every player's rows in the answer log and every
+saved copy: only how units are spelt, no answer, time, score or progress value. A code revert does not undo it; the
+backup made right before it does. So it never runs on its own, and a run asks for that backup by name.
+
+The steps, in order. Each one is Pierre's hand in the sheet or the Apps Script editor; the integrator reads the
+`Deploy log` tab between them (read-only) and says what it shows.
+
+1. **The gate is live.** The script version that refuses requests from old app shells and writes every new row in the
+   scheme is installed (its `Deploy log` line). Before it, `unitIdsRewrite` refuses to run.
+2. **The check on an extract.** The integrator runs `tools/studies/ree256/rewrite.js` on a fresh pseudonymised extract
+   (outside the repository): every player's replay equal before and after, nothing left in an old spelling.
+3. **The dry run.** In the sheet: **Extensions > Apps Script**, choose the function `unitIdsCheck`, **Run**. It writes
+   nothing but its `Deploy log` lines (`ids rewrite (dry run, v…)`): per tab, the cells a run would rewrite and the rows
+   it would leave as they are. A count that surprises stops here.
+4. **The backup, checked.** **Reef ID > Back up to pCloud now**. In pCloud, open the new
+   `reef-id-sheet-YYYY-MM-DD.xlsx`: it opens, and its Answers tab ends on today's last answers.
+5. **The key.** **Project settings > Script properties > Add script property**: property `UNITIDS_GO`, value the
+   script's version, a space, then that file's name (`297 reef-id-sheet-2026-12-13.xlsx`; the integrator gives the exact
+   line). It works for 6 hours after the backup, for that version only.
+6. **The run.** Choose the function `unitIdsRewrite`, **Run**. The `Deploy log` says what it rewrote per tab, then
+   `complete: a second pass finds nothing left to rewrite` (it removes `UNITIDS_GO` itself), or
+   `not finished (…): run unitIdsRewrite again`: run it again, as many times as it asks. A line that starts `refused`
+   wrote nothing and says why.
+7. **The backup after.** **Reef ID > Back up to pCloud now** again. This file holds the rewritten tabs and the new
+   `Ids rewritten` tab, the journal of what was changed. From here on every backup holds the scheme only.
+8. **The check after.** The integrator takes a fresh extract: no old spelling left, the counts of the `Deploy log`
+   recorded on the issue. A row the run could not explain is left as it was and counted, never guessed.
+
+**To undo it.** Restore the backup of step 4 ("Restore" above): everything is as before, and the answers logged since
+come back from the devices (Gap 8). To put single cells back without a restore, the `Ids rewritten` tab says which
+cells of which column were changed and gives each id its old id (`tools/studies/ree256/rewrite.js` `invert` applies it
+to the tabs of a backup); the cells it lists as `backup` are only in the backup of step 4. Writing to the sheet needs
+Pierre's explicit permission each time.
+
+**A backup from before the rewrite, restored later.** Its rows are in the old spelling again. While the script still
+holds the rewrite, repeat steps 3 to 7 on the restored sheet: the run is the same whenever stored data holds an old
+spelling. The pull request that removes the rewrite from the script says here which tag of the repository keeps it.
+
+**A restore after the rewrite** needs nothing more: `UNITIDS_GO` is not a property to carry (it is removed at the end
+of the run), and the `Ids rewritten` tab comes back with the other tabs.
+
 ## Privacy and deleted accounts (rule D7)
 
 A backup is a copy of the sheet as it was that day, names and answers included, in Pierre's pCloud only (privacy.html

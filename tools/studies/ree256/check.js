@@ -478,7 +478,8 @@ function summarise(R) {
   return out;
 }
 
-module.exports = {check, judge, recDiff, summarise};
+// side, compute and boardUnitsOf: rewrite.js runs the same computation on a sheet before and after the one rewrite.
+module.exports = {check, judge, recDiff, summarise, side, compute, boardUnitsOf};
 
 if (require.main === module) {
   const argv = process.argv.slice(2),
