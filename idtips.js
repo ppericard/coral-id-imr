@@ -50,7 +50,8 @@ const tipsList = (g, cls = '', bare = false) =>
 // sources ([name, where] or [name, where, address]; rule C2).
 const spText = t => esc(t).replace(/\*([^*]+)\*/g, '<i>$1</i>');
 // One source cited at several places is named once, its places after it.
-const spSrc = S => {
+// link false: the names alone (the feedback's warning leaves the addresses to the sheet).
+const spSrc = (S, link = true) => {
   const by = new Map();
   S.forEach(([t, w, u]) => {
     const k = t + '|' + (u || '');
@@ -60,7 +61,7 @@ const spSrc = S => {
   return [...by.values()]
     .map(
       ({t, u, w}) =>
-        (u ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)) +
+        (u && link ? `<a href="${esc(safeUrl(u))}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)) +
         (w.length ? ', ' + w.map(esc).join(', ') : '')
     )
     .join('; ');
@@ -91,6 +92,34 @@ const sppBox = (g, pic) => {
     else rows.push({n: !!x.n, h});
   });
   return `<div class="tipbox sppbox"><h3>${spText(b.h)}</h3>${rows.map(r => (r.n ? `<ul class="spprows">${r.h}</ul>` : r.h)).join('')}<p class="esrc">Sources: ${spSrc(srcs)}</p></div>`;
+};
+// Every photo of a genus as [view, photo]: the shown ones (g.views) then the others (g.more), both keyed by view
+// (core/curation.js applyCuration). The species box and the species card find their photos there.
+const genusPhotos = g => VIEWS.flatMap(([v]) => [...(g.views[v] || []), ...((g.more || {})[v] || [])].map(p => [v, p]));
+// The species rows of a unit's box (tax.spp), in order: {n, t, s, p, w?}. w: the unit's ID tips do not describe it.
+const sppRows = g => ((((g && g.tax) || {}).spp || {}).l || []).filter(x => x.n);
+// The row of the species a photo shows when a miss on it is warned about (w), else null. tx: the photo's taxon (app.js
+// photoTaxon: its name, sci, and the name it has now, now). Nothing for a photo with no sure species.
+const sppWarnRow = (g, tx) => (tx && tx.sci ? sppRows(g).find(x => x.w && (x.n === tx.sci || x.n === tx.now)) || null : null);
+// "H. fralinae", for a species named as the box names it.
+const sppShort = n => String(n).replace(/^(\S)\S*\s+/, '$1. ');
+const SPP_COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+// The decisive line of a miss on a photo of a species the unit's ID tips do not describe (rule C3, replacing the unit's own
+// line): the warning, the species the photo shows with its line, and the link to the sheet's box, its sources small after
+// it (rule C2). name: the unit's name as HTML (app.js uname), href: its sheet's address, attr: the link's own attributes
+// (quiz.js sheetTab).
+const sppWarnLine = (name, g, row, href, attr = '') => {
+  const k = sppRows(g).length;
+  return `<p class="vs fbline fbwarn"><b>Careful: ${name} has ${SPP_COUNT[k] || k} species that look different.</b> This is <i>${esc(sppShort(row.n))}</i>. ${spText(row.t)} <a class="linkish" href="${esc(href)}"${attr}>See both on its sheet ›</a> <small class="esrc">(${spSrc(row.s, false)})</small></p>`;
+};
+// The card of a unit's species side by side (quiz.js sppShow): each species row with its photo among the unit's own,
+// [{row, photo}] in the box's order; null unless two have one, so that a card never shows a species alone.
+const sppCardOf = g => {
+  const all = genusPhotos(g || {views: {}}).map(([, p]) => p),
+    L = sppRows(g)
+      .map(row => ({row, photo: all.find(p => p.f === row.p)}))
+      .filter(x => x.photo);
+  return L.length >= 2 ? L : null;
 };
 // A unit's card on a Learn list, for every subject (the corals' ID tips view, learn.js viewList; rule S1): its photo,
 // its name and the line under it, its ID cues (bare: no heading, no source; those are on the sheet, rule C2), then the
