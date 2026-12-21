@@ -3611,4 +3611,5 @@ his remarks that answer no question are left out (the report keeps them).
   semble juste» and «comparer les trois modes, les trois modèles sur les données historiques». Use one mechanism
   with a starting mean and spread per subject and a personal rate within each subject. Compare with shared
   starting parameters and no growth on real histories. Activation and the fallback for sparse subjects remain open.
-  [Decision and test plan](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4).
+  Applied: [learning term design](reviews/2026-12-14-learning-term-design.md) and
+  [REE-474](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4).
