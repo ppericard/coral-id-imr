@@ -5,7 +5,25 @@ whose section 1 was committed before any row was read (rule L11). Offline only: 
 writes the sheet or reaches it from a test (rules D1, L11, L12). **No part is switched on anywhere**: a part that passes
 is recorded as passing, and the note says what its switch-on would take.
 
-**One fit, not a second one.** The model, Q316's estimator, the held-out filter, `RULE`, the forward selection and
+## Comparing shared and subject-specific priors
+
+The [three-way comparison](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4)
+uses the canonical extract and PR 6 export below. Run the following from the repository root, keeping the
+inputs and output outside the checkout. The last command uses made-up histories only.
+
+    node tools/studies/ree395/photo-memory/prep.js <export.json> <export-ob.json>
+    python3 tools/studies/ree474/compare.py <export-ob.json> <new-report.json>
+    python3 tools/studies/ree474/test_compare.py
+
+Each subject needs five players with at least 100 answers apiece. Hold out a person across all subjects
+at once. Compare no growth, a shared starting mean and spread, and a separate pair per subject. Both
+growth models update each player's own rate within each subject. See [compare.py](compare.py) for
+the paired tests and the separate check on new specimens. This offline comparison precedes the full
+replay and the [activation checks](../../../docs/reviews/2026-12-14-learning-term-design.md).
+
+## Original study
+
+The model, Q316's estimator, the held-out filter, `RULE`, the forward selection and
 step-down max-T are the offline fit's ([`../ree395/rewrite-pr5/levelfit.py`](../ree395/rewrite-pr5/README.md)), loaded
 by path. The served curve is the Journey's own (`admin-journey-pure.js` `jLevelGen` on `core.js` `replayProgress`,
 under the served model as `../ree395/switchon/levels.js` `stateSetup` builds it). `levelfit.py` gained three things
