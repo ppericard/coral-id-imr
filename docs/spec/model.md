@@ -354,7 +354,10 @@ and `abilityOf` then reads the state. **Its photo memory** (`core.js` `stateMem`
 it shows (`st.ph`; a replay names the photos shown unless its caller names their observation), each weighing 1 over
 their number, moved by the same surprise. They are kept in the global level's record as `sm`
 (`{key: [mean, variance, the player's answers when it last moved]}`) and go back toward 0 by the player's answers at the
-model's rate. The memory is in the chance of a right answer, never in the ability. **Its switch and its readers**
+model's rate. The memory is in the chance of a right answer, never in the ability. **Its learning rate** (`stateRate`;
+no served model has one): with `M.p.rate`, its mean and its spread, the player's own rate (`lr`, `[mean, variance]`, in
+the global level's record) times the log of 1 + their earlier answers on the unit asked is one more part, in the chance
+and in the unit's ability. **Its switch and its readers**
 (LEARNING.md "The player state"): a rules version with `state: true` turns it on for its subject (`core.js` `rvState`);
 the sheet serves the model (`?stm=1`), the game passes it through `scoreInputs`' `state` (`model.js` `stateQ`) and every
 replay through `core.js` `stateFor`; every reader reads the state's value on the photo ratings' scale
