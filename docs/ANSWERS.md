@@ -3617,3 +3617,11 @@ his remarks that answer no question are left out (the report keeps them).
   développements, tests et documents du projet, à ouvrir et fusionner les PR conformément aux règles du projet,
   et à déposer les études, le code et les fichiers de passation dans mon Drive Reef_ID.» The merge checks and
   data rules still apply. Applied: Linear REE-539 and the REE-474 and REE-256 handover.
+- **~16:00, Codex's security review (REE-232).** On why none arrived since his change of plan, «C'est parce que j'ai
+  basculé sur un compte Plus depuis mon compte Pro. Du coup on ne peut pas avoir les avis de sécurité». On a
+  replacement, «Pas besoin de remplacement. On zappe». A merge no longer waits for that review, and nothing takes its
+  place. The checks, CodeQL among them, Codex's code review and the answer to every security alert stay. Changes his
+  request of 2026-11-22 17:25 (REE-232). Applied: tools/queue, INTEGRATOR.md "The merge mechanics".
+- **16:06, two tasks launched in pilote (REE-529, REE-474).** «Go 1 et 2», on the integrator's list: the fixes left on
+  #1957, and the replay of the whole history with the real engine for the learning term, with nothing changed for
+  players. No switch is covered. Applied: Linear REE-529 and REE-474.
