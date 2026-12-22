@@ -297,7 +297,7 @@ Run once on 2026-12-22 (record: `cases.json`). By the bar of 7.2 the work stops 
 loss is up to 0.00023 above, which is what dropping the species' and the family's direct covariance costs. At today's
 drift that cost is the same in the growth model and the control, so the gain is not touched (from −0.00001 to +0.00005).
 
-**On the memory, the full filter is short as well**: 80 to 86 in 100 with no drift, 88 to 90 at today's, late in the
+**On the memory, the full filter is short as well**: 80 to 86 in 100 with no drift, 88 to 89 at today's, late in the
 history. `arrow` is at most 2.1 points under it. So the covariances are not the cause of the first shortfall.
 
 **Its cause** (exploratory, after the result, 100 players in three of the cells). The step reads an answer's surprise at the
@@ -308,6 +308,6 @@ folded chance covers 93 to 98 in 100 where `arrow` covers 78 to 91. Today's engi
 **For comparison, today's update** in the same 16 cells: the level covered 37 to 85 times in 100.
 
 **The control under today's update against the control under `arrow`** (section 6.3's reading, today's loss less
-`arrow`'s): from +0.00013 to +0.00074 on the families, from −0.00130 to +0.00018 with the memory. A better margin does not
+`arrow`'s): from +0.00009 to +0.00074 on the families, from −0.00130 to +0.00018 with the memory. A better margin does not
 always predict better: on players who learn, the control, which has no place for learning, does worse with the memory once
 it is surer of what it shares.
