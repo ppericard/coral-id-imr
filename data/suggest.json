@@ -6983,8 +6983,8 @@
   "Leptastrea": {
    "cand": {
     "by": "claude",
-    "at": "2026-11-24",
-    "n": 2
+    "at": "2026-12-22",
+    "n": 8
    }
   },
   "Acanthastrea": {
@@ -16057,6 +16057,81 @@
     "keep"
    ],
    "n": "Evenly spaced round corallites"
+  },
+  "leptastrea-cand-771850117": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "E",
+   "n": "Whole colony on rock, alone in the frame; tentacles out"
+  },
+  "leptastrea-cand-771850133": {
+   "v": "macro",
+   "q": 2,
+   "k": "alt",
+   "fm": "E",
+   "u": [
+    "view"
+   ],
+   "n": "About 60 corallites and the colony edge, between Closer and Corallites; tentacles out",
+   "c": [
+    0.0,
+    0.0,
+    1.0,
+    0.925
+   ]
+  },
+  "leptastrea-cand-771850143": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "Closest view, tentacles out; rock at the left, softer toward the top",
+   "c": [
+    0.1,
+    0.0,
+    1.0,
+    0.95
+   ]
+  },
+  "leptastrea-cand-773104671": {
+   "v": "macro",
+   "q": 2,
+   "k": "best",
+   "fm": "x",
+   "n": "Tentacles out over the corallites; dark upper-left corner"
+  },
+  "leptastrea-cand-773104676": {
+   "v": "medium",
+   "q": 2,
+   "k": "best",
+   "fm": "E",
+   "u": [
+    "multi"
+   ],
+   "n": "Tentacles out, sediment patches; another coral cut by the top edge, bright and sharp",
+   "c": [
+    0.0,
+    0.06,
+    0.925,
+    1.0
+   ]
+  },
+  "leptastrea-cand-773104705": {
+   "v": "wide",
+   "q": 2,
+   "k": "best",
+   "fm": "E",
+   "u": [
+    "multi"
+   ],
+   "n": "Whole colony, tentacles out; a large lobe of another coral at the upper left, one more at the top",
+   "c": [
+    0.08,
+    0.06,
+    0.9,
+    0.96
+   ]
   },
   "leptoria-cand-171877816": {
    "v": "medium",

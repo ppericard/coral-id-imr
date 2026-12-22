@@ -116,16 +116,16 @@ test('sppBox: heading, lines in order, the species side by side with their photo
   assert.strictEqual(spText('a *b* c *d*'), 'a <i>b</i> c <i>d</i>');
 });
 
-test('the species photo lookup reads g.more as keyed by view (the sheet no longer throws on a photo outside the six)', () => {
-  const learn = src('learn.js'),
-    m = learn.match(/const genusPhotos = [\s\S]*?;\n/),
-    c = {VIEWS: [['close'], ['macro']]};
-  assert.ok(m, 'genusPhotos exists');
-  vm.createContext(c);
-  vm.runInContext(m[0] + '\nthis.f = genusPhotos;', c);
-  const g = {views: {close: [{f: 'a'}], macro: []}, more: {close: [{f: 'b'}], macro: [{f: 'c'}]}};
-  assert.strictEqual(c.f(g).find(([, x]) => x.f === 'a')[0], 'close');
-  assert.strictEqual(c.f(g).find(([, x]) => x.f === 'c')[0], 'macro');
-  assert.strictEqual(c.f({views: {}}).length, 0);
-  assert.ok(/genusPhotos\(g\)/.test(learn.slice(learn.indexOf('const sppPic'))), 'sppPic uses it');
+test('the writer: a species row’s w is 1 or absent; it is written only when given', () => {
+  const run = w => spawnSync('python3', [path.join(__dirname, 'speciesnotes_build.py'), w], {encoding: 'utf8'});
+  const one = run('1'),
+    none = run('absent');
+  assert.strictEqual(one.status, 0, one.stderr);
+  assert.strictEqual(JSON.parse(one.stdout)[1].w, 1);
+  assert.strictEqual(JSON.parse(none.stdout)[1].w, undefined);
+  for (const w of ['2', '"yes"']) {
+    const r = run(w);
+    assert.strictEqual(r.status, 1, w);
+    assert.match(r.stderr, /w is 1 when given/);
+  }
 });

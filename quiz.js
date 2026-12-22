@@ -1344,7 +1344,8 @@ function answer(cur, c, target, ph, cor, unseen, tm = {}, tap = null, lost = [])
   const fxs = photoQuiz(cur) && FINDX && SHOWNQ && (SHOWNQ[4] || {}).find,
     phx =
       mimArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx) ||
-      phaseArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx);
+      phaseArm(nb, cur, fxs || seenPh.map(p => ({n: target, p})), exq && s.mx) ||
+      sppArm(nb, cur, fxs ? [] : seenPh.map(p => ({n: target, p})), exq && s.mx, !good);
   if (!phx && !reliefArm(nb, cur, chs) && !leftArm(nb, cur) && !(exq && s.mx) && promptOk()) {
     if (guestCardNow()) guestCardArm(nb, cur);
     else if (pulseDue()) pulseArm(nb);
@@ -1412,7 +1413,7 @@ function fbBody(target, c, good, idk, again, ph, read, step, tx, chs = [], rep =
   // The short sheet (rule C3; docs/decisions/2026-11-18-feedback-sheet.md): the verdict, the species line, a typed
   // reading and the decisive line; the rest in the More panel, More and Next on one row.
   return `<div class="fb fbs">
-    <h3 class="${good ? 'ok cheer' : idk ? 'idk' : 'ko'}${step ? ' tystep' : ''}"><span class="v">${good ? '✓ Yes' : idk ? 'No worries' : '✗ No'},</span> ${said}</h3>${taxonLine(tx)}${read ? `<p class="vs tyread">${read}</p>` : ''}${fbLine(target, c, good, chs, mim)}${rep ? `<p class="fbrep">${rep}</p>` : ''}
+    <h3 class="${good ? 'ok cheer' : idk ? 'idk' : 'ko'}${step ? ' tystep' : ''}"><span class="v">${good ? '✓ Yes' : idk ? 'No worries' : '✗ No'},</span> ${said}</h3>${taxonLine(tx)}${read ? `<p class="vs tyread">${read}</p>` : ''}${fbLine(target, c, good, chs, mim, tx)}${rep ? `<p class="fbrep">${rep}</p>` : ''}
     <div class="fbmore" id="fbmore" hidden>${mims}${g.qt || g.sum || g.mn ? `<div class="tipbox fbtips">${g.qt ? `<p class="label">${tipsLabel(g)}</p>` : ''}${g.qt || g.sum ? tipsList(g, 'imrfb') : ''}${g.mn ? `<p class="mn"><b>Mnemonic:</b> ${esc(g.mn)}${esrcTag(g, 'mn')}</p>` : ''}</div>` : ''}${vs}
     ${more}</div>
   </div>
@@ -1467,7 +1468,8 @@ function mimMarks(m, t) {
 // line for the units shown and answered; right, the line telling it from a look-alike among the choices (chs, empty when
 // typed), only one that says something of the unit shown; else its first ID tip, "X: …" with its source; else none.
 // Never a line made by comparing trait tags (rule C2). A miss that mixed up the two species of a mimicry pair (mim, its
-// entry: model.js mimMix) gives that pair's marks instead (mimMarks), when it has some.
+// entry: model.js mimMix) gives that pair's marks instead (mimMarks), when it has some. A miss on a photo whose species
+// the unit's ID tips do not describe (tx: the photo's taxon, app.js photoTaxon) gives the warning instead of either.
 // The source a unit's tips carry (rule C2): their label's own words ("ID tips (IMR)" gives IMR, "ID marks (Sea Slug Forum)" the
 // forum) and, with an edit of them, the content editor's source; '' for a unit with no tips.
 const tipsBy = g =>
@@ -1489,10 +1491,14 @@ const noImr = s =>
     .split('; ')
     .filter(x => x && x !== ORG.short)
     .join('; ');
-function fbLine(target, c, good, chs = [], mim = null) {
+function fbLine(target, c, good, chs = [], mim = null, tx = null) {
   const say = (t, s) => `<p class="vs fbline">${t}${noImr(s) ? ` <small class="esrc">(${esc(noImr(s))})</small>` : ''}</p>`;
   const M = !good && mim ? mimMarks(mim, target) : null;
   if (M) return M.line;
+  // A miss on a photo of a species the unit's ID tips do not describe (idtips.js sppWarnRow, the unit's tax.spp): the
+  // warning replaces the line (Pierre, 2026-12-07; docs/decisions/2026-12-14-species-warning-and-card.md).
+  const W = !good && tx ? sppWarnRow(GX(target), tx) : null;
+  if (W) return sppWarnLine(uname(target), GX(target), W, hr('sheet-' + target), sheetTab());
   const P =
     !good && GX(c)
       ? pairText(target, c)
@@ -2052,6 +2058,92 @@ function mimShow({n, p, m}, brk) {
       if (brk) route();
     }
   });
+  setTimeout(() => d.querySelectorAll('[data-b]').forEach(b => (b.disabled = false)), TIP.WAIT);
+  return d;
+}
+// The species card (docs/decisions/2026-12-14-species-warning-and-card.md): the first miss on a photo of a species the
+// unit's ID tips do not describe (idtips.js sppWarnRow: its tax.spp row marked w) brings the unit's species side by side
+// at the break at Next, each with its photo (sppPics) and its line, whatever the unit: no code names one (rule S1). Once
+// per subject and account (Pierre: «une fois par compte»), on this device (SPPC.KEY, a time) and, signed in, on the
+// account's other devices (core.js TOLD 'spp:<subject>'), so it waits for the visit's first sync (sync.js noticesReady);
+// marked when its button closes it (rule D6: a card left by a route change comes back). No unit id in the mark: it is no
+// store of units (tests/idswitchcoral.test.js).
+const SPPC = {KEY: 'spp'};
+const sppTok = () => `spp:${SUBJ.id}`;
+const sppSeen = () => !!store.get(subjDev(SUBJ.id, SPPC.KEY), null) || toldHas(sppTok());
+// The card's photos for a miss on photo p of unit n, [{row, photo}] in the box's order (idtips.js sppRows): for each
+// species, one of the unit's photos of it that may show (mimPhotoOk; rule P3), chosen to compare (core.js comparePair,
+// rule P8), p kept when it is as good. A photo's view is a tag comparePair reads; where the records carry no tags (the
+// corals'), it is the list the photo is in, so each species' photos in p's view come first. null unless two species have
+// one, so that a card never shows a species alone.
+function sppPics(n, p) {
+  const g = GX(n),
+    all = genusPhotos(g),
+    view = (all.find(([, x]) => x.f === p.f) || [])[0],
+    here = x => x[0] === view,
+    A = [p, ...[...all.filter(here), ...all.filter(x => !here(x))].map(([, x]) => x)].filter(x => mimPhotoOk(x)),
+    S = sppRows(g)
+      .map(row => ({row, L: A.filter(x => sppIs(row, photoTaxon([x], n)))}))
+      .filter(x => x.L.length);
+  if (S.length < 2) return null;
+  const own = S.find(x => x.L[0].f === p.f) || S[0],
+    other = S.find(x => x !== own),
+    [a, b] = comparePair(own.L, other.L, p);
+  return S.map(x => ({row: x.row, photo: x === own ? a : x === other ? b : comparePair([a], x.L)[1]}));
+}
+// The first photo of L (the photos shown, each with its unit: {n, p}) a card is due for: {n, p}, else null.
+function sppCardFor(L, seen) {
+  if (!noticesReady() || seen()) return null;
+  for (const {n, p} of L || []) {
+    const g = n && p ? GX(n) : null;
+    if (g && sppWarnRow(g, photoTaxon([p], n)) && sppPics(n, p)) return {n, p};
+  }
+  return null;
+}
+// miss: the answer was wrong (a right one brings nothing).
+function sppArm(nb, cur, L, hold, miss) {
+  if (!miss || !photoQuiz(cur) || hold || !sppCardFor(L, sppSeen)) return false;
+  return breakArm(nb, () => {
+    if (!(NEXTQ && NEXTQ.k === planKey(cur)) && hashNow() === cur) planNext(cur);
+    const c = sppCardFor(L, sppSeen),
+      nx = NEXTQ && NEXTQ.k === planKey(cur) && NEXTQ.args;
+    if (!c || overlayBusy() || !lb.hidden || (nx && nextCards(cur, nx))) return false;
+    promptMark();
+    sppShow(c, true);
+    return true;
+  });
+}
+// c: {n, p} (sppCardFor); brk: shown at the break, so its close goes on to the next question.
+function sppShow({n, p}, brk) {
+  const L = sppPics(n, p);
+  if (!L) return null;
+  const S = [];
+  L.forEach(({row}) => row.s.forEach(s => !S.some(x => x.join('|') === s.join('|')) && S.push(s)));
+  const k = sppRows(GX(n)).length,
+    d = cardShow({
+      kind: 'tip',
+      cls: 'tipcard phasecard sppcard',
+      kick: 'Species that look different',
+      title: `Careful: ${esc(unameT(n))} has ${SPP_COUNT[k] || k} species that look different`,
+      body: `<div class="phvis">${L.map(({row, photo}, i) => cardFig(photo, i, row.n, `<i>${esc(row.n)}</i>`)).join('')}</div>${L.map(({row}) => `<p class="phlines"><b><i>${esc(row.n)}</i></b> ${spText(row.t)}</p>`).join('')}<p class="phlines phsrc">Sources: ${spSrc(S)}</p><p class="credit">${L.map(x => credit(x.photo)).join('<br>')}</p>`,
+      primary: {text: 'Got it', attr: 'disabled'},
+      esc: 1,
+      focus: 'h3',
+      enter: () => {},
+      bind: d => {
+        d.querySelector('h3').tabIndex = -1;
+        cardZoom(
+          d,
+          L.map(x => x.photo)
+        );
+      },
+      onClose: how => {
+        if (how === 'route') return; // left unseen: it comes back with the next such photo
+        store.set(subjDev(SUBJ.id, SPPC.KEY), Date.now());
+        toldAdd(sppTok());
+        if (brk) route();
+      }
+    });
   setTimeout(() => d.querySelectorAll('[data-b]').forEach(b => (b.disabled = false)), TIP.WAIT);
   return d;
 }
