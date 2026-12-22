@@ -7,7 +7,9 @@ tools/species_notes.json, hand-kept: {about, src, nodes, here}.
   - src {key: {t, u?}}: each source, t its name (u its public page when it has one).
   - nodes {genus: {spp: {h, l}}}: the sources' notes, true everywhere, written to data.json gen (or x.gen) tax. spp is the
     box of species that look different: h its heading, l its lines in order, each a line [text, [[src key, where], ...]]
-    or a species row {n: its accepted name, t: text, s: [[src key, where], ...], p: a photo id}.
+    or a species row {n: its accepted name, t: text, s: [[src key, where], ...], p: a photo id, w?: 1}. w marks a species
+    the unit's ID tips do not describe: a miss on its photo gets the warning line and, once per account, the card of the
+    species side by side (quiz.js fbLine, sppShow).
   - here {instance id: {genus: {h, t, s, n}}}: the line under that instance's ID tips (it may name its place), written to
     its coral layer gen qn (tools/instances/<id>/coral.json); n the species the line says are there.
 Text is plain, *words* in italics. data.json carries each source resolved: [its name, where] or [its name, where, its
@@ -122,8 +124,10 @@ def build(N, d, taxo, presence, inst_id, lay):
                     bad(f'{at}: [text, sources]')
                 lines.append({'t': text(y[0], at, LONGEST['line']), 's': resolve(src, used, y[1], at)})
                 continue
-            if not isinstance(y, dict) or set(y) != {'n', 't', 's', 'p'}:
-                bad(f'{at}: a species row is {{n, t, s, p}}')
+            if not isinstance(y, dict) or not {'n', 't', 's', 'p'} <= set(y) <= {'n', 't', 's', 'p', 'w'}:
+                bad(f'{at}: a species row is {{n, t, s, p, w?}}')
+            if 'w' in y and y['w'] != 1:
+                bad(f'{at}: w is 1 when given')
             if not accepted(g, y['n'], taxo):
                 bad(f'{at}: {y["n"]} is not an accepted species of {g} (tools/taxonomy.json)')
             if y['n'] in seen:
@@ -134,8 +138,10 @@ def build(N, d, taxo, presence, inst_id, lay):
                 bad(f'{at}: photo {y["p"]} is not one of the photos of {g} in data.json')
             if sure(p) != y['n']:
                 bad(f'{at}: photo {y["p"]} is not a sure {y["n"]} ({p.get("t")!r})')
-            lines.append({'n': y['n'], 't': text(y['t'], at, LONGEST['species']), 's': resolve(src, used, y['s'], at),
-                          'p': y['p']})
+            row = {'n': y['n'], 't': text(y['t'], at, LONGEST['species']), 's': resolve(src, used, y['s'], at), 'p': y['p']}
+            if y.get('w'):
+                row['w'] = 1
+            lines.append(row)
         if len(seen) < 2:
             bad(f'nodes {g} spp: at least two species rows')
         tax[g] = {'spp': {'h': text(b['h'], f'nodes {g} spp h', LONGEST['h']), 'l': lines}}

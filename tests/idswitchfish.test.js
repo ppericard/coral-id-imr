@@ -510,7 +510,8 @@ test('every per-subject store of the app is moved or holds no unit id (the list 
     'allmet-all': 'a time',
     'phase-juvenile': 'a time',
     'phase-phase': 'a time',
-    mim: 'the pairs shown, by the pair’s id (M1)'
+    mim: 'the pairs shown, by the pair’s id (M1)',
+    spp: 'a time'
   };
   const list = /\.\.\.\['progress', 'quiz', 'reset', 'intro', 'intro-offer', 'rv', 'st', 'start', 'wink', 'custom'\]/.test(sync);
   assert.ok(list, 'sync.js clears the stores this test names');
