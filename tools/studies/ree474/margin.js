@@ -7,9 +7,9 @@
 //   node tools/studies/ree474/margin.js --check                the bar applied again to the records
 //
 // The verdict reads the app's own update (core.js scoreAnswer): as it is served (margin.json), or, with --arrow, with the
-// covariances a model asks for by cov: 1 (stateStepCov; margin-arrow.json, the note's section 8), the served one then read
+// covariances a model asks for by cov: 1 (stateStepCov; margin-arrow.json, the note's section 8.3), the served one then read
 // beside as `today`. Two other updates run on the same made-up answers, in this file only: `one` keeps the covariance
-// between the level and the rate, `full` keeps every one.
+// between the level and the rate (not with --arrow), `full` keeps every one, with the step of the update it is read beside.
 'use strict';
 const fs = require('fs'),
   path = require('path'),
@@ -91,7 +91,8 @@ function oneFilter(S, rate, [qa, qu], keep = true) {
     read: () => ({a: x.a, va: x.va, r: x.r, vr: x.vr, c: x.c})
   };
 }
-function fullFilter(S, rate, [qa, qu]) {
+// averaged: the step core.js takes with its covariances (stateStepCov, the note's section 8.1), else the served one's.
+function fullFilter(S, rate, [qa, qu], averaged = false) {
   const D = S.units + 2,
     m = new Float64Array(D),
     V = Array.from({length: D}, (_, i) => {
@@ -107,9 +108,9 @@ function fullFilter(S, rate, [qa, qu]) {
       V[j][j] += qu;
       const c = V.map(row => row[0] + L * row[1] + row[j]),
         eta = m[0] + L * m[1] + m[j] - b,
-        {gr, h} = bits(eta, ok),
         W = c[0] + L * c[1] + c[j],
-        den = 1 + W * h;
+        {gr, h} = averaged ? C.stateBits(eta, ok, GUESS, 1, 1, W) : bits(eta, ok),
+        den = averaged ? 1 : 1 + W * h;
       for (let i = 0; i < D; i++) {
         m[i] += (c[i] * gr) / den;
         const f = (c[i] * h) / den;
@@ -181,9 +182,9 @@ function runCell(cell, players, arrow = false) {
     drift = DRIFTS[cell.drift],
     per = {};
   for (let p = 0; p < players; p++) {
-    const up = {app: engine(S, rate, drift, arrow), one: oneFilter(S, rate, drift)},
+    const up = {app: engine(S, rate, drift, arrow), ...(arrow ? {} : {one: oneFilter(S, rate, drift)})},
       got = {};
-    if (p < RULE.full) up.full = fullFilter(S, rate, drift);
+    if (p < RULE.full) up.full = fullFilter(S, rate, drift, arrow);
     if (arrow) up.today = engine(S, rate, drift);
     player(cell, R, up, (name, i, x) => {
       for (const [band, [lo, hi]] of Object.entries(BANDS)) if (i >= lo && i <= hi) ((got[name] = got[name] || {})[band] = got[name][band] || []).push(x);

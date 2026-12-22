@@ -14625,11 +14625,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // rd: how the parts are rounded when kept (4 decimals; 8 under a model with a learning rate, r8).
   const ST_HUBER = 1.345;
   const ST_VMIN = 1e-4;
-  // The surprise gr and the information h of an answer whose parts sum to m.
-  function stateBits(m, ok, g, R, w) {
-    const s = sigm(m),
+  // The surprise gr and the information h of an answer whose parts sum to m. V: read at the chance averaged over the sum's
+  // uncertainty V, the one stateChance predicts, instead of at the sum's mean (stateStepCov); 0: at the mean.
+  function stateBits(m, ok, g, R, w, V = 0) {
+    const k = 1 / Math.sqrt(1 + ST_LN * V),
+      s = sigm(k * m),
       p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
-      d1 = (1 - g) * R * s * (1 - s);
+      d1 = k * (1 - g) * R * s * (1 - s);
     return {gr: (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)), h: (w * (d1 * d1)) / (p * (1 - p))};
   }
   function stateStep(parts, ok, g, R = 1, w = 1, obs, rd = r4) {
@@ -14743,37 +14745,38 @@ const CORE_ = (function () { const module = {exports: {}};
   }
   // The sum m and the uncertainty V of a question's parts under model M: stateEta's, with what they share when M keeps it.
   const stateSum = (M, P, parts) => (stateCov(M) ? stateShared(P, parts) : stateEta(parts));
-  // One answer under such a model, on the records P its parts come from: stateStep's surprise, every part moved by its
-  // covariance with the sum of them all. The time block's parts, on their own observations, take stateStep's.
+  // One answer under such a model, on the records P its parts come from. The surprise gr and the information h are those of
+  // the chance the state predicts, averaged over the parts' uncertainty (the note's section 8.1): a part whose covariance
+  // with the sum is k moves by k gr and loses k^2 h of its variance. No damping by 1 + V h: the average holds it already.
+  // At V = 0 it is stateStep's. The time block's parts, on their own observations, take stateStep's.
   function stateStepCov(P, parts, ok, g, R = 1, w = 1, obs) {
     const eta = parts.filter(x => x[5] !== undefined || x[1]),
       S = stateShared(P, eta),
-      {gr, h} = stateBits(S.m, ok, g, R, w),
-      den = 1 + S.V * h,
-      up = (x, k) => (x[0] = r8(x[0] + (k * gr) / den)),
+      {gr, h} = stateBits(S.m, ok, g, R, w, S.V),
+      up = (x, k) => (x[0] = r8(x[0] + k * gr)),
       // the units not asked, read before anything moves
       others = Object.keys(P)
         .filter(n => n !== LEVEL && Array.isArray((P[n] || {}).co) && Array.isArray(P[n].st) && !S.units.some(x => x[5] === n))
         .map(n => [P[n].st, 0, P[n].co, S.of(n), n]),
-      share = (co, k) => [r8(co[0] - (k * S.ha * h) / den), S.rate && !S.rate[3] ? r8(co[1] - (k * S.hr * h) / den) : 0];
+      share = (co, k) => [r8(co[0] - k * S.ha * h), S.rate && !S.rate[3] ? r8(co[1] - k * S.hr * h) : 0];
     [...S.units.map((x, i) => [x[0], x[2], S.co[i], S.hu[i], x[5]]), ...others].forEach(([x, q, co, k, n]) => {
       up(x, k);
-      x[1] = r8(x[1] + q - (k * k * h) / den);
+      x[1] = r8(x[1] + q - k * k * h);
       P[n].co = share(co, k);
     });
     eta.forEach(x => {
       if (x[3] || x[5] !== undefined) return;
       const v = x[0][1] + x[2];
       up(x[0], x[1] * v);
-      x[0][1] = r8(v - (x[1] * x[1] * v * v * h) / den);
+      x[0][1] = r8(v - x[1] * x[1] * v * v * h);
     });
     if (S.rate && !S.rate[3]) {
       up(S.rate[0], S.hr);
-      S.rate[0][1] = r8(S.rate[0][1] - (S.hr * S.hr * h) / den);
+      S.rate[0][1] = r8(S.rate[0][1] - S.hr * S.hr * h);
     }
     up(S.level[0], S.ha);
-    S.level[0][1] = r8(S.level[0][1] + S.level[2] - (S.ha * S.ha * h) / den);
-    P[LEVEL].co = [S.rate && !S.rate[3] ? r8(S.c - (S.ha * S.hr * h) / den) : 0];
+    S.level[0][1] = r8(S.level[0][1] + S.level[2] - S.ha * S.ha * h);
+    P[LEVEL].co = [S.rate && !S.rate[3] ? r8(S.c - S.ha * S.hr * h) : 0];
     const O =
       Array.isArray(obs) && obs.length
         ? stateStep(
@@ -17649,6 +17652,8 @@ const CORE_ = (function () { const module = {exports: {}};
     stateValue,
     stateFall,
     stateStep,
+    stateStepCov,
+    stateBits,
     stateObs,
     stateLink,
     ST_LN,

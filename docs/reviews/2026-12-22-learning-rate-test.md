@@ -361,6 +361,21 @@ The normal prior times the exact likelihood, integrated numerically, for one ans
 variance averaged over the two. `margin.test.js` holds it. The corrected step is right if its largest error is under
 today's on each of the three, and if both errors go to zero with V.
 
+The result, before the second round (`tools/studies/ree474/step.js`): **it is right by that rule.** The largest error over
+m, g and R, of the mean's move in logits and of the variance taken off as a share of V:
+
+| V | Today's step: right, miss, variance | Corrected step: right, miss, variance |
+| --- | --- | --- |
+| 0.01 | 0.0000, 0.0000, 0.0% | 0.0000, 0.0000, 0.0% |
+| 0.1 | 0.0006, 0.0012, 0.1% | 0.0007, 0.0011, 0.0% |
+| 0.5 | 0.018, 0.027, 1.0% | 0.012, 0.020, 0.4% |
+| 1 | 0.070, 0.088, 2.9% | 0.029, 0.053, 0.9% |
+| 2 | 0.240, 0.330, 7.4% | 0.051, 0.104, 1.9% |
+
+What is left comes from the logistic-normal approximation of p̄ itself. For a question of the corals with a new photo and
+nothing else unknown (m 1, V 0.41, g 0.25) a miss moves the sum by −0.271 exactly, −0.284 by today's step, −0.273 by the
+corrected one.
+
 ### 8.3 The second round
 
 The comparison of section 7.2 again, same cells, same bar, seeds 474800 and up, both filters with the corrected step

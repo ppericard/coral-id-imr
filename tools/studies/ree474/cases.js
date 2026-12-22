@@ -4,7 +4,7 @@
 // this ran. Made-up players only; no row of the log is read, nothing is served.
 //
 //   node tools/studies/ree474/cases.js run [--players n] [--jobs n] [--record]
-//   node tools/studies/ree474/cases.js --check        the bar applied again to the record cases.json
+//   node tools/studies/ree474/cases.js --check        the bar applied again to the records
 'use strict';
 const fs = require('fs'),
   path = require('path'),
@@ -12,7 +12,10 @@ const fs = require('fs'),
 const M = require('./margin.js');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
-const RECORD = path.join(__dirname, 'cases.json');
+// The first round (cases.json) ran the step of commit c481dff4, read at the parts' mean; the second (section 8.3) the
+// corrected one, which both filters take now. Each round has its own seeds.
+const ROUNDS = {1: {seed: 474700, file: path.join(__dirname, 'cases.json')}, 2: {seed: 474800, file: path.join(__dirname, 'cases-2.json')}};
+const ROUND = 2;
 const RULE = {players: 200, answers: 1500, cover: 90, points: 2, nats: 0.0002};
 const GUESS = 0.25,
   Z = 1.96;
@@ -39,10 +42,10 @@ const CASES = {
   memory: {s: 'coral', units: families(45, 0, 0), obs: 60},
   'memory-heavy': {s: 'coral', units: families(45, 0, 0), obs: 10}
 };
-function cellsOf() {
+function cellsOf(round = ROUND) {
   const out = [];
   for (const name of Object.keys(CASES)) for (const drift of ['today', 'none']) for (const kind of ['flat', 'own']) out.push({name, drift, kind});
-  return out.map((c, i) => ({...c, seed: 474700 + i}));
+  return out.map((c, i) => ({...c, seed: ROUNDS[round].seed + i}));
 }
 
 // Every covariance kept: the level, the rate, each unit, each memory met. The question is read as core.js reads it (the
@@ -95,16 +98,11 @@ function full(K, rate, [qa, qu]) {
         for (let j = 0; j < n; j++) c[j] += a * row[j];
       }
       for (const [i, a] of H) W += a * c[i];
-      const s = sig(eta),
-        p = Math.min(1 - 1e-9, Math.max(1e-9, GUESS + (1 - GUESS) * s)),
-        d1 = (1 - GUESS) * s * (1 - s),
-        gr = ((ok - p) * d1) / (p * (1 - p)),
-        h = (d1 * d1) / (p * (1 - p)),
-        den = 1 + W * h;
+      const {gr, h} = C.stateBits(eta, ok, GUESS, 1, 1, W);
       for (let i = 0; i < n; i++) {
         if (!c[i]) continue;
-        m[i] += (c[i] * gr) / den;
-        const f = (c[i] * h) / den,
+        m[i] += c[i] * gr;
+        const f = c[i] * h,
           row = V[i];
         for (let j = 0; j < n; j++) row[j] -= f * c[j];
       }
@@ -225,25 +223,25 @@ function shortOf(g) {
   if (g.gain.short[2] < -RULE.nats) out.push('the gain');
   return out;
 }
-function check(file = RECORD) {
-  const J = JSON.parse(fs.readFileSync(file, 'utf8')),
+function check(round = ROUND) {
+  const J = JSON.parse(fs.readFileSync(ROUNDS[round].file, 'utf8')),
     bad = [];
   if (JSON.stringify(J.rule) !== JSON.stringify(RULE)) bad.push("the record's rule is not the tool's");
-  if (JSON.stringify(J.cells.map(({got, short, ...c}) => c)) !== JSON.stringify(cellsOf())) bad.push("the record's cells are not the tool's");
+  if (JSON.stringify(J.cells.map(({got, short, ...c}) => c)) !== JSON.stringify(cellsOf(round))) bad.push("the record's cells are not the tool's");
   if (J.cells.some(c => JSON.stringify(shortOf(c.got)) !== JSON.stringify(c.short))) bad.push('the bar applied again reads otherwise');
   return bad;
 }
 
 if (require.main !== module) {
-  module.exports = {CASES, RULE, cellsOf, full, app, player, shortOf, check, RECORD};
+  module.exports = {CASES, RULE, cellsOf, full, app, player, shortOf, check, ROUNDS};
   return;
 }
 const argv = process.argv.slice(2),
   opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null),
   N = Number(opt('--players') || RULE.players);
 if (argv[0] === '--check') {
-  const bad = check();
-  console.log(bad.length ? bad.join('\n') : 'cases.json: OK');
+  const bad = Object.keys(ROUNDS).filter(r => fs.existsSync(ROUNDS[r].file)).flatMap(r => check(r));
+  console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
   const all = cellsOf();
@@ -269,8 +267,8 @@ if (argv[0] === '--check') {
     });
     console.log(`\n${cells.filter(c => c.short.length).length} of ${cells.length} cells clearly short; ${N} players a cell, ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
     if (argv.includes('--record') && N === RULE.players) {
-      fs.writeFileSync(RECORD, JSON.stringify({rule: RULE, cells}, null, 1) + '\n');
-      console.log('the record written: cases.json');
+      fs.writeFileSync(ROUNDS[ROUND].file, JSON.stringify({rule: RULE, cells}, null, 1) + '\n');
+      console.log('the record written');
     }
   });
 } else {
