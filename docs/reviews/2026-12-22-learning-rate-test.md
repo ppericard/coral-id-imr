@@ -116,6 +116,8 @@ Before this note, while building #1981, on 2026-12-22. It was exploration, with 
 
 ### 4.2 The arms
 
+**Amended by section 9**, before any answer row was read: the drift is held, one pair per fold, for the three arms.
+
 All three hold the same parts, the live build's: the root, the unit, the photo part of each subject with the fish's
 descriptor prior, the format, the corals' species, photo memory and computed guess. All three run the same update and the
 same 8 decimals. In each arm, on the other players: the pooled side and the rate's numbers by the joint fit, then the one
@@ -435,3 +437,65 @@ A proposal for the integrator, not a decision. Section 4.2 lets each arm estimat
 **One leak to name if it is run that way**: the held drifts were estimated on every player, the held-out ones included. It
 is the same in every arm, and small beside two numbers for the whole log [inferred], but it is not a clean hold-out. Two
 drifts estimated on the other players under the control, then held for every arm, would close it, if they stay away from 0.
+
+## 9. The run with the drift held: the last amendments
+
+The integrator, 2026-12-22, about 17:33 Manila, on section 8.5: run the real test with the drift held. A choice of method,
+within the replay Pierre launched at 16:06. **Everything in this section was committed before any answer row was read**, and
+no bar, arm or subset changes after a real result is seen. Anything looked at afterwards is labelled exploratory.
+
+### 9.1 The drift (in place of section 4.2's search per arm)
+
+- **One pair per fold**: the level's drift and the unit's, one pair for every subject, each answer weighing the same, zero
+  allowed (the refit's decided recipe, `refit.js` `estimate`). It is estimated under the `control` arm, on the live
+  build's pooled side, on the other players only. The test player is out of every subject. It is then **held for the three
+  arms**. This closes the leak section 8.5 names.
+- The corals' memory is searched with it under `control`, then again in each growth arm with the drift held.
+- `live` keeps its own pair and memory, from the same search under today's update.
+- **A low pair.** Today's values are 0.000125 (level) and 0.000206 (unit). If a fold's pair is under half of either, the
+  comparison of section 7.2 is run again (`cases.js`, same bar, seeds 474900 and up) with the lowest level drift and the
+  lowest unit drift met in any such fold, together. If `arrow` is clearly short there, every result is given with and
+  without those folds, and nothing is claimed that needs them.
+
+### 9.2 What this run cannot conclude, whatever it finds
+
+- Whether the drift falls once learning has its own part.
+- Whether the margin of the level then narrows with practice.
+- How large the gain would be at another drift. A held drift already follows part of a player's learning.
+
+Beside any gain, one known limit is given: with no drift, on made-up players, `arrow` understated the rate's gain by 11% with
+the photo memory and by 22 to 23% with families (section 8.4).
+
+### 9.3 The outcomes and their words, per subject
+
+"No worse than the live control", a mean gain at or above 0 over `live`, is a necessary condition. **It is never evidence by
+itself**: section 8.4 shows growth arms meeting it on players who do not learn.
+
+| Outcome | When | The words |
+| --- | --- | --- |
+| **helps** | A growth arm passes section 4.3's bar over `control` (mean gain above 0, corrected p at most 5%) **and** its mean gain over `live` is at or above 0 | "A personal learning rate helps predict the next answer." With the arm that shows it |
+| **not shown** | The run is complete, at least 5 players are judged, and no growth arm meets both | "A gain from a learning rate is not shown." Always followed by: this does not say that players do not learn, nor that the rate is useless; the test sees an effect of the size read so far less than half the time |
+| **cannot tell** | Under 5 judged players; or a run stopped by its clock; or a "helps" that holds only with folds section 9.1 sets aside | "The measure cannot tell." |
+
+The third contrast has its own line: starting numbers per subject are "supported" when they beat the shared ones by the same
+bar, else "not shown to be better". No outcome switches anything on.
+
+### 9.4 Section 3 again, at today's drift only
+
+The 12 judged cells at today's drift, on the corrected update, same players, same bands, same bar (`margin.js run --arrow
+--today`, record `margin-arrow.json`). **The no-drift cells are out of scope for this run. They have not passed.** If a band
+fails, or cannot tell (section 3.4), the work stops.
+
+### 9.5 Details fixed for the tools
+
+- **Subjects**: the corals and the fish give the shared starting numbers and the drift. The sea slugs (two players at the
+  refit) are counted and not fitted.
+- **The live build**: the part per photo for both, with the descriptor prior for the fish; the corals' species, memory and
+  computed guess. A part's spread at 0.02 or under is 0, the rate's too: the rate is then one pooled number.
+- **The 50-answer forecast** counts what two answers share through the player's parts, the pooled nodes and the memories
+  (`refit.js`'s completed reading), with the covariances an arm keeps.
+- **A few misses on a settled level** is read as the worst fall of the level shown over 20 answers, every 10 answers past
+  the 500th. The fall on a single miss is left out: it needs a replay per answer.
+- **The level shown** takes, as the subject's units, the units the arm's pooled side holds.
+- The rate's count is the engine's own (every replayed answer on the unit); the offline fit's also counts the few
+  surprise-photo answers the replay leaves out.

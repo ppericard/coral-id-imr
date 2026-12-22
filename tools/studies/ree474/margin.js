@@ -2,7 +2,7 @@
 // of docs/reviews/2026-12-22-learning-rate-test.md section 3, whose bar was committed before this ran (rule L11). Made-up
 // players only: no row of the log is read, nothing is served.
 //
-//   node tools/studies/ree474/margin.js run [--arrow] [--players n] [--jobs n] [--record]
+//   node tools/studies/ree474/margin.js run [--arrow [--today]] [--players n] [--jobs n] [--record]
 //   node tools/studies/ree474/margin.js time [--players n]     how long a run takes; prints no coverage
 //   node tools/studies/ree474/margin.js --check                the bar applied again to the records
 //
@@ -46,7 +46,8 @@ const normal = R => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(2 * Math.PI * R
 const sig = x => 1 / (1 + Math.exp(-x));
 
 // Every cell under the bar, then `flat` players scored by the model of `own` (read beside).
-function cellsOf() {
+// today: the cells at today's drift alone (the note's section 9.4), each with the seed it has among them all.
+function cellsOf(today = false) {
   const out = [];
   for (const s of Object.keys(SUBJECTS))
     for (const drift of Object.keys(DRIFTS))
@@ -54,7 +55,7 @@ function cellsOf() {
         for (const kind of Object.keys(KINDS)) out.push({s, drift, open, kind, model: kind});
         out.push({s, drift, open, kind: 'flat', model: 'own'});
       }
-  return out.map((c, i) => ({...c, seed: 474000 + i, judged: c.kind === c.model}));
+  return out.map((c, i) => ({...c, seed: 474000 + i, judged: c.kind === c.model})).filter(c => !today || c.drift === 'today');
 }
 
 // The surprise and the information of an answer, as core.js stateStep reads them.
@@ -218,7 +219,7 @@ function check(file = RECORDS.served) {
   const J = JSON.parse(fs.readFileSync(file, 'utf8')),
     bad = [];
   if (JSON.stringify(J.rule) !== JSON.stringify(RULE)) bad.push("the record's rule is not the tool's");
-  if (JSON.stringify(J.cells.map(({got, ...c}) => c)) !== JSON.stringify(cellsOf())) bad.push("the record's cells are not the tool's");
+  if (JSON.stringify(J.cells.map(({got, ...c}) => c)) !== JSON.stringify(cellsOf(J.today))) bad.push("the record's cells are not the tool's");
   if (JSON.stringify(verdictOf(J.cells)) !== JSON.stringify(J.verdict)) bad.push('the bar applied again gives another verdict');
   return bad;
 }
@@ -258,14 +259,15 @@ if (require.main !== module) {
 const argv = process.argv.slice(2),
   opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null),
   N = Number(opt('--players') || RULE.players),
-  ARROW = argv.includes('--arrow');
+  ARROW = argv.includes('--arrow'),
+  TODAY = argv.includes('--today');
 if (argv[0] === '--check') {
   const bad = Object.values(RECORDS).filter(f => fs.existsSync(f)).flatMap(f => check(f));
   console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
   // a worker: the cells given by their place, one line of JSON each as it ends
-  const all = cellsOf();
+  const all = cellsOf(TODAY);
   for (const i of argv[1].split(',').map(Number)) process.stdout.write(JSON.stringify({i, got: runCell(all[i], N, ARROW)}) + '\n');
 } else if (argv[0] === 'time') {
   const cells = cellsOf();
@@ -276,10 +278,10 @@ if (argv[0] === '--check') {
   }
 } else if (argv[0] === 'run') {
   require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree474/margin.js'); // one heavy run at a time (rule W24)
-  const cells = cellsOf(),
+  const cells = cellsOf(TODAY),
     jobs = Math.max(1, Number(opt('--jobs') || 1)),
     t0 = Date.now();
-  spread(__filename, cells, jobs, ['--players', String(N), ...(ARROW ? ['--arrow'] : [])]).then(why => {
+  spread(__filename, cells, jobs, ['--players', String(N), ...(ARROW ? ['--arrow'] : []), ...(TODAY ? ['--today'] : [])]).then(why => {
     if (why) {
       console.log(why);
       process.exit(1);
@@ -293,11 +295,11 @@ if (argv[0] === '--check') {
     });
     console.log(`\n${JSON.stringify(V)}; ${N} players a cell, ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
     if (argv.includes('--record') && N === RULE.players) {
-      fs.writeFileSync(RECORDS[ARROW ? 'arrow' : 'served'], JSON.stringify({rule: RULE, verdict: V, cells}, null, 1) + '\n');
+      fs.writeFileSync(RECORDS[ARROW ? 'arrow' : 'served'], JSON.stringify({rule: RULE, ...(TODAY ? {today: true} : {}), verdict: V, cells}, null, 1) + '\n');
       console.log('the record written');
     }
   });
 } else {
-  console.error('usage: margin.js run [--arrow] [--players n] [--jobs n] [--record] | time [--players n] | --check');
+  console.error('usage: margin.js run [--arrow [--today]] [--players n] [--jobs n] [--record] | time [--players n] | --check');
   process.exit(2);
 }
