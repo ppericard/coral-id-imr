@@ -8,7 +8,7 @@ const test = require('node:test'),
   assert = require('node:assert'),
   crypto = require('crypto'),
   vm = require('vm');
-const {loadCodeGs, holdsCode} = require('./gas.js');
+const {loadCodeGs} = require('./gas.js');
 
 const TOK = 'ghp_write000000000000000000',
   IMR = 'instance:imr',
@@ -80,10 +80,12 @@ test('a right code is checked once, then remembered for its cell: a save after a
   assert.strictEqual(run(s, 'PBN_'), 1, 'remembered');
   assert.strictEqual(load(s, 'Ana', {}, '0000').error, 'pin');
   assert.strictEqual(run(s, 'PBN_'), 2, 'a wrong code is never remembered');
-  // The cache key names neither the code nor the name.
+  // Check the entire key. A substring of the Base64 digest can spell the name or code by chance.
   const ck = Object.keys(s.cache).filter(k => k.startsWith('codeok:'));
   assert.strictEqual(ck.length, 1);
-  assert.ok(!holdsCode(ck[0], PIN) && !/ana/i.test(ck[0].slice(7)) && !ck[0].includes(fast(s, 'Ana')), ck[0]);
+  const input = 'codeok|' + cell(s, 'Ana') + '|' + fast(s, 'Ana');
+  const expected = 'codeok:' + crypto.createHash('sha256').update(input).digest('base64');
+  assert.ok(ck[0] === expected, 'the cache key must contain only the prefix and the expected digest');
 });
 
 test('wrong codes typed elsewhere never stop the devices signed in to the account; each source waits on its own', () => {
