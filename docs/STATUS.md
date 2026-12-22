@@ -7,16 +7,16 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-16 ~16:45 Manila (see REE-539)
+Last checked: reports and events: 2026-12-21 16:33 Manila (see REE-539)
 
-Last summary sent: 2026-12-16 ~17:00 Manila, integration summary
+Last summary sent: 2026-12-21 ~16:38 Manila, evening summary
 
-Last question number: Q465
+Last question number: Q466
 
 ## Resume notes
 
-**Start with the 16 December update on REE-539** for the five pilot tasks. #1971 fixed Activity, #1970 the
-failing checks. REE-522 sections C and D cover earlier decisions.
+**Start with the latest handover on REE-539** for the five pilot tasks. REE-474 records the Q466 decision and
+offline comparison. The switch remains open. REE-522 sections C and D cover earlier decisions.
 
 - Report a launch only once it happens. Continue unblocked work while waiting for an answer (REE-538).
 - A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
