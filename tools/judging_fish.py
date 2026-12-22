@@ -17,7 +17,8 @@ the fish curation exists (admin plan PR 4); nothing here writes curation.json.
                                                    observation, iNat annotation; ids = species (s091) or teaching entries
                                                    (t01)
     python3 tools/judging_fish.py big <photo>      the 1024 px version, for a closer look
-    python3 tools/judging_fish.py todo             species with candidates not judged yet
+    python3 tools/judging_fish.py todo [--own]     species with candidates not judged yet; --own: only Pierre's own photos
+                                                   (the candidates' "own" field, REE-412)
     python3 tools/judging_fish.py prune [id ...]   drop the stale judged photos (REE-382: judged, then gone from the candidate
                                                    list, because a refill rebuilds it from iNaturalist and the observation
                                                    was lost at the source) from judging/<subject>/<id>.json and data/suggest.json;
@@ -63,6 +64,7 @@ import urllib.request
 from collections import Counter, OrderedDict, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import toward  # noqa: E402  the one rule of what counts toward a target: his own photos are those that do not (rule S1)
 import cliargs  # noqa: E402  strict arguments: --help and an unknown flag never reach the import (REE-385)
 from fish_judge import RUBRICS, cap, phase_flag, top_now, typical_now  # noqa: E402  the rubrics' codes and caps, one for game photos and candidates
 from fish_game import box_in, box_ok  # noqa: E402  the fish's box, as the tile tool reads it
@@ -699,20 +701,25 @@ def cmd_watermark(only_check):
     print(f"{len(D)} code(s) flagged w; now python3 tools/judging_fish.py codes, then one.")
 
 
-def cmd_todo():
+def cmd_todo(own=False):
     Sf = (load("data/suggest.json", {}) or {}).get(SUBJECT, {})
-    T = [(sid, sum(1 for p in cands(sid) if p["f"] not in Sf), len(cands(sid))) for sid in CAND]
+    # His own photos are those that count toward no target: the one rule (rule S1), tools/toward.py (autosort.js).
+    F = toward.Flags(p for sid in CAND for p in cands(sid)) if own else None  # one Node call for every species
+    mine = (lambda L: [p for p in L if not F(p)]) if own else (lambda L: L)
+    T = [(sid, sum(1 for p in L if p["f"] not in Sf), len(L)) for sid in CAND for L in [mine(cands(sid))]]
     T = [t for t in T if t[1]]
     for sid, a, b in T:
         print(f"{sid} {SP.get(sid, {}).get('name')}: {a} of {b} not judged")
-    print(f"{sum(t[1] for t in T)} {SUBJECT} candidates not judged in {len(T)} species.")
+    print(f"{sum(t[1] for t in T)} {'own ' if own else ''}{SUBJECT} candidates not judged in {len(T)} species.")
 
 
 def args(a):
     """(rest, by, subject) of the command line, strictly (REE-385: tools/cliargs.py): -h and --help print the usage and
     exit 0, an unknown flag or a flag with no value prints it and exits 2, both before anything is read or written. The
     values of --by and --subject are theirs, never a species id."""
-    rest, _, val = cliargs.parse(a, __doc__, flags=("--check",), valued=("--by", "--subject"))
+    rest, given, val = cliargs.parse(a, __doc__, flags=("--check", "--own"), valued=("--by", "--subject"))
+    if "--own" in given and rest[:1] != ["todo"]:
+        cliargs.usage_error(__doc__, "--own goes with todo")
     if val.get("--subject", "fish") not in SUBJECTS:
         cliargs.usage_error(__doc__, f"Unknown subject {val['--subject']!r}: one of {', '.join(SUBJECTS)}")
     return rest, val.get("--by", "claude"), val.get("--subject", "fish")
@@ -750,7 +757,7 @@ if __name__ == "__main__":
         p = next((p for L in CAND.values() for p in L if p["f"] == rest[1]), None)
         print(os.path.relpath(fetch(p, "large"), ROOT) if p else f"Unknown candidate {rest[1]}")
     elif rest[:1] == ["todo"]:
-        cmd_todo()
+        cmd_todo("--own" in a)
     elif rest[:1] == ["prune"]:
         cmd_prune(rest[1:])
     elif rest[:1] == ["rep"]:
