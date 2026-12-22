@@ -343,6 +343,52 @@
     "keep"
    ],
    "note": "One corallite with short tentacles on a plate; keep left to Pierre (identity suggestion removed, 2026-12-09)"
+  },
+  "duncanopsammia-cand-245792321": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "polyps": true,
+   "unsure": [
+    "form",
+    "view"
+   ],
+   "note": "Polyps out over an uneven surface, colony outline unclear; hazy"
+  },
+  "duncanopsammia-cand-768697094": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "polyps": true,
+   "note": "Edge of a plate from the side, polyps out; soft towards the tip"
+  },
+  "duncanopsammia-cand-725108010": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "polyps": true
+  },
+  "duncanopsammia-cand-725108021": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "polyps": true,
+   "note": "Closer, another part of the surface; about 12 polyps"
+  },
+  "duncanopsammia-cand-725108047": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "alt",
+   "unsure": [
+    "view",
+    "form"
+   ],
+   "note": "A rounded lump with polyps mostly drawn in, unlike the open polyps of the other photos"
   }
  }
 }
