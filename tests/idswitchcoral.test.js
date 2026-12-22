@@ -547,6 +547,7 @@ test('every per-subject store of the app is moved or holds no unit id (the list 
     'phase-juvenile': 'a time',
     'phase-phase': 'a time',
     mim: 'the pairs shown, by the pair’s id (M1)',
+    spp: 'a time',
     pulse: 'the one-tap question’s pacing: counts and times'
   };
   assert.ok(
