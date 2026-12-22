@@ -1,0 +1,181 @@
+# The learning rate, tested in the app's own engine: the protocol (REE-474, 2026-12-22)
+
+**Status: a protocol, committed before section 3's simulation is run and before any answer row is read (rule L11).**
+Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
+The part under test is `core.js` `stateRate` (#1981), which no served model carries.
+
+**Pierre's words.** 2026-12-22 16:06 Manila: «Go 1 et 2», on item 2 as put to him, «rejouer l'historique complet avec
+le vrai moteur, sans rien changer pour les joueurs». Q466, the same day, ~06:59: «avoir un terme d'apprentissage par
+matière, ça me semble juste» and «comparer les trois modes, les trois modèles sur les données historiques». His go
+covers the replay. Switching on, the levels and the sea slugs' fallback are not decided by it.
+
+It amends sections 3 and 5 of the [design](2026-12-14-learning-term-design.md). Where the two differ, this note holds.
+
+**Labels (rule W11).** [measured: where], [simulated], [arithmetic], [inferred], as in the design.
+
+## 1. The questions, in one line each
+
+- **Mechanics** (section 3): with the engine's own update, is the margin of the level shown honest once a learning rate
+  is one of the parts? It follows from the update's rule alone, so made-up players may decide it.
+- **Value and effect** (section 4): on real players left out whole, does a personal learning rate predict the next answer
+  better than no growth, and do starting numbers per subject predict better than shared ones? Only the real log may
+  decide it.
+
+## 2. What was settled, and what was already seen
+
+### 2.1 The amendments
+
+Accepted by the integrator on 2026-12-22 (between 16:38 and 16:40 Manila), as method choices (design, section 7). **All
+nine, the fifth included, were settled before any answer row was read for this test.** The outcome of Q466's offline
+comparison on the same histories (#1978) was known.
+
+| # | Amendment | Why |
+| --- | --- | --- |
+| 1 | Three arms: no growth, shared starting numbers, starting numbers per subject. The control is a rate of `[0, 0]`. The live model, at 4 decimals, is reported beside them | Q466 asks for three. A control at 4 decimals would mix the rounding with the learning rate |
+| 2 | The pooled side of every arm comes from one joint fit over the subjects | `folds.py` fits one subject at a time and cannot estimate a mean and a spread they share |
+| 3 | A test player is left out of every subject, in every arm and for every number | A shared number would otherwise have seen their other subject |
+| 4 | Three contrasts per subject on the next answer, corrected by Holm | Q466's own protocol |
+| 5 | The 50-answer forecast is a reading, never a gate. Its result is reported whatever it says | It reads the questions served later, which depend on the answers inside the block; the independent review asks to keep it a diagnostic until the questions are fixed. It was added to the design after five tests on the next answer had not passed |
+| 6 | New specimens and repeats are reported apart | The independent review: a gain on repeats alone may be memory of a photo |
+| 7 | Predictions are frozen before the answers, and a test on made-up rows shows it | The independent review |
+| 8 | "Later rows" are those after row 16,383 | The refit read up to 16,343 and Q466's comparison up to 16,383: none before is new |
+| 9 | Section 3 runs before any row is read | If the margin's rule is wrong, the engine changes before the real test, not after it |
+
+### 2.2 What was already explored on made-up players
+
+Before this note, while building #1981, on 2026-12-22. It was exploration, with no bar declared. **It showed that section
+3 is likely to fail near the 300th answer**, so section 3 is a confirmation with more players, not a blind test.
+
+- **The engine's own update, no drift** (150 players, 40 units, spreads 1, 0.5 and 0.11, a mean rate of 0.2): the true
+  level shown was inside its 95% margin 86 and 89 times in 100 at 300 answers and 95 at 1,000 (two ways of choosing the
+  questions). The rate's own margin held 75 to 82 times in 100 at 300 answers and 51 to 55 at 1,000.
+- **The same players, every covariance kept**: 93 and 94 at 300, 94 and 96 at 1,000; the rate 96 to 97 throughout.
+- **A simplified copy of the update** (300 players): with no drift 83, 89 and 94 at 300, 500 and 1,000 answers; at
+  today's drift 88, 95 and 95. Centring the rate's loading, the design's first remedy, gave from 69 to 94 with the centre
+  and the count of answers, and did not repair the level's margin reliably.
+- **A rate far from the start is only partly recovered**: 0.31 of 0.45 after 1,500 answers from a start of 0.2.
+
+## 3. The mechanics check, on made-up players
+
+### 3.1 The players and the engine
+
+- **The engine is the app's**: each made-up answer goes through `core.js` `scoreAnswer` with the state's inputs. Nothing
+  of the update is copied for the verdict.
+- **The numbers are the log's** [measured: merged records]. The root's and the unit's spreads are the served models':
+  0.7981 and 0.4228 (corals), 0.8479 and 0.491 (fish). The rate's mean and spread are study A's on whole histories, times
+  the corals' factor of 1.0781 for their served scale: 0.2128 and 0.1205 (corals), 0.1168 and 0.1065 (fish). The subjects
+  have 45 and 93 units, the served models' unit nodes.
+- **Three kinds of players, each drawn from the model that scores it**: `flat`, a level with no gain (the control's
+  model, a rate of `[0, 0]`); `common`, one rate for all (the mean, a spread of 0); `own`, a rate of their own.
+- **Two drifts, in the players and in the model alike**: today's (0.000125 per answer on the level, 0.000206 per answer
+  on the unit) and none.
+- **Two ways of practising**: `broad` opens a unit every 15 answers, `narrow` every 40, from three units. Each question
+  is drawn evenly among the open units, with four choices and its difficulty set for a chance of about 80% from the
+  engine's own ability, as the game aims.
+- 1,000 players per cell, 1,500 answers each; seeds fixed in the tool. 2 subjects × 3 kinds × 2 drifts × 2 ways: 24 cells.
+- Left out, on purpose: the photo memory, the pooled side's uncertainty, the computed guess, the breaks. The question is
+  the update's rule with a rate, nothing else.
+
+### 3.2 The bar
+
+- **What is read**: every 25 answers past the 300th, whether the true level shown, a + r · G (the design's section 2.3),
+  is inside the engine's mean ± 1.96 standard deviations. The variance is the level's plus G² times the rate's, the
+  design's own formula.
+- **Three bands**: answers 301 to 499, 500 to 999, 1,000 to 1,500. In each, a player's share of readings inside is one
+  value; the coverage is their mean over the players, with a 95% interval of 1.96 standard errors between players.
+- **It fails** when, in any band of any cell, the whole interval is under 90%. **It passes** when, in every band of every
+  cell, the whole interval is at 90% or over. In between, the measure cannot tell, and it is not a pass.
+- The design's sentence can also be read as one figure over all answers past the 300th. That figure is reported beside.
+  The bands are the stricter reading, chosen because section 2.2 shows the shortfall early and a pooled figure would hide it.
+
+### 3.3 Read beside, never the verdict
+
+- The band 100 to 300; the rate's own margin; the mean squared z; the margin's half-width in points.
+- **`flat` players under the `own` model**: a player who does not learn, scored by a model that expects some.
+- **Two other updates on the same made-up answers**, written in the study's tool only: `one`, which keeps a single
+  covariance, between the level and the rate; `full`, which keeps every one (on the first 200 players of a cell). They say
+  which change would repair a failure. The questions they see are the ones the engine's own ability drew.
+
+### 3.4 What each result leads to
+
+- **It passes**: the tools of section 4 are built, and the work stops before the data is fetched.
+- **It fails or cannot tell**: the work stops. The figures go to the integrator with the smallest inert change that would
+  repair it, and how the control keeps the same update as the growth arms. No covariance is built before that decision.
+
+## 4. The test on the real log
+
+### 4.1 Rows and players
+
+- The whole Answers tab from its first row, read only through `tools/sheetdata/` (never P, Q or X), kept outside the
+  repository and deleted after the runs. The last row read is recorded.
+- A **judged answer** is one the replay scores with a logged Expected and a scoring record. A **judged player** has 100 of
+  them in the subject (Pierre, 2026-12-11 18:17). Under 5, the measure cannot tell; the sea slugs are expected there.
+- Each judged player is left out whole: every device, every subject, in every arm and every number.
+
+### 4.2 The arms
+
+All three hold the same parts, the live build's: the root, the unit, the photo part of each subject with the fish's
+descriptor prior, the format, the corals' species, photo memory and computed guess. All three run the same update and the
+same 8 decimals. In each arm, on the other players: the pooled side and the rate's numbers by the joint fit, then the one
+pair of drifts shared by the subjects and the corals' memory by the refit's search, zero allowed.
+
+- **`control`**: a rate of `[0, 0]`.
+- **`shared`**: a personal rate per player and subject, one starting mean and one spread for the subjects.
+- **`subject`**: the same, with a starting mean and spread per subject.
+- **`live`**, beside: the control's numbers with no rate block, so at 4 decimals. It says what the rounding alone does.
+
+The rate's mean and spread take the corals' memory factor as every number of the pooled side does (`served.js` `baseOf`).
+
+### 4.3 The gate: the next answer
+
+- A player's score in an arm is their mean log-loss over their judged answers, each predicted before it moves the state.
+- **Three contrasts per subject**: `shared` over `control`, `subject` over `control`, `subject` over `shared`. Each is the
+  mean over the players of the difference in their scores, with the one-sided exact sign-flip test, Holm over the three.
+- **A growth arm passes in a subject** when its mean gain over `control` is positive and its corrected p is at most 5%.
+  **Starting numbers per subject are supported** when the third contrast meets the same bar. Q466 chose them as a design:
+  without that support they stay a choice, not a finding.
+- Reported with each: the players better and worse, the 95% interval, the gain with each player removed in turn.
+
+### 4.4 Read beside, never a second gate
+
+- **The 50-answer forecast** (amendment 5): from the 100th scored answer, whole blocks of 50 only, so a player needs 150
+  scored answers; how many players and blocks that leaves is reported. The parts are frozen at the block's start and the
+  practice counts advance. Its score, its mean squared z and its share inside 95%, per arm, whatever they say.
+- **The margin's honesty in three bands of practice** (100 to 299, 300 to 999, 1,000 or more). It is read from those
+  forecasts, so the design's first guard is a reading too. If a growth arm's margin is less honest than the control's, the
+  report says so first.
+- **New specimens and repeats**, by the classes of `compare.py`: a first answer on a unit; a new specimen of a practised
+  unit; the same after 20 answers or more on the unit; any repeat; an unverified identity. Players, answers and mean loss
+  per arm.
+- **Calibration** in ten bins, overall and per format.
+- **A few misses on a settled level**, and **the change of the level shown** (the design's guards 2 and 3), computed by the
+  tool as a + r · G, since no reader shows it yet.
+- **The rows after 16,383**, alone, if 5 players have 100 judged answers there.
+- The drifts, the memory and the rate's numbers each arm finds, with their range over the players left out.
+- The design's three variants (a pooled rate, the fading rise, a gain on the answers in the subject) wait for a run of
+  their own, after this one, on its own clock.
+
+### 4.5 Checks before the data
+
+On made-up rows only: changing an answer changes no prediction made at or before it, in any arm; a model refuses to
+predict a player its fits saw; the control gives the same bytes whatever the rate's update rule; the joint fit recovers
+planted rates, shared and per subject.
+
+### 4.6 What each result leads to
+
+The design's section 3.4 holds, with the gate of 4.3 in place of its two judges. No result switches anything on: that is
+the design's section 4 and Pierre's.
+
+### 4.7 The runs
+
+Two clocks, each under rule L11's 40-minute cap and the machine slot: the fits, then the replays with their readings. A run
+stopped by its clock reads "the measure cannot tell". A run is repeated only for a fault in the tools, named in the note.
+
+## 5. Limits known before the run
+
+- **The same players again.** Q466's comparison and six earlier runs read nearly the same rows. This is the engine's own
+  answer to a known question, not an independent sample.
+- **Low power** [arithmetic: the independent review]. At the effect seen so far, one uncorrected test sees it a little
+  under half the time with 15 players, less with Holm. An inconclusive result is likely whatever is true.
+- **The questions were chosen by the engine in force then**: the log compares predictions, not ways of teaching.
+- The descriptors and photo records are today's, not those of the day of each answer.
