@@ -25,6 +25,31 @@ growth models update each player's own rate within each subject. See [compare.py
 the paired tests and the separate check on new specimens. This offline comparison precedes the full
 replay and the [activation checks](../../../docs/reviews/2026-12-14-learning-term-design.md).
 
+## The test in the app's own engine
+
+[The protocol and the result](../../../docs/reviews/2026-12-22-learning-rate-test.md) of 2026-12-22: a gain from a learning
+rate is not shown. Offline only; the export, the fits and the reports stay outside the repository.
+
+**The engine it ran on is not in `main`.** The update with covariances (`cov: 1`) is commit `7d0ef327` of #1984
+(`git fetch origin pull/1984/head && git worktree add <folder> 7d0ef327`). On `main`'s engine `margin.js run` without `--arrow`,
+`repair.js`, `rehearse.js`, `ratefit.py`, `ratetest.js read` and every `--check` run; `margin.js run --arrow`, `cases.js run`,
+`step.js` and `ratetest.js run` stop and say so.
+
+    node tools/studies/ree474/margin.js run [--arrow [--today]] [--jobs n] [--record]       is the margin honest (sections 3, 9.4)
+    node tools/studies/ree474/cases.js run [--low level,unit] [--jobs n] [--record]         the update against the full one (7, 8, 9.1)
+    node tools/studies/ree474/repair.js; node tools/studies/ree474/step.js                  what would repair it; one answer (6.2, 8.2)
+    node tools/studies/ree474/rehearse.js <raw dir>                                         made-up replies of the sheet (9.6)
+    python3 tools/studies/ree474/ratefit.py <export-refit.json> <fits.json> [--jobs n]
+    node tools/studies/ree474/ratetest.js run <export-refit.json> <fits.json> --report <report.json> [--jobs n]
+    node tools/studies/ree474/ratetest.js read <report.json> [--low-short yes|no] [--record]
+
+The export is [../ree395/refit/prep.js](../ree395/refit/README.md)'s. Records, aggregates only: `margin.json`,
+`margin-arrow.json`, `cases.json`, `cases-2.json`, `cases-low.json`, their family cells read again after a fault in the
+made-up answers (`cases-families.json`, `cases-2-families.json`, `cases-low-families.json`: the note's section 12; the
+first by the code of `c481dff4` with that fix alone), `results-rate-first.json` (the first run, whose corals
+had lost their growth forms), `results-rate.json`. Each tool's `--check` applies its rule to its records again. Tests:
+`margin.test.js`, `ratetest.test.js`, `test_ratefit.py` (numpy and scipy).
+
 ## Original study
 
 The model, Q316's estimator, the held-out filter, `RULE`, the forward selection and

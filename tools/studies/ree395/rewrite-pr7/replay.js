@@ -87,7 +87,9 @@ function subjectDescriptors(s, gen, units) {
   try {
     if (s === 'coral') {
       const U = RW.coralUnits();
-      forms = n => (U.GX(n) ? U.imrFormsOf(n) : []);
+      // the rated world's units carry the scheme's ids (#1941), the replay's rows the tools' own spelling: either finds them
+      const at = n => [n, C.unitIn(C.subjectOf(s), n)].find(u => U.GX(u));
+      forms = n => (at(n) ? U.imrFormsOf(at(n)) : []);
     } else {
       const U = RW.unitsOf(s);
       forms = n => ((U.rec(n) || {}).forms || []).slice();
