@@ -7,7 +7,7 @@ require('./slot.js').testGuard();
 //         never refuses (it is not a check at Publish)
 //   none: the place holds no unit id, and the reason is written here.
 // The one source read: the guard scans the admin page's scripts for the places where an id can enter or leave (a call to the
-// sheet, a read of a device store the app also writes, a write of curation.json), because finding a NEW place needs the
+// sheet, a read of a content file or of a device store the app also writes, a write of curation.json), because finding a NEW place needs the
 // source. A place that is not listed fails the test, and so does a listed one that is gone. That each listed door WORKS is
 // behaviour: every crossing with a door is driven through the shared loader with ids of the three subjects in both forms,
 // and the records or the published payload are asserted. A crossing a unit test cannot drive says which and why. Made-up
@@ -537,9 +537,166 @@ const drives = {
   }
 };
 
+// The files can move independently. The species record key stays a key until the admin itself moves to the scheme.
+function contentFiles(scheme) {
+  const id = (s, u) => (scheme ? C.idUp(u, s) : u),
+    a = id('coral', 'Acropora'),
+    b = id('coral', 'Porites'),
+    item = {subject: 'coral', unit: a, f: 'gone', sp: 'Acropora', now: 'Changed', act: 'exclude', img: 'img/gone.webp'},
+    files = {
+      'data.json': {
+        gen: {[a]: {n: 1, look: [b], views: {wide: [{f: 'live', t: 'Acropora', ct: 'Acropora'}]}}},
+        x: {gen: {[b]: {x: true, views: {}}}},
+        cand: {[a]: [{f: 'first'}]}
+      },
+      [C.COURSE_FILE]: {course: {[a]: [{f: 'lecture'}]}, cmp: [{g: [a, b], imr: true, f: 'pair'}]},
+      'data/coral-tree.json': {views: {key: {nodes: [{id: a, name: 'Acropora', rank: 'genus', genus: a}]}}},
+      'data/cand.json': {cand: {[a]: [{f: 'first'}, {f: 'waiting'}]}},
+      'picks.json': {feat: {[a]: {wide: ['live']}}},
+      'data/dups.json': {dup: [{genus: a, keep: 'live', f: ['waiting']}]},
+      'data/excluded.json': {photos: {old: {g: a}}},
+      'data/photo-checks.json?v=1': {
+        v: 1,
+        sets: [{id: 'set', name: 'Check', at: '2026-01-01', groups: [{id: 'grp', title: 'Group', items: [item]}]}]
+      },
+      'data/suggest.json': {
+        by: {[a]: {cand: {n: 1}}},
+        photo: {live: {from: a, genus: 'exclude'}},
+        cand: {waiting: {v: 'wide', g: b}},
+        add: {[a]: {waiting: 'wide'}}
+      },
+      'curation.json': {genera: {}}
+    };
+  for (const S of C.SUBJECTS.filter(s => s.admin.files)) {
+    const W = S.admin.files,
+      f = id(S.id, 'f:Family'),
+      g = id(S.id, 'g:Genus');
+    files[W.f] = {
+      families: [{id: f, name: 'Family', circle: 1, species: ['s001'], genera: [g]}],
+      genera: [{id: g, family: f, name: 'Genus', species: ['s001']}],
+      species: [{id: 's001', family: f, genus: g, name: 'Genus test', cn: [['Blue fish']], circle: 1}]
+    };
+    files[`data/${S.id}-tree.json`] = {
+      views: {
+        key: {
+          nodes: [
+            {id: f, rank: 'family', name: 'Family', unit: true},
+            {id: g, rank: 'genus', name: 'Genus', up: f},
+            {id: 's001', sid: 's001', rank: 'species', name: 'Genus test', up: g}
+          ]
+        }
+      }
+    };
+    if (W.ph) files[W.ph] = {photos: {[f]: [{f: 'ref', sp: 's001'}]}};
+    files[W.gm] = {
+      photos: {
+        [f]: [
+          {f: S.id + '-game', sp: 's001', e: 2, jt: 'o0g0sm1j', ph: 'juvenile'},
+          {f: 'genus', gl: true, sp: g}
+        ]
+      }
+    };
+    files[W.cand] = {cand: {[g]: [{f: 'extra', gl: true}], s001: [{f: 'one'}]}};
+    (files['data/suggest.json'].by[g] ||= {})[S.id] = {at: '2026-01-01'};
+  }
+  return files;
+}
+
+async function contentPage(files) {
+  const {app} = load(
+    [
+      'idin.js',
+      'autosort.js',
+      'presence.js',
+      'checks.js',
+      'reports.js',
+      'taxtree.js',
+      'admin-coraltree.js',
+      'admin-nodephotos.js',
+      'admin-content.js',
+      'admin.js',
+      'admin-fish.js',
+      'admin-light.js',
+      'admin-covers.js',
+      'admin-checks.js'
+    ],
+    {
+      stubs: {
+        fetch: async u => ({ok: true, json: async () => clean(files[u] || {})}),
+        CSS: {escape: String},
+        Math: Object.assign(Object.create(Math), {random: () => 0.42}), // identical candidate order
+        landing: () => 'photos/tree/key',
+        draftOpen() {},
+        readHash() {},
+        status() {},
+        candKeys() {},
+        render() {},
+        treeMount() {}
+      }
+    }
+  );
+  const query = app.document.querySelector;
+  app.document.querySelector = s => (s === '.adm-more' ? null : query(s));
+  await app.start();
+  const out = {
+    data: app.DATA,
+    photos: app.PHOTOS,
+    picks: app.PICKS,
+    duplicates: app.DUPS,
+    excluded: app.GONE,
+    suggestions: app.SUG,
+    inbox: app.sugHtml(p => p.f),
+    checks: await app.chkLoad()
+  };
+  // The lazy script runs on the page's already loaded helpers.
+  const {app: analyses} = load(['analysis.js', 'admin-analyses.js'], {
+    stubs: {store: app.store, ASUBJ: app.ASUBJ, HELP: {}, optionalContent: app.optionalContent}
+  });
+  for (const S of C.SUBJECTS) {
+    app.ASUBJ = S;
+    const view = (out[S.id] = {section: await app.treeSecLoad(S)});
+    if (S.admin.files) {
+      app.treeIn(S);
+      const R = await app.unitRead(S),
+        F = await app.fishLoad(true, S);
+      Object.assign(view, {registry: R, candidates: F, game: await analyses.anGame(S), mods: await analyses.anMods(S)});
+      assert.deepStrictEqual(clean(analyses.ANALYSIS.photoMetaFish(view.game)), {[S.id + '-game']: [2, 'juvenile', 'o', '0']});
+      assert.strictEqual(view.mods['s:s001'].g, 'g:Genus');
+    }
+    app.renderTree(S, S.flat ? 'Acropora' : 'f:Family');
+    assert.match(app.$v.innerHTML, /adm-treep/);
+    view.tree = app.$v.innerHTML;
+    app.$v.querySelector = s => (s === '.adm-sw' ? app.document : null);
+    app.renderCand(S);
+    assert.match(app.$v.innerHTML, /adm-sw/);
+    view.swiper = app.$v.innerHTML;
+  }
+  return clean(out);
+}
+
+async function driveContent() {
+  const old = contentFiles(false),
+    full = contentFiles(true),
+    expected = await contentPage(old);
+  assert.deepStrictEqual(
+    expected.data.cand.Acropora.map(p => p.f),
+    ['first', 'waiting']
+  );
+  assert.strictEqual(expected.photos.lecture.genus, 'Acropora');
+  assert.strictEqual(expected.checks.sets[0].groups[0].items[0].unit, 'Acropora');
+  assert.ok(expected.inbox.includes('live'), 'a real suggestion is rendered');
+  assert.deepStrictEqual(await contentPage(full), expected);
+  // A new main file with a still-old course, candidates and game files.
+  for (const S of C.SUBJECTS) {
+    const f = S.admin.files ? S.admin.files.f : 'data.json';
+    old[f] = full[f];
+  }
+  assert.deepStrictEqual(await contentPage(old), expected);
+}
+
 // ---- the guard: every place where an id can cross ----
 
-const SKIP_PAGE = ['core.js', 'admin-demo.js']; // core.js is the shared engine; admin-demo.js answers the sheet in memory
+const SKIP_PAGE = ['core.js']; // the shared engine
 const files = () => pages().admin.filter(f => !SKIP_PAGE.includes(f) && fs.existsSync(path.join(ROOT, f)));
 // The top-level declaration each line of a file sits in: [{name, from, to}] (the files are formatted: a declaration starts at
 // column 0).
@@ -555,7 +712,7 @@ function declarations(lines) {
 }
 // The places a page can let an id in or out: [{file, fn, kind, key, text}]. kind: sheet (a call of the sync script), store
 // (a read of a device store the app can also write: any `reefid-` key not the admin's own), file (a write of curation.json:
-// the GitHub PUT and the download).
+// the GitHub PUT and the download), read (public content reads and the raw fetches that could bypass them).
 function sites() {
   const found = [];
   files().forEach(file => {
@@ -570,6 +727,12 @@ function sites() {
       const d = at(i);
       found.push({file, fn: d ? d.name : '(top)', kind, key, text: d ? lines.slice(d.from, d.to).join('\n') : ''});
     };
+    for (const m of text.matchAll(/\b(fetch|readContent|optionalContent|real)\(\s*(?:'([^']+\.json(?:\?[^']*)?)')?/g)) {
+      if (/function\s+$/.test(text.slice(Math.max(0, m.index - 16), m.index))) continue;
+      add('read', m.index, m[2] || m[1]);
+    }
+    if (file === 'admin-demo.js') return; // only the content reads of the in-memory sheet
+    if (file === 'admin.js') for (const m of text.matchAll(/\bside\(\s*'([^']+)'/g)) add('read', m.index, m[1]);
     for (const m of text.matchAll(/\bsheetFetch\(/g))
       if (!/(?:const|let|var|function)\s+sheetFetch\b/.test(lines[lineOf(m.index)])) add('sheet', m.index);
     for (const m of text.matchAll(/(?:\bstore\.get|localStorage\.getItem)\(\s*'(reefid-[^']+)'/g))
@@ -582,7 +745,45 @@ function sites() {
 // Each place, with its door. n: how many times the page calls it there. drive: runs the crossing with ids of both forms
 // and asserts what the admin holds or publishes. held: not found by the scan (a reply kept for later, a write that every
 // other one passes through).
+const content = (file, fn, key, n = 1) => ({file, fn, kind: 'read', key, n, door: 'in', drive: driveContent});
+const other = (file, fn, why, key = 'fetch', n = 1) => ({file, fn, kind: 'read', key, n, door: 'none', why});
 const CROSSINGS = [
+  // The main file with its course layer, side files, tree sections, registries, photos and recomputed analyses.
+  content('admin.js', 'start', 'data.json'),
+  content('admin.js', 'start', 'fetch', 2), // course and side file loaders
+  ...['picks.json', 'data/dups.json', 'data/cand.json', 'data/excluded.json'].map(f => content('admin.js', 'start', f)),
+  content('admin.js', 'sugOwn', 'data/suggest.json'),
+  content('admin-checks.js', 'chkLoad', 'data/photo-checks.json?v=1'),
+  content('admin.js', 'optionalContent', 'readContent'),
+  content('admin.js', 'TSEC', 'optionalContent'),
+  content('admin.js', 'unitRead', 'readContent'),
+  content('admin.js', 'fishLoad', 'optionalContent', 3),
+  content('admin-analyses.js', 'anGame', 'optionalContent'),
+  content('admin-analyses.js', 'anMods', 'optionalContent'),
+  {
+    file: 'admin-demo.js',
+    fn: '(top)',
+    kind: 'read',
+    key: 'readContent',
+    n: 6,
+    door: 'in',
+    cannot: 'The demo builds its answers and pools inside its private fetch wrapper. The admin smoke drives it in Chromium.'
+  },
+  other('admin-demo.js', '(top)', 'demo API replies, quality and metrics, and pass-through requests', 'real', 4),
+  other('admin-demo.js', '(top)', 'published curation bytes', 'curation.json'),
+  other('admin.js', 'start', 'questions for review, keyed by point and photo', 'data/points.json?v=1'),
+  other('admin.js', 'start', 'per-photo quality', 'quality.json'),
+  other('admin.js', 'start', 'growth forms and photo keys', 'forms.json', 4),
+  other('admin.js', 'start', 'per-photo measurements', 'data/metrics.json'),
+  other('admin.js', 'start', 'taxon names', 'data/presence.json'),
+  other('admin.js', 'start', 'taxon names', 'data/names.json'),
+  other('admin.js', 'handledLoad', 'report numbers', 'reports-handled.json'),
+  other('admin.js', 'loadSaved', 'published curation in the spelling kept on disk'),
+  other('admin.js', 'gh', 'GitHub API transport'),
+  other('admin.js', 'ghText', 'GitHub blob transport'),
+  other('admin.js', 'author', 'GitHub author'),
+  other('admin.js', 'sheetFetch', 'sheet transport, handled at each call below'),
+  other('admin-reviews.js', 'rvLoad', 'reviews use species record keys'),
   // the sheet's replies
   {file: 'admin.js', fn: 'loadReports', kind: 'sheet', n: 1, door: 'in', drive: drives.loadReports},
   {file: 'admin.js', fn: 'loadEvents', kind: 'sheet', n: 1, door: 'none', why: 'device events: a kind, a message, a page; no unit id'},
@@ -697,8 +898,10 @@ test('the guard: every place where an id can enter or leave the admin is listed 
 });
 
 test('the guard: each door works, driven with the ids of the three subjects in both forms', async () => {
+  const ran = new Set();
   for (const c of CROSSINGS.filter(x => x.door !== 'none')) {
-    if (c.cannot) continue;
+    if (c.cannot || ran.has(c.drive)) continue;
+    ran.add(c.drive);
     assert.strictEqual(typeof c.drive, 'function', `${label(c)}: a door is driven, or says why it cannot be`);
     try {
       await c.drive();

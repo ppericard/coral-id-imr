@@ -2766,12 +2766,7 @@ const ANGAME = {},
 const anGame = S =>
   ANGAME[S.id]
     ? Promise.resolve(ANGAME[S.id])
-    : (ANGAMEP[S.id] =
-        ANGAMEP[S.id] ||
-        fetch(S.admin.files.gm, {cache: 'no-cache'})
-          .then(r => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-          .then(G => (ANGAME[S.id] = treeGameRead(G) || {})));
+    : (ANGAMEP[S.id] = ANGAMEP[S.id] || optionalContent(S, S.admin.files.gm).then(G => (ANGAME[S.id] = treeGameRead(G) || {})));
 // The common-name modifier words of a tree subject's species units (analysis.js modMeta, from its tree file, SUBJECTS admin
 // files f), fetched once per subject for Recompute here's Confusions (ANMOD, by subject id), as the Action's metaOf has them.
 const ANMOD = {},
@@ -2779,12 +2774,7 @@ const ANMOD = {},
 const anMods = S =>
   ANMOD[S.id]
     ? Promise.resolve(ANMOD[S.id])
-    : (ANMODP[S.id] =
-        ANMODP[S.id] ||
-        fetch((S.admin.files || {}).f, {cache: 'no-cache'})
-          .then(r => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-          .then(F => (ANMOD[S.id] = ANALYSIS.modMeta(F))));
+    : (ANMODP[S.id] = ANMODP[S.id] || optionalContent(S, (S.admin.files || {}).f).then(F => (ANMOD[S.id] = ANALYSIS.modMeta(F))));
 // The charts are drawn at the page's width: draw again when it changes.
 let anRz = null;
 addEventListener('resize', () => {
