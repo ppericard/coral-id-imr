@@ -127,6 +127,9 @@
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
+      // What the state's parts share (co: ability.js stateStepCov) holds between the parts of one device; joined records
+      // may come from two, so none is kept, until the next replay.
+      delete out.co;
       // The photo memory's parts (sm, the global level's: ability.js stateMem), one per observation: the device that
       // played keeps its own, and an observation only the other device met keeps the other's, so neither device's
       // meetings are lost.
@@ -411,6 +414,7 @@
       // The photo memory's parts (sm) are the same person's meetings with each observation: the union, the account that
       // answered more winning on one both met.
       ['st', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      delete o.co; // what the parts share (stateStepCov): never across two accounts' records, as in mergeProgress
       const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
       if (Object.keys(sm).length) o.sm = sm;
       else delete o.sm;

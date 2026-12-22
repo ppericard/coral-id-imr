@@ -2,19 +2,21 @@
 // of docs/reviews/2026-12-22-learning-rate-test.md section 3, whose bar was committed before this ran (rule L11). Made-up
 // players only: no row of the log is read, nothing is served.
 //
-//   node tools/studies/ree474/margin.js run [--players n] [--jobs n] [--record]
+//   node tools/studies/ree474/margin.js run [--arrow] [--players n] [--jobs n] [--record]
 //   node tools/studies/ree474/margin.js time [--players n]     how long a run takes; prints no coverage
-//   node tools/studies/ree474/margin.js --check                the bar applied again to the record margin.json
+//   node tools/studies/ree474/margin.js --check                the bar applied again to the records
 //
-// The verdict reads the app's own update (core.js scoreAnswer). Two other updates run on the same made-up answers, in this
-// file only: `one` keeps the covariance between the level and the rate, `full` keeps every one.
+// The verdict reads the app's own update (core.js scoreAnswer): as it is served (margin.json), or, with --arrow, with the
+// covariances a model asks for by cov: 1 (stateStepCov; margin-arrow.json, the note's section 8), the served one then read
+// beside as `today`. Two other updates run on the same made-up answers, in this file only: `one` keeps the covariance
+// between the level and the rate, `full` keeps every one.
 'use strict';
 const fs = require('fs'),
   path = require('path'),
   {spawn} = require('child_process');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
-const RECORD = path.join(__dirname, 'margin.json');
+const RECORDS = {served: path.join(__dirname, 'margin.json'), arrow: path.join(__dirname, 'margin-arrow.json')};
 
 // The numbers (section 3.1): the served models' spreads and units, study A's rate times the served scale's factor k.
 const SUBJECTS = {
@@ -118,17 +120,17 @@ function fullFilter(S, rate, [qa, qu]) {
     read: () => ({a: m[0], va: V[0][0], r: m[1], vr: V[1][1], c: V[0][1]})
   };
 }
-// The app's own update, one answer through core.js scoreAnswer.
-function engine(S, rate, [qa, qu]) {
+// The app's own update, one answer through core.js scoreAnswer. cov: with its covariances.
+function engine(S, rate, [qa, qu], cov = false) {
   const P = {},
     p = {root: [S.root, qa], unit: [S.unit, qu], rate};
   return {
     ability: u => (P[C.LEVEL] ? C.stateTh(P, 'u' + u) : 0),
     step(u, L, b, ok) {
-      const M = {c: 0, p, b: [{id: 'q', sign: -1, sd: 1, q: 0, nodes: {b: [b, 0]}}]};
+      const M = {c: 0, p, ...(cov ? {cov: 1} : {}), b: [{id: 'q', sign: -1, sd: 1, q: 0, nodes: {b: [b, 0]}}]};
       C.scoreAnswer(P, C.scoreIn({t: 'u' + u, c: ok ? 'u' + u : 'x', ok: !!ok, k: 4, chs: [], d0: 0, rt: false, st: {M, keys: {q: 'b'}, ph: [], fix: true}}));
     },
-    read: () => ({a: P[C.LEVEL].st[0], va: P[C.LEVEL].st[1], r: P[C.LEVEL].lr[0], vr: P[C.LEVEL].lr[1], c: 0})
+    read: () => ({a: P[C.LEVEL].st[0], va: P[C.LEVEL].st[1], r: P[C.LEVEL].lr[0], vr: P[C.LEVEL].lr[1], c: (P[C.LEVEL].co || [0])[0]})
   };
 }
 
@@ -172,16 +174,17 @@ function share(per) {
     se = per.length > 1 ? Math.sqrt(per.reduce((t, x) => t + (x - m) ** 2, 0) / (per.length - 1) / per.length) : 0;
   return [m, m - Z * se, m + Z * se].map(x => Math.round(1000 * x) / 10);
 }
-function runCell(cell, players) {
+function runCell(cell, players, arrow = false) {
   const R = rng(cell.seed),
     S = SUBJECTS[cell.s],
     rate = KINDS[cell.model](S.rate),
     drift = DRIFTS[cell.drift],
     per = {};
   for (let p = 0; p < players; p++) {
-    const up = {app: engine(S, rate, drift), one: oneFilter(S, rate, drift)},
+    const up = {app: engine(S, rate, drift, arrow), one: oneFilter(S, rate, drift)},
       got = {};
     if (p < RULE.full) up.full = fullFilter(S, rate, drift);
+    if (arrow) up.today = engine(S, rate, drift);
     player(cell, R, up, (name, i, x) => {
       for (const [band, [lo, hi]] of Object.entries(BANDS)) if (i >= lo && i <= hi) ((got[name] = got[name] || {})[band] = got[name][band] || []).push(x);
     });
@@ -210,7 +213,7 @@ function verdictOf(cells) {
     pick = x => sides.filter(y => y.side === x);
   return {verdict: pick('fails').length ? 'fails' : pick('cannot tell').length ? 'cannot tell' : 'passes', bands: sides.length, fails: pick('fails').length, cannot_tell: pick('cannot tell').length};
 }
-function check(file = RECORD) {
+function check(file = RECORDS.served) {
   const J = JSON.parse(fs.readFileSync(file, 'utf8')),
     bad = [];
   if (JSON.stringify(J.rule) !== JSON.stringify(RULE)) bad.push("the record's rule is not the tool's");
@@ -219,21 +222,50 @@ function check(file = RECORD) {
   return bad;
 }
 
+// The cells over jobs workers of file (`--cells i,j` prints {i, got} a line each), each result set on its cell; under rule
+// L11's cap. Resolves with '' when every cell has its result, else with why not.
+function spread(file, cells, jobs, extra) {
+  const kids = [];
+  let why = '';
+  const clock = setTimeout(() => ((why = 'the measure cannot tell: stopped at the clock'), kids.forEach(k => k.kill())), 40 * 60e3);
+  const worker = w =>
+    new Promise(resolve => {
+      const mine = cells.map((_, i) => i).filter(i => i % jobs === w),
+        k = spawn(process.execPath, [file, '--cells', mine.join(','), ...extra], {stdio: ['ignore', 'pipe', 'inherit']});
+      let text = '';
+      kids.push(k);
+      k.stdout.on('data', x => (text += x));
+      k.on('exit', code => {
+        if (code !== 0) return resolve((why = why || 'a worker did not end well: nothing recorded'));
+        text
+          .split('\n')
+          .filter(Boolean)
+          .forEach(l => {
+            const {i, got} = JSON.parse(l);
+            cells[i].got = got;
+          });
+        resolve();
+      });
+    });
+  return Promise.all(Array.from({length: jobs}, (_, w) => worker(w))).then(() => (clearTimeout(clock), why));
+}
+
 if (require.main !== module) {
-  module.exports = {RULE, SUBJECTS, DRIFTS, KINDS, BANDS, JUDGED, cellsOf, engine, oneFilter, fullFilter, player, runCell, sideOf, verdictOf, check, rng, RECORD};
+  module.exports = {RULE, SUBJECTS, DRIFTS, KINDS, BANDS, JUDGED, cellsOf, engine, oneFilter, fullFilter, player, runCell, sideOf, verdictOf, check, spread, rng, RECORDS};
   return;
 }
 const argv = process.argv.slice(2),
   opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null),
-  N = Number(opt('--players') || RULE.players);
+  N = Number(opt('--players') || RULE.players),
+  ARROW = argv.includes('--arrow');
 if (argv[0] === '--check') {
-  const bad = check();
-  console.log(bad.length ? bad.join('\n') : 'margin.json: OK');
+  const bad = Object.values(RECORDS).filter(f => fs.existsSync(f)).flatMap(f => check(f));
+  console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
   // a worker: the cells given by their place, one line of JSON each as it ends
   const all = cellsOf();
-  for (const i of argv[1].split(',').map(Number)) process.stdout.write(JSON.stringify({i, got: runCell(all[i], N)}) + '\n');
+  for (const i of argv[1].split(',').map(Number)) process.stdout.write(JSON.stringify({i, got: runCell(all[i], N, ARROW)}) + '\n');
 } else if (argv[0] === 'time') {
   const cells = cellsOf();
   for (const s of Object.keys(SUBJECTS)) {
@@ -245,35 +277,10 @@ if (argv[0] === '--check') {
   require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree474/margin.js'); // one heavy run at a time (rule W24)
   const cells = cellsOf(),
     jobs = Math.max(1, Number(opt('--jobs') || 1)),
-    kids = [];
-  let stopped = false,
-    failed = false;
-  // rule L11's cap
-  const clock = setTimeout(() => ((stopped = true), kids.forEach(k => k.kill())), 40 * 60e3);
-  const t0 = Date.now();
-  const worker = w =>
-    new Promise(resolve => {
-      const mine = cells.map((_, i) => i).filter(i => i % jobs === w),
-        k = spawn(process.execPath, [__filename, '--cells', mine.join(','), '--players', String(N)], {stdio: ['ignore', 'pipe', 'inherit']});
-      let text = '';
-      kids.push(k);
-      k.stdout.on('data', x => (text += x));
-      k.on('exit', code => {
-        if (code !== 0) failed = true;
-        text
-          .split('\n')
-          .filter(Boolean)
-          .forEach(l => {
-            const {i, got} = JSON.parse(l);
-            cells[i].got = got;
-          });
-        resolve();
-      });
-    });
-  Promise.all(Array.from({length: jobs}, (_, w) => worker(w))).then(() => {
-    clearTimeout(clock);
-    if (stopped || failed || cells.some(c => !c.got)) {
-      console.log(stopped ? 'the measure cannot tell: stopped at the clock' : 'a worker did not end well: nothing recorded');
+    t0 = Date.now();
+  spread(__filename, cells, jobs, ['--players', String(N), ...(ARROW ? ['--arrow'] : [])]).then(why => {
+    if (why) {
+      console.log(why);
       process.exit(1);
     }
     const V = verdictOf(cells),
@@ -281,15 +288,15 @@ if (argv[0] === '--check') {
     cells.forEach(c => {
       console.log(`\n${c.s} ${c.drift} ${c.open} ${c.kind}${c.judged ? '' : ' under the model of ' + c.model}`);
       for (const [name, B] of Object.entries(c.got))
-        console.log(`  ${name.padEnd(4)} ` + Object.keys(BANDS).map(b => `${b}: ${f(B[b].level)} z2 ${B[b].z2} ±${B[b].half}` + (B[b].rate ? ` rate ${B[b].rate[0]}` : '')).join(' | '));
+        console.log(`  ${name.padEnd(5)} ` + Object.keys(BANDS).map(b => `${b}: ${f(B[b].level)} z2 ${B[b].z2} ±${B[b].half}` + (B[b].rate ? ` rate ${B[b].rate[0]}` : '')).join(' | '));
     });
     console.log(`\n${JSON.stringify(V)}; ${N} players a cell, ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
     if (argv.includes('--record') && N === RULE.players) {
-      fs.writeFileSync(RECORD, JSON.stringify({rule: RULE, verdict: V, cells}, null, 1) + '\n');
-      console.log('the record written: margin.json');
+      fs.writeFileSync(RECORDS[ARROW ? 'arrow' : 'served'], JSON.stringify({rule: RULE, verdict: V, cells}, null, 1) + '\n');
+      console.log('the record written');
     }
   });
 } else {
-  console.error('usage: margin.js run [--players n] [--jobs n] [--record] | time [--players n] | --check');
+  console.error('usage: margin.js run [--arrow] [--players n] [--jobs n] [--record] | time [--players n] | --check');
   process.exit(2);
 }

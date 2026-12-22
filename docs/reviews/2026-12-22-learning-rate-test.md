@@ -225,9 +225,59 @@ covariance is read from these, never kept: the same as every covariance while th
 - **So the app's update would undersell a learning rate in the test itself**, not only in the margin: on these made-up
   players about a third to over a half of its gain is lost [simulated]. How much on real players is not known.
 
-### 6.3 Limits of this result
+### 6.3 What was decided on it
+
+The integrator, 2026-12-22 (between 16:49 and 16:51 Manila): build `arrow` in the engine, inert, in a PR of its own, and
+run the three arms of section 4 on it. It is off, offline and reversible. **Serving it is not decided, and would be
+Pierre's.** Section 3 is run again on the built code, with the same bar and the same bands (section 8). The two cases not
+tried come first (section 7).
+
+One reading is added to section 4.4: **the control under today's update against the control under `arrow`**, on the next
+answer and on the margin. It says what the better margin does alone. It is reported apart and never counted as learning.
+
+### 6.4 Limits of this result
 
 - Made-up players, drawn from the model that scores them, with no photo memory, no uncertainty on the difficulties, and one
   unit per question. A fish species also reads its family, which `arrow` was not tried on.
 - That the live level's margin is too narrow by the same mechanism on real players is a hypothesis. It may bear on REE-506
   (the corals' margin too sure), whose forecasts also read the unit parts.
+
+## 7. The parts the real replay adds: what `arrow` keeps, and its comparison with every covariance
+
+Sections 7.1 and 7.2 were committed before the comparison ran.
+
+### 7.1 Kept and dropped, for each part `stateParts` returns
+
+`core.js` `stateStepCov`, asked for by a model with `cov: 1`; no served model asks.
+
+| Part | Kept | Dropped, taken as none |
+| --- | --- | --- |
+| The level and the learning rate | Their covariance | Nothing |
+| The unit asked, and every unit already answered | Each one's with the level and with the rate. An answer moves them all | Two units' own, beyond what both share with the level and the rate |
+| The unit a species or a genus starts from (its family) | The same as any unit, and it is moved by the species' answers | What the species and its family owe each other directly |
+| The photo memory | Nothing: a memory is moved by its own variance, as today | A memory's with the level, the rate, its unit and other memories |
+| The pooled side (format, unit, species, photo) | Its variance is in the chance, as today | All: the player's answers never move it |
+| The pace and the enlarging habit | Nothing to keep: with the links at 0 they read other observations | Nothing. A model with a link on keeps no covariance at all and takes today's joint update |
+
+A merge of two devices or two accounts keeps none, until the next replay.
+
+### 7.2 The comparison, and when `arrow` falls clearly short
+
+The engine's own `arrow` against a filter that keeps every covariance (`tools/studies/ree474/cases.js`), on the same
+made-up answers, under the same reading of a question. 200 players of 1,500 answers in each cell; `flat` and `own`
+players; both drifts; the `narrow` practice, where section 3 found the most trouble. Four cases:
+
+- **`family`**: the fish's served units, 65 that start from nothing and 28 that start from one of 14 of them.
+- **`family-heavy`**: 31 families with two species each, a harder case than the log's.
+- **`memory`**: the corals with their photo memory (spread 0.643, rate 0.000378 per answer), 60 observations a unit.
+- **`memory-heavy`**: the same with 10 observations a unit, so that most questions are repeats.
+
+**`arrow` falls clearly short** if, in any cell, one of these holds with its whole 95% interval between players:
+
+1. its level shown is covered under 90 times in 100 in a band of section 3.2;
+2. that coverage is more than 2 points under the full filter's, player by player;
+3. its next-answer loss is more than 0.0002 nats above the full filter's, for the growth model or the control;
+4. the gain of the growth model over the control is more than 0.0002 nats under the full filter's.
+
+0.0002 is about a fifth of the gains read so far on the log (0.0008 to 0.0010). If it falls short, the work stops and is
+reported, and section 3 is not run again.

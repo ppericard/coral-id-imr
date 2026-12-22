@@ -4,7 +4,8 @@ require('../../../tests/slot.js').testGuard();
 const test = require('node:test'),
   assert = require('node:assert'),
   fs = require('fs');
-const M = require('./margin.js');
+const M = require('./margin.js'),
+  K = require('./cases.js');
 const close = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg} ${a} vs ${b}`);
 const cell = kind => M.cellsOf().find(c => c.s === 'coral' && c.drift === 'today' && c.open === 'broad' && c.kind === kind && c.judged);
 const updates = (kind, make) => {
@@ -54,4 +55,29 @@ test('the bar: the whole interval on one side, one failing band fails the check'
   assert.strictEqual(M.verdictOf([of([90, 89, 91]), of([80, 79, 81])]).verdict, 'fails');
 });
 
-test('the record gives its verdict again', {skip: !fs.existsSync(M.RECORD)}, () => assert.deepStrictEqual(M.check(), []));
+for (const [name, file] of Object.entries(M.RECORDS))
+  test(`the record gives its verdict again: ${name}`, {skip: !fs.existsSync(file)}, () => assert.deepStrictEqual(M.check(file), []));
+test('the record of the cases gives its verdict again', {skip: !fs.existsSync(K.RECORD)}, () => assert.deepStrictEqual(K.check(), []));
+
+test("the app's update with its covariances is the full one where the note says it is exact: no drift, units asked one at a time", () => {
+  const S = M.SUBJECTS.coral,
+    c = M.cellsOf().find(x => x.s === 'coral' && x.drift === 'none' && x.kind === 'own');
+  for (const rate of [S.rate, [S.rate[0], 0], [0, 0]]) {
+    const up = {app: M.engine(S, rate, [0, 0], true), full: M.fullFilter(S, rate, [0, 0])};
+    M.player(c, M.rng(8), up, () => {}, 400);
+    const [x, y] = [up.app.read(), up.full.read()];
+    ['a', 'va', 'r', 'vr', 'c'].forEach(k => close(x[k], y[k], 2e-6, k));
+  }
+});
+
+test('the two filters that keep every covariance are one where the cases hold nothing new', () => {
+  const S = M.SUBJECTS.fish,
+    q = M.DRIFTS.today,
+    c = M.cellsOf().find(x => x.s === 'fish' && x.drift === 'today' && x.kind === 'own'),
+    plain = {s: 'fish', units: Array.from({length: S.units}, () => ({from: -1})), obs: 0},
+    two = K.full(plain, S.rate, q);
+  const up = {app: M.engine(S, S.rate, q), one: M.fullFilter(S, S.rate, q), two: {read: two.read, step: (u, L, b, ok) => two.step(u, L, b, ok, null, 0)}};
+  M.player(c, M.rng(4), up, () => {}, 300);
+  const [x, y] = [up.one.read(), up.two.read()];
+  ['a', 'va', 'r', 'vr', 'c'].forEach(k => close(x[k], y[k], 1e-9, k));
+});
