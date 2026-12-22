@@ -3625,3 +3625,11 @@ his remarks that answer no question are left out (the report keeps them).
 - **16:06, two tasks launched in pilote (REE-529, REE-474).** «Go 1 et 2», on the integrator's list: the fixes left on
   #1957, and the replay of the whole history with the real engine for the learning term, with nothing changed for
   players. No switch is covered. Applied: Linear REE-529 and REE-474.
+- **18:55, the value draw merged switched off (REE-492).** «Oui aux deux», to two questions put together; this is the
+  first. Merge #1920 switched off, with its two behaviours: when every offer seems too hard, draw among all of them by
+  value, not always the easiest duel (the PR's question 2, option (a)); in the custom quiz, the wrong choices come from
+  every unlocked unit (question 3, option (a)). He did not decide to switch it on: `SERVE` stays 1, a separate step.
+  Applied: [the decision](decisions/2026-12-11-value-draw-served.md) (#1920).
+- **18:55, the waiting coral candidates of other observers (REE-537).** The same «Oui aux deux», to the second question:
+  OK to judge the 215 waiting coral candidates of other observers, in batches of at most 100 (rule P7). The fish are
+  not covered. Applied: Linear REE-537.
