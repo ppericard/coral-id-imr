@@ -213,6 +213,69 @@
     "keep"
    ],
    "note": "Tiered plates on a slope"
+  },
+  "astreopora-cand-719501072": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "A field of over a hundred corallites seen from very near: Closer or Corallites"
+  },
+  "astreopora-cand-336695524": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.04,
+    0,
+    0.9,
+    1
+   ]
+  },
+  "astreopora-cand-445299962": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "multi": true,
+   "note": "A large plate coral fills the right 40% of the frame"
+  },
+  "astreopora-cand-336004909": {
+   "view": "wide",
+   "quality": 1,
+   "form": "M",
+   "keep": "best",
+   "note": "Murky green veil over the whole frame, soft at full size"
+  },
+  "astreopora-cand-260022038": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best"
+  },
+  "astreopora-cand-260022300": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.15,
+    0.22,
+    1,
+    1
+   ],
+   "note": "Tiers of plates; another coral at the top edge"
+  },
+  "astreopora-cand-260022315": {
+   "view": "medium",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt",
+   "note": "Closer, another part of the plates; blurred on the right"
   }
  }
 }

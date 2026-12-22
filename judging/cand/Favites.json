@@ -341,6 +341,68 @@
    "quality": 2,
    "form": "x",
    "keep": "best"
+  },
+  "favites-cand-323505246": {
+   "view": "medium",
+   "quality": 3,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Flat, spreading edge over rock; the rest of the colony is out of frame"
+  },
+  "favites-cand-629117025": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "note": "Dim, blue cast; soft at 100%",
+   "crop": [
+    0.08,
+    0.2,
+    0.93,
+    1.0
+   ]
+  },
+  "favites-cand-265444521": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Rounded colony covered in thick lumps; a sea urchin at its edge",
+   "crop": [
+    0.1,
+    0.05,
+    0.9,
+    0.95
+   ]
+  },
+  "favites-cand-270611094": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Low dome with a thin free edge at the lower right"
+  },
+  "favites-cand-249556397": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Smooth at 100%",
+   "crop": [
+    0.1,
+    0.2,
+    0.85,
+    0.9
+   ]
   }
  }
 }

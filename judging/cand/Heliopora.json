@@ -205,6 +205,33 @@
    "form": "B",
    "keep": "best",
    "note": "Soft over the whole frame"
+  },
+  "heliopora-cand-174425333": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.0,
+    0.32,
+    0.92,
+    1.0
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Upright plates fill the lower half; branching and massive corals fill the top, a crop may remove most of them"
+  },
+  "heliopora-cand-307925973": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "Short lobes fill the frame, no colony outline; dead rock and algae between; oversharpened"
   }
  }
 }

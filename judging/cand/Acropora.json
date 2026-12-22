@@ -1047,6 +1047,80 @@
    "form": "B",
    "keep": "best",
    "note": "Corallites crisp at 100%"
+  },
+  "acropora-cand-605998546": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Colony from above, filling the frame; branch tips burnt out"
+  },
+  "acropora-cand-605998567": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "crop": [
+    0.15,
+    0,
+    0.8,
+    0.68
+   ],
+   "unsure": [
+    "keep"
+   ],
+   "note": "Same colony from farther, its top cut by the frame: another framing or a duplicate"
+  },
+  "acropora-cand-767078609": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0,
+    0.08,
+    0.75,
+    1
+   ]
+  },
+  "acropora-cand-606605962": {
+   "view": "medium",
+   "quality": 2,
+   "form": "T",
+   "keep": "best",
+   "multi": true,
+   "unsure": [
+    "form",
+    "multi"
+   ],
+   "note": "Corner of a flat colony with short branches: tabulate or branching; other coral surface under and beside it"
+  },
+  "acropora-cand-129398690": {
+   "view": "wide",
+   "quality": 2,
+   "form": "T",
+   "keep": "best",
+   "crop": [
+    0,
+    0.2,
+    0.95,
+    0.85
+   ],
+   "note": "Very large table, its left end cut by the frame"
+  },
+  "acropora-cand-751815457": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Same branch tips as the other photo, a few centimetres apart, more burnt out"
+  },
+  "acropora-cand-751815488": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Branch tips with tentacles out"
   }
  }
 }

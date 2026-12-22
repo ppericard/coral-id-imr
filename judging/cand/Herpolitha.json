@@ -190,6 +190,68 @@
    "quality": 2,
    "form": "U",
    "keep": "dup"
+  },
+  "herpolitha-cand-262214356": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "herpolitha-cand-733605046": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Tentacles out; a rock hides part of the lower edge",
+   "crop": [
+    0.0,
+    0.1,
+    0.9,
+    0.75
+   ]
+  },
+  "herpolitha-cand-733605044": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Closer, dark, tentacles out; right end cut"
+  },
+  "herpolitha-cand-733605051": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Turned upright, tentacles out; part of another coral at the left edge",
+   "crop": [
+    0.26,
+    0.1,
+    0.95,
+    0.85
+   ]
+  },
+  "herpolitha-cand-478665517": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A large black sea urchin over the upper edge; the coral, tentacles out, fills about a quarter of the frame"
+  },
+  "herpolitha-cand-772918193": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best",
+   "note": "Another coral at the left edge",
+   "crop": [
+    0.12,
+    0.1,
+    0.95,
+    0.92
+   ]
   }
  }
 }

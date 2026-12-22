@@ -170,6 +170,74 @@
    "form": "U",
    "keep": "best",
    "note": "Seen from the side, dark"
+  },
+  "danafungia-cand-764729994": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Cyan cast"
+  },
+  "danafungia-cand-616193637": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "multi": true,
+   "unsure": [
+    "multi"
+   ],
+   "note": "A second, smaller disc touches the main one; a crop leaves part of it",
+   "crop": [
+    0.3,
+    0.33,
+    0.76,
+    0.88
+   ]
+  },
+  "danafungia-cand-616193646": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "multi": true,
+   "note": "Two discs of similar size side by side, the larger one cut by the frame"
+  },
+  "danafungia-cand-598660956": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "Ruler over the right quarter, beside the disc: only a tight crop by hand removes it"
+  },
+  "danafungia-cand-593301672": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Blue cast; part of another disc at the top edge",
+   "crop": [
+    0.18,
+    0.08,
+    0.83,
+    0.87
+   ]
+  },
+  "danafungia-cand-599428955": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Cyan cast; a rock covers part of the edge",
+   "crop": [
+    0.05,
+    0.0,
+    0.7,
+    0.92
+   ]
   }
  }
 }
