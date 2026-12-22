@@ -48,7 +48,7 @@
         .forEach(r => ((r[5] = 'quiz|t'), (r[11] = '')));
   }
   async function make() {
-    const D = await real('data.json', {cache: 'no-cache'}).then(r => r.json());
+    const D = await readContent(ADM0, 'data.json', real);
     const gen = {...D.gen, ...((D.x && D.x.gen) || {})},
       list = Object.keys(D.gen),
       pics = {};
@@ -397,12 +397,10 @@
     {
       const FX = SUBJECTS.find(x => x.admin.cur && x.sheets),
         more = SUBJECTS.filter(x => x !== FX && x.sheets && x.admin.files && x.admin.files.gm),
-        get = u =>
-          real(u, {cache: 'no-cache'})
-            .then(r => (r.ok ? r.json() : null))
-            .catch(() => null);
-      const got = await Promise.all(more.map(x => get(x.admin.files.gm))),
-        trees = await Promise.all(more.map(x => (unitRankOf(x) === 'genus' ? get(x.admin.files.f) : null)));
+        got = await Promise.all(more.map(x => readContent(x, x.admin.files.gm, real).catch(() => null))),
+        trees = await Promise.all(
+          more.map(x => (unitRankOf(x) === 'genus' ? readContent(x, x.admin.files.f, real).catch(() => null) : null))
+        );
       more.forEach((x, i) => {
         const [t, L] = Object.entries((got[i] && got[i].photos) || {}).find(([, L]) => L && L.length && L[0].f) || [],
           s = t && trees[i] && (trees[i].species || []).find(y => y.id === L[0].sp),
@@ -857,7 +855,7 @@
     // fana: each other subject's made-up answers for its Analyses report alone (anaReport), by subject id
     const fana = {};
     if (FS) {
-      const [fj, fp] = await Promise.all(['fish.json', 'fish-photos.json'].map(f => real(f, {cache: 'no-cache'}).then(r => r.json())));
+      const [fj, fp] = await Promise.all([FS.admin.files.f, FS.admin.files.ph].map(f => readContent(FS, f, real)));
       let fs = 11;
       const frnd = () => (fs = (fs * 1103515245 + 12345) % 2147483648) / 2147483648,
         // The game's units as the app builds them (core.js treeGen: the book's families), those with photos.
@@ -1000,15 +998,7 @@
     if (FS) {
       const more = SUBJECTS.filter(x => x !== FS && !x.replay && x.sheets && x.admin.files && x.admin.files.gm),
         got = await Promise.all(
-          more.map(x =>
-            Promise.all(
-              [x.admin.files.f, x.admin.files.gm].map(u =>
-                real(u, {cache: 'no-cache'})
-                  .then(r => (r.ok ? r.json() : null))
-                  .catch(() => null)
-              )
-            )
-          )
+          more.map(x => Promise.all([x.admin.files.f, x.admin.files.gm].map(u => readContent(x, u, real).catch(() => null))))
         );
       more.forEach((x, i) => {
         const [tree, gm] = got[i];
@@ -1137,7 +1127,7 @@
     // Code.gs pools_: each subject's game photos per unit, from the real public files its SUBJECTS pool names.
     await Promise.all(
       SUBJECTS.filter(X => X.pool).map(X =>
-        Promise.all(X.pool.files.map(f => real(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))))
+        Promise.all(X.pool.files.map(f => readContent(X, f, real)))
           .then(F => (S.pools[X.id] = unitPool(X, F)))
           .catch(() => {})
       )
