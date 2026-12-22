@@ -3,8 +3,9 @@
 // family) and the photo memory. docs/reviews/2026-12-22-learning-rate-test.md section 7, whose bar was committed before
 // this ran. Made-up players only; no row of the log is read, nothing is served.
 //
-//   node tools/studies/ree474/cases.js run [--low level,unit] [--players n] [--jobs n] [--record]
+//   node tools/studies/ree474/cases.js run [--low level,unit] [--families] [--players n] [--jobs n] [--record]
 //        --low: at one pair of drifts, the lowest the real run met (section 9.1; record cases-low.json)
+//        --families: the family cells alone, read again once their made-up answers were put right (section 12)
 //   node tools/studies/ree474/cases.js --check        the bar applied again to the records
 'use strict';
 const fs = require('fs'),
@@ -21,6 +22,9 @@ const ROUNDS = {
   low: {seed: 474900, file: path.join(__dirname, 'cases-low.json')}
 };
 const ROUND = process.argv.includes('--low') ? 'low' : 2;
+// Each round's family cells read again (section 12: truthOf); the first round's by the code of c481dff4 with that one fix.
+const FAMILIES = process.argv.includes('--families'),
+  again = round => ROUNDS[round].file.replace('.json', '-families.json');
 if (ROUND === 'low') M.DRIFTS.low = process.argv[process.argv.indexOf('--low') + 1].split(',').map(Number);
 const RULE = {players: 200, answers: 1500, cover: 90, points: 2, nats: 0.0002};
 const GUESS = 0.25,
@@ -48,10 +52,10 @@ const CASES = {
   memory: {s: 'coral', units: families(45, 0, 0), obs: 60},
   'memory-heavy': {s: 'coral', units: families(45, 0, 0), obs: 10}
 };
-function cellsOf(round = ROUND) {
+function cellsOf(round = ROUND, families = FAMILIES) {
   const out = [];
   for (const name of Object.keys(CASES)) for (const drift of round === 'low' ? ['low'] : ['today', 'none']) for (const kind of ['flat', 'own']) out.push({name, drift, kind});
-  return out.map((c, i) => ({...c, seed: ROUNDS[round].seed + i}));
+  return out.map((c, i) => ({...c, seed: ROUNDS[round].seed + i})).filter(c => !families || CASES[c.name].units.some(u => u.from >= 0));
 }
 
 // Every covariance kept: the level, the rate, each unit, each memory met. The question is read as core.js reads it (the
@@ -137,6 +141,10 @@ function app(K, rate, [qa, qu], cov) {
   };
 }
 
+// What a player's unit u adds to their level in the made-up answers, d their units' deviations and n their answers on each:
+// its own, and its family's once that family was asked, as core.js stateParts and the full filter read a question. The first
+// records had the family's from the species' first question (section 12).
+const truthOf = (K, d, n, u) => d[u] + (K.units[u].from >= 0 && n[K.units[u].from] ? d[K.units[u].from] : 0);
 function player(cell, R, answers = RULE.answers) {
   const K = CASES[cell.name],
     S = M.SUBJECTS[K.s],
@@ -178,7 +186,7 @@ function player(cell, R, answers = RULE.answers) {
       x = (was ? was[0] * f : 0) + MEM[0] * Math.sqrt(1 - f * f) * normal(R);
       mem.set(o, [x, i - 1]);
     }
-    const ok = R() < GUESS + (1 - GUESS) * sig(a + d[u] + (from >= 0 ? d[from] : 0) + r * L + x - b) ? 1 : 0;
+    const ok = R() < GUESS + (1 - GUESS) * sig(a + truthOf(K, d, n, u) + r * L + x - b) ? 1 : 0;
     for (const [k, f] of Object.entries(up)) {
       const e = f.step(u, L, b, ok, o, i - 1);
       got[k].loss -= Math.log(ok ? e : 1 - e) / answers;
@@ -231,24 +239,24 @@ function shortOf(g) {
   if (g.gain.short[2] < -RULE.nats) out.push('the gain');
   return out;
 }
-function check(round = ROUND) {
-  const J = JSON.parse(fs.readFileSync(ROUNDS[round].file, 'utf8')),
+function check(round = ROUND, families = false) {
+  const J = JSON.parse(fs.readFileSync(families ? again(round) : ROUNDS[round].file, 'utf8')),
     bad = [];
   if (JSON.stringify(J.rule) !== JSON.stringify(RULE)) bad.push("the record's rule is not the tool's");
-  if (JSON.stringify(J.cells.map(({got, short, ...c}) => c)) !== JSON.stringify(cellsOf(round))) bad.push("the record's cells are not the tool's");
+  if (JSON.stringify(J.cells.map(({got, short, ...c}) => c)) !== JSON.stringify(cellsOf(round, families))) bad.push("the record's cells are not the tool's");
   if (J.cells.some(c => JSON.stringify(shortOf(c.got)) !== JSON.stringify(c.short))) bad.push('the bar applied again reads otherwise');
   return bad;
 }
 
 if (require.main !== module) {
-  module.exports = {CASES, RULE, cellsOf, full, app, player, shortOf, check, ROUNDS};
+  module.exports = {CASES, RULE, cellsOf, full, app, player, truthOf, shortOf, check, again, ROUNDS};
   return;
 }
 const argv = process.argv.slice(2),
   opt = k => (argv.includes(k) ? argv[argv.indexOf(k) + 1] : null),
   N = Number(opt('--players') || RULE.players);
 if (argv[0] === '--check') {
-  const bad = Object.keys(ROUNDS).filter(r => fs.existsSync(ROUNDS[r].file)).flatMap(r => check(r));
+  const bad = Object.keys(ROUNDS).flatMap(r => [...(fs.existsSync(ROUNDS[r].file) ? check(r) : []), ...(fs.existsSync(again(r)) ? check(r, true) : [])]);
   console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
@@ -261,7 +269,7 @@ if (argv[0] === '--check') {
   const cells = cellsOf(),
     jobs = Math.max(1, Number(opt('--jobs') || 1)),
     t0 = Date.now();
-  M.spread(__filename, cells, jobs, ['--players', String(N), ...(ROUND === 'low' ? ['--low', M.DRIFTS.low.join(',')] : [])]).then(why => {
+  M.spread(__filename, cells, jobs, ['--players', String(N), ...(ROUND === 'low' ? ['--low', M.DRIFTS.low.join(',')] : []), ...(FAMILIES ? ['--families'] : [])]).then(why => {
     if (why) {
       console.log(why);
       process.exit(1);
@@ -277,11 +285,11 @@ if (argv[0] === '--check') {
     });
     console.log(`\n${cells.filter(c => c.short.length).length} of ${cells.length} cells clearly short; ${N} players a cell, ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
     if (argv.includes('--record') && N === RULE.players) {
-      fs.writeFileSync(ROUNDS[ROUND].file, JSON.stringify({rule: RULE, ...(ROUND === 'low' ? {drift: M.DRIFTS.low} : {}), cells}, null, 1) + '\n');
+      fs.writeFileSync(FAMILIES ? again(ROUND) : ROUNDS[ROUND].file, JSON.stringify({rule: RULE, ...(ROUND === 'low' ? {drift: M.DRIFTS.low} : {}), cells}, null, 1) + '\n');
       console.log('the record written');
     }
   });
 } else {
-  console.error('usage: cases.js run [--low level,unit] [--players n] [--jobs n] [--record] | --check');
+  console.error('usage: cases.js run [--low level,unit] [--families] [--players n] [--jobs n] [--record] | --check');
   process.exit(2);
 }

@@ -627,3 +627,21 @@ The raw replies, the extract, the name map, the exports, the fits and both priva
 
 The learning rate gives no reason to merge the `cov: 1` update now: the integrator's call, 2026-12-22. It can be reopened if
 a later test needs it. Nothing about activation is decided.
+
+## 12. A fault in the family cells of sections 7 to 9, and those cells read again
+
+Found by Codex on #1984. **The made-up answers of the `family` and `family-heavy` cells did not follow the model they were
+compared with.** A species' chance held its family's part from its first question, where the app (`core.js` `stateParts`)
+and the full filter read that part only once the family has been asked. In those cells 8% of the species were met before
+their family. That is 0.3% of the answers: about 4 of a player's 1,500, 2 of them past the 300th.
+
+Nothing else has the gap: `margin.js` and `repair.js` hold no families, `rehearse.js` already waits for the family's first
+question, and the memory cells have none.
+
+**A second limit, seen on the way: `family-heavy` is not harder than `family`.** Both open the same 40 units in 1,500
+answers, 14 families and their species, so they are two draws of one case. Two answers in three are on a species: more than
+section 7.2 says of `family`, which counts the 93 units, not those opened. The cells are kept as declared.
+
+The generator is put right (`cases.js` `truthOf`), and the 20 family cells of the three records are read again: same bar
+(section 7.2), same players' seeds, the engine each record ran on. The figures of sections 7.3, 8.4 and 10.2 stay as they were
+read. This was committed before the cells ran again.

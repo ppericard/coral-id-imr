@@ -88,6 +88,26 @@ for (const [name, file] of Object.entries(M.RECORDS))
 for (const [round, {file}] of Object.entries(K.ROUNDS))
   test(`the record of the cases gives its verdict again: round ${round}`, {skip: !fs.existsSync(file)}, () => assert.deepStrictEqual(K.check(round), []));
 
+for (const round of Object.keys(K.ROUNDS))
+  test(`the family cells read again give their verdicts again: round ${round}`, {skip: !fs.existsSync(K.again(round))}, () => assert.deepStrictEqual(K.check(round, true), []));
+
+test("a made-up species holds its family's part from the family's first question on, as the app reads a question", () => {
+  const C = require('../../../core.js'),
+    k = K.CASES.family,
+    kid = k.units.findIndex(u => u.from >= 0),
+    top = k.units[kid].from,
+    d = k.units.map((_, i) => 1 + i),
+    m = {c: 0, p: {root: [1, 0], unit: [1, 0]}, b: []};
+  for (const asked of [0, 3]) {
+    const n = k.units.map((_, i) => (i === top ? asked : 0)),
+      P = {[C.LEVEL]: {st: [0, 1]}, ...(asked ? {top: {ok: asked, st: [0, 1]}} : {})},
+      units = C.stateParts({M: m, keys: {}}, P, 'kid', 'top', false).length - 1; // the level apart
+    assert.strictEqual(units, asked ? 2 : 1, 'the parts the app reads');
+    assert.strictEqual(K.truthOf(k, d, n, kid), d[kid] + (units === 2 ? d[top] : 0), 'the family asked ' + asked + ' times');
+    assert.strictEqual(K.truthOf(k, d, n, top), d[top], 'a family starts from nothing');
+  }
+});
+
 test("the app's update with its covariances is the full one where the note says it is exact: no drift, units asked one at a time", {skip: M.COV ? false : M.NO_COV}, () => {
   const S = M.SUBJECTS.coral,
     c = M.cellsOf().find(x => x.s === 'coral' && x.drift === 'none' && x.kind === 'own');
