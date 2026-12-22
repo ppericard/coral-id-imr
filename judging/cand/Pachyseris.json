@@ -306,6 +306,114 @@
     "keep"
    ],
    "note": "Ridges meander rather than run parallel"
+  },
+  "pachyseris-cand-629109364": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "note": "Dim and greenish, ridges readable"
+  },
+  "pachyseris-cand-230309691": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Knobbly mound, cyan cast: submassive or massive"
+  },
+  "pachyseris-cand-230309680": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "crop": [
+    0,
+    0.1,
+    1,
+    1
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Large lumpy colony: submassive or massive"
+  },
+  "pachyseris-cand-602115847": {
+   "view": "medium",
+   "quality": 3,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Ridges over short knobs, the colony shape not in frame: submassive or not visible"
+  },
+  "pachyseris-cand-269240080": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0,
+    0.07,
+    0.96,
+    0.92
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Low lumpy colony with a thin free edge: plating or encrusting"
+  },
+  "pachyseris-cand-270765864": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "alt",
+   "crop": [
+    0,
+    0.18,
+    1,
+    1
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Thick upright fronds, from another side: foliose or submassive"
+  },
+  "pachyseris-cand-270766056": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "alt",
+   "unsure": [
+    "form"
+   ],
+   "note": "Thick upright fronds, another angle: foliose or submassive"
+  },
+  "pachyseris-cand-270766073": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Thick upright fronds: foliose or submassive"
+  },
+  "pachyseris-cand-479234994": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.18,
+    0.03,
+    0.9,
+    0.97
+   ],
+   "note": "Large plate; thin branches of other corals at the edges"
   }
  }
 }

@@ -434,6 +434,127 @@
     0.92
    ],
    "note": "Whole colony; another coral and sponges at the edges"
+  },
+  "stylophora-cand-768697012": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-605683380": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.19,
+    0,
+    0.86,
+    1
+   ],
+   "note": "Whole colony from above; small round coral at the left edge"
+  },
+  "stylophora-cand-629067067": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0,
+    0,
+    0.88,
+    1
+   ],
+   "note": "Right side of the colony from above, corallites clear, one small fish"
+  },
+  "stylophora-cand-629067005": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "crop": [
+    0,
+    0,
+    0.8,
+    1
+   ],
+   "unsure": [
+    "view"
+   ],
+   "note": "Most of the colony from above, cut on the left: Colony or Closer"
+  },
+  "stylophora-cand-629067049": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0,
+    0.17,
+    1,
+    1
+   ],
+   "note": "Colony from the side, its outline visible"
+  },
+  "stylophora-cand-629067131": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "crop": [
+    0.1,
+    0,
+    1,
+    1
+   ],
+   "note": "Closer on the branches, softer; red blur in the lower left corner"
+  },
+  "stylophora-cand-629067088": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "note": "Another part of the colony, oblique; small fish between the branches"
+  },
+  "stylophora-cand-270751774": {
+   "view": "wide",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.05,
+    0.05,
+    0.92,
+    0.95
+   ]
+  },
+  "stylophora-cand-246527530": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-246527531": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-262211018": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best"
+  },
+  "stylophora-cand-262211156": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "Closer framing that still shows most of the colony: Closer or Colony"
   }
  }
 }
