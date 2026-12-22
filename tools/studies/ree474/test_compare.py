@@ -2,11 +2,38 @@
 import math
 from importlib.util import find_spec
 import unittest
+from unittest.mock import patch
 
 import compare as C
 
 
 class Comparison(unittest.TestCase):
+    @unittest.skipUnless(find_spec('numpy') and find_spec('scipy'), 'fit needs numpy and scipy')
+    def test_incomplete_run_keeps_only_complete_players(self):
+        people = {str(i): [{}] * 100 for i in range(6)}
+        data = {'coral': people, 'fish': people}
+        # Force an expired real Q316 clock before any of the queued fits builds its design.
+        self.assertIsNone(C.evaluate(data, {'coral': [], 'fish': []}, {'study': None}, '0', 1))
+        row = dict(y=1, pred=[.6, .65, .7], fmt='k4', kind='first', nu=0)
+        result = {(k, s): [row] for k in ('study', 'drift') for s in data}
+        with patch.object(C, 'ProcessPoolExecutor') as executor:
+            submit = executor.return_value.__enter__.return_value.submit
+            submit.side_effect = [unittest.mock.Mock(result=lambda x=x: x)
+                                  for x in [result, None, result, result, result, result]]
+            record = C.compare(data)
+            submit.side_effect = [unittest.mock.Mock(result=lambda: result) for _ in people]
+            complete = C.compare(data)
+        self.assertEqual(complete['status'], 'complete')
+        self.assertEqual(complete['held_out'], 6)
+        self.assertIn('contrasts', complete['results']['study']['fish']['all'])
+        self.assertEqual((record['planned'], record['held_out']), (6, 5))
+        self.assertEqual(record['status'], C.L.CANNOT_TELL)
+        for subjects in record['results'].values():
+            for subject in subjects.values():
+                self.assertEqual(subject['all']['answers'], 5)
+                self.assertIn('loss', subject['all'])
+                self.assertNotIn('contrasts', subject['all'])
+
     def test_history(self):
         def row(i, minute, photo, observation, fit=True):
             return dict(r=i, s='s', p='a', u='u', row=[None, minute, None, None, None, None, photo],

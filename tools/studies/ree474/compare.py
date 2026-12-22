@@ -33,6 +33,7 @@ import math
 import os
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
+from functools import lru_cache
 from pathlib import Path
 from statistics import mean
 import sys
@@ -41,6 +42,8 @@ import time
 import learnfit
 
 L = learnfit.levelfit()
+# Loading the estimator by path creates a new Deadline class. Keep the same one within each worker.
+q316 = lru_cache(maxsize=1)(L.q316)
 HERE = Path(__file__).resolve().parent
 ARMS = ('control', 'shared', 'subject')
 PAIRS = ((0, 1), (0, 2), (1, 2))
@@ -116,8 +119,10 @@ def fit(train, subjects, levels, arm, deadline=None):
     L.FIXED, L.fixed_vals, L.factor = cols, fixed, factor
     L.weight = lambda name: old[3](name.split('/')[-1])
     try:
-        estimator = L.q316()
-        model = L.fit_sd(estimator, L.build(train, names), estimator.Clock(deadline))
+        estimator = q316()
+        clock = estimator.Clock(deadline)
+        clock.check()
+        model = L.fit_sd(estimator, L.build(train, names), clock)
     finally:
         L.FIXED, L.fixed_vals, L.factor, L.weight = old
     out = {}
@@ -178,8 +183,8 @@ def summary(streams, take, primary=False):
     return ans
 
 
-def report(streams):
-    out = {'all': summary(streams, lambda r: True, True)}
+def report(streams, complete):
+    out = {'all': summary(streams, lambda r: True, complete)}
     for k in ('first', 'fresh', 'repeat', 'unknown'):
         out[k] = summary(streams, lambda r: r['kind'] == k)
     out['fresh20'] = summary(streams, lambda r: r['kind'] == 'fresh' and r['nu'] >= 20)
@@ -191,6 +196,15 @@ def report(streams):
 
 
 def evaluate(data, levels, checks, person, deadline):
+    # A partial player would unpair the arms. Catch the dynamic exception before it crosses processes.
+    try:
+        q316().Clock(deadline).check()
+        return evaluate_fold(data, levels, checks, person, deadline)
+    except q316().Deadline:
+        return None
+
+
+def evaluate_fold(data, levels, checks, person, deadline):
     active = [s for s in sorted(data) if person in players(data[s])]
     train = training(data, person)
     shared = fit(train, sorted(data), levels, 'shared', deadline)
@@ -223,15 +237,24 @@ def compare(data):
     results = {k: defaultdict(list) for k in checks}
     tests = sorted(set().union(*(players(by) for by in data.values())))
     start = time.monotonic()
-    deadline = L.q316().Clock().end
+    deadline = q316().Clock().end
+    finished = 0
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
         jobs = [pool.submit(evaluate, data, levels, checks, p, deadline) for p in tests]
-        for i, job in enumerate(jobs):
-            for (key, s), seq in job.result().items():
+        for job in jobs:
+            fold = job.result()
+            if fold is None:
+                continue
+            finished += 1
+            for (key, s), seq in fold.items():
                 results[key][s].append(seq)
-            print('fold', i + 1, '/', len(tests), 'elapsed', round(time.monotonic() - start, 1), flush=True)
-    return dict(counts=counts, held_out=len(tests), drift=drift, arms=ARMS,
-                results={k: {s: report(v) for s, v in streams.items()} for k, streams in results.items()})
+            print('fold', finished, '/', len(tests), 'elapsed', round(time.monotonic() - start, 1), flush=True)
+    complete = finished == len(tests)
+    if not complete:
+        print('Stopped at the clock.', L.CANNOT_TELL, flush=True)
+    return dict(counts=counts, planned=len(tests), held_out=finished, drift=drift, arms=ARMS,
+                status='complete' if complete else L.CANNOT_TELL,
+                results={k: {s: report(v, complete) for s, v in streams.items()} for k, streams in results.items()})
 
 
 if __name__ == '__main__':

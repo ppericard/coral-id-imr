@@ -15,6 +15,10 @@ inputs and output outside the checkout. The last command uses made-up histories 
     python3 tools/studies/ree474/compare.py <export-ob.json> <new-report.json>
     python3 tools/studies/ree474/test_compare.py
 
+If the 40-minute limit interrupts a fit, the report keeps the aggregates for fully evaluated players
+only. Compare `held_out` with `planned`. An incomplete run reports `the measure cannot tell` and omits
+the statistical contrasts for every subject.
+
 Each subject needs five players with at least 100 answers apiece. Hold out a person across all subjects
 at once. Compare no growth, a shared starting mean and spread, and a separate pair per subject. Both
 growth models update each player's own rate within each subject. See [compare.py](compare.py) for
