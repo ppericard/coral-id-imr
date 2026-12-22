@@ -3604,3 +3604,16 @@ his remarks that answer no question are left out (the report keeps them).
 - **~17:22, project records (REE-539).** «Linear est LE service interne au coeur de mon projet. S'il y a bien
   un endroit où on doit pouvoir écrire tous les détails c'est dans Linear». Keep the evidence needed to resume
   project work on its Linear issue. Applied: Linear REE-536 and REE-539.
+
+## 2026-12-22
+
+- **~06:59, Q466, learning rates by subject (REE-474).** «avoir un terme d'apprentissage par matière, ça me
+  semble juste» and «comparer les trois modes, les trois modèles sur les données historiques». Use one mechanism
+  with a starting mean and spread per subject and a personal rate within each subject. Compare with shared
+  starting parameters and no growth on real histories. Activation and the fallback for sparse subjects remain open.
+  Applied: [learning term design](reviews/2026-12-14-learning-term-design.md) and
+  [REE-474](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4).
+- **~11:00, integration and handover (REE-539).** «Je t'autorise à publier sur le GitHub de Reef ID les
+  développements, tests et documents du projet, à ouvrir et fusionner les PR conformément aux règles du projet,
+  et à déposer les études, le code et les fichiers de passation dans mon Drive Reef_ID.» The merge checks and
+  data rules still apply. Applied: Linear REE-539 and the REE-474 and REE-256 handover.
