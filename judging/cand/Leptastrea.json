@@ -17,6 +17,81 @@
     "keep"
    ],
    "note": "Evenly spaced round corallites"
+  },
+  "leptastrea-cand-773104705": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0.16,
+    0.12,
+    0.8,
+    0.92
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Whole colony, tentacles out; a large lobe of another coral at the upper left, one more at the top"
+  },
+  "leptastrea-cand-773104676": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0,
+    0.12,
+    0.85,
+    1
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Tentacles out, sediment patches; another coral cut by the top edge, bright and sharp"
+  },
+  "leptastrea-cand-773104671": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Tentacles out over the corallites; dark upper-left corner"
+  },
+  "leptastrea-cand-771850117": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "note": "Whole colony on rock, alone in the frame; tentacles out"
+  },
+  "leptastrea-cand-771850133": {
+   "view": "macro",
+   "quality": 2,
+   "form": "E",
+   "keep": "alt",
+   "crop": [
+    0,
+    0,
+    1,
+    0.85
+   ],
+   "unsure": [
+    "view"
+   ],
+   "note": "About 60 corallites and the colony edge, between Closer and Corallites; tentacles out"
+  },
+  "leptastrea-cand-771850143": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0,
+    1,
+    0.9
+   ],
+   "note": "Closest view, tentacles out; rock at the left, softer toward the top"
   }
  }
 }
