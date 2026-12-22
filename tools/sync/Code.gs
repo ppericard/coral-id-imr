@@ -10678,9 +10678,6 @@ const CORE_ = (function () { const module = {exports: {}};
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
-      // What the state's parts share (co: ability.js stateStepCov) holds between the parts of one device; joined records
-      // may come from two, so none is kept, until the next replay.
-      delete out.co;
       // The photo memory's parts (sm, the global level's: ability.js stateMem), one per observation: the device that
       // played keeps its own, and an observation only the other device met keeps the other's, so neither device's
       // meetings are lost.
@@ -10965,7 +10962,6 @@ const CORE_ = (function () { const module = {exports: {}};
       // The photo memory's parts (sm) are the same person's meetings with each observation: the union, the account that
       // answered more winning on one both met.
       ['st', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
-      delete o.co; // what the parts share (stateStepCov): never across two accounts' records, as in mergeProgress
       const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
       if (Object.keys(sm).length) o.sm = sm;
       else delete o.sm;
@@ -14213,7 +14209,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // pooled rate, read and never moved.
   // The model M of a subject is data: {v: its version, c: the root's pooled mean, p: {root: [spread, noise], unit:
   // [spread, noise], photo: [spread, rate] the photo memory, when the model has one, rate: [mean, spread] the learning
-  // rate, when it has one}, cov: 1 when its parts keep what they share (stateCov),
+  // rate, when it has one},
   // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
   // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
   // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
@@ -14225,9 +14221,9 @@ const CORE_ = (function () { const module = {exports: {}};
   // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
-  // The parts of a model with a learning rate, or with covariances, are kept to 8 decimals (stateStep rd, stateStepCov).
-  // At 4, a step that takes less than 0.00005 off a variance takes nothing: a rate's variance (0.012 at a spread of 0.11)
-  // would hardly fall, and with no noise a level's would stop near 0.022, about ±50 points, however many answers follow.
+  // The parts of a model with a learning rate are kept to 8 decimals (stateStep rd). At 4, a step that takes less than
+  // 0.00005 off a variance takes nothing: a rate's variance (0.012 at a spread of 0.11) would hardly fall, and with no
+  // noise a level's would stop near 0.022, about ±50 points, however many answers follow.
   const r8 = x => Math.round(x * 1e8) / 1e8;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
   // The state's parts taken out of a player's records (st on every record; sm, sc, sv, tp, zh, lr on the global level's):
@@ -14239,12 +14235,9 @@ const CORE_ = (function () { const module = {exports: {}};
       const x = P[n];
       if (!isObj(x)) return;
       delete x.st;
-      delete x.co;
       if (n === LEVEL) ['sm', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => delete x[k]);
     });
   }
-  // The covariances alone taken out (co, on every record that holds one: stateStepCov).
-  const stateUncov = P => Object.keys(P || {}).forEach(n => isObj(P[n]) && delete P[n].co);
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
   // The log of 1 + the player's answers on n before this one (counted: 1 when the counts already hold it).
   const stateLogN = (P, n, counted = 0) => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted));
@@ -14483,16 +14476,14 @@ const CORE_ = (function () { const module = {exports: {}};
     const M = st.M,
       at = (o, k, x0) => (Array.isArray(o[k]) ? o[k] : make ? (o[k] = x0) : x0),
       rec = n => (make ? (P[n] = P[n] || {}) : P[n] || {}),
-      // cov: a model that keeps covariances (stateCov) names the parts that have one, sixth
-      cov = stateCov(M),
-      own = (n, x0, q) => [at(rec(n), 'st', x0), 1, q || 0, false, ...(cov ? [undefined, n] : [])],
+      own = (n, x0, q) => [at(rec(n), 'st', x0), 1, q || 0, false],
       unit = () => [0, M.p.unit[0] * M.p.unit[0]],
       before = n => stateLogN(P, n, counted),
       parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])],
       rate = stateRate(M, P[LEVEL], make);
     if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, unit(), M.p.unit[1]));
     parts.push(own(t, unit(), M.p.unit[1]));
-    if (rate) parts.push([rate, before(t), 0, !M.p.rate[1], ...(cov ? [undefined, ST_RATE] : [])]);
+    if (rate) parts.push([rate, before(t), 0, !M.p.rate[1]]);
     const ph = Array.isArray(M.p.photo) ? stateMemKeys(st.ph) : [];
     if (ph.length) {
       const G = P[LEVEL] || {},
@@ -14625,18 +14616,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // rd: how the parts are rounded when kept (4 decimals; 8 under a model with a learning rate, r8).
   const ST_HUBER = 1.345;
   const ST_VMIN = 1e-4;
-  // The surprise gr and the information h of an answer whose parts sum to m. V: read at the chance averaged over the sum's
-  // uncertainty V, the one stateChance predicts, instead of at the sum's mean (stateStepCov); 0: at the mean.
-  function stateBits(m, ok, g, R, w, V = 0) {
-    const k = 1 / Math.sqrt(1 + ST_LN * V),
-      s = sigm(k * m),
-      p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
-      d1 = k * (1 - g) * R * s * (1 - s);
-    return {gr: (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)), h: (w * (d1 * d1)) / (p * (1 - p))};
-  }
   function stateStep(parts, ok, g, R = 1, w = 1, obs, rd = r4) {
     const {m, V} = stateEta(parts),
-      {gr, h} = stateBits(m, ok, g, R, w),
+      s = sigm(m),
+      p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
+      d1 = (1 - g) * R * s * (1 - s),
+      gr = (w * (((ok ? 1 : 0) - p) * d1)) / (p * (1 - p)),
+      h = (w * (d1 * d1)) / (p * (1 - p)),
       den = 1 + V * h,
       O = Array.isArray(obs) ? obs : [];
     if (!O.length) {
@@ -14705,91 +14691,6 @@ const CORE_ = (function () { const module = {exports: {}};
       });
     }
     return {e: stateChance(m, V, g, R), m, V, o: so.map(x => [x.pr, x.S])};
-  }
-  // The covariances a model may keep (M.cov: 1; REE-474, docs/reviews/2026-12-22-learning-rate-test.md sections 6 and 7; no
-  // served model asks for them, and serving them is not decided). An answer reads the level and a unit together, so the
-  // two pull against each other: what one gains the other may owe. The update above forgets it, and the level then reads
-  // surer than it is while few units are open. Kept, as co on the records:
-  //   the global level's [covariance of the level and the rate]; each unit's [with the level, with the rate].
-  // Two units share only what both share with the level and the rate, so their covariance is read from those and not kept:
-  // exact for units asked one at a time under a level with no noise. Not kept, taken as none: what a unit and the unit it
-  // starts from owe each other beyond that, the photo memory's with anything, the pooled side's with the player's. One
-  // answer then moves every unit the player has answered, not only the one asked. A model whose response time or
-  // enlarging mark is linked to the ability (stateLink) keeps none: that joint update is the one above.
-  const ST_RATE = '~lr';
-  const stateCov = M => M.cov === 1 && !(isObj(M.t) && ['R', 'W', 'X', 'E', 'EX'].some(id => stateLink(M.t, id)));
-  const stateCo = (P, n) => (Array.isArray((P[n] || {}).co) ? P[n].co : [0, 0]);
-  // The parts of eta of a question under such a model, with what they share: {m, V: the variance of their sum, ha, hr: the
-  // covariance of that sum with the level and with the rate, hu: with each unit asked, of(n): with a unit not asked}.
-  function stateShared(P, parts) {
-    const {m, V: V0} = stateEta(parts),
-      level = parts.find(x => x[5] === LEVEL),
-      rate = parts.find(x => x[5] === ST_RATE),
-      units = parts.filter(x => x[5] !== undefined && x !== level && x !== rate),
-      A = level[0][1] + level[2],
-      L = rate ? rate[1] : 0,
-      B = rate ? rate[0][1] : 0,
-      c = B > 0 ? stateCo(P, LEVEL)[0] : 0,
-      det = A * B - c * c,
-      both = B > 0 && det > 1e-9 * A * B,
-      co = units.map(x => stateCo(P, x[5])),
-      sa = co.reduce((t, x) => t + x[0], 0),
-      sr = co.reduce((t, x) => t + x[1], 0),
-      // what a unit shares with a sum of units, through the level and the rate
-      via = ([a, r], [u, v]) => (both ? (a * (B * u - c * v) + r * (A * v - c * u)) / det : (a * u) / A),
-      of = x => x[0] + L * x[1] + via(x, [sa, sr]),
-      hu = units.map((x, i) => x[0][1] + x[2] + of(co[i]) - via(co[i], co[i]));
-    let V = V0 + 2 * (L * c + sa + L * sr);
-    units.forEach((x, i) => (V += via(co[i], [sa, sr]) - via(co[i], co[i])));
-    return {m, V, level, rate, units, co, c, ha: A + L * c + sa, hr: c + L * B + sr, hu, of: n => of(stateCo(P, n))};
-  }
-  // The sum m and the uncertainty V of a question's parts under model M: stateEta's, with what they share when M keeps it.
-  const stateSum = (M, P, parts) => (stateCov(M) ? stateShared(P, parts) : stateEta(parts));
-  // One answer under such a model, on the records P its parts come from. The surprise gr and the information h are those of
-  // the chance the state predicts, averaged over the parts' uncertainty (the note's section 8.1): a part whose covariance
-  // with the sum is k moves by k gr and loses k^2 h of its variance. No damping by 1 + V h: the average holds it already.
-  // At V = 0 it is stateStep's. The time block's parts, on their own observations, take stateStep's.
-  function stateStepCov(P, parts, ok, g, R = 1, w = 1, obs) {
-    const eta = parts.filter(x => x[5] !== undefined || x[1]),
-      S = stateShared(P, eta),
-      {gr, h} = stateBits(S.m, ok, g, R, w, S.V),
-      up = (x, k) => (x[0] = r8(x[0] + k * gr)),
-      // the units not asked, read before anything moves
-      others = Object.keys(P)
-        .filter(n => n !== LEVEL && Array.isArray((P[n] || {}).co) && Array.isArray(P[n].st) && !S.units.some(x => x[5] === n))
-        .map(n => [P[n].st, 0, P[n].co, S.of(n), n]),
-      share = (co, k) => [r8(co[0] - k * S.ha * h), S.rate && !S.rate[3] ? r8(co[1] - k * S.hr * h) : 0];
-    [...S.units.map((x, i) => [x[0], x[2], S.co[i], S.hu[i], x[5]]), ...others].forEach(([x, q, co, k, n]) => {
-      up(x, k);
-      x[1] = r8(x[1] + q - k * k * h);
-      P[n].co = share(co, k);
-    });
-    eta.forEach(x => {
-      if (x[3] || x[5] !== undefined) return;
-      const v = x[0][1] + x[2];
-      up(x[0], x[1] * v);
-      x[0][1] = r8(v - x[1] * x[1] * v * v * h);
-    });
-    if (S.rate && !S.rate[3]) {
-      up(S.rate[0], S.hr);
-      S.rate[0][1] = r8(S.rate[0][1] - S.hr * S.hr * h);
-    }
-    up(S.level[0], S.ha);
-    S.level[0][1] = r8(S.level[0][1] + S.level[2] - S.ha * S.ha * h);
-    P[LEVEL].co = [S.rate && !S.rate[3] ? r8(S.c - S.ha * S.hr * h) : 0];
-    const O =
-      Array.isArray(obs) && obs.length
-        ? stateStep(
-            parts.filter(x => !eta.includes(x)),
-            ok,
-            g,
-            R,
-            w,
-            obs,
-            r8
-          ).o
-        : undefined;
-    return {e: stateChance(S.m, S.V, g, R), m: S.m, V: S.V, ...(O ? {o: O} : {})};
   }
   // M = W^1/2 (I + W^1/2 B W^1/2)^-1 W^1/2 for the informations H (W = diag H): the matrix inside is symmetric and
   // positive definite, so Gauss-Jordan needs no pivoting.
@@ -14903,12 +14804,15 @@ const CORE_ = (function () { const module = {exports: {}};
       gk = isFinite(q.k) ? stateGuess(M, q.t, q.chs, (q.st.keys || {}).fmt) : null;
     G.sc = stateSc(M);
     if (typeof M.v === 'string' && M.v) G.sv = M.v;
-    const cov = stateCov(M),
-      parts = stateParts(q.st, P, q.t, q.from, true, 1, obs),
-      args = [!!q.ok, !isFinite(q.k) ? 0 : gk !== null ? gk : 1 / q.k, typeof q.R === 'number' ? q.R : 1, w, obs];
-    // a record scored by a model that keeps no covariance keeps none
-    if (!cov && Array.isArray(G.co)) stateUncov(P);
-    const res = cov ? stateStepCov(P, parts, ...args) : stateStep(parts, ...args, rate ? r8 : r4);
+    const res = stateStep(
+      stateParts(q.st, P, q.t, q.from, true, 1, obs),
+      !!q.ok,
+      !isFinite(q.k) ? 0 : gk !== null ? gk : 1 / q.k,
+      typeof q.R === 'number' ? q.R : 1,
+      w,
+      obs,
+      rate ? r8 : r4
+    );
     G.th = stateAb(P, LEVEL);
     s.th = stateAb(P, q.t, q.from);
     s.lt = G.th;
@@ -14922,7 +14826,7 @@ const CORE_ = (function () { const module = {exports: {}};
   // from the unit it starts from, k its plausible choices (Infinity typed), chs the units its alternatives stand for, R
   // the recall.
   function statePredict(P, st, t, from, k, chs, R = 1) {
-    const {m, V} = stateSum(st.M, P, stateParts(st, P, t, from, false)),
+    const {m, V} = stateEta(stateParts(st, P, t, from, false)),
       gk = isFinite(k) ? stateGuess(st.M, t, chs, (st.keys || {}).fmt) : null;
     return {e: stateChance(m, V, !isFinite(k) ? 0 : gk !== null ? gk : 1 / k, R), V};
   }
@@ -14955,7 +14859,7 @@ const CORE_ = (function () { const module = {exports: {}};
     const targets = ts.map(x => named(x.st, x.t, x.from));
     const offers = qs.map(q => {
       const R = typeof q.R === 'number' ? q.R : 1,
-        {m, V} = stateSum(q.st.M, P, stateParts(q.st, P, q.t, q.from, false)),
+        {m, V} = stateEta(stateParts(q.st, P, q.t, q.from, false)),
         // the guess part as statePredict reads it: the chance with no recall
         g = statePredict(P, q.st, q.t, q.from, q.k, q.chs, 0).e,
         s = sigm(m),
@@ -16733,35 +16637,13 @@ const CORE_ = (function () { const module = {exports: {}};
   // never decides the exam (mxKeeps, lm).
   // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
   // model's version (sc, sv), the pace, the enlarging habit and the learning rate (tp, zh, lr), and a unit's part (st,
-  // REPLAYED), with what the parts share under a model that keeps it (co, on both); a replay under the Elo has none, so a
-  // device that adopts it drops its own.
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh', 'lr', 'co'];
+  // REPLAYED); a replay under the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh', 'lr'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js
   // answer clears a group at a right answer on it (model.js varRight).
-  const REPLAYED = [
-    'pg',
-    'dp',
-    'ds',
-    'ok',
-    'ko',
-    'ty',
-    'h',
-    'ps',
-    'off',
-    'conf',
-    'fo',
-    'fc',
-    'th',
-    'lt',
-    'vr',
-    'streak',
-    'vl',
-    'bx',
-    'st',
-    'co'
-  ];
+  const REPLAYED = ['pg', 'dp', 'ds', 'ok', 'ko', 'ty', 'h', 'ps', 'off', 'conf', 'fo', 'fc', 'th', 'lt', 'vr', 'streak', 'vl', 'bx', 'st'];
   function replayedOf(rep, saved, rv) {
     const S = isObj(saved) ? saved : {},
       R = (rep && rep.P) || {},
@@ -17652,8 +17534,6 @@ const CORE_ = (function () { const module = {exports: {}};
     stateValue,
     stateFall,
     stateStep,
-    stateStepCov,
-    stateBits,
     stateObs,
     stateLink,
     ST_LN,

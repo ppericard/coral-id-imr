@@ -117,8 +117,6 @@
     stateValue,
     stateFall,
     stateStep,
-    stateStepCov,
-    stateBits,
     stateObs,
     stateLink,
     ST_LN,
