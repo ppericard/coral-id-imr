@@ -108,4 +108,17 @@ test('the outcomes: both conditions for "helps"; a better control under live is 
   assert.ok(T.lowPair([0.00006, 0.0002]) && T.lowPair([0.000125, 0.0001]) && !T.lowPair([0.000125, 0.000206]));
 });
 
-test('the record gives its figures and its words again', {skip: !require('fs').existsSync(T.RECORD)}, () => assert.deepStrictEqual(T.check(), []));
+for (const [name, file] of [
+  ['the record', T.RECORD],
+  ["the first run's", T.FIRST]
+])
+  test(`${name} gives its figures and its words again`, {skip: !require('fs').existsSync(file)}, () => assert.deepStrictEqual(T.check(file), []));
+
+test('the corals keep their growth forms in the computed guess, as the served model has them', () => {
+  const rows = made(0.03),
+    u = T.contexts(rows, {}).coral.u,
+    served = new Function(require('fs').readFileSync(path.join(REPO, 'tools/sync/src/staterefit.gs'), 'utf8').replace('\nconst STATE_REFIT_ = ', '\nreturn '))().coral.gs.u;
+  const known = Object.keys(u).filter(n => served['coral:genus:' + n]);
+  assert.ok(known.length > 5);
+  known.forEach(n => assert.deepStrictEqual([...u[n][1]].sort(), [...served['coral:genus:' + n][1]].sort(), n));
+});

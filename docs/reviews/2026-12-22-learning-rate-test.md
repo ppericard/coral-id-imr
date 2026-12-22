@@ -512,3 +512,28 @@ fails, or cannot tell (section 3.4), the work stops.
 - **Two things the rehearsal said.** The fit finds a planted mean rate without bias, but loosely: 0.05 to 0.19 for 0.12 over
   12 made-up fish logs. And the search can choose no drift at all when the made-up players have none, so section 9.1's low
   pair can happen.
+
+## 10. The runs on the real log
+
+### 10.1 The first run, and the fault that has it repeated
+
+Read on 2026-12-22, 18:24 Manila: rows 2 to 16,383, the tab's last. 16,382 rows, 117 of devices never signed in and 16
+surprise photos dropped; 17 players. **No row is newer than Q466's comparison**, so section 4.4's later rows are none.
+
+The first run gave **not shown** for both subjects [measured: `results-rate-first.json`]:
+
+| | Corals, 13 judged players | Fish, 12 judged players |
+| --- | --- | --- |
+| `shared` over `control` | +0.00110, corrected p 0.31 | +0.00103, corrected p 0.073 |
+| `subject` over `control` | +0.00092, corrected p 0.31 | +0.00085, corrected p 0.073 |
+
+**A fault in a tool, found by comparing the `live` arm with the refit's own figures.** The fish agree (0.40197 against
+0.40198). The corals did not: 0.46445 against 0.45673. `../ree395/rewrite-pr7/replay.js` `subjectDescriptors` looked up a
+coral's growth forms by its bare name, where the rated world's units carry the scheme's ids since #1941 (REE-256). Every
+coral lost its forms without an error, so the computed guess was fitted without them, in the four arms alike. The corals
+were not the live build section 4.2 declares.
+
+Corrected, the `live` arm alone reads 0.45810. No growth arm was looked at under the correction before this was written.
+**The replays are run again on the same fits** (section 4.7: a run is repeated only for a fault in the tools, named here).
+No rule, arm, subset or bar changes. The guess enters neither the fits nor the search of the drifts and the memory, and the
+fish carry none: their figures must come out the same to the last digit, which checks the repeat.

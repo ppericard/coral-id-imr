@@ -18,7 +18,9 @@ const RF = require('../ree395/refit/refit.js'),
   T6 = require('../ree395/rewrite-pr6/replay.js'),
   SRV = require('../ree395/switchon/served.js'),
   M = require('./margin.js');
-const RECORD = path.join(__dirname, 'results-rate.json');
+// The first run's record is kept as it was read: its corals had lost their growth forms (the note's section 10.1).
+const RECORD = path.join(__dirname, 'results-rate.json'),
+  FIRST = path.join(__dirname, 'results-rate-first.json');
 const RULE = {
   alpha: 0.05,
   min_judged: 100,
@@ -365,7 +367,7 @@ function check(file = RECORD) {
 }
 
 if (require.main !== module) {
-  module.exports = {RULE, ALL, GROWTH, contexts, numbersOf, foldOf, withRate, forecasts, readingOf, outcomeOf, holm, contrast, lowPair, check, RECORD, WORDS};
+  module.exports = {RULE, ALL, GROWTH, contexts, numbersOf, foldOf, withRate, forecasts, readingOf, outcomeOf, holm, contrast, lowPair, check, RECORD, FIRST, WORDS};
   return;
 }
 const argv = process.argv.slice(2),
@@ -373,8 +375,8 @@ const argv = process.argv.slice(2),
   inside = f => !path.relative(REPO, path.resolve(f)).startsWith('..'),
   read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 if (argv[0] === '--check') {
-  const bad = check();
-  console.log(bad.length ? bad.join('\n') : 'results-rate.json: OK');
+  const bad = [RECORD, FIRST].filter(f => fs.existsSync(f)).flatMap(f => check(f));
+  console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
   // a worker: the players given by their place, one line of JSON each as it ends
