@@ -3,7 +3,8 @@
 // family) and the photo memory. docs/reviews/2026-12-22-learning-rate-test.md section 7, whose bar was committed before
 // this ran. Made-up players only; no row of the log is read, nothing is served.
 //
-//   node tools/studies/ree474/cases.js run [--players n] [--jobs n] [--record]
+//   node tools/studies/ree474/cases.js run [--low level,unit] [--players n] [--jobs n] [--record]
+//        --low: at one pair of drifts, the lowest the real run met (section 9.1; record cases-low.json)
 //   node tools/studies/ree474/cases.js --check        the bar applied again to the records
 'use strict';
 const fs = require('fs'),
@@ -14,8 +15,13 @@ const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
 // The first round (cases.json) ran the step of commit c481dff4, read at the parts' mean; the second (section 8.3) the
 // corrected one, which both filters take now. Each round has its own seeds.
-const ROUNDS = {1: {seed: 474700, file: path.join(__dirname, 'cases.json')}, 2: {seed: 474800, file: path.join(__dirname, 'cases-2.json')}};
-const ROUND = 2;
+const ROUNDS = {
+  1: {seed: 474700, file: path.join(__dirname, 'cases.json')},
+  2: {seed: 474800, file: path.join(__dirname, 'cases-2.json')},
+  low: {seed: 474900, file: path.join(__dirname, 'cases-low.json')}
+};
+const ROUND = process.argv.includes('--low') ? 'low' : 2;
+if (ROUND === 'low') M.DRIFTS.low = process.argv[process.argv.indexOf('--low') + 1].split(',').map(Number);
 const RULE = {players: 200, answers: 1500, cover: 90, points: 2, nats: 0.0002};
 const GUESS = 0.25,
   Z = 1.96;
@@ -44,7 +50,7 @@ const CASES = {
 };
 function cellsOf(round = ROUND) {
   const out = [];
-  for (const name of Object.keys(CASES)) for (const drift of ['today', 'none']) for (const kind of ['flat', 'own']) out.push({name, drift, kind});
+  for (const name of Object.keys(CASES)) for (const drift of round === 'low' ? ['low'] : ['today', 'none']) for (const kind of ['flat', 'own']) out.push({name, drift, kind});
   return out.map((c, i) => ({...c, seed: ROUNDS[round].seed + i}));
 }
 
@@ -251,7 +257,7 @@ if (argv[0] === '--check') {
   const cells = cellsOf(),
     jobs = Math.max(1, Number(opt('--jobs') || 1)),
     t0 = Date.now();
-  M.spread(__filename, cells, jobs, ['--players', String(N)]).then(why => {
+  M.spread(__filename, cells, jobs, ['--players', String(N), ...(ROUND === 'low' ? ['--low', M.DRIFTS.low.join(',')] : [])]).then(why => {
     if (why) {
       console.log(why);
       process.exit(1);
@@ -267,11 +273,11 @@ if (argv[0] === '--check') {
     });
     console.log(`\n${cells.filter(c => c.short.length).length} of ${cells.length} cells clearly short; ${N} players a cell, ${((Date.now() - t0) / 60e3).toFixed(1)} min`);
     if (argv.includes('--record') && N === RULE.players) {
-      fs.writeFileSync(ROUNDS[ROUND].file, JSON.stringify({rule: RULE, cells}, null, 1) + '\n');
+      fs.writeFileSync(ROUNDS[ROUND].file, JSON.stringify({rule: RULE, ...(ROUND === 'low' ? {drift: M.DRIFTS.low} : {}), cells}, null, 1) + '\n');
       console.log('the record written');
     }
   });
 } else {
-  console.error('usage: cases.js run [--players n] [--jobs n] [--record] | --check');
+  console.error('usage: cases.js run [--low level,unit] [--players n] [--jobs n] [--record] | --check');
   process.exit(2);
 }
