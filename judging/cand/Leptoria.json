@@ -339,6 +339,73 @@
     "keep"
    ],
    "note": "Wide valleys"
+  },
+  "leptoria-cand-768696923": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "leptoria-cand-269008196": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.08,
+    0.88,
+    0.86
+   ]
+  },
+  "leptoria-cand-150453347": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "Lumpy surface filling the frame, only the right edge visible: Colony or Closer"
+  },
+  "leptoria-cand-343940757": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best"
+  },
+  "leptoria-cand-343940760": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "alt",
+   "note": "Another part of the colony, deep folds"
+  },
+  "leptoria-cand-343940765": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0,
+    0,
+    0.85,
+    1
+   ],
+   "note": "Whole colony; a diver at the right edge"
+  },
+  "leptoria-cand-492168114": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0.17,
+    0.65,
+    0.88
+   ],
+   "note": "Whole lobed colony; a dark fish at its lower left"
   }
  }
 }

@@ -318,6 +318,31 @@
    "quality": 2,
    "form": "F",
    "keep": "best"
+  },
+  "pavona-cand-420729453": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0.03,
+    0.95,
+    0.87
+   ],
+   "note": "Uneven light: upper plates burnt out, lower ones dark"
+  },
+  "pavona-cand-270750558": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.13,
+    0.12,
+    0.87,
+    0.9
+   ]
   }
  }
 }

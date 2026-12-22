@@ -463,6 +463,40 @@
    "quality": 2,
    "form": "x",
    "keep": "best"
+  },
+  "goniopora-cand-47505249": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "polyps": true,
+   "keep": "best"
+  },
+  "goniopora-cand-47505287": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "A few open polyps, soft and noisy at full size"
+  },
+  "goniopora-cand-46724494": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "polyps": true,
+   "keep": "best",
+   "crop": [
+    0.15,
+    0.17,
+    0.86,
+    0.93
+   ]
+  },
+  "goniopora-cand-46724510": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Open polyps with rounded tentacle tips"
   }
  }
 }
