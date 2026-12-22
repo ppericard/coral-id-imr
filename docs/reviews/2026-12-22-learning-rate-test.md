@@ -183,7 +183,7 @@ stopped by its clock reads "the measure cannot tell". A run is repeated only for
 
 ## 6. The mechanics check's result: it fails [simulated]
 
-Run once on 2026-12-22, 2.7 minutes, by `tools/studies/ree474/margin.js` (record: `margin.json`), after sections 1 to 5
+Run once on 2026-12-22 by `tools/studies/ree474/margin.js` (record: `margin.json`), after sections 1 to 5
 and the tool were committed. **Of the 72 bands under the bar, 51 fail, 11 cannot tell and 10 pass.** Section 4 waits.
 
 ### 6.1 The failure is not the learning rate's alone
