@@ -21,8 +21,8 @@ const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
 const COV = typeof C.stateStepCov === 'function',
   NO_COV =
-    "this checkout's core.js keeps no covariances (cov: 1). The study ran on the engine of commit 7d0ef327 (PR #NNNN): " +
-    'git fetch origin pull/NNNN/head && git worktree add <folder> 7d0ef327';
+    "this checkout's core.js keeps no covariances (cov: 1). The study ran on the engine of commit 7d0ef327 (PR #1984): " +
+    'git fetch origin pull/1984/head && git worktree add <folder> 7d0ef327';
 // Stops what needs that engine on another one. cli: a command, which ends with the message alone.
 function needsCov(tool, cli = false) {
   if (COV) return;

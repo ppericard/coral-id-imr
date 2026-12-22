@@ -6,7 +6,7 @@ since with the full one: it falls short in 5 cells of 16, then in 1 once correct
 and section 10 gives its result: a gain from a learning rate is not shown, in the corals or in the fish.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
 The part under test is `core.js` `stateRate` (#1981), which no served model carries. The update of sections 6 to 10 (`cov: 1`,
-`stateStepCov`) is not in `main`: it is commit `7d0ef327` of #NNNN, the engine sections 8.3 to 10 ran on (section 7's first
+`stateStepCov`) is not in `main`: it is commit `7d0ef327` of #1984, the engine sections 8.3 to 10 ran on (section 7's first
 round: `c481dff4`, in the same PR).
 
 **Pierre's words.** 2026-12-22 16:06 Manila: «Go 1 et 2», on item 2 as put to him, «rejouer l'historique complet avec
