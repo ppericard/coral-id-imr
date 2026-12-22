@@ -443,6 +443,50 @@
    "quality": 3,
    "form": "B",
    "keep": "best"
+  },
+  "merulina-cand-326247443": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Upright fan-shaped fronds on stalks, between leafy and branching; far background soft"
+  },
+  "merulina-cand-270751446": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Thin plate with a free pale edge and lumps in the middle; part of it dead, dim light"
+  },
+  "merulina-cand-771519399": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "note": "Sharp in the middle, front branches at the right blurred and overlit"
+  },
+  "merulina-cand-254723789": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "multi": true,
+   "unsure": [
+    "multi"
+   ],
+   "note": "A branching coral fills the right quarter, another the top left; the colony in the middle is clear",
+   "crop": [
+    0.1,
+    0.08,
+    0.74,
+    0.96
+   ]
   }
  }
 }

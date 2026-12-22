@@ -7,9 +7,9 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-22 15:46 Manila (see REE-539)
+Last checked: reports and events: 2026-12-22 16:29 Manila (see REE-539)
 
-Last summary sent: 2026-12-21 ~16:38 Manila, evening summary
+Last summary sent: 2026-12-22 ~16:30 Manila, evening summary
 
 Last question number: Q466
 

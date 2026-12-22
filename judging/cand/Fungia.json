@@ -338,6 +338,61 @@
    "quality": 3,
    "form": "U",
    "keep": "best"
+  },
+  "fungia-cand-551804269": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "1514 px; sharpest of the four, smooth at 100%"
+  },
+  "fungia-cand-551804318": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Seen more from above; soft at 100%"
+  },
+  "fungia-cand-551804325": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Closer; the lower edge of the disc is cut, soft at 100%"
+  },
+  "fungia-cand-551804289": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "Small: the disc fills about a fiftieth of the frame, on rubble",
+   "crop": [
+    0.3,
+    0.3,
+    0.8,
+    0.8
+   ]
+  },
+  "fungia-cand-733605492": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Smooth at 100%"
+  },
+  "fungia-cand-733605431": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Seen from the side and above; sharp near the mouth, smooth elsewhere"
+  },
+  "fungia-cand-774349064": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "note": "Coral held in a hand, out of the water"
   }
  }
 }

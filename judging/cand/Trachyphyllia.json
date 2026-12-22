@@ -253,6 +253,66 @@
    "quality": 3,
    "form": "U",
    "keep": "best"
+  },
+  "trachyphyllia-cand-135959291": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.18,
+    0.0,
+    0.74,
+    0.9
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "A single fluted cup fixed to the rock: no form fits well"
+  },
+  "trachyphyllia-cand-135959262": {
+   "view": "wide",
+   "quality": 3,
+   "form": "M",
+   "keep": "alt",
+   "multi": true,
+   "crop": [
+    0.32,
+    0.22,
+    0.75,
+    0.75
+   ],
+   "unsure": [
+    "form",
+    "multi"
+   ],
+   "note": "Same cup from the side; a massive coral as large at the left, a crop may remove it"
+  },
+  "trachyphyllia-cand-634156303": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "One polyp lying on the sediment, mushroom or massive shape; dim, slightly soft at 100%"
+  },
+  "trachyphyllia-cand-177197145": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.03,
+    0.18,
+    0.98,
+    0.95
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "One polyp lying on the sediment, mushroom or massive shape; smooth at 100%"
   }
  }
 }

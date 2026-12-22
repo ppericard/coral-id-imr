@@ -436,6 +436,19 @@
     "quality"
    ],
    "note": "Soft over most of the frame; corallites sparse and large"
+  },
+  "seriatopora-cand-605677882": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.15,
+    0,
+    0.8,
+    1
+   ],
+   "note": "Small colony, the top cut by the frame; soft at full size"
   }
  }
 }

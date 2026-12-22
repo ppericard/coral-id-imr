@@ -176,6 +176,49 @@
    "form": "U",
    "keep": "best",
    "note": "Night, pale colony"
+  },
+  "polyphyllia-cand-764190297": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "dup",
+   "unsure": [
+    "keep"
+   ],
+   "note": "Same shot as the best with corrected colours and a logo; it reads better than the best"
+  },
+  "polyphyllia-cand-594883929": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.25,
+    0.78,
+    0.92
+   ],
+   "note": "Strong blue cast around, the coral lit; short tentacles over the surface"
+  },
+  "polyphyllia-cand-466722275": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.25,
+    0.2,
+    0.74,
+    0.72
+   ],
+   "note": "small; milky green veil over the whole frame, soft at 100%"
+  },
+  "polyphyllia-cand-384493897": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Smeared at 100%"
   }
  }
 }

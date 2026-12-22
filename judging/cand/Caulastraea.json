@@ -144,6 +144,23 @@
    "quality": 2,
    "form": "B",
    "keep": "best"
+  },
+  "caulastraea-cand-262124658": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "A cluster of cups cut at the right edge, colony or closer view; smooth at 100%, cyan cast at the left"
+  },
+  "caulastraea-cand-395590216": {
+   "view": "medium",
+   "quality": 3,
+   "form": "B",
+   "keep": "best",
+   "note": "Separate cups from above; another coral at the top right corner"
   }
  }
 }

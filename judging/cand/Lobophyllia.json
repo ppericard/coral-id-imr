@@ -1008,6 +1008,92 @@
    "quality": 2,
    "form": "M",
    "keep": "alt"
+  },
+  "lobophyllia-cand-767079890": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.05,
+    0.2,
+    0.68,
+    0.9
+   ]
+  },
+  "lobophyllia-cand-765978190": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "About a dozen large polyps fill the frame: Closer or Corallites"
+  },
+  "lobophyllia-cand-606685447": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Dome filling the frame, soft at full size"
+  },
+  "lobophyllia-cand-269473719": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0.03,
+    0.9,
+    0.97
+   ],
+   "note": "Whole colony covered in extended tentacles"
+  },
+  "lobophyllia-cand-269473779": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "dup",
+   "note": "Same colony and angle, slightly farther"
+  },
+  "lobophyllia-cand-478294618": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.12,
+    0.07,
+    0.82,
+    0.86
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Main colony in the middle; two other corals fill much of the right side"
+  },
+  "lobophyllia-cand-606685443": {
+   "view": "wide",
+   "quality": 1,
+   "form": "M",
+   "keep": "best",
+   "note": "Washed out and soft in the whole frame"
+  },
+  "lobophyllia-cand-606685459": {
+   "view": "medium",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "crop": [
+    0,
+    0,
+    0.74,
+    1
+   ],
+   "note": "Surface seen from above; small corals at the right edge"
   }
  }
 }

@@ -78,6 +78,26 @@
     "keep"
    ],
    "note": "A smooth curled plate on sand; corallites not visible"
+  },
+  "podabacia-cand-472828903": {
+   "view": "medium",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "note": "Edge of the plate with the mouths, between the two live views"
+  },
+  "podabacia-cand-293546146": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0.12,
+    0.97,
+    0.93
+   ],
+   "note": "Strong cyan-green cast, septa and mouths still clear at 100%"
   }
  }
 }

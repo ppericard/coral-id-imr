@@ -236,6 +236,58 @@
    "quality": 2,
    "form": "x",
    "keep": "best"
+  },
+  "alveopora-cand-764567424": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "polyps": true
+  },
+  "alveopora-cand-764567423": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "polyps": true,
+   "note": "Another part of the surface"
+  },
+  "alveopora-cand-611189754": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Polyps out; only the middle ones are in focus"
+  },
+  "alveopora-cand-611189774": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "polyps": true,
+   "note": "Cyan cast; streaked towards the right side"
+  },
+  "alveopora-cand-611189799": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "polyps": true,
+   "unsure": [
+    "form"
+   ],
+   "note": "Broad overlapping lobes with free edges, seen from above; cyan cast"
+  },
+  "alveopora-cand-671258075": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "polyps": true,
+   "unsure": [
+    "view"
+   ],
+   "note": "About 25 large open polyps, perhaps the whole of a small colony; dim"
   }
  }
 }
