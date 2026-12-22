@@ -7683,7 +7683,12 @@ const PARTS = [
     // The species card (quiz.js sppShow) would take the break at Next after the first miss on a photo of a species the
     // unit's tips do not describe, which the checks that answer wrong do not expect: it is shown already, except in a
     // context opened with {species: true} (speciesCheck, which checks it).
-    if (!species) await c.addInitScript(() => localStorage.getItem('reefid-spp') || localStorage.setItem('reefid-spp', '1'));
+    if (!species)
+      await c.addInitScript(() => {
+        try {
+          localStorage.getItem('reefid-spp') || localStorage.setItem('reefid-spp', '1');
+        } catch (e) {} // a new tab's first about:blank has no storage
+      });
     // An IMR lecture photo traced to its original lives on R2 only (no file in img/: tools/apply_imr_originals.py) and
     // its element falls back to that original on www.coralsoftheworld.org once R2 is cut off. Every address outside the
     // site is cut off in these checks, so a stand-in picture answers for that one host (4:3, the size of no real photo)
