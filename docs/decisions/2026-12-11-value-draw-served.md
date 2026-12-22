@@ -21,6 +21,16 @@ il choisit de remonter ça et de proposer cette question parce que ça maximise 
 the duel, 14:52: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer dessus jusqu'à ce que ça fasse
 mal».
 
+**2026-12-22 18:55 Manila (REE-492): merge it switched off, with two behaviours.** «Oui aux deux», to two questions put
+together; the first was to merge #1920 switched off with these two (the second, REE-537, is another subject):
+
+1. When every offer seems too hard, the draw picks among all of them by value, not always the easiest duel (the PR's
+   question 2, option (a); "The fallback reads the value" below).
+2. In the custom quiz, the wrong choices come from every unlocked unit (the PR's question 3, option (a); "The custom
+   quiz" below).
+
+He did not decide to switch it on: `SERVE` stays 1, and that stays a separate step ("Consequences").
+
 So `model.js` `SERVE` 2 serves the value draw (`quiz.js` `planValue`): the question asked is the offer drawn, a comeback's
 too; the pairs mixed up are duel offers (`OFFER_V` 3); a miss queues nothing and the queue is never read. `SERVE` stays 1.
 Chosen while building, the integrator's call (each easy to correct, nothing served while off):
@@ -40,8 +50,8 @@ Chosen while building, the integrator's call (each easy to correct, nothing serv
   cells that ask a chosen unit (`model.js` `offerCells` `ask`), and the value counting those units (`valueDraw`): no
   Again, the same formats, aim, fallback and brake, one code path. Its choices and a duel's other side are drawn as the
   photo quiz draws them, among the units unlocked, never a locked one (rule L4). Today its choices come from the
-  chosen units first, topped up from the units unlocked (`customChoices`); whether the choices too keep to the chosen
-  units first is put to Pierre in the PR, with the choices as built as the fallback (nothing is served while off).
+  chosen units first, topped up from the units unlocked (`customChoices`), and still do while the switch is off;
+  under it they come from every unit unlocked (Pierre, 2026-12-22 18:55, above).
 - **What the Again did, carried or dropped**: its prompt becomes the duel's ("Look-alikes: A or B?"), its mode the duel's
   (`quiz|d|k2`); the line "This pair comes back as a duel in a moment" is not shown (nothing brings it back); a mimicry
   pair's Again on the pair's species becomes a duel on the units' own photos (the offers leave the mimicry class out, as
@@ -64,8 +74,8 @@ not a fixed easiest format.
   over the spread of its own logit. This is the weight "Within reach" gives a unit under the aim (Pierre, 2026-12-02
   ~05:58: «le moteur de dynamique de difficulté, il devrait s'adapter à ce cas-là»; its
   [record](2026-12-02-within-reach.md)), with the state's own spread as its width. No number is set. With no spread
-  left, it is the nearest offer, as before. The form of this weight was chosen while building and is put to Pierre in
-  the PR with the switch-on.
+  left, it is the nearest offer, as before. Drawing among all the offers by value, less the further
+  they sit from the aim, is Pierre's answer of 2026-12-22 18:55 (above); the weight's formula is the integrator's call.
 - **No brake is added: the model has one.** A miss lowers the chance the state gives a pair, and the draw serves a
   question under the aim less the further under it sits. A pair's share of the draw peaks where its chance meets the
   aim and falls with every miss after (`tests/valueserve.test.js`). The first run's repeats came from the fallback
@@ -87,7 +97,8 @@ not a fixed easiest format.
 - Players see nothing: `SERVE` is 1. `tests/valueserve.test.js` pins, on `main`, the questions and records of a seeded
   run with the switch off, the photo quiz's and the custom quiz's; with it on, it holds that each question is the offer
   `vd` names, that a pair mixed up is served as a duel with no miss, that a pair missed again and again is let go, and
-  that the custom quiz asks only the units chosen, with no Again.
+  that the custom quiz asks only the units chosen, with no Again, and that a question the value draw chose never takes
+  the bracket's slot for a duel or a Find the X.
 - The pick logged in shadow (`vd`) is the new fallback's from this PR on: its first field, the draw's version, reads 2.
   Nothing served moves, so no rules version and no `SEL_V` (rule D5).
 - Switching it on is a separate step (REE-492): after the drift study and its refit (REE-485) and the reading of `vd` on

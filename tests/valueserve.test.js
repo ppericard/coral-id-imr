@@ -32,9 +32,10 @@ const MODEL = {
 // The game: six units met of 8 observations each (one photo each, the Colony view), photos from easy to hard; A and B a
 // declared look-alike pair; C mixed up with D before this session (C's record: conf), and E with F. serve: model.js
 // SERVE; stm: the state model served (none: today's full prediction, the value draw's fallback nv); custom: the units the
-// player chose for the custom quiz (none: no custom quiz).
+// player chose for the custom quiz (none: no custom quiz); tiles: every photo is a tile and quiz.js's own planFind runs
+// (none: no Find the X); over: stubs of a case's own, in place of these.
 const UNITS6 = ['A', 'B', 'C', 'D', 'E', 'F'];
-function game({serve = 1, seed = 1, stm = MODEL, custom = null} = {}) {
+function game({serve = 1, seed = 1, stm = MODEL, custom = null, tiles = false, over = {}} = {}) {
   let s = seed;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647,
     M = Object.create(Math);
@@ -117,7 +118,13 @@ function game({serve = 1, seed = 1, stm = MODEL, custom = null} = {}) {
     AWAY: false,
     Image: function () {}
   };
-  const pg = load(['model.js', 'quiz.js'], {stubs: {...modelAlone(C.subjectOf('coral')), ...stubs}});
+  if (tiles) {
+    UNITS6.forEach(n => L[n].forEach(p => (p.xc = [0, 0, 1, 1])));
+    stubs.UNITS.coral.tiles = n => L[n];
+    delete stubs.planFind;
+    Object.assign(stubs, {unameMany: () => false, unameOne: n => n});
+  }
+  const pg = load(['model.js', 'quiz.js'], {stubs: {...modelAlone(C.subjectOf('coral')), ...stubs, ...over}});
   app = pg.app;
   Object.assign(app, {
     n: 0,
@@ -163,8 +170,8 @@ const digest = L =>
 
 // The off path's pin: this test's seeded run (play below, SERVE 1, the state model served, a pair queued as a miss would
 // queue it), computed with this same file (VALUESERVE_PIN=1 prints it) on origin/main at 11cc3741, again at a3aa22ac
-// and at acc288d3 (with #1913 on it): the same digest. A change that means to move the photo quiz's
-// questions or their records with the switch off pins it again and says why.
+// and at acc288d3 (with #1913 on it), then at ac024aa8 (with #1981's learning rate): the same digest. A change that means
+// to move the photo quiz's questions or their records with the switch off pins it again and says why.
 const MAIN_PIN = 'b2fc55a1932b8d16c3cfa3702c41080fffbe4321dbc17f950b780c728f15aa62';
 // The custom quiz's off path, pinned the same way on origin/main: the units A, B and C chosen, the same pair queued.
 const CHOSEN = ['A', 'B', 'C'],
@@ -302,6 +309,74 @@ test('the custom quiz: switched off, main’s questions and records; switched on
   // the photo quiz of the same player may ask any unit: the unit set is the only difference
   const all = new Set(play(game({serve: 2}), 90).map(x => x.raw[1]));
   assert.ok([...all].some(n => !CHOSEN.includes(n)));
+});
+
+// The bracket's contrast slot (a duel slipped in, else a Find the X) and the value draw, by what planPhoto serves. The
+// slot's two chances are set to 0 or 1 (duel, find), so a route that may be taken is taken.
+const slot = ({duel = 0, find = 0, ...o}) => {
+  const G = game({tiles: true, ...o});
+  G.app.CONTRAST.P = duel;
+  G.app.FIND.P = find;
+  return G;
+};
+const kindOf = q => (q.findx ? 'findx' : q.auto ? 'duel' : q.again ? 'again' : 'plain');
+const kinds = run => run.map(x => kindOf(x.raw));
+
+test('no value draw (SERVE 1): the contrast slot takes a duel first, else a Find the X, spaced; never with a card, in a comeback or with a mix-up queued', () => {
+  // a Find the X on the unit drawn, its route in its record, then the gap (CONTRAST.GAP) before the next
+  const run = play(slot({find: 1}), 8);
+  assert.deepStrictEqual(kinds(run), ['findx', 'plain', 'findx', 'plain', 'findx', 'plain', 'findx', 'plain']);
+  run.forEach((x, i) => assert.strictEqual(x.sl.r, i % 2 ? 'draw' : 'findx', `question ${i}: its route`));
+  // a duel drawn first keeps its share: the Find the X takes only what it leaves
+  const both = kinds(play(slot({duel: 1, find: 1}), 8));
+  assert.strictEqual(both[0], 'duel');
+  // neither while a mix-up's pair waits for its turn (queued at the question before)
+  for (const o of [{find: 1}, {duel: 1}]) {
+    const G = slot(o);
+    G.app.rematch = [{pair: ['C', 'D'], at: 0}];
+    G.app.n = 1;
+    assert.strictEqual(kindOf(G.app.planPhoto('quiz', 1)), 'plain', `a mix-up queued: ${JSON.stringify(o)}`);
+    // nor in a comeback
+    const [w] = play(slot({...o, over: {cbIn: () => true, comebackOf: met => met}}), 1);
+    assert.strictEqual(w.raw.warm, 1);
+    assert.strictEqual(kindOf(w.raw), 'plain', `a comeback: ${JSON.stringify(o)}`);
+    // nor beside a card (the custom quiz asks a unit not met with its card); the same quiz without one takes the slot
+    const custom = over => {
+      const G = slot({...o, custom: UNITS6, over});
+      return play(G, 1, null, G.app.CUSTOM_H)[0].raw;
+    };
+    const card = custom({introduced: () => false});
+    assert.ok(card.intro && card.intro.length, 'the card');
+    assert.strictEqual(kindOf(card), 'plain', `a card: ${JSON.stringify(o)}`);
+    assert.strictEqual(kindOf(custom({})), o.find ? 'findx' : 'duel', `no card: ${JSON.stringify(o)}`);
+  }
+});
+
+test('a question the value draw chose (SERVE 2) never takes the contrast slot, at its mastery exam too; with no offer the slot is back', () => {
+  // the slot's chances change nothing: every question is the draw's offer
+  const on = play(slot({serve: 2, duel: 1, find: 1}), 30);
+  assert.ok(on.every(x => x.sl.o && x.sl.vd));
+  assert.deepStrictEqual(
+    on.map(x => x.q + x.f),
+    play(slot({serve: 2}), 30).map(x => x.q + x.f)
+  );
+  // the unit drawn is at its mastery exam: the exam's question on that unit, not a duel nor a Find the X
+  const exam = {examReady: () => true, examTyped: () => false, examSet: n => ({shown: [{f: n + '0', o: `obs-${n}-0`}], hint: null})};
+  for (const o of [{find: 1}, {duel: 1}]) {
+    const G = slot({serve: 2, ...o, over: exam});
+    for (let at = 0; at < 10; at++) {
+      G.app.n = at;
+      const W = G.app.wholeOffers({at, play: UNITS6}),
+        t = W.offers[G.app.valueDraw(W).i].t,
+        q = G.app.planPhoto('quiz', at);
+      assert.strictEqual(kindOf(q), 'plain', `question ${at}: ${JSON.stringify(o)}`);
+      assert.strictEqual(q.sl.r, 'exam');
+      assert.strictEqual(q[1], t, `question ${at}: on the unit the value draw chose`);
+    }
+    // no value-draw result (no offer): the bracket's rule plans the question, its slot included
+    const [x] = play(slot({serve: 2, ...o, over: {wholeOffers: () => null}}), 1);
+    assert.strictEqual(kindOf(x.raw), o.find ? 'findx' : 'duel', `no offer: ${JSON.stringify(o)}`);
+  }
 });
 
 // Pierre, 2026-12-11 14:52 Manila: «le duel peut servir à cibler des faiblesses, mais sans trop appuyer dessus jusqu'à ce
