@@ -35,6 +35,17 @@ test('with no rate to correct, keeping the covariance of the level and the rate 
   assert.ok(one.vr > app.vr, 'and the rate is less sure than the app says');
 });
 
+test("the units' covariances with the level and the rate alone give the full update, with no drift", () => {
+  const S = M.SUBJECTS.coral,
+    c = M.cellsOf().find(x => x.s === 'coral' && x.drift === 'none' && x.kind === 'own');
+  for (const rate of [S.rate, [0, 0]]) {
+    const up = {app: M.engine(S, rate, [0, 0]), arrow: require('./repair.js').arrowFilter(S, rate, [0, 0]), full: M.fullFilter(S, rate, [0, 0])};
+    M.player(c, M.rng(8), up, () => {}, 400);
+    const [x, y] = [up.arrow.read(), up.full.read()];
+    ['a', 'va', 'r', 'vr', 'c'].forEach(k => close(x[k], y[k], 1e-9, k));
+  }
+});
+
 test('the bar: the whole interval on one side, one failing band fails the check', () => {
   assert.deepStrictEqual([[89, 88, 89.9], [91, 90, 92], [90, 89, 91]].map(M.sideOf), ['fails', 'passes', 'cannot tell']);
   const of = (level, judged = true) => ({s: 's', judged, got: {app: Object.fromEntries(M.JUDGED.map(b => [b, {level}]))}});

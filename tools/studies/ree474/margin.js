@@ -74,7 +74,8 @@ function oneFilter(S, rate, [qa, qu], keep = true) {
         cr = x.c + L * x.vr,
         cu = U[u][1],
         V = ca + L * cr + cu,
-        {gr, h} = bits(x.a + L * x.r + U[u][0] - b, ok),
+        eta = x.a + L * x.r + U[u][0] - b,
+        {gr, h} = bits(eta, ok),
         den = 1 + V * h;
       x.a += (ca * gr) / den;
       x.r += (cr * gr) / den;
@@ -83,6 +84,7 @@ function oneFilter(S, rate, [qa, qu], keep = true) {
       x.vr -= (cr * cr * h) / den;
       if (keep) x.c -= (ca * cr * h) / den;
       U[u][1] -= (cu * cu * h) / den;
+      return C.stateChance(eta, V, GUESS); // the chance before the answer (repair.js reads it)
     },
     read: () => ({a: x.a, va: x.va, r: x.r, vr: x.vr, c: x.c})
   };
@@ -102,13 +104,16 @@ function fullFilter(S, rate, [qa, qu]) {
       V[0][0] += qa;
       V[j][j] += qu;
       const c = V.map(row => row[0] + L * row[1] + row[j]),
-        {gr, h} = bits(m[0] + L * m[1] + m[j] - b, ok),
-        den = 1 + (c[0] + L * c[1] + c[j]) * h;
+        eta = m[0] + L * m[1] + m[j] - b,
+        {gr, h} = bits(eta, ok),
+        W = c[0] + L * c[1] + c[j],
+        den = 1 + W * h;
       for (let i = 0; i < D; i++) {
         m[i] += (c[i] * gr) / den;
         const f = (c[i] * h) / den;
         if (f) for (let k = 0; k < D; k++) V[i][k] -= f * c[k];
       }
+      return C.stateChance(eta, W, GUESS);
     },
     read: () => ({a: m[0], va: V[0][0], r: m[1], vr: V[1][1], c: V[0][1]})
   };

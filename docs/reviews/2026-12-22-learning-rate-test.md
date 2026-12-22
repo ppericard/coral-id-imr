@@ -1,6 +1,7 @@
 # The learning rate, tested in the app's own engine: the protocol (REE-474, 2026-12-22)
 
-**Status: a protocol, committed before section 3's simulation is run and before any answer row is read (rule L11).**
+**Status: a protocol, sections 1 to 5 committed before section 3's simulation was run and before any answer row is read
+(rule L11). Section 6, added after, holds that simulation's result: it fails. Section 4 has not started.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
 The part under test is `core.js` `stateRate` (#1981), which no served model carries.
 
@@ -171,7 +172,7 @@ the design's section 4 and Pierre's.
 Two clocks, each under rule L11's 40-minute cap and the machine slot: the fits, then the replays with their readings. A run
 stopped by its clock reads "the measure cannot tell". A run is repeated only for a fault in the tools, named in the note.
 
-## 5. Limits known before the run
+## 5. Limits known before the runs
 
 - **The same players again.** Q466's comparison and six earlier runs read nearly the same rows. This is the engine's own
   answer to a known question, not an independent sample.
@@ -179,3 +180,54 @@ stopped by its clock reads "the measure cannot tell". A run is repeated only for
   under half the time with 15 players, less with Holm. An inconclusive result is likely whatever is true.
 - **The questions were chosen by the engine in force then**: the log compares predictions, not ways of teaching.
 - The descriptors and photo records are today's, not those of the day of each answer.
+
+## 6. The mechanics check's result: it fails [simulated]
+
+Run once on 2026-12-22, 2.7 minutes, by `tools/studies/ree474/margin.js` (record: `margin.json`), after sections 1 to 5
+and the tool were committed. **Of the 72 bands under the bar, 51 fail, 11 cannot tell and 10 pass.** Section 4 waits.
+
+### 6.1 The failure is not the learning rate's alone
+
+Coverage of a 95% margin, lowest and highest band of the cells (4 cells, 12 bands each):
+
+| Players, each under their own model | App, today's drift | App, no drift | Level and rate covariance, today / none | Every covariance, today / none |
+| --- | --- | --- | --- | --- |
+| `flat`: no rate, the live form | 84 to 92 | 62 to 85 | the app's | 93 to 96 / 90 to 95 |
+| `common`: one pooled rate | 83 to 92 | 65 to 87 | the app's | 92 to 96 / 92 to 96 |
+| `own`: a personal rate | 72 to 96 | 50 to 95 | 91 to 93 / 77 to 89 | 92 to 96 / 92 to 95 |
+
+- **The live form of the state fails too.** The level and the unit deviations are read together, and nothing records that
+  they pull against each other. With few units open the level looks surer than it is. A drift hides part of it.
+- **A personal rate adds its own shortfall**, the largest with few units open.
+- **So the design's fallback does not pass either**: a pooled rate behaves as no rate does.
+- `flat` players under the model of `own` are covered 42 to 96 times in 100 by the app, 57 to 96 at today's drift.
+
+### 6.2 What would repair it (exploratory, after the failure, no bar)
+
+`tools/studies/ree474/repair.js`, 400 players in each of the 16 cells of `flat` and `own`, other seeds. A third update,
+`arrow`, keeps the covariance of the level and the rate, and each unit's covariance with those two. Two units' own
+covariance is read from these, never kept: the same as every covariance while the level does not drift
+(`margin.test.js`).
+
+- **Its margin**: 48 bands, none fails; 40 pass and 8 cannot tell with 400 players. Coverage 92 to 96 at today's drift,
+  90 to 95 with none.
+- **The next answer, the gate of section 4.** For players who learn at their own rate, the gain of the growth model over
+  the control, each arm under the same update, on the same answers, in nats per answer:
+
+| Update | Corals (4 cells) | Fish (4 cells) | Share of `arrow`'s gain |
+| --- | --- | --- | --- |
+| The app's | +0.0017 to +0.0027 | +0.0006 to +0.0007 | 42 to 69% |
+| `one`: level and rate only | +0.0019 to +0.0031 | +0.0010 to +0.0011 | 67 to 84% |
+| `arrow` | +0.0024 to +0.0044 | +0.0013 to +0.0016 | 100% |
+
+- For players who do not learn, a personal rate costs 0.0007 to 0.0015 under the app's update, 0.0002 to 0.0008 under
+  `arrow`.
+- **So the app's update would undersell a learning rate in the test itself**, not only in the margin: on these made-up
+  players about a third to over a half of its gain is lost [simulated]. How much on real players is not known.
+
+### 6.3 Limits of this result
+
+- Made-up players, drawn from the model that scores them, with no photo memory, no uncertainty on the difficulties, and one
+  unit per question. A fish species also reads its family, which `arrow` was not tried on.
+- That the live level's margin is too narrow by the same mechanism on real players is a hypothesis. It may bear on REE-506
+  (the corals' margin too sure), whose forecasts also read the unit parts.
