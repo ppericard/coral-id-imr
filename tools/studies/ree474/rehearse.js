@@ -28,7 +28,12 @@ function rowsOf(rates, seed, scale = 1) {
       F = S.pool.files.map(f => JSON.parse(fs.readFileSync(path.join(REPO, f), 'utf8'))),
       pool = C.unitPool(S, F),
       gen = T6.genOf(C, s),
-      units = Object.keys(pool).filter(u => gen[u] && pool[u].flat().length > 3),
+      // the units with photos of their own, and beside every third of them one that starts from it (a fish species under its
+      // family), shown by the same photos: the real log asks both
+      tops = Object.keys(pool).filter(u => gen[u] && pool[u].flat().length > 3),
+      under = u => Object.keys(gen).find(x => gen[x].from === u && !pool[x]),
+      units = tops.flatMap((u, i) => [u, ...(i % 3 === 0 && under(u) ? [under(u)] : [])]),
+      shows = u => (pool[u] || pool[gen[u].from]).flat(),
       hard = Object.fromEntries(units.map(u => [u, 0.7 * N()])),
       photo = {};
     SIZES[s].forEach((n0, p) => {
@@ -41,7 +46,7 @@ function rowsOf(rates, seed, scale = 1) {
       for (let i = 0; i < n; i++) {
         const open = units.slice(0, Math.min(units.length, 5 + Math.floor(i / 22))),
           t = open[Math.floor(R() * open.length)],
-          fs_ = pool[t].flat(),
+          fs_ = shows(t),
           f = fs_[Math.floor(R() * Math.min(fs_.length, 40))],
           from = gen[t].from,
           typed = R() < 0.05,

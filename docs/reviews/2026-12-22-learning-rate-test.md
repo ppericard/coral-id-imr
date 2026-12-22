@@ -499,3 +499,16 @@ fails, or cannot tell (section 3.4), the work stops.
 - **The level shown** takes, as the subject's units, the units the arm's pooled side holds.
 - The rate's count is the engine's own (every replayed answer on the unit); the offline fit's also counts the few
   surprise-photo answers the replay leaves out.
+
+### 9.6 Before the data: section 9.4's result, the checks and the rehearsal [simulated]
+
+- **Section 3 at today's drift passes**: 36 bands of 36, the level covered 94 to 97 times in 100. The no-drift cells were
+  not run.
+- **The checks of section 4.5** hold on made-up answers (`ratetest.test.js`, `test_ratefit.py`): an answer changed moves no
+  prediction at or before it, in the four arms; a fit that read the player is refused; the control's update keeps no
+  covariance with a rate; planted rates are found, shared and per subject.
+- **The whole run was rehearsed** on 16,071 made-up answers of the log's size, from made-up replies of the sheet to the
+  tables (`rehearse.js`), then on a third of that with fish species asked under their families. Both ended under the cap.
+- **Two things the rehearsal said.** The fit finds a planted mean rate without bias, but loosely: 0.05 to 0.19 for 0.12 over
+  12 made-up fish logs. And the search can choose no drift at all when the made-up players have none, so section 9.1's low
+  pair can happen.
