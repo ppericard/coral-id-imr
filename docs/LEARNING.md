@@ -366,7 +366,7 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   standard question (one photo, four plausible names). The typical level a model serves is its pooled mean minus
   that photo's difficulty, over k (`served.js` `typicalOf`, `refit.js` `photoRef`, `state.json` `scale`): corals
   0.8375, fish 1.2767, sea slugs 1.1654. No player's level enters it.
-- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
+- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`, `lr`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
   observations that changed or went, rebuilt by a script that knows how (`core.js` `DZ_SM_SHEET`), else whole
@@ -400,6 +400,16 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   memories. They are kept in the global level's record (`sm`), so a memory follows its photo whatever unit asks it. It
   says nothing of a specimen never seen: it is in the chance of a right answer, never in the ability. It replaces, in
   the state, today's four memory offsets by history (`core.js` `MEM`).
+- **The learning rate, inert** (REE-474; the [design](reviews/2026-12-14-learning-term-design.md), section 2): one more
+  part on the player's side, how much this player gains on a unit by answering it, times the log of 1 + their earlier
+  answers on the unit asked. A model with one gives its mean and its spread between players (`M.p.rate`); the player's
+  own starts there, takes its share of the same surprise as every part, has no noise, and is kept in the global level's
+  record (`lr`). It is knowledge of the unit, so it is in the unit's ability (`stateTh`); the level shown does not read
+  it yet (the design's section 2.3, a later PR). At a spread of 0 it is one pooled rate, never moved. Under such a
+  model the state's parts are kept to 8 decimals (`r8`), 4 under any other: at 4 the last small steps of a variance
+  are lost, which alone would hold a margin near ±50 points with no drift. **No served model carries a rate**, so no
+  score, level or replay reads it (`tests/staterate.test.js`: the replay of the engine of before, byte for byte). It is
+  there for REE-474's test on the real log; serving it would be a refit and a rules version (rule D5).
 - **The model is data** (`stateParts` `M`): the root's pooled mean, the two player spreads, the pooled levels switched
   on with their nodes, the two process noises, the photo memory's spread and rate when it has one, and the practice
   curve when the fit has one. Every number is estimated from the pooled answers by the offline fits
