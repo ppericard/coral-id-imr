@@ -47,12 +47,31 @@ test("the units' covariances with the level and the rate alone give the full upd
   }
 });
 
-test("one answer against numerical integration: the averaged step is nearer than the served one, both exact as V goes to 0", () => {
+test("one answer against numerical integration: the averaged step is nearer than the served one, both exact as V goes to 0", {skip: M.COV ? false : M.NO_COV}, () => {
   const E = require('./step.js').errors(),
     worst = (k, q) => Math.max(...E.map(e => e[k][q]));
   for (const q of ['right', 'wrong', 'var']) {
     assert.ok(worst('averaged', q) < worst('served', q) / 2, `${q}: ${worst('averaged', q)} against ${worst('served', q)}`);
     for (const k of ['averaged', 'served']) assert.ok(E[0][k][q] < 5e-4, `${k} ${q} at V ${E[0].V}: ${E[0][k][q]}`);
+  }
+});
+
+// On main's engine, which holds no covariance: nothing runs another update under the study's name.
+test('without the covariances in core.js, what needs them stops and names the engine it ran on', {skip: M.COV}, () => {
+  const S = M.SUBJECTS.coral;
+  for (const f of [
+    () => M.engine(S, S.rate, [0, 0], true),
+    () => M.fullFilter(S, S.rate, [0, 0], true),
+    () => K.full(K.CASES.family, S.rate, [0, 0]),
+    () => K.app(K.CASES.family, S.rate, [0, 0], true),
+    () => require('./step.js').averaged(0, 1, 0.25, 1),
+    () => require('./ratetest.js').foldOf({}, {}, 'P1')
+  ])
+    assert.throws(f, /7d0ef327/);
+  for (const args of [['margin.js', 'run', '--arrow'], ['cases.js', 'run'], ['step.js'], ['ratetest.js', 'run', 'a', 'b', '--report', 'c']]) {
+    const r = require('child_process').spawnSync(process.execPath, [require('path').join(__dirname, args[0]), ...args.slice(1)], {encoding: 'utf8'});
+    assert.strictEqual(r.status, 1, args.join(' '));
+    assert.match(r.stderr, /^[a-z]+\.js.*7d0ef327.*\n$/, 'the message alone, no stack');
   }
 });
 
@@ -69,7 +88,7 @@ for (const [name, file] of Object.entries(M.RECORDS))
 for (const [round, {file}] of Object.entries(K.ROUNDS))
   test(`the record of the cases gives its verdict again: round ${round}`, {skip: !fs.existsSync(file)}, () => assert.deepStrictEqual(K.check(round), []));
 
-test("the app's update with its covariances is the full one where the note says it is exact: no drift, units asked one at a time", () => {
+test("the app's update with its covariances is the full one where the note says it is exact: no drift, units asked one at a time", {skip: M.COV ? false : M.NO_COV}, () => {
   const S = M.SUBJECTS.coral,
     c = M.cellsOf().find(x => x.s === 'coral' && x.drift === 'none' && x.kind === 'own');
   for (const rate of [S.rate, [S.rate[0], 0], [0, 0]]) {
@@ -80,7 +99,7 @@ test("the app's update with its covariances is the full one where the note says 
   }
 });
 
-test('the two filters that keep every covariance are one where the cases hold nothing new', () => {
+test('the two filters that keep every covariance are one where the cases hold nothing new', {skip: M.COV ? false : M.NO_COV}, () => {
   const S = M.SUBJECTS.fish,
     q = M.DRIFTS.today,
     c = M.cellsOf().find(x => x.s === 'fish' && x.drift === 'today' && x.kind === 'own'),

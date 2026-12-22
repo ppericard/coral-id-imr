@@ -6,7 +6,8 @@
 //   node tools/studies/ree474/step.js
 'use strict';
 const path = require('path');
-const C = require(path.join(__dirname, '..', '..', '..', 'core.js'));
+const C = require(path.join(__dirname, '..', '..', '..', 'core.js')),
+  {needsCov} = require('./margin.js');
 const GRID = {m: [-2, 0, 1, 2.5], V: [0.01, 0.1, 0.5, 1, 2], g: [0, 0.25, 0.5], R: [1, 0.8]};
 const sig = x => 1 / (1 + Math.exp(-x));
 
@@ -40,6 +41,7 @@ function served(m, V, g, R) {
   return {right: move(true)[0], wrong: move(false)[0], var: move(true)[1]};
 }
 function averaged(m, V, g, R) {
+  needsCov('step.js');
   const [a, b] = [true, false].map(ok => C.stateBits(m, ok, g, R, 1, V));
   return {right: V * a.gr, wrong: V * b.gr, var: V * V * a.h};
 }
@@ -65,6 +67,7 @@ function errors() {
 
 if (require.main !== module) module.exports = {GRID, exact, served, averaged, errors};
 else {
+  needsCov('step.js', true);
   const f = o => `right ${o.right.toFixed(4)}, miss ${o.wrong.toFixed(4)}, variance ${(100 * o.var).toFixed(2)}% of V`;
   errors().forEach(e => console.log(`V ${e.V}: served ${f(e.served)} | averaged ${f(e.averaged)}`));
   for (const [m, V, g] of [

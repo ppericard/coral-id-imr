@@ -30,6 +30,11 @@ replay and the [activation checks](../../../docs/reviews/2026-12-14-learning-ter
 [The protocol and the result](../../../docs/reviews/2026-12-22-learning-rate-test.md) of 2026-12-22: a gain from a learning
 rate is not shown. Offline only; the export, the fits and the reports stay outside the repository.
 
+**The engine it ran on is not in `main`.** The update with covariances (`cov: 1`) is commit `7d0ef327` of #NNNN
+(`git fetch origin pull/NNNN/head && git worktree add <folder> 7d0ef327`). On `main`'s engine `margin.js run` without `--arrow`,
+`repair.js`, `rehearse.js`, `ratefit.py`, `ratetest.js read` and every `--check` run; `margin.js run --arrow`, `cases.js run`,
+`step.js` and `ratetest.js run` stop and say so.
+
     node tools/studies/ree474/margin.js run [--arrow [--today]] [--jobs n] [--record]       is the margin honest (sections 3, 9.4)
     node tools/studies/ree474/cases.js run [--low level,unit] [--jobs n] [--record]         the update against the full one (7, 8, 9.1)
     node tools/studies/ree474/repair.js; node tools/studies/ree474/step.js                  what would repair it; one answer (6.2, 8.2)

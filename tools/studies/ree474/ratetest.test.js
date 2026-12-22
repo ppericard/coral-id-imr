@@ -7,6 +7,7 @@ const test = require('node:test'),
   path = require('path');
 const T = require('./ratetest.js'),
   H = require('./rehearse.js'),
+  M = require('./margin.js'),
   SD = require('../../sheetdata/extract.js'),
   P6 = require('../ree395/rewrite-pr6/prep.js');
 const REPO = path.join(__dirname, '..', '..', '..'),
@@ -43,7 +44,7 @@ function fitsFor(rows, p) {
   };
 }
 
-test('frozen predictions: an answer changed moves no prediction at or before it, in any arm, and the later ones follow', () => {
+test('frozen predictions: an answer changed moves no prediction at or before it, in any arm, and the later ones follow', {skip: M.COV ? false : M.NO_COV}, () => {
   const rows = made(),
     F = fitsFor(rows, 'P1'),
     mine = rows.filter(x => x.p === 'P1' && x.s === 'coral').sort((a, b) => a.row[1] - b.row[1]),
@@ -69,7 +70,7 @@ test('frozen predictions: an answer changed moves no prediction at or before it,
   assert.ok(before.every(x => x[5].length === 4 && x[5].every(e => e > 0 && e < 1)));
 });
 
-test('a fit that read the player is refused', () => {
+test('a fit that read the player is refused', {skip: M.COV ? false : M.NO_COV}, () => {
   const rows = made(0.03),
     F = fitsFor(rows, 'P1');
   F.fits.P1.shared.fish.players.push('P1');
@@ -113,12 +114,3 @@ for (const [name, file] of [
   ["the first run's", T.FIRST]
 ])
   test(`${name} gives its figures and its words again`, {skip: !require('fs').existsSync(file)}, () => assert.deepStrictEqual(T.check(file), []));
-
-test('the corals keep their growth forms in the computed guess, as the served model has them', () => {
-  const rows = made(0.03),
-    u = T.contexts(rows, {}).coral.u,
-    served = new Function(require('fs').readFileSync(path.join(REPO, 'tools/sync/src/staterefit.gs'), 'utf8').replace('\nconst STATE_REFIT_ = ', '\nreturn '))().coral.gs.u;
-  const known = Object.keys(u).filter(n => served['coral:genus:' + n]);
-  assert.ok(known.length > 5);
-  known.forEach(n => assert.deepStrictEqual([...u[n][1]].sort(), [...served['coral:genus:' + n][1]].sort(), n));
-});

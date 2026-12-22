@@ -203,6 +203,7 @@ function numbersOf(ctxs, fits, p, arm, hold = null) {
   return {N, models};
 }
 function foldOf(ctxs, F, p) {
+  M.needsCov('ratetest.js'); // without it the three arms would run another update, silently
   const built = {control: numbersOf(ctxs, F.fits, p, 'control')},
     q = built.control.N.q;
   GROWTH.forEach(a => (built[a] = numbersOf(ctxs, F.fits, p, a, q)));
@@ -379,12 +380,14 @@ if (argv[0] === '--check') {
   console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
+  M.needsCov('ratetest.js', true);
   // a worker: the players given by their place, one line of JSON each as it ends
   const X = read(opt('--export')),
     F = read(opt('--fits')),
     ctxs = contexts(X.rows, read(SRV.PRIORS).subjects || {});
   for (const i of argv[1].split(',').map(Number)) process.stdout.write(JSON.stringify({i, got: foldOf(ctxs, F, F.people[i])}) + '\n');
 } else if (argv[0] === 'run') {
+  M.needsCov('ratetest.js', true);
   const [, EXPORT, FITS] = argv,
     REPORT = opt('--report');
   if (!EXPORT || !FITS || !REPORT) throw new Error('usage: ratetest.js run <export-refit.json> <fits.json> --report <report.json> [--jobs n]');
@@ -428,6 +431,8 @@ if (argv[0] === '--check') {
     console.log('  the level shown against live: ' + JSON.stringify(T.level_change));
   });
   if (argv.includes('--record')) {
+    // each player's gain, sorted and unlabelled, only where --check needs it: the three contrasts (rule D2)
+    Object.values(out.subjects).forEach(T => [T.beside, (T.without_low || {}).tests, (T.without_low || {}).beside].forEach(L => (L || []).forEach(t => delete t.gains)));
     fs.writeFileSync(RECORD, JSON.stringify(out, null, 1) + '\n');
     console.log('\nthe record written: results-rate.json');
   }

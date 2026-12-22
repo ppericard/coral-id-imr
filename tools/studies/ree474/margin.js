@@ -10,12 +10,26 @@
 // covariances a model asks for by cov: 1 (stateStepCov; margin-arrow.json, the note's section 8.3), the served one then read
 // beside as `today`. Two other updates run on the same made-up answers, in this file only: `one` keeps the covariance
 // between the level and the rate (not with --arrow), `full` keeps every one, with the step of the update it is read beside.
+//
+// main's core.js holds no covariance (the integrator, 2026-12-22: the note's section 11). What needs it, here and in
+// cases.js, step.js and ratetest.js, stops and names the commit it ran on (needsCov).
 'use strict';
 const fs = require('fs'),
   path = require('path'),
   {spawn} = require('child_process');
 const REPO = path.join(__dirname, '..', '..', '..');
 const C = require(path.join(REPO, 'core.js'));
+const COV = typeof C.stateStepCov === 'function',
+  NO_COV =
+    "this checkout's core.js keeps no covariances (cov: 1). The study ran on the engine of commit 7d0ef327 (PR #NNNN): " +
+    'git fetch origin pull/NNNN/head && git worktree add <folder> 7d0ef327';
+// Stops what needs that engine on another one. cli: a command, which ends with the message alone.
+function needsCov(tool, cli = false) {
+  if (COV) return;
+  if (!cli) throw new Error(`${tool}: ${NO_COV}`);
+  console.error(`${tool}: ${NO_COV}`);
+  process.exit(1);
+}
 const RECORDS = {served: path.join(__dirname, 'margin.json'), arrow: path.join(__dirname, 'margin-arrow.json')};
 
 // The numbers (section 3.1): the served models' spreads and units, study A's rate times the served scale's factor k.
@@ -94,6 +108,7 @@ function oneFilter(S, rate, [qa, qu], keep = true) {
 }
 // averaged: the step core.js takes with its covariances (stateStepCov, the note's section 8.1), else the served one's.
 function fullFilter(S, rate, [qa, qu], averaged = false) {
+  if (averaged) needsCov('margin.js');
   const D = S.units + 2,
     m = new Float64Array(D),
     V = Array.from({length: D}, (_, i) => {
@@ -124,6 +139,7 @@ function fullFilter(S, rate, [qa, qu], averaged = false) {
 }
 // The app's own update, one answer through core.js scoreAnswer. cov: with its covariances.
 function engine(S, rate, [qa, qu], cov = false) {
+  if (cov) needsCov('margin.js');
   const P = {},
     p = {root: [S.root, qa], unit: [S.unit, qu], rate};
   return {
@@ -253,7 +269,7 @@ function spread(file, cells, jobs, extra) {
 }
 
 if (require.main !== module) {
-  module.exports = {RULE, SUBJECTS, DRIFTS, KINDS, BANDS, JUDGED, cellsOf, engine, oneFilter, fullFilter, player, runCell, sideOf, verdictOf, check, spread, rng, RECORDS};
+  module.exports = {COV, NO_COV, needsCov, RULE, SUBJECTS, DRIFTS, KINDS, BANDS, JUDGED, cellsOf, engine, oneFilter, fullFilter, player, runCell, sideOf, verdictOf, check, spread, rng, RECORDS};
   return;
 }
 const argv = process.argv.slice(2),
@@ -261,6 +277,7 @@ const argv = process.argv.slice(2),
   N = Number(opt('--players') || RULE.players),
   ARROW = argv.includes('--arrow'),
   TODAY = argv.includes('--today');
+if (ARROW) needsCov('margin.js --arrow', true);
 if (argv[0] === '--check') {
   const bad = Object.values(RECORDS).filter(f => fs.existsSync(f)).flatMap(f => check(f));
   console.log(bad.length ? bad.join('\n') : 'the records: OK');

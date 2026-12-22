@@ -5,7 +5,9 @@
 since with the full one: it falls short in 5 cells of 16, then in 1 once corrected. Section 9 holds the drift for the real run,
 and section 10 gives its result: a gain from a learning rate is not shown, in the corals or in the fish.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
-The part under test is `core.js` `stateRate` (#1981), which no served model carries.
+The part under test is `core.js` `stateRate` (#1981), which no served model carries. The update of sections 6 to 10 (`cov: 1`,
+`stateStepCov`) is not in `main`: it is commit `7d0ef327` of #NNNN, the engine sections 8.3 to 10 ran on (section 7's first
+round: `c481dff4`, in the same PR).
 
 **Pierre's words.** 2026-12-22 16:06 Manila: «Go 1 et 2», on item 2 as put to him, «rejouer l'historique complet avec
 le vrai moteur, sans rien changer pour les joueurs». Q466, the same day, ~06:59: «avoir un terme d'apprentissage par
@@ -620,3 +622,8 @@ Where the gain sits, `shared` over `control` (players better, worse):
   corals, +0.0010 for the fish).
 
 The raw replies, the extract, the name map, the exports, the fits and both private reports were deleted after the run.
+
+## 11. What was decided
+
+The learning rate gives no reason to merge the `cov: 1` update now: the integrator's call, 2026-12-22. It can be reopened if
+a later test needs it. Nothing about activation is decided.

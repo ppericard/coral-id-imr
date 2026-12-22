@@ -57,6 +57,7 @@ function cellsOf(round = ROUND) {
 // Every covariance kept: the level, the rate, each unit, each memory met. The question is read as core.js reads it (the
 // unit it starts from only once that one was asked; a memory gone back toward 0 when it is met again).
 function full(K, rate, [qa, qu]) {
+  M.needsCov('cases.js');
   const S = M.SUBJECTS[K.s],
     U = K.units.length,
     cap = 2 + U + (K.obs ? RULE.answers : 0),
@@ -120,6 +121,7 @@ function full(K, rate, [qa, qu]) {
 }
 // The app's update, with its covariances (cov) or as it is served.
 function app(K, rate, [qa, qu], cov) {
+  if (cov) M.needsCov('cases.js');
   const S = M.SUBJECTS[K.s],
     P = {},
     p = {root: [S.root, qa], unit: [S.unit, qu], rate, ...(K.obs ? {photo: MEM} : {})},
@@ -250,9 +252,11 @@ if (argv[0] === '--check') {
   console.log(bad.length ? bad.join('\n') : 'the records: OK');
   process.exit(bad.length ? 1 : 0);
 } else if (argv[0] === '--cells') {
+  M.needsCov('cases.js', true);
   const all = cellsOf();
   for (const i of argv[1].split(',').map(Number)) process.stdout.write(JSON.stringify({i, got: runCell(all[i], N)}) + '\n');
 } else if (argv[0] === 'run') {
+  M.needsCov('cases.js', true);
   require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree474/cases.js'); // one heavy run at a time (rule W24)
   const cells = cellsOf(),
     jobs = Math.max(1, Number(opt('--jobs') || 1)),
