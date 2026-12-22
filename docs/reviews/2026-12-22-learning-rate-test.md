@@ -1,7 +1,8 @@
 # The learning rate, tested in the app's own engine: the protocol (REE-474, 2026-12-22)
 
 **Status: a protocol, sections 1 to 5 committed before section 3's simulation was run and before any answer row is read
-(rule L11). Section 6, added after, holds that simulation's result: it fails. Section 4 has not started.**
+(rule L11). Section 6, added after, holds that simulation's result: it fails. Section 7 compares the update built since
+with the full one: it falls short in 5 cells of 16. Section 4 has not started.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
 The part under test is `core.js` `stateRate` (#1981), which no served model carries.
 
@@ -281,3 +282,32 @@ players; both drifts; the `narrow` practice, where section 3 found the most trou
 
 0.0002 is about a fifth of the gains read so far on the log (0.0008 to 0.0010). If it falls short, the work stops and is
 reported, and section 3 is not run again.
+
+### 7.3 The result: clearly short in 5 cells of 16, all with no drift [simulated]
+
+Run once on 2026-12-22 (record: `cases.json`). By the bar of 7.2 the work stops here. Section 3 has not been run again.
+
+| Cells | Clearly short | Why |
+| --- | --- | --- |
+| Today's drift, 8 cells | 0 | |
+| No drift, family, 4 cells | 1 (`family`, `own`) | The gain: 0.00029 nats under the full filter's, 0.00135 against 0.00164 |
+| No drift, memory, 4 cells | 4 | The level covered 79 to 85 times in 100 past the 1,000th answer; for `memory-heavy`, `own`, the gain too: 0.00043 under, 0.00366 against 0.00410 |
+
+**On the family**, `arrow`'s margin is the full filter's: 92 to 96 in 100, never more than 1 point under it. Its next-answer
+loss is up to 0.00023 above, which is what dropping the species' and the family's direct covariance costs. At today's
+drift that cost is the same in the growth model and the control, so the gain is not touched (from −0.00001 to +0.00005).
+
+**On the memory, the full filter is short as well**: 80 to 86 in 100 with no drift, 88 to 90 at today's, late in the
+history. `arrow` is at most 2.1 points under it. So the covariances are not the cause of the first shortfall.
+
+**Its cause** (exploratory, after the result, 100 players in three of the cells). The step reads an answer's surprise at the
+parts' mean, while the chance it predicts folds the uncertainty in (`stateChance`). Each new photo brings a wide memory,
+so the two differ at almost every answer, and the level drifts from the truth. The full filter with its surprise read at the
+folded chance covers 93 to 98 in 100 where `arrow` covers 78 to 91. Today's engine has the same step.
+
+**For comparison, today's update** in the same 16 cells: the level covered 37 to 85 times in 100.
+
+**The control under today's update against the control under `arrow`** (section 6.3's reading, today's loss less
+`arrow`'s): from +0.00013 to +0.00074 on the families, from −0.00130 to +0.00018 with the memory. A better margin does not
+always predict better: on players who learn, the control, which has no place for learning, does worse with the memory once
+it is surer of what it shares.
