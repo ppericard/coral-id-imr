@@ -75,6 +75,81 @@
     "quality"
    ],
    "note": "Murky green veil over the whole frame, soft at 100%"
+  },
+  "catalaphyllia-cand-279797325": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "960 px, clean; striped oral disc and tentacles, two tiny crustaceans; watermark"
+  },
+  "catalaphyllia-cand-279799563": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "unsure": [
+    "keep"
+   ],
+   "note": "960 px; from the side, tentacle tips pink where the best has purple: maybe another colony; watermark"
+  },
+  "catalaphyllia-cand-395590468": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Tentacles hide the colony; striped oral discs between them"
+  },
+  "catalaphyllia-cand-243481550": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0.0,
+    1.0,
+    0.84
+   ],
+   "unsure": [
+    "view"
+   ],
+   "note": "Tentacles only, very close; a blurred seagrass blade at the bottom left"
+  },
+  "catalaphyllia-cand-243481533": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Tentacles fill the frame; smooth at 100%"
+  },
+  "catalaphyllia-cand-243481526": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "keep": "dup",
+   "note": "Same framing as the best wide photo, darker, more seagrass across"
+  },
+  "catalaphyllia-cand-243481512": {
+   "view": "wide",
+   "quality": 1,
+   "form": "x",
+   "keep": "alt",
+   "unsure": [
+    "quality",
+    "view"
+   ],
+   "note": "Seagrass blades over about a third of the frame; hazy and soft at 100%"
+  },
+  "catalaphyllia-cand-243481518": {
+   "view": "wide",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "A field of tentacles with several oral discs, no colony edge: colony or closer view; seagrass at the edges"
   }
  }
 }

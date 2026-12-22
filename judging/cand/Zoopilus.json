@@ -166,6 +166,65 @@
     "form"
    ],
    "note": "Part of a large folded plate; plating or mushroom shape"
+  },
+  "zoopilus-cand-422543783": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.0,
+    0.84,
+    0.94
+   ],
+   "note": "Cyan cast away from the centre, soft at 100% towards the edge"
+  },
+  "zoopilus-cand-422543787": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "crop": [
+    0.04,
+    0.3,
+    0.82,
+    0.95
+   ],
+   "note": "From farther and another angle, the dome shows; cyan cast"
+  },
+  "zoopilus-cand-590652541": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A ruler and a gloved finger at the bottom left, close to the disc; a crop removing them would cut its edge"
+  },
+  "zoopilus-cand-268888868": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.0,
+    0.83,
+    0.95
+   ],
+   "note": "Smooth at 100%; a small mushroom coral at the right"
+  },
+  "zoopilus-cand-598673158": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A hand holds a ruler just below the disc, not over it; a hand-made crop could remove both"
   }
  }
 }
