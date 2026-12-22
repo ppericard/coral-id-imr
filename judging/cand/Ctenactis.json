@@ -309,6 +309,53 @@
    "quality": 2,
    "form": "x",
    "keep": "alt"
+  },
+  "ctenactis-cand-605666217": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "quality"
+   ],
+   "note": "Slight camera shake: doubled lines on the right half; top edge cut"
+  },
+  "ctenactis-cand-269232657": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Short tentacles out, smooth surface"
+  },
+  "ctenactis-cand-267303561": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A fish lies across the middle of the coral, which fills about half the frame"
+  },
+  "ctenactis-cand-267303557": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "dup",
+   "unsure": [
+    "keep"
+   ],
+   "note": "Same view slightly closer, left end cut, motion blur; the same fish across the coral"
+  },
+  "ctenactis-cand-445317957": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "quality"
+   ],
+   "note": "Hazy blue veil, soft and noisy at 100%; the outline and ridges still read"
   }
  }
 }

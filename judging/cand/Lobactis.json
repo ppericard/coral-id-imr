@@ -121,6 +121,100 @@
     0.75,
     0.75
    ]
+  },
+  "lobactis-cand-459569715": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Strong contrast, burnt highlights",
+   "crop": [
+    0.15,
+    0.2,
+    0.88,
+    0.92
+   ]
+  },
+  "lobactis-cand-417519593": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Uneven light: upper half dark, white blurred object at the left, floating particles"
+  },
+  "lobactis-cand-348034262": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Sharp in the middle; left and top edges cut, blue falloff at the right"
+  },
+  "lobactis-cand-348034274": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "note": "From another side; right edge hidden by rock"
+  },
+  "lobactis-cand-4511470": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "note": "A ruler and colour card cover the lower edge of the coral and a third of the frame"
+  },
+  "lobactis-cand-4511471": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "note": "Tiny: the coral fills about a hundredth of the frame",
+   "crop": [
+    0.3,
+    0.4,
+    0.62,
+    0.8
+   ]
+  },
+  "lobactis-cand-4511472": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A hand and a colour card fill the lower third; the coral is tiny. Only a tight crop by hand removes them"
+  },
+  "lobactis-cand-4511473": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A ruler and colour card along the bottom, clear of the coral: only a tight crop by hand removes them"
+  },
+  "lobactis-cand-695340150": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Clear and evenly lit; slightly smooth at 100%"
+  },
+  "lobactis-cand-771341781": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Sharp in the middle, right side overlit; a dead branch lies on the coral",
+   "crop": [
+    0.15,
+    0.08,
+    0.88,
+    1.0
+   ]
   }
  }
 }

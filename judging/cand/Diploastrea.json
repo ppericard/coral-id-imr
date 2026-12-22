@@ -333,6 +333,75 @@
    "quality": 2,
    "form": "x",
    "keep": "best"
+  },
+  "diploastrea-cand-2683300": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "diploastrea-cand-335902093": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Soft at 100%",
+   "crop": [
+    0.0,
+    0.0,
+    0.7,
+    1.0
+   ]
+  },
+  "diploastrea-cand-270755121": {
+   "view": "wide",
+   "quality": 3,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Small colony of about 25 corallites, low on the rock but lumpy; lower left covered in algae"
+  },
+  "diploastrea-cand-245794113": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "best",
+   "note": "Uneven light, green cast at the edges; right and lower edges out of frame"
+  },
+  "diploastrea-cand-245794138": {
+   "view": "medium",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "Oblique close-up, about 70 corallites with tentacle tips out; soft background"
+  },
+  "diploastrea-cand-764172811": {
+   "view": "wide",
+   "quality": 2,
+   "form": "M",
+   "keep": "dup",
+   "note": "Same frame as the live photo, with a logo added"
+  },
+  "diploastrea-cand-254280200": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Several thick rounded lobes, part of a large colony; blurred lobe in front, cyan cast",
+   "crop": [
+    0.18,
+    0.0,
+    1.0,
+    1.0
+   ]
   }
  }
 }
