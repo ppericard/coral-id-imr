@@ -560,9 +560,9 @@
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
   // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
-  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
-  // the Elo has none, so a device that adopts it drops its own.
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
+  // model's version (sc, sv), the pace, the enlarging habit and the learning rate (tp, zh, lr), and a unit's part (st,
+  // REPLAYED); a replay under the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh', 'lr'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js

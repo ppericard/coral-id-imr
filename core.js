@@ -4249,8 +4249,8 @@
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
         // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
         // readers' scale and the model's version it was scored with (stateScore), and the pace and the enlarging habit
-        // (tp, zh: ability.js stateTime), parts of that device's state.
-        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh'.split(' ').forEach(k => {
+        // (tp, zh: ability.js stateTime) and the learning rate (lr: stateRate), parts of that device's state.
+        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh lr'.split(' ').forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
@@ -4534,10 +4534,10 @@
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
       // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
-      // (stateScore), the pace and the enlarging habit (tp, zh): never the other account's mixed in. The photo memory's
-      // parts (sm) are the same person's meetings with each observation: the union, the account that answered more winning
-      // on one both met.
-      ['st', 'sc', 'sv', 'tp', 'zh'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      // (stateScore), the pace, the enlarging habit and the learning rate (tp, zh, lr): never the other account's mixed in.
+      // The photo memory's parts (sm) are the same person's meetings with each observation: the union, the account that
+      // answered more winning on one both met.
+      ['st', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
       const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
       if (Object.keys(sm).length) o.sm = sm;
       else delete o.sm;
@@ -7777,8 +7777,15 @@
   // level's record (sm: {key: [mean, variance, the player's answers when it last moved]}), so a memory follows its
   // photo whatever unit asks it. One never met is 0 with the memory's spread; between two meetings it goes back toward
   // that at the model's rate per answer of the player (the answer clock again), 0 for a memory that stays.
+  // The learning rate (REE-474; docs/reviews/2026-12-14-learning-term-design.md section 2; no served model carries one):
+  // one more part on the player's side, how much this player gains on a unit by answering it (lr on the global level's
+  // record: [mean, variance]). It loads log(1 + the player's earlier answers on the unit asked): nothing on a unit never
+  // met. It starts at the model's mean with the model's spread between players, the same surprise corrects it, and it has
+  // no noise. The gain is knowledge of the unit, so it is in the unit's ability (stateTh). At a spread of 0 it is one
+  // pooled rate, read and never moved.
   // The model M of a subject is data: {v: its version, c: the root's pooled mean, p: {root: [spread, noise], unit:
-  // [spread, noise], photo: [spread, rate] the photo memory, when the model has one},
+  // [spread, noise], photo: [spread, rate] the photo memory, when the model has one, rate: [mean, spread] the learning
+  // rate, when it has one},
   // b: [{id, sign, sd, q, nodes: {key: [mean, variance]}}] the pooled levels switched on, prac: [slope on the log of
   // 1 + the player's earlier answers in the subject, the same on the unit] the practice curve of the fit the spreads
   // were estimated around, when it has one, pr: {first-launch answer: [mean, variance]} the root's start for the players
@@ -7790,8 +7797,12 @@
   // ST_LN: the constant of the logistic-normal approximation, which folds the uncertainty left into the chance.
   const ST_LN = Math.PI / 8;
   const r4 = x => Math.round(x * 1e4) / 1e4;
+  // The parts of a model with a learning rate are kept to 8 decimals (stateStep rd). At 4, a step that takes less than
+  // 0.00005 off a variance takes nothing: a rate's variance (0.012 at a spread of 0.11) would hardly fall, and with no
+  // noise a level's would stop near 0.022, about ±50 points, however many answers follow.
+  const r8 = x => Math.round(x * 1e8) / 1e8;
   const stateIn = P => Array.isArray(((P || {})[LEVEL] || {}).st);
-  // The state's parts taken out of a player's records (st on every record; sm, sc, sv, tp, zh on the global level's):
+  // The state's parts taken out of a player's records (st on every record; sm, sc, sv, tp, zh, lr on the global level's):
   // what is left is the Elo's view, th and lt, which the state kept on the readers' scale. For an answer scored without the state's
   // model on a record it scored (scoreAnswer): the scorer and every reader stay on one representation; the next adopted
   // replay of the log brings the state back (rule D9).
@@ -7800,13 +7811,27 @@
       const x = P[n];
       if (!isObj(x)) return;
       delete x.st;
-      if (n === LEVEL) ['sm', 'sc', 'sv', 'tp', 'zh'].forEach(k => delete x[k]);
+      if (n === LEVEL) ['sm', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => delete x[k]);
     });
   }
   const stateDev = (P, n) => (n && Array.isArray((P[n] || {}).st) ? P[n].st[0] : 0);
-  // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation (LEVEL: the
-  // root alone).
-  const stateTh = (P, n, from) => r4(P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n)));
+  // The log of 1 + the player's answers on n before this one (counted: 1 when the counts already hold it).
+  const stateLogN = (P, n, counted = 0) => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted));
+  // The player's learning rate under model M, [mean, variance]: the one the global level's record G holds, else the
+  // model's start; null for a model without one. make: kept in G. A pooled rate (a spread of 0) is always the model's.
+  function stateRate(M, G, make) {
+    const r = M.p.rate;
+    if (!Array.isArray(r) || r.length !== 2 || !r.every(x => typeof x === 'number' && isFinite(x)) || r[1] < 0) return null;
+    const x = r[1] > 0 && isObj(G) && Array.isArray(G.lr) ? G.lr : [r[0], r[1] * r[1]];
+    if (make && isObj(G)) G.lr = x;
+    return x;
+  }
+  // The state's own value for unit n, in its logits: the root, the unit it starts from, its own deviation and, on a record
+  // that holds a learning rate, what the player gained by answering it (LEVEL: the root alone). counted: as stateLogN.
+  function stateTh(P, n, from, counted) {
+    const x = P[LEVEL].st[0] + (n === LEVEL ? 0 : stateDev(P, from !== n ? from : '') + stateDev(P, n));
+    return r4(n !== LEVEL && Array.isArray(P[LEVEL].lr) ? x + P[LEVEL].lr[0] * stateLogN(P, n, counted) : x);
+  }
   // The readers' scale (docs/LEARNING.md "The player state"). Every reader of the ability (the draw against
   // the photos' difficulty, the aim, typed questions, the fallback card, the level shown, the boards, the achievements, the
   // admin, the sheet's stats) reads the photo ratings' scale, where today's Elo lives. The state's value x reads there as
@@ -7818,7 +7843,7 @@
   const scOk = sc => Array.isArray(sc) && sc.length === 3 && sc.every(x => typeof x === 'number' && isFinite(x)) && sc[2] > 0;
   const stateLv = (sc, x) => (scOk(sc) ? r4(sc[1] + (x - sc[0]) / sc[2]) : x);
   // A unit's ability under the state, on the readers' scale.
-  const stateAb = (P, n, from) => stateLv(P[LEVEL].sc, stateTh(P, n, from));
+  const stateAb = (P, n, from, counted) => stateLv(P[LEVEL].sc, stateTh(P, n, from, counted));
   // The level shown (progress.js eloLine, the leaderboards, the Elo achievements, the admin's Elo): Elo-type points of a
   // level th on the readers' scale. Today's: B + E th. A record on the state (sc, its t0) shows P points per logit
   // around t0 instead (400 / ln 10, the Elo's own logistic convention: 1 logit = 174 points), so a typical player
@@ -8029,10 +8054,12 @@
       rec = n => (make ? (P[n] = P[n] || {}) : P[n] || {}),
       own = (n, x0, q) => [at(rec(n), 'st', x0), 1, q || 0, false],
       unit = () => [0, M.p.unit[0] * M.p.unit[0]],
-      before = n => Math.log(1 + Math.max(0, ((P[n] || {}).ok || 0) + ((P[n] || {}).ko || 0) - counted)),
-      parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])];
+      before = n => stateLogN(P, n, counted),
+      parts = [own(LEVEL, stateRoot(M, st.c), M.p.root[1])],
+      rate = stateRate(M, P[LEVEL], make);
     if (from && from !== t && Array.isArray((P[from] || {}).st)) parts.push(own(from, unit(), M.p.unit[1]));
     parts.push(own(t, unit(), M.p.unit[1]));
+    if (rate) parts.push([rate, before(t), 0, !M.p.rate[1]]);
     const ph = Array.isArray(M.p.photo) ? stateMemKeys(st.ph) : [];
     if (ph.length) {
       const G = P[LEVEL] || {},
@@ -8162,9 +8189,10 @@
   // observations (every link at 0) the update splits into one per observation, the answer's being the one above, byte
   // for byte. In the joint update, and on the parts of another observation, a variance keeps ST_VMIN at least (the
   // fit's floor). Returns {e, m, V} and, with observations, o: [[the prediction, its variance]] of each.
+  // rd: how the parts are rounded when kept (4 decimals; 8 under a model with a learning rate, r8).
   const ST_HUBER = 1.345;
   const ST_VMIN = 1e-4;
-  function stateStep(parts, ok, g, R = 1, w = 1, obs) {
+  function stateStep(parts, ok, g, R = 1, w = 1, obs, rd = r4) {
     const {m, V} = stateEta(parts),
       s = sigm(m),
       p = Math.min(1 - 1e-9, Math.max(1e-9, g + (1 - g) * R * s)),
@@ -8177,8 +8205,8 @@
       parts.forEach(([x, sg, q, fix]) => {
         if (fix) return;
         const v = x[1] + q;
-        x[0] = r4(x[0] + (sg * v * gr) / den);
-        x[1] = r4(v - (sg * sg * v * v * h) / den);
+        x[0] = rd(x[0] + (sg * v * gr) / den);
+        x[1] = rd(v - (sg * sg * v * v * h) / den);
       });
       return {e: stateChance(m, V, g, R), m, V};
     }
@@ -8211,14 +8239,14 @@
         const v = D[i],
           j = A[i].findIndex((a, k) => k > 0 && a !== 0);
         if (j < 0) {
-          x[0][0] = r4(x[0][0] + (x[1] * v * gr) / den);
-          x[0][1] = r4(v - (x[1] * x[1] * v * v * h) / den);
+          x[0][0] = rd(x[0][0] + (x[1] * v * gr) / den);
+          x[0][1] = rd(v - (x[1] * x[1] * v * v * h) / den);
           return;
         }
         const a = A[i][j],
           dj = 1 + H[j] * B[j][j];
-        x[0][0] = r4(x[0][0] + (a * v * G[j]) / dj);
-        x[0][1] = r4(Math.max(ST_VMIN, v - (a * a * v * v * H[j]) / dj));
+        x[0][0] = rd(x[0][0] + (a * v * G[j]) / dj);
+        x[0][1] = rd(Math.max(ST_VMIN, v - (a * a * v * v * H[j]) / dj));
       });
     } else {
       const Mx = stateGain(B, H),
@@ -8234,8 +8262,8 @@
           dm += a[j] * c[j];
           for (let l = 0; l < n; l++) dv += a[j] * a[l] * Mx[j][l];
         }
-        x[0][0] = r4(x[0][0] + v * dm);
-        x[0][1] = r4(Math.max(ST_VMIN, v - v * v * dv));
+        x[0][0] = rd(x[0][0] + v * dm);
+        x[0][1] = rd(Math.max(ST_VMIN, v - v * v * dv));
       });
     }
     return {e: stateChance(m, V, g, R), m, V, o: so.map(x => [x.pr, x.S])};
@@ -8341,7 +8369,11 @@
     const w = typeof q.st.w === 'number' && isFinite(q.st.w) && q.st.w >= 0 ? q.st.w : 1,
       M = q.st.M,
       G = P[LEVEL],
-      th0 = stateIn(P) ? stateAb(P, q.t, q.from) : stateLv(stateSc(M), stateRoot(M, q.st.c)[0]),
+      // the learning rate, made before the ability it is part of is read; a record scored by a model without one keeps none
+      rate = stateRate(M, G, true) || (delete G.lr, null),
+      start = () => stateRoot(M, q.st.c)[0] + (rate ? rate[0] * stateLogN(P, q.t, 1) : 0),
+      // the counts already hold this answer
+      th0 = stateIn(P) ? stateAb(P, q.t, q.from, 1) : stateLv(stateSc(M), start()),
       obs = stateObs(M, q.st, q),
       // the guess part: none for a name typed, the computed guess from the units the alternatives stand for (names or a
       // Find the X's tiles) when the model carries it, else 1 / k
@@ -8354,7 +8386,8 @@
       !isFinite(q.k) ? 0 : gk !== null ? gk : 1 / q.k,
       typeof q.R === 'number' ? q.R : 1,
       w,
-      obs
+      obs,
+      rate ? r8 : r4
     );
     G.th = stateAb(P, LEVEL);
     s.th = stateAb(P, q.t, q.from);
@@ -10179,9 +10212,9 @@
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
   // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
-  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
-  // the Elo has none, so a device that adopts it drops its own.
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
+  // model's version (sc, sv), the pace, the enlarging habit and the learning rate (tp, zh, lr), and a unit's part (st,
+  // REPLAYED); a replay under the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh', 'lr'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js

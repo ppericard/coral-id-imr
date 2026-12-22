@@ -122,8 +122,8 @@
         // bx: a species' box (replayProgress bxStep), the log's, with that device's answers on top.
         // st: the player state's part (ability.js stateParts), which goes with th; on the global level sc and sv, the
         // readers' scale and the model's version it was scored with (stateScore), and the pace and the enlarging habit
-        // (tp, zh: ability.js stateTime), parts of that device's state.
-        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh'.split(' ').forEach(k => {
+        // (tp, zh: ability.js stateTime) and the learning rate (lr: stateRate), parts of that device's state.
+        'lv run L pg dp ds pm rv th lt vr ro ex mx vl bx st sc sv tp zh lr'.split(' ').forEach(k => {
           if (l[k] !== undefined) out[k] = l[k];
           else delete out[k];
         });
@@ -407,10 +407,10 @@
       if (main.pm) o.pm = main.pm;
       else delete o.pm;
       // The player state's part goes with the ability it gives (th), and so do the global level's scale and model version
-      // (stateScore), the pace and the enlarging habit (tp, zh): never the other account's mixed in. The photo memory's
-      // parts (sm) are the same person's meetings with each observation: the union, the account that answered more winning
-      // on one both met.
-      ['st', 'sc', 'sv', 'tp', 'zh'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
+      // (stateScore), the pace, the enlarging habit and the learning rate (tp, zh, lr): never the other account's mixed in.
+      // The photo memory's parts (sm) are the same person's meetings with each observation: the union, the account that
+      // answered more winning on one both met.
+      ['st', 'sc', 'sv', 'tp', 'zh', 'lr'].forEach(k => (main[k] !== undefined ? (o[k] = main[k]) : delete o[k]));
       const sm = {...(isObj(x.sm) ? x.sm : {}), ...(isObj(y.sm) ? y.sm : {}), ...(isObj(main.sm) ? main.sm : {})};
       if (Object.keys(sm).length) o.sm = sm;
       else delete o.sm;
