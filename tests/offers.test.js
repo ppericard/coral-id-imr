@@ -784,7 +784,7 @@ test("the generator's names are its own: no core export, no other script's top-l
 // its value times e^(y P) over its sampling chance, y solved so that the mean chance is the aim, with study B's fallback
 // when no y exists. The value's state-side arithmetic is the state's (core.js stateValue, stateFall). Regression and
 // mechanics only (rule L11): what follows from the formulas, no effect claimed.
-const valueOf = E => vm.runInContext('({valueDraw, valueChances, VALUE_V, bracketAim})', E.ctx);
+const valueOf = E => vm.runInContext('({valueDraw, valueChances, offerReach, offerLogit, VALUE_V, bracketAim})', E.ctx);
 
 test('the value: the same when a skill is written as two parts; the draw holds the aim, divides by the sampling chance, falls back', () => {
   const V = valueOf(engine('coral')),
@@ -837,10 +837,29 @@ test('the value: the same when a skill is written as two parts; the draw holds t
   near(d.pr[2] / d.pr[1], 4, 'sampled four times less often, served four times more');
   // an offer of no value is never served
   assert.strictEqual(V.valueChances([0.6, 0.9, 0.95], [1, 0, 1], [1, 1, 1], 0.85).pr[1], 0);
-  // the fallbacks: values on one side only, the nearest of them by U / prop; no value at all, the nearest by 1 / prop
+  // the fallbacks: values on one side only, each offer of value by U / prop times its reach of the aim; with no reach
+  // given, or none left, the nearest of them by U / prop; no value at all, the nearest by 1 / prop
   const e = V.valueChances([0.5, 0.7, 0.7, 0.95], [1, 1, 3, 0], [1, 1, 1, 1], 0.85);
   assert.strictEqual(e.fb, 'one');
   same(e.pr, [0, 0.25, 0.75, 0]);
+  const er = V.valueChances([0.5, 0.7, 0.7, 0.95], [1, 1, 3, 0], [1, 1, 1, 1], 0.85, i => [0.5, 1, 1, 1][i]);
+  assert.strictEqual(er.fb, 'one');
+  assert.strictEqual(er.y, null);
+  [0.5 / 4.5, 1 / 4.5, 3 / 4.5, 0].forEach((x, i) => near(er.pr[i], x, 'U / prop times the reach, offer ' + i));
+  // sampled four times less often, served four times more; an offer of no value is never served, whatever its reach
+  const es = V.valueChances([0.7, 0.7, 0.95], [1, 1, 0], [1, 0.25, 1], 0.85, () => 1);
+  near(es.pr[1] / es.pr[0], 4, 'the sampling chance in the fallback');
+  assert.strictEqual(es.pr[2], 0);
+  same(
+    V.valueChances([0.5, 0.7, 0.7, 0.95], [1, 1, 3, 0], [1, 1, 1, 1], 0.85, () => 0).pr,
+    [0, 0.25, 0.75, 0],
+    'no reach left: the nearest'
+  );
+  // the reach is read only where no y exists
+  let reads = 0;
+  const tilted = V.valueChances(ps, [1, 2, 1], [1, 1, 1], 0.85, () => (reads++, 0.5));
+  assert.strictEqual(reads, 0);
+  same(tilted.pr, a.pr);
   const f = V.valueChances([0.125, 0.25, 0.75, 0.75], [0, 0, 0, 0], [1, 1, 0.5, 1], 0.5);
   assert.strictEqual(f.fb, 'nv');
   near(f.pr[0], 0, 'farther');
@@ -895,9 +914,64 @@ for (const subject of SUBJECTS) {
       d = W.offers.slice(0, W.kept).map(o => Math.abs(o.p - 0.85));
     assert.strictEqual(D.fb, 'nv');
     assert.ok(d[D.i] === Math.min(...d));
-    assert.strictEqual(V.VALUE_V, 1);
+    assert.strictEqual(V.VALUE_V, 2);
+  });
+
+  test(`${subject}: with every offer under the aim the value still chooses: each offer of value may be served, nearer the aim more`, () => {
+    const E = engine(subject),
+      {F, ctx} = E,
+      V = valueOf(E);
+    // a player the state places low: the root well under the model's, the units at it
+    ctx.P['~level'].st = [-1.5, 0.1];
+    E.first.forEach(n => (ctx.P[n].st = [0, 0.2]));
+    let ones = 0;
+    const strata = new Set();
+    for (let at = 0; at < 30; at++) {
+      const W = F.wholeOffers({at, play: E.pool, M: MODEL, c: ''}),
+        L = W.offers.slice(0, W.kept),
+        T = 0.85,
+        D = V.valueDraw(W, T);
+      if (!L.every(o => o.p < T)) continue;
+      ones++;
+      assert.strictEqual(D.fb, 'one');
+      assert.ok(Math.abs(D.pr.reduce((s, x) => s + x, 0) - 1) < 1e-9);
+      // every offer of value keeps a chance: U / prop times its reach, the reach from its chance, its spread and its
+      // guess part (the chance the state gives it with no recall)
+      const g = L.map(o => F.offerChance(o, MODEL, '', 0).p),
+        w = L.map((o, i) => (D.U[i] / D.prop[i]) * V.offerReach(o.p, o.sd, T, g[i])),
+        t = w.reduce((s, x) => s + x, 0);
+      L.forEach((o, i) => {
+        assert.ok(D.pr[i] > 0, `offer ${i} at ${at}`);
+        assert.ok(Math.abs(D.pr[i] - w[i] / t) < 1e-12, `offer ${i} at ${at}: U / prop times its reach`);
+        strata.add(o.s);
+      });
+      // no format is served for its guess rate alone: the likeliest offer does not take the whole draw
+      assert.ok(Math.max(...D.pr) < 1, `the draw at ${at}: ${D.pr}`);
+    }
+    assert.ok(ones >= 20, `draws with every offer under the aim: ${ones}`);
+    assert.ok(strata.has('n') && strata.has('d') && strata.has('t'), 'names, duels and typed offers among them: ' + [...strata]);
   });
 }
+
+test('the reach of the aim: 1 at the aim, less with the distance in the spread, the guess part taken out of the chance', () => {
+  const V = valueOf(engine('coral')),
+    R = V.offerReach;
+  assert.strictEqual(R(0.85, 0.5, 0.85, 0.25), 1);
+  assert.strictEqual(R(0.85, 0, 0.85, 0.25), 1, 'at the aim, no spread');
+  assert.strictEqual(R(0.8, 0, 0.85, 0.25), 0, 'off the aim with no spread: none, the draw then takes the nearest');
+  // z = the distance of the two logits over the spread
+  const z = (V.offerLogit(0.7, 0.25) - V.offerLogit(0.85, 0.25)) / 0.8;
+  assert.ok(Math.abs(R(0.7, 0.8, 0.85, 0.25) - Math.exp((-z * z) / 2)) < 1e-12);
+  assert.ok(Math.abs(V.offerLogit(0.625, 0.25) - 0) < 1e-12, 'the chance 0.625 with a guess part of 0.25: even odds of knowing');
+  // farther, less; a wider spread, more; the same on either side of the aim in logits
+  assert.ok(R(0.6, 0.8, 0.85, 0.25) < R(0.7, 0.8, 0.85, 0.25) && R(0.7, 0.8, 0.85, 0.25) < R(0.8, 0.8, 0.85, 0.25));
+  assert.ok(R(0.7, 1.6, 0.85, 0.25) > R(0.7, 0.8, 0.85, 0.25));
+  assert.ok(R(0.95, 0.8, 0.85, 0.25) < 1 && R(0.95, 0.8, 0.85, 0.25) > 0, 'over the aim: the same weight');
+  // at one chance under the aim, two choices are farther from it than four: half of that chance is the guess
+  assert.ok(R(0.8, 0.8, 0.85, 0.5) < R(0.8, 0.8, 0.85, 0.25));
+  // a comeback's recall is taken out as the guess part is
+  assert.ok(Math.abs(V.offerLogit(0.25 + 0.75 * 0.8 * 0.5, 0.25, 0.8)) < 1e-12);
+});
 
 // Codex on #1907: a target question made a parent's part that the player's records do not hold (a family never answered),
 // and the species questions read after it took that part as their parent's, which their prediction does not read. Each

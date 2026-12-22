@@ -2111,9 +2111,14 @@ function nextTarget(list, draw = weighted) {
 // generator of their own, so the served sequence on a seed is the same with SHADOW on or off. SHADOW 0 turns it off.
 // SEL_V: the selection policy version, raised by one whenever the served policy or a shadow selector changes (each
 // version's line: docs/LEARNING.md "Selection in shadow"). 5: the served rule reads the prediction the answer is scored
-// with (planP, REE-436).
+// with (planP, REE-436); 6, the value draw serves (SERVE 2).
 const SHADOW = 1;
-const SEL_V = 5;
+// SERVE: the rule that serves the photo quiz's questions. 0 today's baseline rule, 1 the bracket (below: "The bracket"),
+// 2 the value draw on the offers over the whole tree (valueDraw; quiz.js planValue; docs/LEARNING.md "The value draw
+// served"; REE-492), built switched off. Declared before SEL_V, which reads it: the version moves only where the value
+// draw serves, so with SERVE 1 every record and every seeded number is the bracket's.
+const SERVE = 1;
+const SEL_V = SERVE === 2 ? 6 : 5;
 // SHADOW_K: the units shortlisted (the served unit comes on top); SHADOW_OBS: the observations offered at random on each,
 // beside its easiest and hardest question; SHADOW_BAND: the half-width of B's band around the aim, SHADOW_WIDE the half-width
 // of the band B looks in before it falls back to the hard, easy and gap cases. Starting values, changed only on the real log.
@@ -2387,9 +2392,11 @@ function shadowDraw({t, list, play, at, last4, shown, chs, k, typed, pl = null})
 //   the aim, and its record says so (bf). An Again or a duel is built through photoSet as any question (its reserved
 //   photos taken back included) and judged on its built offers: no preflight (cut under rule W27, its second finding).
 // SERVE 0 serves today's rule again (the frozen baseline: one draw a question, the Again and the duel served as proposed);
-// with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0).
-const SERVE = 1;
+// with SERVE 1 the record keeps what that rule would have served on the same proposals (s0, r0). SERVE is declared with
+// SEL_V, above; with SERVE 2 the bracket serves only where the value draw has no offer (quiz.js planPhoto).
 const bracketOn = () => !!SERVE;
+// Whether the value draw serves the photo quiz's questions (SERVE 2): quiz.js planPhoto, answer.
+const valueOn = () => SERVE === 2;
 // The aim the bracket reads: T, T' and eased as shadowAim's, Ts the target of this question: the aim in force.
 const bracketAim = () => {
   const A = shadowAim();
@@ -2476,10 +2483,12 @@ const pairWorthFn = () => {
 //   full prediction (plannedP's pp), with none. A comeback's recall when the question is one.
 // OFFERS 0 turns it off. OFFER_V: the generator's version, raised whenever the universe, the sample or the chance changes:
 // 1 (#1857); 2, the units in play sorted before anything is drawn (offerPlay), so the offers do not move with the pool's
-// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875).
+// order and the record's pl (the sorted units' stamp) names the pool they read (the integrator's call, Codex on #1875);
+// 3, where the value draw serves (SERVE 2), one 2-choice format: the Again's pairs are duel offers (offerCells; Pierre,
+// 2026-12-11 14:51 Manila: «Le Again disparaît et le seul format qui reste c'est le duel»).
 // OFFER_M and OFFER_S: starting values (the integrator's, labelled so).
 const OFFERS = 1;
-const OFFER_V = 2;
+const OFFER_V = SERVE === 2 ? 3 : 2;
 const OFFER_M = 8;
 const OFFER_S = ['n', 'a', 'd', 'f', 't'];
 // What the data alone says, kept per subject and data version (the pooled pairs' part per their reply), so a question
@@ -2572,7 +2581,9 @@ function offerWarm(n, play = null) {
 // The universe of the units in play play: {units: those met, n: their name cells (4 a unit: units[i >> 2], i & 3 traps),
 // a, d: [asked, other] a side each, f: the units a Find the X can ask (met, with tiles, three other labels of their
 // class), fx: [unit, class] of the units met with tiles, t: the typed cells, ready: introReadyFn's read for this question}.
-function offerCells(play) {
+// ask: the units a question may ask, when the player chose some of them (the custom quiz): the same universe with only
+// their cells, the choices and a duel's other side still any unit in play; none: every unit in play.
+function offerCells(play, ask = null) {
   const ready = introReadyFn(),
     D = offerData(),
     units = play.filter(n => ready(n)),
@@ -2632,14 +2643,27 @@ function offerCells(play) {
     for (const [l, c] of cls.get(k)) if (c - (l === own ? 1 : 0) > 0 && !tk.has(l)) others++;
     return others >= 3;
   });
+  const a = sides(mixed, true),
+    d = sides(offerDuels(play, D), false);
+  // Where the value draw serves (OFFER_V 3), no Again: each side of a pair mixed up is a duel offer (a: none), once, as the
+  // look-alike pairs' sides are, from the mix-up on and whenever it was; nothing schedules it after a miss.
+  if (valueOn()) {
+    const seen = new Set(d.map(x => x.join('>')));
+    a.forEach(x => seen.has(x.join('>')) || (seen.add(x.join('>')), d.push(x)));
+    a.length = 0;
+  }
+  // the cells that ask a unit the question may ask (all met, or the chosen ones); a Find the X's other tiles are still any
+  // unit met with tiles (fx)
+  const A = ask ? new Set(ask) : met,
+    asked = ask ? units.filter(n => A.has(n)) : units;
   return {
-    units,
-    n: units.length * 4,
-    a: sides(mixed, true),
-    d: sides(offerDuels(play, D), false),
-    f: f.map(x => x[0]),
+    units: asked,
+    n: asked.length * 4,
+    a: a.filter(x => A.has(x[0])),
+    d: d.filter(x => A.has(x[0])),
+    f: f.map(x => x[0]).filter(n => A.has(n)),
     fx,
-    t: units,
+    t: asked,
     ready
   };
 }
@@ -2684,7 +2708,8 @@ const offerObs = (n, dp) => {
 // One offer of stratum s, cell i of the universe C: {t the unit asked, f its format (core.js offRead), b the other unit
 // of an Again or a duel, chs the units its alternatives stand for (none typed), k the plausible choices, mq the mode its
 // answer would be logged with, shown its photos, k0 its observation's key, c the observations it was drawn among, mb its
-// photo memory bucket}; null when the unit has nothing to show. play: the units in play; known: introducedFn's.
+// photo memory bucket, and but for a Find the X, ob its observation's photos by view and sv the views shown}; null when the
+// unit has nothing to show. play: the units in play; known: introducedFn's.
 function offerBuild(s, i, C, play, known, rng) {
   const at = L => L[Math.floor(rng() * L.length)];
   let t,
@@ -2751,7 +2776,10 @@ function offerBuild(s, i, C, play, known, rng) {
     shown: x.sv.map(v => at(x.o[v])),
     k0: x.k,
     c: L.length,
-    mb: memBucket(colonyMem({[x.k]: x.o}, ps)[x.k])
+    mb: memBucket(colonyMem({[x.k]: x.o}, ps)[x.k]),
+    // the observation's photos by view and the views shown, for the question served from it (quiz.js planValue)
+    ob: x.o,
+    sv: x.sv
   };
 }
 // The chance of offer o: the player state's under model M ({p, sd: the spread of its logit}), the first-launch answer c
@@ -2787,14 +2815,17 @@ const offerScores = () => {
 };
 // The universe of the units in play play with its pair scores (offerCells, offerScores; sc), kept while the state, the
 // data, the subject and the pooled pairs stay as they are (app.js stateNow, dataNow): the questions planned ahead on one
-// state read them once. Where a part of this file runs alone (no stateNow), made again at each call.
+// state read them once. Where a part of this file runs alone (no stateNow), made again at each call. ask: the chosen
+// units a question may ask (offerCells). The units in play and those asked are read by their names, not their lists:
+// the custom quiz's lists are made again at each question.
 let OFFER_U = null;
-const offerUniverse = play => {
-  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null;
-  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.play === play && OFFER_U.pc === PCONF) return OFFER_U.C;
-  const C = offerCells(play);
+const offerUniverse = (play, ask = null) => {
+  const key = typeof stateNow === 'function' && typeof dataNow === 'function' ? [stateNow(), dataNow(), SUBJ.id].join('|') : null,
+    pk = play.join('|') + '#' + (ask ? ask.join('|') : '');
+  if (key !== null && OFFER_U && OFFER_U.key === key && OFFER_U.pk === pk && OFFER_U.pc === PCONF) return OFFER_U.C;
+  const C = offerCells(play, ask);
   C.sc = offerScores();
-  OFFER_U = key === null ? null : {key, play, pc: PCONF, C};
+  OFFER_U = key === null ? null : {key, pk, pc: PCONF, C};
   return C;
 };
 // The marks of the inputs the offers read that the answer log does not hold, logged beside o in the selection record
@@ -2847,15 +2878,17 @@ const offerMarks = (C, play, known, M) => {
 // O on the question the planner makes at answers count at, the units in play play; R(n): a comeback's recall of unit n
 // (none outside a comeback). {rec: the record's text (core.js offPack), marks: the inputs' marks (offerMarks), offers, N:
 // each stratum's cells, m: the offers each gives, C: the universe}; null with no unit met. M: the state model (stateM's),
-// c: the first-launch answer in force (read only with a model; given by the tests).
+// c: the first-launch answer in force (read only with a model; given by the tests). ask: the units the player chose to
+// play (the custom quiz), the only ones a question asks and the value counts (valueDraw); none: every unit in play.
 // The units in play sorted (OFFER_V 2): the universe, the choices and the sample read them in one order whatever the
 // pool's (app.js spPlay and sciPlay put the species met first), as pl's stamp does; kept per list, so the universe kept
 // for a pool (offerUniverse) is still found.
 const OFFER_PLAY = new WeakMap();
 const offerPlay = play => OFFER_PLAY.get(play) || OFFER_PLAY.set(play, [...play].sort()).get(play);
-function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
+function wholeOffers({at, play: play0, ask: ask0 = null, R = null, M = stateM(), c = M ? startEff(startOf()) || '' : ''}) {
   const play = offerPlay(play0),
-    C = offerUniverse(play),
+    ask = ask0 ? offerPlay(ask0) : null,
+    C = offerUniverse(play, ask),
     N = {n: C.n, a: C.a.length, d: C.d.length, f: C.f.length, t: C.t.length};
   if (!C.units.length) return null;
   const rng = seededRng(seedOf(`${SUBJ.id}|${at}|offers|${OFFER_V}`)),
@@ -2894,21 +2927,27 @@ function wholeOffers({at, play: play0, R = null, M = stateM(), c = M ? startEff(
     });
   }
   // with what the value draw reads again (valueDraw): kept, the offers the record holds; the question's inputs
-  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, R, M, c} : null;
+  return rec ? {rec, marks: offerMarks(C, play, known, M), offers, N, m, C, kept, at, play, ask, R, M, c} : null;
 }
+// The selection record sl with the offers W (wholeOffers'), their inputs' marks and the value draw's pick on them (vd:
+// valueTag, D the draw when already made), each left out as offerTag says; null when the offers do not fit (or none).
+const offerSel = (sl0, W, D) => {
+  const sl = W ? selRec({...sl0, ...W.marks, o: W.rec}) : null,
+    fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX;
+  if (!sl || !fits(sl)) return null;
+  const vd = valueTag(W, D);
+  return vd && fits({...sl, vd}) ? {...sl, vd} : sl;
+};
 // Question q ({sl}) with the offers and their inputs' marks in its selection record (o, offerMarks; pl then the offers'
 // units in play, the same list the draw read), and what the value draw would have served of them (vd, valueTag), when it
 // has one: quiz.js answer, before the answer is scored, the question long made. at, play, R as wholeOffers. Each is left
 // out when the record with it and the prediction its answer adds (pd) would pass the sheet's cap (core.js SEL_MAX), which
-// drops a record whole: vd first, then o. A failure costs the player nothing: q as it was.
+// drops a record whole: vd first, then o. A failure costs the player nothing: q as it was. A record that holds its offers
+// already keeps them: a question the value draw served (SERVE 2, quiz.js planValue) logs the offers it was drawn from.
 function offerTag(q, at, play, R = null) {
-  if (!OFFERS || !q || !q.sl) return q;
+  if (!OFFERS || !q || !q.sl || q.sl.o) return q;
   try {
-    const W = wholeOffers({at, play, R}),
-      sl = W ? selRec({...q.sl, ...W.marks, o: W.rec}) : null,
-      fits = x => JSON.stringify({...x, pd: 0.55}).length <= SEL_MAX,
-      vd = sl && fits(sl) ? valueTag(W) : '';
-    if (sl && fits(sl)) q.sl = vd && fits({...sl, vd}) ? {...sl, vd} : sl;
+    q.sl = offerSel(q.sl, wholeOffers({at, play, R})) || q.sl;
   } catch (e) {
     console.error('offers in shadow', e);
   }
@@ -2934,15 +2973,32 @@ function offerTag(q, at, play, R = null) {
 //   lambda_a = min(1, P_a with the specimen taken as new / P_a) the discount of a repeat [S4]; iota_a, the photos' ceiling,
 //   1 (none is built: the synthesis's section 6.3); w_n equal over the units in play (no edition weights are declared:
 //   the synthesis's section 4, "equally otherwise"), a factor the draw does not read; one band (no condition descriptor).
-// - Fallbacks (the comparison's section 4.4, objection 6, study B's: the nearest acceptable offer): with offers of value on
-//   one side of the aim only, no y exists, and the draw is its own limit, the offers of value nearest the aim, each by
-//   U / prop (fb one); with no offer of value (no state served: no variance; or nothing to narrow), the offers nearest
-//   the aim, each by 1 / prop (fb nv).
-// Nothing here is served, logged or written: it reads the state and draws its one number from a generator of its own,
-// seeded by the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
-// vdPack; Pierre, 2026-12-11 10:18, the decision). VALUE_V: the value draw's version, raised whenever its value, its draw or
-// its fallbacks change.
-const VALUE_V = 1;
+// - Fallbacks (the comparison's section 4.4, objection 6, study B's: the nearest acceptable offer). With offers of value on
+//   one side of the aim only, no y exists (fb one): each offer of value is drawn by U / prop times its reach of the aim,
+//   the "within reach" weight exp(-z^2 / 2) (reachOf's, above), z the distance of its chance from the aim on the logit
+//   its format reads (offerLogit) over the spread of its own logit (the state's sd). An offer the state is unsure of
+//   keeps its value's weight; one it places surely far from the aim loses it; with no spread left the draw is its own
+//   limit, the offers of value nearest the aim, each by U / prop. So the value still chooses when every offer sits under
+//   the aim, and no format is served for its guess rate alone
+//   (docs/decisions/2026-12-11-value-draw-served.md). With no offer of value (no state served: no variance; or nothing to
+//   narrow), the offers nearest the aim, each by 1 / prop (fb nv).
+// Nothing here is logged or written: it reads the state and draws its one number from a generator of its own, seeded by
+// the subject and the answers count. Logged in the question's selection record as vd (offerTag, valueTag; core.js
+// vdPack; Pierre, 2026-12-11 10:18, the decision). Served only with SERVE 2 (quiz.js planValue; built switched off,
+// REE-492). VALUE_V: the value draw's version, raised whenever its value, its draw or its fallbacks change: 1, the
+// fallback one served the nearest offer of value; 2, it draws each by its value and its reach.
+const VALUE_V = 2;
+// The logit a chance c reads as in a format of guess part g with the recall R: c = g + (1 - g) R sig(x).
+const offerLogit = (c, g, R = 1) => {
+  const y = Math.min(0.999, Math.max(0.001, (c - g) / ((1 - g) * R)));
+  return Math.log(y / (1 - y));
+};
+// An offer's reach of the aim T: exp(-z^2 / 2), z the distance of its chance p from T, both as offerLogit reads them, over
+// the spread sd of its logit. 1 at the aim; with no spread, 1 at the aim and 0 elsewhere.
+const offerReach = (p, sd, T, g, R = 1) => {
+  const d = offerLogit(p, g, R) - offerLogit(T, g, R);
+  return d === 0 ? 1 : sd > 0 ? Math.exp(-((d / sd) ** 2) / 2) : 0;
+};
 // The mean chance under the draw tilted by y: weights e^(lw + y p), lw the log of U / prop.
 const valueMean = (ps, lw, y) => {
   const z = ps.map((p, i) => lw[i] + y * p),
@@ -2959,7 +3015,9 @@ const valueMean = (ps, lw, y) => {
 // Each offer's chance to be served given the set, from their chances ps, values U and sampling chances prop, for the aim T:
 // {pr, y: the tilt (null in a fallback), fb: '' the tilted draw, one or nv the fallbacks above}. y is found by halving an
 // interval that holds it until it no longer shrinks (the mean moves with y, its derivative the draw's variance of P).
-const valueChances = (ps, U, prop, T) => {
+// reach(i): offer i's reach of the aim (offerReach), read only where no y exists; without it, or when no offer of value
+// has any reach left, that fallback is its limit, the nearest.
+const valueChances = (ps, U, prop, T, reach = null) => {
   const Q = ps.map((p, i) => i).filter(i => U[i] > 0),
     pr = ps.map(() => 0),
     // the offers of L nearest T, each by its weight w
@@ -2981,7 +3039,13 @@ const valueChances = (ps, U, prop, T) => {
     };
   const below = Q.some(i => ps[i] < T),
     above = Q.some(i => ps[i] > T);
-  if (below !== above) return {pr: nearest(Q, i => U[i] / prop[i]), y: null, fb: 'one'};
+  if (below !== above) {
+    const w = Q.map(i => (reach ? (U[i] / prop[i]) * reach(i) : 0)),
+      t = w.reduce((a, x) => a + x, 0);
+    if (!(t > 0) || !isFinite(t)) return {pr: nearest(Q, i => U[i] / prop[i]), y: null, fb: 'one'};
+    Q.forEach((i, j) => (pr[i] = w[j] / t));
+    return {pr, y: null, fb: 'one'};
+  }
   const qs = Q.map(i => ps[i]),
     lw = Q.map(i => Math.log(U[i] / prop[i]));
   let y = 0;
@@ -3011,9 +3075,10 @@ function valueDraw(W, T = bracketAim().Ts) {
     U = L.map(() => 0),
     lam = L.map(() => 1);
   if (M) {
-    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them
+    // the offers' questions and the targets', each with its state inputs (stateQuestion's), as their predictions read them;
+    // the targets: the units in play, or the units the player chose to play (W.ask)
     const qs = L.map(o => ({st: offerState(o, M, c), t: o.t, from: (GX(o.t) || {}).from, k: o.k, chs: o.chs, R: W.R ? W.R(o.t) : 1})),
-      ts = offerPlay(W.play).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
+      ts = (W.ask || offerPlay(W.play)).map(n => ({st: stateQuestion(M, n, fmtOf('quiz|t', 0), [], c), t: n, from: (GX(n) || {}).from})),
       F = stateValue(P, qs, ts).offers;
     qs.forEach((q, i) => {
       // the specimen taken as new, as the state predicts it: each of its observations' keys (core.js obsKey: an
@@ -3028,7 +3093,9 @@ function valueDraw(W, T = bracketAim().Ts) {
       L.map(o => o.p),
       U,
       prop,
-      T
+      T,
+      // an offer's reach of the aim, its guess part the chance the state gives it with no recall
+      M ? i => offerReach(L[i].p, L[i].sd, T, offerChance(L[i], M, c, 0).p, W.R ? W.R(L[i].t) : 1) : null
     ),
     r = seededRng(seedOf(`${SUBJ.id}|${W.at}|value|${VALUE_V}`))();
   let i = 0;
@@ -3037,10 +3104,10 @@ function valueDraw(W, T = bracketAim().Ts) {
   return {...X, i, U, prop, lam};
 }
 // The value draw on the offers W as the record keeps it (core.js vdPack: its version, its pick, each offer's chance to be
-// served, its fallback), '' when it fails: the offers are logged without it.
-const valueTag = W => {
+// served, its fallback), '' when it fails: the offers are logged without it. D: the draw already made on W (valueDraw's).
+const valueTag = (W, D) => {
   try {
-    const D = valueDraw(W);
+    if (D === undefined) D = valueDraw(W);
     return D ? vdPack({v: VALUE_V, i: D.i, pr: D.pr, fb: D.fb}) : '';
   } catch (e) {
     console.error('value draw in shadow', e);
