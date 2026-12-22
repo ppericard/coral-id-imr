@@ -137,6 +137,13 @@ The rate's mean and spread take the corals' memory factor as every number of the
   **Starting numbers per subject are supported** when the third contrast meets the same bar. Q466 chose them as a design:
   without that support they stay a choice, not a finding.
 - Reported with each: the players better and worse, the 95% interval, the gain with each player removed in turn.
+- **A second condition for any claim that the learning rate helps** (added by the integrator, 2026-12-22, about 17:14
+  Manila, before any answer row was read). The growth arm must pass the bar above over the control under the same update,
+  **and** do no worse than the control under today's live update, on the same held-out answers: `live`, with its own
+  drifts and memory from the same search. "No worse" is a mean gain over the players at or above 0. **If only the first
+  holds, the result is reported as "not shown".** Both comparisons are printed side by side, with their intervals. Why:
+  section 7.3 found that the control can predict worse under the new update than under today's. A gain over that control
+  alone could come from a weaker control, not from learning.
 
 ### 4.4 Read beside, never a second gate
 
@@ -230,7 +237,7 @@ covariance is read from these, never kept: the same as every covariance while th
 
 The integrator, 2026-12-22 (between 16:49 and 16:51 Manila): build `arrow` in the engine, inert, in a PR of its own, and
 run the three arms of section 4 on it. It is off, offline and reversible. **Serving it is not decided, and would be
-Pierre's.** Section 3 is run again on the built code, with the same bar and the same bands (section 8). The two cases not
+Pierre's.** Section 3 is run again on the built code, with the same bar and the same bands (section 8.3). The two cases not
 tried come first (section 7).
 
 One reading is added to section 4.4: **the control under today's update against the control under `arrow`**, on the next
@@ -311,3 +318,52 @@ folded chance covers 93 to 98 in 100 where `arrow` covers 78 to 91. Today's engi
 `arrow`'s): from +0.00009 to +0.00074 on the families, from −0.00130 to +0.00018 with the memory. A better margin does not
 always predict better: on players who learn, the control, which has no place for learning, does worse with the memory once
 it is surer of what it shares.
+
+## 8. One correction, one more round
+
+The integrator, 2026-12-22, about 17:14 Manila: one round only, under `cov: 1`, in every arm. Inert, offline, reversible.
+Sections 8.1 to 8.3 were committed before the corrected update ran.
+
+### 8.1 The derivation
+
+Before an answer, the question's sum η is known as a normal of mean m and variance V. With the guess rate g and the recall
+R, the chance of a right answer given η is g + (1 − g) R σ(η). What the state predicts is that chance **averaged over η**:
+
+    p̄(m, V) = g + (1 − g) R σ(κ m)        κ = 1 / √(1 + π V / 8)        (`core.js` `stateChance`)
+
+p̄ is also the likelihood of the answer once η is averaged out: Z = p̄ for a right answer, 1 − p̄ for a miss. For a normal
+prior, two identities hold for any likelihood (integration by parts):
+
+    the mean of η after the answer      m + V · ∂ log Z / ∂m
+    its variance after the answer       V + V² · ∂² log Z / ∂m²
+
+A part x whose covariance with η is c moves in proportion: its mean by c · ∂ log Z / ∂m, its variance by
+c² · ∂² log Z / ∂m². So the surprise and the gain both come from p̄. With p̄' = ∂p̄/∂m = κ (1 − g) R σ(κm) (1 − σ(κm)):
+
+    surprise       u = (y − p̄) · p̄' / (p̄ (1 − p̄))
+    information    i = p̄'² / (p̄ (1 − p̄))
+    a part's mean      + c · u
+    a part's variance  − c² · i
+
+i is the mean of −∂² log Z / ∂m² over the two answers, weighed by the chance the state gives each. That keeps the rule the
+state has today: Fisher's information, the same whatever the answer, never negative. **There is no 1 + V h any more.** That
+damping is how a step read at the mean allows for V, and averaging over η already does it.
+
+**It never takes more than there is.** V · i ≤ V κ² σ(κm) (1 − σ(κm)) ≤ V / (4 + πV/2) < 2/π, whatever g and R.
+
+**When V goes to zero**, κ goes to 1, p̄ to the chance at the mean, u to today's surprise and i to today's information.
+Today's step divides both by 1 + V h, which goes to 1. The two steps then agree, and differ only by terms in V.
+
+### 8.2 What is checked first: single answers against numerical integration
+
+The normal prior times the exact likelihood, integrated numerically, for one answer at a time. On a grid of m (−2, 0, 1,
+2.5), V (0.01, 0.1, 0.5, 1, 2), g (0, 0.25, 0.5) and R (1, 0.8): the mean's move for a right answer and for a miss, and the
+variance averaged over the two. `margin.test.js` holds it. The corrected step is right if its largest error is under
+today's on each of the three, and if both errors go to zero with V.
+
+### 8.3 The second round
+
+The comparison of section 7.2 again, same cells, same bar, seeds 474800 and up, both filters with the corrected step
+(record `cases-2.json`). `cases.json` stays as it was read; its step is the code's at commit `c481dff4`. If no cell is
+clearly short, section 3 is run again on the engine with `cov: 1`, same bar, same bands (record `margin-arrow.json`). If
+either fails, the work stops, with no other repair.
