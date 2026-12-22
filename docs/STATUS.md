@@ -7,7 +7,7 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-21 16:33 Manila (see REE-539)
+Last checked: reports and events: 2026-12-22 15:46 Manila (see REE-539)
 
 Last summary sent: 2026-12-21 ~16:38 Manila, evening summary
 
@@ -20,7 +20,7 @@ offline comparison. The switch remains open. REE-522 sections C and D cover earl
 
 - Report a launch only once it happens. Continue unblocked work while waiting for an answer (REE-538).
 - A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
-- #1960 waits for a completed Codex security review on its current head (REE-412).
+- A merge no longer waits for Codex's separate security review (Pierre, 2026-12-22: «On zappe»; REE-232).
 - Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
 - The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
 - #1952 recovered 68 entries for 4–12 December. Three more were found on 16 December. REE-440 lists six gaps.
