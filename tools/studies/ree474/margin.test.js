@@ -1,0 +1,46 @@
+require('../../../tests/slot.js').testGuard();
+// The mechanics check's tool (margin.js; docs/reviews/2026-12-22-learning-rate-test.md section 3): its other updates are
+// the app's when their covariance is dropped, the control has none to keep, and the bar reads as declared.
+const test = require('node:test'),
+  assert = require('node:assert'),
+  fs = require('fs');
+const M = require('./margin.js');
+const close = (a, b, eps, msg) => assert.ok(Math.abs(a - b) <= eps, `${msg} ${a} vs ${b}`);
+const cell = kind => M.cellsOf().find(c => c.s === 'coral' && c.drift === 'today' && c.open === 'broad' && c.kind === kind && c.judged);
+const updates = (kind, make) => {
+  const S = M.SUBJECTS.coral,
+    rate = M.KINDS[kind](S.rate),
+    q = M.DRIFTS.today,
+    up = {app: M.engine(S, rate, q)};
+  Object.entries(make).forEach(([k, f]) => (up[k] = f(S, rate, q)));
+  M.player(cell(kind), M.rng(3), up, () => {}, 400);
+  return Object.fromEntries(Object.entries(up).map(([k, f]) => [k, f.read()]));
+};
+
+test("without its covariance the tool's update is the app's, for each kind of player", () => {
+  for (const kind of Object.keys(M.KINDS)) {
+    const {app, tool} = updates(kind, {tool: (S, r, q) => M.oneFilter(S, r, q, false)});
+    ['a', 'va', 'r', 'vr'].forEach(k => close(tool[k], app[k], 1e-5, kind + ' ' + k));
+  }
+});
+
+test('with no rate to correct, keeping the covariance of the level and the rate changes nothing', () => {
+  for (const kind of ['flat', 'common']) {
+    const {one, tool} = updates(kind, {one: M.oneFilter, tool: (S, r, q) => M.oneFilter(S, r, q, false)});
+    assert.deepStrictEqual(one, tool, kind);
+    assert.strictEqual(one.c, 0);
+  }
+  const {one, full, app} = updates('own', {one: M.oneFilter, full: M.fullFilter});
+  assert.ok(one.c < 0 && full.c < 0, 'a personal rate and the level pull against each other');
+  assert.ok(one.vr > app.vr, 'and the rate is less sure than the app says');
+});
+
+test('the bar: the whole interval on one side, one failing band fails the check', () => {
+  assert.deepStrictEqual([[89, 88, 89.9], [91, 90, 92], [90, 89, 91]].map(M.sideOf), ['fails', 'passes', 'cannot tell']);
+  const of = (level, judged = true) => ({s: 's', judged, got: {app: Object.fromEntries(M.JUDGED.map(b => [b, {level}]))}});
+  assert.strictEqual(M.verdictOf([of([95, 94, 96]), of([80, 79, 81], false)]).verdict, 'passes', 'a reading beside is no verdict');
+  assert.strictEqual(M.verdictOf([of([95, 94, 96]), of([90, 89, 91])]).verdict, 'cannot tell');
+  assert.strictEqual(M.verdictOf([of([90, 89, 91]), of([80, 79, 81])]).verdict, 'fails');
+});
+
+test('the record gives its verdict again', {skip: !fs.existsSync(M.RECORD)}, () => assert.deepStrictEqual(M.check(), []));
