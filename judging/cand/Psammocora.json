@@ -127,6 +127,82 @@
    "quality": 3,
    "form": "S",
    "keep": "best"
+  },
+  "psammocora-cand-440238656": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0.04,
+    0.02,
+    0.88,
+    1.0
+   ],
+   "note": "Dark around; slightly painted at 100%"
+  },
+  "psammocora-cand-469905479": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.05,
+    0.85,
+    0.92
+   ],
+   "note": "Lobes close up, sharp on the middle ones only; another coral at the bottom right corner"
+  },
+  "psammocora-cand-469933306": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.05,
+    0.15,
+    0.65,
+    0.9
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Pale lobes at the left, a large brown coral over the right 40%; a crop may remove most of it"
+  },
+  "psammocora-cand-482268199": {
+   "view": "medium",
+   "quality": 3,
+   "form": "x",
+   "keep": "best"
+  },
+  "psammocora-cand-482268211": {
+   "view": "wide",
+   "quality": 3,
+   "form": "S",
+   "keep": "alt",
+   "unsure": [
+    "form",
+    "view"
+   ],
+   "note": "Closer on the column, cut at the top and bottom: colony or closer view; thick column or massive"
+  },
+  "psammocora-cand-482268210": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0.03,
+    0.65,
+    0.98
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Whole colony, a thick rounded column: submassive or massive; cyan cast, highlights blown at the left"
   }
  }
 }

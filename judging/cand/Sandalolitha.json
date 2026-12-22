@@ -243,6 +243,126 @@
    "quality": 2,
    "form": "U",
    "keep": "dup"
+  },
+  "sandalolitha-cand-419880876": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "best",
+   "note": "Many mouths among raised septa; soft and painted at 100%"
+  },
+  "sandalolitha-cand-419880889": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "note": "Closer on a few mouths; soft at 100%"
+  },
+  "sandalolitha-cand-419880846": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "dup",
+   "unsure": [
+    "form",
+    "keep"
+   ],
+   "note": "Same angle as the best, slightly farther, whole disc in frame; blue cast, motion blur; low disc, free or encrusting"
+  },
+  "sandalolitha-cand-419880865": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Strong blue cast and motion blur; broad low disc, free-living or encrusting is hard to tell"
+  },
+  "sandalolitha-cand-16345591": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.25,
+    0.12,
+    0.85,
+    0.95
+   ]
+  },
+  "sandalolitha-cand-16345595": {
+   "view": "macro",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Smooth at 100%"
+  },
+  "sandalolitha-cand-105575860": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.18,
+    0.12,
+    0.86,
+    0.86
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Whole disc in the middle; branching corals at the left and along the bottom"
+  },
+  "sandalolitha-cand-105575872": {
+   "view": "macro",
+   "quality": 3,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.05,
+    0.88,
+    1.0
+   ],
+   "note": "Centre of the disc with the mouths"
+  },
+  "sandalolitha-cand-105575894": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "keep": "alt",
+   "note": "Closer on the septa; sharp on a band across the middle"
+  },
+  "sandalolitha-cand-290435163": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.05,
+    0.2,
+    0.92,
+    0.92
+   ],
+   "unsure": [
+    "multi",
+    "quality"
+   ],
+   "note": "728 px, murky yellow veil, sediment on the disc; another coral at the bottom right"
+  },
+  "sandalolitha-cand-279976033": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "sandalolitha-cand-333550778": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "Slightly soft and grainy at 100%"
   }
  }
 }

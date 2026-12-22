@@ -233,6 +233,128 @@
     "quality"
    ],
    "note": "Small and partly hidden at the top left, among other life"
+  },
+  "pleuractis-cand-248783053": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0.03,
+    0.9,
+    0.86
+   ],
+   "note": "Septa clear but smooth at 100%; green cast around"
+  },
+  "pleuractis-cand-163726577": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best",
+   "note": "Dark at the edges, septal teeth crisp at 100%"
+  },
+  "pleuractis-cand-244296658": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0.08,
+    0.78,
+    0.9
+   ],
+   "note": "White threads cross the top of the disc; oversharpened at 100%"
+  },
+  "pleuractis-cand-87590679": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "note": "1280 px, clean, soft at 100%"
+  },
+  "pleuractis-cand-256055560": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0.15,
+    0.75,
+    0.94
+   ],
+   "note": "Smooth at 100%"
+  },
+  "pleuractis-cand-256055556": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "alt",
+   "crop": [
+    0.28,
+    0.22,
+    0.88,
+    0.7
+   ],
+   "note": "From the side; smooth at 100%"
+  },
+  "pleuractis-cand-254862856": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0.1,
+    1.0,
+    0.95
+   ],
+   "note": "High dome seen from the side; smooth at 100%"
+  },
+  "pleuractis-cand-66646453": {
+   "view": "wide",
+   "quality": 1,
+   "form": "U",
+   "keep": "best",
+   "multi": true,
+   "unsure": [
+    "multi"
+   ],
+   "note": "862 px, milky and smeared; three separate discs of about the same size, branching corals at the edges"
+  },
+  "pleuractis-cand-262211850": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "pleuractis-cand-262211982": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "dup",
+   "note": "Same disc, same framing as the best"
+  },
+  "pleuractis-cand-223641979": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "crop": [
+    0.08,
+    0.02,
+    0.86,
+    0.74
+   ],
+   "note": "Smooth at 100%; sand on the disc"
+  },
+  "pleuractis-cand-771977706": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
   }
  }
 }

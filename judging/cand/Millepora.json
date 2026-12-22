@@ -317,6 +317,56 @@
    "form": "x",
    "keep": "best",
    "note": "One knob; sharp on a small zone"
+  },
+  "millepora-cand-174506247": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "note": "Upright plates fill the frame; surface smooth at 100%; a few small fish"
+  },
+  "millepora-cand-254723764": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.28,
+    0.24,
+    0.9,
+    0.92
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "A large ridged coral at the left competes for the eye; a crop may remove most of it"
+  },
+  "millepora-cand-33341470": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.0,
+    0.82,
+    1.0
+   ],
+   "note": "Smooth at 100%"
+  },
+  "millepora-cand-254863059": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.0,
+    0.22,
+    1.0,
+    1.0
+   ],
+   "note": "Smooth surface at 100%"
   }
  }
 }
