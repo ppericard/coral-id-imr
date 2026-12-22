@@ -66,13 +66,13 @@
         s = d && typeof d.s === 'string' ? d.s : '';
       if (!dev || !isFinite(t) || !s) return;
       if (r[3] === 'card') {
-        const u = idIn(String(r[4] || ''));
+        const u = idIn(String(r[4] || ''), s);
         if (u) out.push({t, dev, k: 'card', s, u, st: d.st ? 1 : 0});
         return;
       }
       const P = String(r[4] || '')
         .split('|')
-        .map(x => idIn(x))
+        .map(x => idIn(x, s))
         .sort();
       if (P.length === 2 && P[0] && P[1] && P[0] !== P[1]) out.push({t, dev, k: 'cmp', s, a: P[0], b: P[1]});
     });

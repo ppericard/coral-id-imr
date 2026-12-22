@@ -465,10 +465,11 @@ None is asked now (Rule 0); each waits on REE-474. The first three block the mos
    corals' ease is judged (REE-386); and decide the share of reference questions (REE-505) with this switch, since
    they are what would measure learning without the draw's bias. **Fallback**: the rule as written: no switch until
    each is built.
-4. **The rate's numbers: per subject, or shared like the drift?** Recommended: the pooled rate and its spread per
-   subject, as the spreads are; the mechanism the same everywhere; a subject where it does not pass keeps a rate of
-   zero. The fits found 0.27 for the corals and 0.10 for the fish. **Fallback**: one pair of numbers for every
-   subject, as for the drift.
+4. **The rate's numbers by subject.** [Q466, 22 December 2026](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4).
+   Pierre chose a starting mean and spread per subject, with the same mechanism everywhere. Compare three models
+   on real histories. The control has no growth. The two growth models estimate a personal rate within each
+   subject and either share the starting mean and spread or fit them separately by subject. The comparison
+   precedes any switch. Choices 2 and 6 remain separate.
 5. **The variation between stretches of play** (REE-506, asked 2026-12-11 21:17). Recommended: test it in the same
    run, offline only. It is the likeliest reason a drift would stay up (section 2.6). Serving it would read the
    30-minute boundary of a visit, a third use of time beside rule L1's two exceptions: that would be a second
