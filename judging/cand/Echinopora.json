@@ -438,6 +438,29 @@
     "keep"
    ],
    "note": "Polyp tentacles cover the corallites"
+  },
+  "echinopora-cand-270761952": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "dup",
+   "unsure": [
+    "keep"
+   ],
+   "note": "Same colony and angle as the other photo, a little closer, the top cut: duplicate or another framing"
+  },
+  "echinopora-cand-270762081": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.22,
+    0,
+    0.95,
+    0.96
+   ],
+   "note": "Whole plate"
   }
  }
 }

@@ -91,6 +91,45 @@
    "form": "x",
    "keep": "best",
    "note": "Soft at 100%"
+  },
+  "acanthastrea-cand-512258748": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A gloved hand at the bottom right, about a seventh of the frame; a crop would cut the colony slightly"
+  },
+  "acanthastrea-cand-512258762": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "aside": "exclude",
+   "note": "A gloved hand covers about a third of the frame"
+  },
+  "acanthastrea-cand-512258796": {
+   "view": "macro",
+   "quality": 2,
+   "form": "x",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A gloved fingertip covers about a fifth of the frame at the bottom right; a hand-made crop could remove it"
+  },
+  "acanthastrea-cand-294329224": {
+   "view": "wide",
+   "quality": 3,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0.15,
+    0.05,
+    0.96,
+    0.94
+   ]
   }
  }
 }

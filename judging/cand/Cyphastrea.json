@@ -296,6 +296,149 @@
     "quality"
    ],
    "note": "Soft beyond the front branch; tube-like corallites with exsert septa"
+  },
+  "cyphastrea-cand-260017388": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0.2,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "note": "Light haze, softer at the edges"
+  },
+  "cyphastrea-cand-260017561": {
+   "view": "wide",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "The outline of the colony shows on three sides, but close: colony or closer view"
+  },
+  "cyphastrea-cand-549260237": {
+   "view": "medium",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Knobbly upright lobes, submassive or branching; sharp at the left, soft at the right"
+  },
+  "cyphastrea-cand-549260280": {
+   "view": "wide",
+   "quality": 2,
+   "form": "S",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.08,
+    0.0,
+    0.62,
+    0.9
+   ],
+   "unsure": [
+    "form",
+    "multi"
+   ],
+   "note": "Knobbly lobes, submassive or branching; other corals over the right 40%, a crop may remove most of them; cyan cast"
+  },
+  "cyphastrea-cand-258581690": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "view"
+   ],
+   "note": "Thin branches fill the frame: colony or closer view; sharp in the middle, soft at the top right"
+  },
+  "cyphastrea-cand-248675498": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.22,
+    0.08,
+    0.8,
+    0.9
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Short knobbly branches, branching or submassive; plate corals at the right edge"
+  },
+  "cyphastrea-cand-248675517": {
+   "view": "medium",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Short knobbly branches, branching or submassive; some white tips blown out"
+  },
+  "cyphastrea-cand-598947729": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "alt",
+   "crop": [
+    0.18,
+    0.1,
+    1.0,
+    0.88
+   ],
+   "note": "Other branches, upright frame; sharp at the tips only"
+  },
+  "cyphastrea-cand-598949987": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.3,
+    0.0,
+    0.84,
+    0.9
+   ],
+   "note": "Branches crisp in the middle, one blurred in front"
+  },
+  "cyphastrea-cand-276612693": {
+   "view": "macro",
+   "quality": 2,
+   "form": "B",
+   "aside": "exclude",
+   "unsure": [
+    "aside"
+   ],
+   "note": "A camouflaged animal with two round eyes lies across the middle; the coral around it fills under half the frame"
+  },
+  "cyphastrea-cand-734819375": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "dup",
+   "note": "Same colony, same framing as the best, a little closer"
+  },
+  "cyphastrea-cand-734821143": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "crop": [
+    0.03,
+    0.0,
+    0.8,
+    1.0
+   ],
+   "note": "Cyan cast, corallites readable at 100%"
   }
  }
 }

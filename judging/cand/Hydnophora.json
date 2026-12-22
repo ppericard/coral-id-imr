@@ -414,6 +414,45 @@
    "quality": 2,
    "form": "x",
    "keep": "best"
+  },
+  "hydnophora-cand-768697004": {
+   "view": "medium",
+   "quality": 2,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0,
+    0,
+    0.82,
+    1
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Part of a low colony, its edge on the rock: encrusting or not visible; tentacles out"
+  },
+  "hydnophora-cand-225148517": {
+   "view": "medium",
+   "quality": 1,
+   "form": "x",
+   "keep": "best",
+   "note": "Strong blue cast, tentacles cover the coral, soft at full size"
+  },
+  "hydnophora-cand-225148546": {
+   "view": "wide",
+   "quality": 1,
+   "form": "E",
+   "keep": "best",
+   "crop": [
+    0.15,
+    0.15,
+    0.73,
+    0.92
+   ],
+   "unsure": [
+    "form"
+   ],
+   "note": "Strong blue cast, tentacles out; low lobed colony: encrusting or plating"
   }
  }
 }

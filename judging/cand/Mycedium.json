@@ -333,6 +333,53 @@
    "quality": 2,
    "form": "F",
    "keep": "best"
+  },
+  "mycedium-cand-267660790": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.12,
+    0,
+    0.92,
+    0.95
+   ],
+   "note": "Low contrast, some sediment on the plate"
+  },
+  "mycedium-cand-350565384": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.1,
+    0,
+    0.98,
+    1
+   ]
+  },
+  "mycedium-cand-270766704": {
+   "view": "wide",
+   "quality": 3,
+   "form": "F",
+   "keep": "best"
+  },
+  "mycedium-cand-629064644": {
+   "view": "wide",
+   "quality": 1,
+   "form": "F",
+   "keep": "best",
+   "crop": [
+    0.04,
+    0.1,
+    0.78,
+    0.88
+   ],
+   "unsure": [
+    "quality"
+   ],
+   "note": "Dim, blue-green cast, soft at full size: Poor or Fair"
   }
  }
 }

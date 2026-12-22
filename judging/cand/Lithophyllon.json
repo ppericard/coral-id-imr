@@ -241,6 +241,45 @@
    "form": "U",
    "keep": "best",
    "note": "Night, tentacles half out"
+  },
+  "lithophyllon-cand-270762921": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "lithophyllon-cand-270762768": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "dup",
+   "unsure": [
+    "keep"
+   ],
+   "note": "Almost the same framing as the other photo; harder light, angle slightly different"
+  },
+  "lithophyllon-cand-755329268": {
+   "view": "wide",
+   "quality": 2,
+   "form": "U",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Thin folded disc lying on rock, attachment not visible; soft at 100%"
+  },
+  "lithophyllon-cand-262210147": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "best"
+  },
+  "lithophyllon-cand-262210284": {
+   "view": "wide",
+   "quality": 3,
+   "form": "U",
+   "keep": "dup",
+   "note": "Same frame as the other photo"
   }
  }
 }

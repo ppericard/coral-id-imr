@@ -463,6 +463,23 @@
    "form": "B",
    "keep": "dup",
    "note": "Same verruca and framing as the best Corallites photo"
+  },
+  "pocillopora-cand-648856486": {
+   "view": "wide",
+   "quality": 2,
+   "form": "B",
+   "keep": "best",
+   "multi": true,
+   "crop": [
+    0.2,
+    0.17,
+    0.86,
+    0.84
+   ],
+   "unsure": [
+    "multi"
+   ],
+   "note": "Whole colony in the middle; a large smooth coral fills the bottom and right"
   }
  }
 }

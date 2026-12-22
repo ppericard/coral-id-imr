@@ -209,6 +209,16 @@
    "form": "M",
    "keep": "best",
    "note": "1500 px"
+  },
+  "goniastrea-cand-178873724": {
+   "view": "wide",
+   "quality": 2,
+   "form": "F",
+   "keep": "best",
+   "unsure": [
+    "form"
+   ],
+   "note": "Many short ledges in tiers on a wall; colony edges out of frame; soft towards the corners"
   }
  }
 }
