@@ -132,16 +132,15 @@ test('a judgment changed refits the fish milestones (the report fingerprint read
   assert.notStrictEqual(moved.R[1000], r0.R[1000]);
 });
 
-test('the fish and the sea slugs read their judged features: core.js SUBJECTS, tools/analyses.js and the admin page', () => {
+test('the fish and the sea slugs read their judged features: core.js SUBJECTS and tools/analyses.js', () => {
   ['fish', 'seaslug'].forEach(id => {
     const S = C.subjectOf(id);
     assert.strictEqual(S.analyses.photos, 'judged', id);
     assert.ok(S.admin.pages.includes('analyses/difficulty/photos'), id);
   });
   const tool = fs.readFileSync(path.join(ROOT, 'tools/analyses.js'), 'utf8');
-  // each from its own game file (SUBJECTS admin files gm), the tool and the admin's Recompute here alike
+  // Each from its own game file. tests/iddoors.test.js drives the admin's Recompute here on the same subjects.
   assert.match(tool, /k === 'judged'\s*\? \{ph: \{\}, fph: A\.photoMetaFish\(C\.treeGameRead\(rd\(S\.admin\.files\.gm\)\)\)\}/);
-  assert.match(fs.readFileSync(path.join(ROOT, 'admin-analyses.js'), 'utf8'), /fetch\(S\.admin\.files\.gm, /);
   assert.strictEqual(C.subjectOf('fish').admin.files.gm, 'fish-game.json');
   // 15: the rank asked told apart (tests/analysis-ranks.test.js)
   assert.ok(A.AV >= 14);

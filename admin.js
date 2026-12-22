@@ -653,7 +653,7 @@ function partEdit(C, S, fn) {
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
 // The flags go into the draft through the out door (idin.js doorOut): a flag's unit is kept in the form curation.json holds.
 function flagsSet(C, S, F) {
-  partEdit(C, S, P => ({...P, flag: doorOut(F, S.id)}));
+  partEdit(C, S, P => ({...P, flag: doorOut({flag: F}, S.id, SAVED).flag}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -2658,15 +2658,23 @@ const fuWink = (u, cover) =>
 // the rows show them, is made here). The section holds what the sources give; what comes from the photos is added at load:
 // the genus-level leaves (fuGlLeaves) and each node's unit record (u, g), read from the units the page holds.
 let TT = null; // {units, T}
+// A subject's public content, in the admin's spelling before any registry, photo list or demo answer uses it.
+// A registry needs every file (null on a missing file); pages with optional data use an empty map instead.
+async function readContent(S, file, get = fetch) {
+  const r = await get(file, {cache: 'no-cache'});
+  if (!r.ok) return null;
+  const j = await r.json();
+  // The demo also reads the published curation for its pools. Keep that shared file as it came.
+  return file === FILE ? j : doorIn(j, S.id);
+}
+const optionalContent = (S, file) =>
+  readContent(S, file).then(
+    j => j || {},
+    () => ({})
+  );
 // The builds' tree sections by subject id ({} when a file is missing), and the one read of a subject's file.
 const TSEC = {},
-  treeSecLoad = S =>
-    TSEC[S.id]
-      ? Promise.resolve(TSEC[S.id])
-      : fetch(`data/${S.id}-tree.json`, {cache: 'no-cache'})
-          .then(r => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-          .then(x => (TSEC[S.id] = x));
+  treeSecLoad = S => (TSEC[S.id] ? Promise.resolve(TSEC[S.id]) : optionalContent(S, `data/${S.id}-tree.json`).then(x => (TSEC[S.id] = x)));
 // A view of the section of the subject whose units these are (FISHS: FISHC's), never the page's (the trees are kept per units,
 // and another subject's page may build them first: Covers, a third subject); null while it is not read.
 const fuSection = view => ttSection(TSEC[(FISHS || ASUBJ).id], view);
@@ -6550,7 +6558,7 @@ const infraCard = () =>
 const unitRead = S => {
   const W = (S && S.admin.files) || {},
     k = ['f', 'ph', 'gm'].filter(x => W[x]);
-  return Promise.all(k.map(x => fetch(W[x], {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))).then(L => {
+  return Promise.all(k.map(x => readContent(S, W[x]))).then(L => {
     const J = Object.fromEntries(k.map((x, i) => [x, L[i]]));
     return !W.f || k.some(x => !J[x]) || (W.ph && !J.ph.photos) ? null : unitBuild(S, J);
   });
@@ -7731,16 +7739,12 @@ const TLOAD = {};
 async function fishLoad(withGame, S = FISHS) {
   if (!S) return null;
   const T = (TLOAD[S.id] = TLOAD[S.id] || {}),
-    W = S.admin.files || {},
-    get = u =>
-      fetch(u, {cache: 'no-cache'})
-        .then(r => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+    W = S.admin.files || {};
   if (!T.C)
     await (T.L =
       T.L ||
       // (with its tree section, the build's classification: tools/tree_section.py, treeSecLoad)
-      Promise.all([get(W.cand), get(W.f), treeSecLoad(S)]).then(([C, F]) => {
+      Promise.all([optionalContent(S, W.cand), optionalContent(S, W.f), treeSecLoad(S)]).then(([C, F]) => {
         // Its candidate lists by the unit they are candidates of (tools/fetch_fish.py keys them by species id;
         // tools/fetch_seaslugs.py by iNaturalist taxon id, genus name for a genus-level list, an informal species' key):
         // each key read through the tree's own ids (a species' inat, a genus's name, an id's part after its prefix).
@@ -7785,7 +7789,7 @@ async function fishLoad(withGame, S = FISHS) {
   if (withGame && !T.C.plays)
     await (T.G =
       T.G ||
-      get(W.gm).then(G0 => {
+      optionalContent(S, W.gm).then(G0 => {
         const G = treeGameRead(G0), // its records whole (core.js: the file's short form)
           L = Object.values((G && G.photos) || {}).flat();
         // The judgment a game record carries (a reference photo is judged outside data/suggest.json), with its resolved phase.
@@ -8751,21 +8755,26 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-// The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
-// unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
-// draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below. Each part goes out with its
-// subject: a tree subject's own part (TREES, by its curation key), and every other key the corals' (ADM0).
-const draftOut = D =>
-  Object.keys(D || {}).reduce((out, k) => {
-    const S = TREES.find(x => curKey(x) === k) || ADM0,
-      v = doorOut(D[k], S && S.id);
-    return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
-  }, D);
+// Publish and Download share one body. Each subject's part follows SAVED, the latest published file. Keep the flat
+// subject's keys together so the out door can tell a genus id from a name for display.
+const draftOut = D => {
+  const flat = {...D};
+  TREES.forEach(S => delete flat[curKey(S)]);
+  const out = {...D, ...doorOut(flat, ADM0.id, SAVED)};
+  TREES.forEach(S => {
+    const k = curKey(S);
+    if (D[k]) out[k] = doorOut(D[k], S.id, SAVED);
+  });
+  return out;
+};
 const output = (C0 = DRAFT) => {
   const C = draftOut(C0);
-  const genera = {};
+  // The content file and the curation can move separately. Keep DATA's order and the published spelling.
+  const genera = {},
+    keys = new Map(Object.keys(C.genera).map(n => [idIn(n, ADM0.id), n]));
   Object.keys(DATA.gen)
-    .filter(n => C.genera[n])
+    .map(n => keys.get(idIn(n, ADM0.id)))
+    .filter(n => n && C.genera[n])
     .forEach(n => {
       genera[n] = C.genera[n];
     });
@@ -9190,7 +9199,8 @@ const sugOwn = h => /^players\//.test(h),
       .then(r => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       // no identity judgement from the judging pass, whatever the page the admin opens on (autosort.js visualOnly)
-      .then(visualOnly);
+      // The pass covers every subject. Its by keys and the corals' photo, add and dup entries can name units.
+      .then(j => doorIn(visualOnly(j)));
 let SUG_LATE = null,
   SUG_P = null,
   // The fish auto-sort of this load: ASORT_GO starts it (once: ASORT_P is its run), set when the laying has run (sugRun); the
@@ -9256,7 +9266,8 @@ async function start() {
           .catch(e => {
             console.warn(`${u} not loaded:`, e.message);
             return {};
-          })).then(j => (j && j[k]) || {});
+          })).then(j => (j && j[k]) || {}),
+    unitsIn = x => doorIn(x, ADM0.id);
   // The demo opens as before (the suggestions first) unless asked with ?demo&late: the smoke's steps start from a page
   // whose auto-sort has run, and only tests/admin.smoke.js loadPart opens it late.
   const late = sugOwn(landing()) && (!DEMO || /[?&]late\b/.test(location.search));
@@ -9267,19 +9278,20 @@ async function start() {
       // with the instance's course file laid on where data.json lacks the lecture's photo records (core.js courseLoad; REE-294 (b))
       fetch('data.json', {cache: 'no-cache'})
         .then(r => r.json())
-        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))),
+        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))))
+        .then(unitsIn),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
       side('forms.json', 'gunsure'),
-      side('picks.json', 'feat'),
+      side('picks.json', 'feat').then(unitsIn),
       // The judging agent's suggestions (3.5 MB, 0.4 MB gzipped): a Players page does not read them, so it opens without them
       // and they follow (sugLater); every other page waits for them as before.
       late ? {} : sugGet(),
       loadSaved(),
-      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? x : [])),
+      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? unitsIn(x) : [])),
       // Candidates waiting live in data/cand.json (tools/datajson.py; data.json, which every player downloads, keeps only those
       // curation.json names): merged in here, as one list per genus.
-      side('data/cand.json', 'cand'),
+      side('data/cand.json', 'cand').then(unitsIn),
       // Objective metrics (tools/photo_metrics.py): tie-breakers and sanity flags for the auto-sort only.
       side('data/metrics.json', 'm'),
       // The presence rule per photo species (tools/coral_presence.py; rule C8): the "out of rule" flag.
@@ -9293,7 +9305,7 @@ async function start() {
         .catch(() => null),
       // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
       // keeps its source and rights tags (REE-363).
-      side('data/excluded.json', 'photos')
+      side('data/excluded.json', 'photos').then(unitsIn)
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {
@@ -14325,7 +14337,7 @@ function loadOwnStats(S) {
       .then(r => r.json())
       .catch(() => null)
       .then(j => {
-        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j), S);
+        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j, undefined, S.id), S);
       })
   );
 }
@@ -14346,7 +14358,7 @@ function ownRasOf(S) {
       .catch(() => null)
       .then(j => {
         if (!fresh()) return;
-        const x = j && j.ok ? idStatsIn(j) : null;
+        const x = j && j.ok ? idStatsIn(j, undefined, S.id) : null;
         OWNRAS[S.id] = x && x.ras && typeof x.ras === 'object' ? {ras: x.ras, photos: x.photos || {}} : null;
         if (/^players\/list\/(journey|anon)\//.test(cur)) render();
       })

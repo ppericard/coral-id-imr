@@ -21,21 +21,19 @@ check failed; `nightq.sh` skips a PR on the names after `failed: `.
 Each page must name the same repository, PR and full head SHA. The helper counts every unresolved thread,
 including outdated ones, and matches each root comment's full numeric ID to the REST comments used by
 `headfind.py`. An incomplete list, a changed head or a failed read leaves both `open threads` and
-`unanswered@head` at `?`, which blocks the train. This fallback only reads threads. The draft and ready
-calls for a missing security review still require the CCR routes.
+`unanswered@head` at `?`, which blocks the train. This fallback only reads threads.
 
 | Script | What it does |
 |---|---|
-| `nightq.sh N…` | One PR at a time: wait for every check, Codex's receipt and completed security review for the full head SHA. Dry-run and train that SHA on current main under W26. A draft, red PR, unresolved thread or finding, missing review, pending VERSION assign or refused train is skipped and logged. |
-| `fifoq.sh N…` | **Waves in arrival order (REE-220).** Takes a ticket (`$QUEUE_DIR/fifoq.tickets`, named by arrival; a dead queue's ticket, or a wrapped pid, is dropped), waits until no train and no `nightq`, `seqver`, `chainq` or `afterver` runs and no earlier `fifoq.sh` is alive, then takes an exclusive lock (`$QUEUE_DIR/fifoq.lock`, `flock`, held while `nightq.sh` runs), so two waves never run together, and runs `nightq.sh N…` and returns its status. All gates, the security ask and the pinned trains stay `nightq.sh`'s. |
+| `nightq.sh N…` | One PR at a time: wait for every check and Codex's receipt on the head. Dry-run and train that SHA on current main under W26. A draft, red PR, unresolved thread or finding, missing review, pending VERSION assign or refused train is skipped and logged. |
+| `fifoq.sh N…` | **Waves in arrival order (REE-220).** Takes a ticket (`$QUEUE_DIR/fifoq.tickets`, named by arrival; a dead queue's ticket, or a wrapped pid, is dropped), waits until no train and no `nightq`, `seqver`, `chainq` or `afterver` runs and no earlier `fifoq.sh` is alive, then takes an exclusive lock (`$QUEUE_DIR/fifoq.lock`, `flock`, held while `nightq.sh` runs), so two waves never run together, and runs `nightq.sh N…` and returns its status. All gates and the pinned trains stay `nightq.sh`'s. |
 | `uptodate.sh N` | An explicit branch update for the integrator when needed. Merges `origin/main` into the PR's branch, settling only the decisions index, append-only files and generated data, `core.js` and `Code.gs` among them (rebuilt from the merged `core/*.js` by `sync_core.py --fix`, and all of `Code.gs` from the merged `tools/sync/src/*.gs` by `sync_gs.py --fix` when the branch kept it its parts joined, `lib.sh` `gs_generated`; rule W27, REE-380). Anything else aborts ("needs a hand"), a part both sides changed included, and, on a branch that edited `Code.gs` itself, a `Code.gs` conflict outside its core.js block (`resolve_gs.py --core-only`). Pushes and asks `@codex review`. |
 | `assignver.sh N` | Code.gs PR: update it, then assign the sheet VERSION (rule D3). Takes only main's line 1 and `VERSION`, keeps the branch's own code; `core.js` and `Code.gs` are rebuilt from the merged parts (rule W27, REE-380), a sheet part's version lines settled (`resolve_gs.py`); `--assign` writes the next `VERSION` in `Code.gs` and in `tools/sync/src/head.gs`. A conflict in a part outside its version lines, or, on a branch that edited `Code.gs` itself, outside the version lines and the core.js block, is "needs a hand". Pushes and asks Codex (`codex.md`). |
 | `seqver.sh N…` | Code.gs PRs one after another: `assignver.sh`, then `nightq.sh`, for each. |
 | `resume.sh [--list]` | **After a restart (REE-121).** Queues again, in their first order, the PRs labelled queued with no live waiter: version PRs through `seqver.sh`, the others each through `fifoq.sh` at their first ticket time ([Restarts](#restarts-the-queues-place-is-on-github-ree-121)). |
 | `queued.py` | The labelled open PRs, oldest first: ticket stamp, `version` or `normal`, PR, queued time, `waiter` or `no-waiter`. |
 | `chainq.sh`, `afterver.sh`, `afterall.sh` | The same queues, started once the others have finished (`afterall.sh` waits for everything, the version queue first). |
-| `prstate.sh N…`, `wait_ready.sh N…` | The PR state line (with `security@head: <state> <full SHA>`); wait for the checks, then print it. |
-| `secreview.py SHA FILE` | The state of Codex's security review for that full head SHA, read from the Codex bot's summary markers only: `completed`, or not ready (`running`, `absent`, `stale`, `failed:<status>`, `findings`, `?`). |
+| `prstate.sh N…`, `wait_ready.sh N…` | The PR state line; wait for the checks, then print it. |
 | `pushwait.sh DIR BRANCH` | Push once no train runs. |
 | `failjobs.sh REF` | The failing jobs of a commit or train branch, with their error lines. |
 | `thr.py`, `resolve_block.py`, `resolve_append.py`, `resolve_gs.py`, `mainver.py`, `headfind.py` | Helpers: unresolved threads, conflict-block, append-only and `Code.gs` metadata resolution, main's version line, unanswered findings on the head. |
@@ -48,8 +46,9 @@ It logs the train's one-line "Reuse audit" (and in shadow mode whether the train
 Being behind main is fine if the pinned head composes cleanly. A conflict leaves the branch to the integrator. If a fix,
 conflict resolution or VERSION assignment creates a new head, it needs its own checks and reviews.
 
-For a head with absent or stale security review, `nightq.sh` uses the existing draft/ready fallback after checks,
-once per head, a failed call logged and retried a minute later, 3 attempts per head (REE-299). A running, failed, unreadable or flagged review cannot pass, and an author's draft is never picked up.
+Codex's separate security review is no longer awaited, and nothing replaces it (Pierre, 2026-12-22: «Pas besoin de
+remplacement. On zappe»; REE-232). CodeQL is one of the checks, and a security comment on the head still has to be
+answered (`headfind.py`). An author's draft is never picked up.
 
 `tools/train.py`'s GitHub reads (GET) that fail with a 5xx or a connection error are asked again, 5 times with a 5 s
 delay that doubles (`TRAIN_RETRIES`, `TRAIN_RETRY_DELAY`), each retry logged; a 4xx answer, the merge PUT and a red job are
