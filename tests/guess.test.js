@@ -342,3 +342,17 @@ test("the judge's question and the served block's form", () => {
   assert.deepStrictEqual(out.u[up('Montipora', 'coral')], [[], ['B', 'E']]);
   assert.deepStrictEqual(out.u[up('Acropora', 'coral')][0], [up('Montipora', 'coral')]);
 });
+
+test("the corals' descriptors keep each genus's growth forms, by either spelling of its id, as the served guess holds them", () => {
+  const served = require('../tools/studies/ree395/switchon/served.js').buildRefit().coral.gs.u,
+    up = C.idAsk(['coral']),
+    names = ['Acropora', 'Montipora', 'Porites', 'Galaxea'];
+  for (const list of [names, names.map(n => up(n, 'coral'))]) {
+    const u = RG.subjectDescriptors('coral', {}, list);
+    list.forEach((n, i) => {
+      const forms = served[up(names[i], 'coral')][1];
+      assert.ok(forms.length > 0, n);
+      assert.deepStrictEqual([...u[n][1]].sort(), [...forms].sort(), n);
+    });
+  }
+});
