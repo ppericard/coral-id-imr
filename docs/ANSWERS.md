@@ -3613,3 +3613,7 @@ his remarks that answer no question are left out (the report keeps them).
   starting parameters and no growth on real histories. Activation and the fallback for sparse subjects remain open.
   Applied: [learning term design](reviews/2026-12-14-learning-term-design.md) and
   [REE-474](https://linear.app/reef-id/issue/REE-474#comment-aa41ec61-4d16-485b-9584-6b5698c7c0d4).
+- **~11:00, integration and handover (REE-539).** «Je t'autorise à publier sur le GitHub de Reef ID les
+  développements, tests et documents du projet, à ouvrir et fusionner les PR conformément aux règles du projet,
+  et à déposer les études, le code et les fichiers de passation dans mon Drive Reef_ID.» The merge checks and
+  data rules still apply. Applied: Linear REE-539 and the REE-474 and REE-256 handover.
