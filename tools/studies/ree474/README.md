@@ -44,7 +44,9 @@ rate is not shown. Offline only; the export, the fits and the reports stay outsi
     node tools/studies/ree474/ratetest.js read <report.json> [--low-short yes|no] [--record]
 
 The export is [../ree395/refit/prep.js](../ree395/refit/README.md)'s. Records, aggregates only: `margin.json`,
-`margin-arrow.json`, `cases.json`, `cases-2.json`, `cases-low.json`, `results-rate-first.json` (the first run, whose corals
+`margin-arrow.json`, `cases.json`, `cases-2.json`, `cases-low.json`, their family cells read again after a fault in the
+made-up answers (`cases-families.json`, `cases-2-families.json`, `cases-low-families.json`: the note's section 12; the
+first by the code of `c481dff4` with that fix alone), `results-rate-first.json` (the first run, whose corals
 had lost their growth forms), `results-rate.json`. Each tool's `--check` applies its rule to its records again. Tests:
 `margin.test.js`, `ratetest.test.js`, `test_ratefit.py` (numpy and scipy).
 

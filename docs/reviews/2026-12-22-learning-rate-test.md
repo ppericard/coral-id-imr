@@ -298,6 +298,7 @@ reported, and section 3 is not run again.
 ### 7.3 The result: clearly short in 5 cells of 16, all with no drift [simulated]
 
 Run once on 2026-12-22 (record: `cases.json`). By the bar of 7.2 the work stops here. Section 3 has not been run again.
+(The family cells had a fault in their made-up answers and were read again: section 12. The count stays 5.)
 
 | Cells | Clearly short | Why |
 | --- | --- | --- |
@@ -391,7 +392,7 @@ either fails, the work stops, with no other repair.
 ### 8.4 The second round's result: one cell of 16 clearly short, with no drift [simulated]
 
 Run once on 2026-12-22 (record: `cases-2.json`). **By the bar the comparison fails, so section 3 was not run again**, and
-no other repair was tried.
+no other repair was tried. (The family cells were read again: section 12. The count stays 1.)
 
 **The cell**: `memory-heavy`, no drift, `own`. The gain of the growth model over the control is 0.00290 nats under `arrow`
 against 0.00326 under the full filter: 0.00037 under, interval 0.00031 to 0.00042. The growth model predicts as the full
@@ -583,7 +584,8 @@ its next-answer loss (`cases-low.json`). So both readings are given. Without the
 | `shared` | +0.00102, corrected p 0.54 | +0.00110, corrected p 0.14 |
 | `subject` | +0.00073, corrected p 0.54 | +0.00089, corrected p 0.14 |
 
-The outcomes are the same.
+The outcomes are the same. (With the family cells read again, `arrow` is short in none of the 8 cells at that pair, so the
+reading on all the folds stands alone by section 9.1: section 12.)
 
 ### 10.3 The declared readings, never a gate
 
@@ -639,9 +641,34 @@ Nothing else has the gap: `margin.js` and `repair.js` hold no families, `rehears
 question, and the memory cells have none.
 
 **A second limit, seen on the way: `family-heavy` is not harder than `family`.** Both open the same 40 units in 1,500
-answers, 14 families and their species, so they are two draws of one case. Two answers in three are on a species: more than
+answers, 14 families and 26 of their species, so they are two draws of one case. Two answers in three are on a species: more than
 section 7.2 says of `family`, which counts the 93 units, not those opened. The cells are kept as declared.
 
 The generator is put right (`cases.js` `truthOf`), and the 20 family cells of the three records are read again: same bar
 (section 7.2), same players' seeds, the engine each record ran on. The figures of sections 7.3, 8.4 and 10.2 stay as they were
 read. This was committed before the cells ran again.
+
+### 12.1 The cells read again [simulated: `cases-families.json`, `cases-2-families.json`, `cases-low-families.json`]
+
+| Family cells | First read | Read again |
+| --- | --- | --- |
+| Section 7.3, 8 cells: clearly short | 1, the gain (`family`, no drift, `own`) | 1, the same cell for the same reason |
+| Its gain against the full filter's | 0.00135 against 0.00164 | 0.00134 against 0.00162 |
+| Section 8.4, 8 cells: clearly short | 0 | 0 |
+| The level covered by `arrow`, today's drift, none | 93 to 96, 92 to 96 | 93 to 96, 92 to 96 |
+| The gain kept with no drift | 77 to 78% | 77% |
+| The gain kept at today's drift | 100% | 100% |
+| Section 10.2's lowest pair, 4 cells: clearly short | 1, a loss 0.00027 (from 0.000201) above | 0, 0.00026 (from 0.000191) |
+
+- **Sections 7.3 and 8.4 keep their conclusions**: 5 cells of 16 clearly short, then 1. That one is a memory cell, which
+  the fault does not touch.
+- **The understatement with families and no drift stays**: 23% in both cells, where 22 to 23% was read.
+- **One verdict changes, and no outcome**: at the lowest pair of drifts the real run met, `arrow` is clearly short in none of
+  the 8 cells, where one was, by a hair (the bar is 0.0002). By section 9.1 the real result then needs no second reading
+  without the two folds. Section 10.2 gave both, and both say not shown.
+- On players who do not learn, section 8.4's gain of the growth model over the live control is 0.0002 to 0.0004 on the
+  families, where 0.0003 to 0.0004 was read. Both conditions of section 4.3 are still needed.
+
+**The real-log result of section 10 does not depend on these cells.** It reads real answers, through the app's engine and the
+fits, and no made-up one. What rested on the cells is the decision to run it (section 9): no cell of 8 clearly short at
+today's drift, which holds. Section 3 at today's drift, the other ground, holds no family.
