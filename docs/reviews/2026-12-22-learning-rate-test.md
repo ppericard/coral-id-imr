@@ -1,8 +1,8 @@
 # The learning rate, tested in the app's own engine: the protocol (REE-474, 2026-12-22)
 
 **Status: a protocol, sections 1 to 5 committed before section 3's simulation was run and before any answer row is read
-(rule L11). Section 6, added after, holds that simulation's result: it fails. Section 7 compares the update built since
-with the full one: it falls short in 5 cells of 16. Section 4 has not started.**
+(rule L11). Section 6, added after, holds that simulation's result: it fails. Sections 7 and 8 compare the update built
+since with the full one: it falls short in 5 cells of 16, then in 1 once corrected. Section 4 has not started.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
 The part under test is `core.js` `stateRate` (#1981), which no served model carries.
 
@@ -382,3 +382,56 @@ The comparison of section 7.2 again, same cells, same bar, seeds 474800 and up, 
 (record `cases-2.json`). `cases.json` stays as it was read; its step is the code's at commit `c481dff4`. If no cell is
 clearly short, section 3 is run again on the engine with `cov: 1`, same bar, same bands (record `margin-arrow.json`). If
 either fails, the work stops, with no other repair.
+
+### 8.4 The second round's result: one cell of 16 clearly short, with no drift [simulated]
+
+Run once on 2026-12-22 (record: `cases-2.json`). **By the bar the comparison fails, so section 3 was not run again**, and
+no other repair was tried.
+
+**The cell**: `memory-heavy`, no drift, `own`. The gain of the growth model over the control is 0.00290 nats under `arrow`
+against 0.00326 under the full filter: 0.00037 under, interval 0.00031 to 0.00042. The growth model predicts as the full
+filter's does (0.00002 apart). It is `arrow`'s control that predicts better than the full filter's, by 0.00035. So the
+rate's gain is understated there, by 11%.
+
+| | Today's drift, 8 cells | No drift, 8 cells |
+| --- | --- | --- |
+| Cells clearly short | 0 | 1 |
+| The level covered by `arrow`, lowest and highest band | 93 to 96 | 92 to 96 |
+| Bands whose interval reaches under 90 (200 players) | 0 of 24 | 8 of 24 |
+| The level covered by today's update | 57 to 90 | 37 to 73 |
+| Players who learn: the share of the full filter's gain that `arrow` keeps | 98 to 104% | 77 to 98% |
+| The same under today's update | 47 to 88% | 36 to 85% |
+
+- **The correction repaired the memory's margin**: `arrow` covers 92 to 96 in 100 with the memory, where the first round
+  read 79 to 92.
+- **The bar is absolute, so it lets a relative loss through.** On the families with no drift `arrow` keeps 77 to 78% of the
+  gain. That is 0.00023 nats, and its interval reaches under the bar's 0.0002, so these cells are not counted short.
+- **The control is no longer weaker.** Under `arrow` it predicts better than under today's update in all 16 cells, by
+  0.0005 to 0.0008. Section 7.3's warning came with the uncorrected step.
+- **Both conditions of section 4.3 are needed.** On the families, for players who do not learn, the growth model under
+  `arrow` still beats the control under today's update, by 0.0003 to 0.0004. It loses to the control under the same update.
+
+### 8.5 What the real test could conclude with the drift held at today's value, and what it could not
+
+A proposal for the integrator, not a decision. Section 4.2 lets each arm estimate its drifts, zero allowed. Zero is where
+`arrow` is short. Held at 0.000125 and 0.000206 in every arm, the test would stay where no cell was short.
+
+**It could conclude**, on the players of the log and within its power (section 5):
+
+- whether a personal learning rate predicts the next answer better than no growth, by both conditions of section 4.3;
+- whether starting numbers per subject predict better than shared ones;
+- where a gain sits: new specimens, repeats, a unit's first answers;
+- what the new update does alone, control against control.
+
+**It could not conclude**:
+
+- whether the drift falls once learning has its own part, nor whether the margin then narrows with practice, which is half
+  of the design's question (its section 1.1). Both need the drift free;
+- how large the gain would be at another drift. A drift already follows part of a player's learning, so a held one may
+  hide some of the rate's gain, or favour an arm it suits better [inferred];
+- anything on the margin of the level by section 3's bar: it has not passed on the corrected update. The cells above are
+  narrow practice only, with 200 players.
+
+**One leak to name if it is run that way**: the held drifts were estimated on every player, the held-out ones included. It
+is the same in every arm, and small beside two numbers for the whole log [inferred], but it is not a clean hold-out. Two
+drifts estimated on the other players under the control, then held for every arm, would close it, if they stay away from 0.
