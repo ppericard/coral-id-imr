@@ -45,7 +45,7 @@ const C = require(path.join(REPO, 'core.js'));
 const ST = path.join(REPO, 'tools', 'studies', 'ree395');
 const P5 = require(path.join(ST, 'rewrite-pr5', 'prep.js'));
 const TR = require(path.join(ST, 'rewrite-pr6', 'timereplay.js'));
-const SRV = require(path.join(ST, 'switchon', 'served.js'));
+const {photoMap} = require('../ree395/switchon/levels.js');
 
 const WINDOW = 100, // the answers after a cutoff whose judged ones are the outcome
   MIN_BEFORE = 10, // a device's answers in the subject before a daily cutoff to be in its roster
@@ -306,7 +306,7 @@ function arms(P, r, R, opt) {
     chs = words(r[10]),
     k = C.kOf(mode, r[10]),
     keys = opt.keys(r),
-    st = {M, keys, ph: opt.ph(r), c: '', fix: true},
+    st = {M, keys, ph: opt.ph(r), ...(opt.desc ? {desc: opt.desc(r)} : {}), c: '', fix: true},
     parts = C.stateParts(st, P, t, '', false, 0, []),
     gk = isFinite(k) ? C.stateGuess(M, t, chs, keys.fmt) : null,
     g = !isFinite(k) ? 0 : gk !== null ? gk : 1 / k,
@@ -354,17 +354,20 @@ function later(xs, c, v0) {
 // not.
 const laterS = (xs, R) => R.fwd(later(xs, R.M.c, R.M.p.root[0] * R.M.p.root[0]));
 
+// The same inputs and seeded draws for this replay, perimeters.js and lowcov.js.
+function context(draws, boot) {
+  return {...TR.replayInputs(), draws, boot, Z0: normals(draws, rng(10))};
+}
+
 // ---- One subject.
 function subject(s, xs, F, ctx) {
-  const {models, mem, params, Z0} = ctx,
+  const {SRV, models, mem, params, Z0} = ctx,
     S = C.subjectOf(s),
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
     pmFile = S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0],
-    // pm: the photo records the state reads, as the sheet's replay reads them (Code.gs statePm_); om: every photo record
-    // of the subject's content files, for the observation each photo shown belongs to (the fish's and the sea slugs'
-    // game photos are in <subject>-game.json, which pm leaves out: their models read no photo below the unit)
-    pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
+    // pm: the records the served model reads. om: every record, for the observation each photo shown belongs to.
+    pm = photoMap(S, models[s]),
     om = C.statePhotoMap(
       [pmFile, s + '-game.json', ...((S.pool || {}).files || [])]
         .filter((f, i, a) => a.indexOf(f) === i && fs.existsSync(path.join(REPO, f)))
@@ -893,7 +896,7 @@ function spearman(a, b) {
 }
 
 if (require.main !== module) {
-  module.exports = {subject, cellsOf, refModel, snap, arms, later, laterS, rng, normals, spearman, DS};
+  module.exports = {context, subject, cellsOf, refModel, snap, arms, later, laterS, rng, normals, spearman, DS};
   return;
 }
 const argv = process.argv.slice(2);
@@ -907,14 +910,7 @@ const inside = f => {
 if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json')))) throw new Error('the export, the folds and the report stay outside the repository (rule D2)');
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree414/replay.js'); // one heavy run at a time (rule W24)
 const draws = Math.max(50, Number(opt('--draws')) || 400);
-const ctx = {
-  models: SRV.build(),
-  mem: read(path.join(ST, 'photo-memory', 'state.json')),
-  params: read(path.join(ST, 'rewrite-pr5', 'params.json')),
-  draws,
-  boot: Math.max(100, Number(opt('--boot')) || 2000),
-  Z0: normals(draws, rng(10))
-};
+const ctx = context(draws, Math.max(100, Number(opt('--boot')) || 2000));
 const X = read(EXPORT),
   F = read(FOLDS).subjects,
   report = {v: 1, draws, boot: ctx.boot, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, subjects: {}};

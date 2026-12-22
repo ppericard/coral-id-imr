@@ -300,7 +300,8 @@ released.
   without it.
 - `POST {readAnswers, token, aname, apin}` the anonymous answers for the admin (admin-only); with the caller's own name
   and code, the reply's `me` is the caller's own anonymous id. The salt is secret, in Script Properties `ANON_SALT`.
-  With `lean`, the same rows in their lean form (below, "The lean answer log").
+  With `lean`, the same rows in their lean form (below, "The lean answer log"). With `short` (from v307, REE-411 e), the
+  short form (below, "The short answer log").
 - `POST {readStats, token, s}` the admin's statistics with the per-player `ras` (below, "The other readers"). The
   public `?stats=1` keeps only the pooled numbers, so a leaderboard name cannot be matched to an answer history.
 - `POST {reports, rname, rpin}` the players' reports, logged once per id. The reporter goes in `rname` / `rpin`, never
@@ -467,6 +468,33 @@ for any unreadable reply, never a part of it).
   desktop), the script's packing adds about 50 ms (126 ms at 23,100) and writes 6 ms less: bytes are the gain, on a slow
   line about 0.9 s today if the reply is gzipped on the wire, 5.6 s if not. The script's real time is in the Timings tab
   (`admin answers`); `node tools/ansize.js --in answers.json` measures a saved reply. `tests/ansrows.test.js`.
+
+### The short answer log
+
+Players › Activity draws from six of the log's columns, and the full read (24 columns, the players' progress cells, 5.9 s at
+its Timings median in December 2026) is the largest wait of its first load on a phone (REE-411 e; Pierre, 2026-12-08, answered
+2026-12-09: «ok» to the plan, the lean Activity read in it). From v307 `readAnswers` takes `short: 1` (`Code.gs`
+`answers_`, `shortRows_`) and answers with the rows Activity needs at their usual indexes, each row ending at the subject:
+the player's anonymous id (0), the time (1), right (4), the mode (5), the anonymous flag (11) and the subject (17); every
+other index is null, so a page reading another column would see no value, never a wrong one. `players` is `{}`, and the reply
+carries `short: 1`; `me`, `roster` and `excluded` are the full reply's. The script reads the tab's first six columns and its
+Subject column, not its width up to Context, and none of the progress cells. With `lean`, the rows are packed as the full
+ones are (all-null columns cost a few bytes).
+- **Gate (rule D4), by the reply**: the admin reads `short` in the reply, not the script's version. A script before v307
+  ignores the flag and sends the whole log, which the admin reads as it always has: its first answer is then the whole log
+  and no second read follows. A request without `short`, one with `devs`, and every other reader (`tools/analyses.js`, an
+  older admin) get the full log as before.
+- **Timings**: the short read is its own operation in the Timings tab (`admin answers short`, its tab read `read Answers
+  short`), so its real time reads apart from the whole log's.
+- **Names** (from v309, REE-411; Pierre, 2026-12-15 11:05, «J'ai plus les noms»: Activity named nobody until the player
+  list came in). The short reply adds `names`, each live account as the player list serves it, `{name, id, board}` (the
+  board 1 when blank, -1 hidden from the leaderboard), archives left out, in the RAs tab's order (`shortNames_`: the tab's
+  Name and Board columns read). The admin names its sessions from it without waiting for the player list, whose `users_`
+  reads the whole Answers tab and replays every player. The same `players` right reads both. Gate by the reply: a short
+  reply without `names` makes the admin wait for the player list before drawing.
+- Tests: `tests/ansrows.test.js` (the sheet's reply, its columns, the cells read, the narrow tab, the surprise card, `devs`,
+  the names),
+  `tests/timings.test.js`.
 
 ## Report images
 
@@ -993,6 +1021,21 @@ sent (`boardUnits_`), else the tree the sheet makes (`subjTreeKept_`), else, for
 the subject of the unprefixed fields, the corals), the "By genus" columns (`sumUnits_`); that subject alone falls back on
 the RAs Progress column when its % cannot be read.
 
+**The Level board** (REE-441; `board_`, `levelGate_`; the page, [achievements.md](achievements.md#the-leaderboard)). Beside
+`rows`, the reply carries `lvl: {rows, groups, gate}` for a subject with a served model (`stmNow_`, read in the form of the
+rows, `stateModelsAsk` with `idKept`) and units to count over (the board's list, or a tree's families `T.f`): the same
+rows, only the players the gate lists (`core.js` `levelAdmit`), ordered by level (then progress, then name), their level
+the `th` of their record whatever its answer count, in the same scopes (`groupBoards_`). A player is read from the same
+progress as the Progress board (the saved copy, or the replay kept for a player behind the rules, rule D8) and is
+listed when their record is on the state of today's model (`G.sv` is the model's `v`: another model's logits are not read),
+their root's 90% interval through B is at most D = 20 points of expected success wide (1.25 D for a player already listed),
+and a quarter of the units hold a part of their own (`st`). B is closed-form, from the served model alone (equal weight
+per unit, and per species of a unit where the model has a species level; the format, photo memory and photo level
+folded into the chance): `core.js` `levelRef`. Who is listed is kept in the script property `LEVEL_IN_<subject>` (the
+lower-case names), written when it changed, by a board read that takes no lock; two reads at once may lose a name, which
+the next read lists again while the width is at most D. The Progress rows and the 200-answer Elo are unchanged. Cached
+5 minutes with the board.
+
 The records are made ahead by the 15-minute trigger (`autoUpdate`, once it finds the script up to date, after the
 one-shot migrations: `boardWarm_`): every listed player (opt-out, admin hide and archive left out) behind the rules
 whose record is missing or stale gets the replay `replay_` would make (`rplMake_`, outside the script lock; `data.json`,
@@ -1085,7 +1128,9 @@ about 7 million characters, near the Answers tab's whole text (about 7.2 million
 column but the name, typed-text and device columns), so the budget was set to 300,000 a subject: about 620,000 in
 all, under 8% of the sheet's text (Answers and the Stats tabs' served rows alone hold about 8 million). It keeps about
 a week of the fish (one whole row and some 40 deltas) and about three to four weeks of the corals: the replay's
-extraction (`statskept.js --plan`) is run within a week to lose none. Cells: the rows fit inside the Stats tabs'
+extraction (`statskept.js --plan`) is run within a week to lose none, as snapshots every 3 days or less in Drive Reef_ID,
+merged by stamp, a possible gap named (`tools/sheetdata/keptarchive.js`, REE-525; its
+[README](../../tools/sheetdata/README.md#the-kept-pooled-statistics-replies-their-archive)). Cells: the rows fit inside the Stats tabs'
 existing grids (1,000 rows each), so the spreadsheet's 1.33 million grid cells (of Google Sheets' 10 million) do not
 grow, and no cell passes 45,000 characters (Sheets' limit is 50,000). Read offline only by
 `tools/sheetdata/statskept.js` (its plan of ranges, the rows rebuilt and checked against their stamps, and the device's

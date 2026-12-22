@@ -1835,6 +1835,8 @@
       // published before them).
       if (/[?&]slow=stats\b/.test(location.search) && /readStats|[?&]stats=/.test(String(opts.body || '') + url))
         await new Promise(r => setTimeout(r, 1000));
+      // ?demo&slow=users: the player list answers a second after the rest (the Activity tab draws without it, REE-411 c).
+      if (/[?&]slow=users\b/.test(location.search) && /"users":/.test(String(opts.body || ''))) await new Promise(r => setTimeout(r, 1000));
       if ((opts.method || 'GET') !== 'POST') {
         const q = new URL(url).searchParams;
         // ?stm=1 (Code.gs STATE_MODEL_): the player state's models, answered as the script that serves them
@@ -1877,8 +1879,17 @@
       // The admin asks for the log lean (admin.js leanIn): served so, as Code.gs answers_ does (core.js rowsPack); its rows
       // otherwise.
       if (p.readAnswers) {
-        const a = answers(!!p.devs),
-          lean = p.lean ? rowsPack(a.rows) : null;
+        const a = answers(!!p.devs);
+        // The short form (Code.gs answers_ with short, REE-411 e): the six columns Activity draws from, the rest null, 18 values
+        // a row, no players, `short: 1`; a read with the devices is the whole one.
+        if (p.short && !p.devs) {
+          a.rows = a.rows.map(r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18));
+          a.players = {};
+          a.short = 1;
+          // its names (Code.gs shortNames_, REE-411): the live accounts as the player list serves them
+          a.names = userList().users.map(u => ({name: u.name, id: u.id, board: u.board}));
+        }
+        const lean = p.lean ? rowsPack(a.rows) : null;
         if (lean) {
           a.lean = lean;
           delete a.rows;
@@ -1957,6 +1968,7 @@
     window.DEMO_PENDING++;
     const url = String(u && u.url ? u.url : u),
       c = url.startsWith('https://script.google.com/') ? {k: kindOf(url, opts), t0: performance.now()} : null;
+    if (c && opts && /"short":1/.test(opts.body || '')) c.short = true; // the answer log's short form (REE-411 e)
     if (c) window.DEMO_CALLS.push(c);
     try {
       return await demoFetch(u, opts);

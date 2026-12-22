@@ -68,17 +68,18 @@ study's section 4). The results and their reading:
 
 - `prep.js` keeps each row's enlarging mark (`zm`, column N) and rank asked (`rk`, column S) beside the row, which the
   log's replay rows leave out and the game passes.
-- `timereplay.js`: the served models as `../switchon/served.js` `build` makes them (with their time block: lane T4),
-  from this checkout or `--served`, replayed as the switch-on replays them (`core.js` `stateOpt`, the subject's photo
-  records, the pooled side as served), the units renamed into the rows' form as an app reads them. Four arms: the
-  state with its time block, without it, today's scorer with `rtWeight` and without it. Held out (each test player
-  from a model built the served way from PR 6's "pure" fold without them) and served. Per player: log-loss and
+- `timereplay.js` uses the models selected by the rules of this checkout or the one named by `--served`
+  (`../switchon/levels.js` `modelsAt`). Its `replayInputs` also supplies the guess and level studies. Each replay
+  reads the photo records the model uses, including descriptors where needed, and renames units into the rows' form.
+  It compares the state with and without its time block and today's scorer with and without `rtWeight`. It runs
+  both held out (each test player from PR 6's "pure" fold without them) and served. Per player: log-loss and
   calibration overall, by band and by format; right minus expected by thirds of the net time; the never-missed rows;
   the identity of the first two arms' chances, abilities and records; the replay time each arm costs. Its header
   holds the rules. It takes the machine slot.
 
-Tests: `tests/statetimereplay.test.js` (the two state arms the same but the pace on made-up answers, the tool's pace
-the core's to the last digit, a fold's model built the served way, the cells' means, the thirds on a planted signal).
+Tests: `tests/statetimereplay.test.js` (the checkout's rules and tables, the two state arms the same but the pace
+on made-up answers, the tool's pace the core's to the last digit, a fold's model built with the served scale and
+memory, the cells' means, the thirds on a planted signal).
 
 **Its limits**, beyond PR 6's: the held-out models take the served noises, photo memory and time block (fitted on every
 player) around each fold's pooled side.

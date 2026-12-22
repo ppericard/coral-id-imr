@@ -7,23 +7,24 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-05 ~06:22 Manila (4 new reports, all to REE-397; 0 alerts; no JS crash, sync saves slow on one device)
+Last checked: reports and events: 2026-12-16 ~16:45 Manila (see REE-539)
 
-Last summary sent: 2026-12-12 ~05:37 Manila, the night report (the last evening summary: 2026-12-11 ~16:30)
+Last summary sent: 2026-12-16 ~17:00 Manila, integration summary
 
-Last question number: Q463
+Last question number: Q465
 
 ## Resume notes
 
-Written 2026-12-12 ~07:20 Manila, for the next integrator. Start with the handover issue REE-522: the order to resume
-in, the open PRs with their merge order, the decided work not built and the gaps found. It was rebuilt from the
-session's transcript, GitHub and Linear, not from memory.
+**Start with the 16 December update on REE-539** for the five pilot tasks. #1971 fixed Activity, #1970 the
+failing checks. REE-522 sections C and D cover earlier decisions.
 
+- Report a launch only once it happens. Continue unblocked work while waiting for an answer (REE-538).
+- A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
+- #1960 waits for a completed Codex security review on its current head (REE-412).
 - Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
-- First REE-521: #1933 merged with two Codex findings unanswered; one is a curation data risk in the admin.
 - The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
-- `docs/ANSWERS.md` lacks most of his answers since 2026-12-04: REE-522 lists their times; REE-440 holds the work.
-- Reports and events were not read after the date above: read them first.
+- #1952 recovered 68 entries for 4–12 December. Three more were found on 16 December. REE-440 lists six gaps.
+- Check reports and events since the date above. REE-525 holds the archive transfer evidence.
 - Every decided piece of work and every rule not followed gets its own Linear issue at once (REE-444, REE-445).
   Agents do not remember across compactions: what is not in the repository or Linear is lost.
 - A red `main` never waits on one answer: ask at once with a fallback applied the same day (2026-12-11 18:21).

@@ -38,6 +38,34 @@ test('due from the AT-th answer of the session, never before', () => {
   assert.strictEqual(a.guestCardDue(sess(AT + 7), null, NOW), true, 'a later answer when a prompt held it');
 });
 
+test('fish: a first-meeting card takes the fifth break, the guest card follows at the next clear break', () => {
+  const v = sess(5, 1000, 'fish'),
+    seen = [],
+    a = page({
+      SUBJ: {id: 'fish'},
+      pulseV: () => v,
+      tally: () => v.n,
+      lb: {hidden: true},
+      planKey: () => 'fish',
+      route: () => seen.push('question'),
+      signinNudge: (first, guest) => seen.push(guest ? 'guest' : 'sign in')
+    });
+  const next = args => {
+    a.NEXTQ = {k: 'fish', args};
+    const button = {onclick: a.route};
+    assert.ok(a.guestCardNow());
+    assert.ok(a.guestCardArm(button, 'quiz'));
+    button.onclick();
+  };
+  next({intro: ['Butterflyfish']});
+  assert.deepStrictEqual(seen, ['question']);
+  assert.strictEqual(a.store.get(a.NUDGE, null), null);
+  v.n++;
+  next({});
+  assert.deepStrictEqual(seen, ['question', 'guest']);
+  assert.strictEqual(a.store.get(a.NUDGE, null), NOW);
+});
+
 test('no session, a session that is over, or a record that is not one: not due', () => {
   const a = page(),
     AT = a.GUEST_CARD.AT,

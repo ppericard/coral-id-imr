@@ -1823,6 +1823,13 @@ async function signin(base) {
       await p.waitForFunction(() => SUBJ.id === 'fish' && document.querySelector('#view .q'), null, {timeout: 15000});
       await qa.install(p);
       const r = await p.evaluate(async SEL => {
+        // Read the whole first group. ulClose skips the remaining cards, so a fish can be met by an answer alone
+        // and a new first-meeting card can still take the fifth break (openPace, guestCardArm).
+        for (let i = 0; i < INTRO.START; i++) {
+          const next = document.querySelector('.unlock.intro [data-b="1"]');
+          if (!next) throw new Error(`Missing starting fish card ${i + 1} of ${INTRO.START}`);
+          next.click();
+        }
         // The fish achievements already held: their pop-ups would hold the card a few answers (quiz.js promptOk: no prompt
         // with an achievement toast), which is not what this checks.
         store.set(ACHK, {_v: ACH_V, ...Object.fromEntries(FISH_ACH.map(a => [a.id, 1]))});
@@ -2571,6 +2578,72 @@ async function signin(base) {
           wide: false
         };
         if (JSON.stringify({rank, ...B}) !== JSON.stringify(want)) fails.push(`group boards (${v} v${N}): ${JSON.stringify({rank, ...B})}`);
+      }
+    );
+  // The Level board (REE-441; Pierre, 2026-12-10 07:59): a reply that carries lvl opens on the Level board, the players the
+  // sheet's gate lists, best Elo first, the player's own row with this device's level, whatever its answer count; Progress is
+  // the second tab, every player as before and the Elo from 200 answers; a player the gate does not list is told so.
+  for (const listed of [true, false])
+    await run(
+      () => {
+        localStorage.setItem('reefid-tour', '"done"');
+        localStorage.setItem('reefid-sync-coral-start', '{"c":"new","t":1}');
+        localStorage.setItem('reefid-nudge', '1');
+        localStorage.setItem('reefid-account', JSON.stringify({name: 'Anna', pin: '1234'}));
+        const t = Date.parse('2026-11-05T01:00:00Z');
+        localStorage.setItem(
+          'reefid-sync-coral-progress',
+          JSON.stringify({'~level': {ok: 120, ko: 20, th: 0.4, at: t}, Acropora: {ok: 30, ko: 5, th: 0.3, at: t}})
+        );
+        localStorage.setItem(
+          'test-sheet-board',
+          JSON.stringify([
+            ['Other P', 60, 1.5],
+            ['Cohort Q', 50, 1],
+            ['Anna', 40, null]
+          ])
+        );
+      },
+      async p => {
+        await p.evaluate(
+          on =>
+            localStorage.setItem(
+              'test-sheet-scopes',
+              JSON.stringify({
+                v: SHEET_FLOOR,
+                lvl: {rows: [['Other P', 60, 1.5], ...(on ? [['Anna', 40, 0.4]] : [])], gate: {d: 20, r: 1.25, floor: 0.25}}
+              })
+            ),
+          listed
+        );
+        await p.evaluate(() => go('board'));
+        await p.waitForFunction(() => document.querySelectorAll('#board .blist li').length >= 1, null, {timeout: 8000});
+        const read = () =>
+          p.evaluate(() => ({
+            pressed: [...document.querySelectorAll('#board [data-bt][aria-pressed=true]')].map(b => b.textContent),
+            rows: [...document.querySelectorAll('#board .blist li')].map(
+              li =>
+                li.querySelector('.bname').textContent +
+                (li.classList.contains('me') ? '*' : '') +
+                ' ' +
+                li.querySelector('.belo').textContent
+            ),
+            note: [...document.querySelectorAll('#board > .note')].map(n => n.textContent.slice(0, 34)),
+            wide: document.documentElement.scrollWidth > document.documentElement.clientWidth
+          }));
+        const lv = await read();
+        await p.click('#board [data-bt=progress]');
+        const pr = await read();
+        const want = {
+          lv: {
+            pressed: ['Level'],
+            rows: listed ? ['Other P Elo 1300', 'Anna* Elo 1080'] : ['Other P Elo 1300'],
+            note: listed ? [] : ['You are not on the Level board yet'],
+            wide: false
+          },
+          pr: {pressed: ['Progress'], rows: ['Other P Elo 1300', 'Cohort Q Elo 1200', 'Anna* '], note: [], wide: false}
+        };
+        if (JSON.stringify({lv, pr}) !== JSON.stringify(want)) fails.push(`level board (listed ${listed}): ${JSON.stringify({lv, pr})}`);
       }
     );
   // The welcome card's Sign in link opens the sign-in card: the same question.

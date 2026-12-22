@@ -217,7 +217,11 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // REE-412's pass on Pierre's own candidates (121): 8 more juveniles in play with a card (2 Halichoeres hortulanus, 3
   // Novaculichthys taeniourus and 1 Labrichthys unilineatus, the observer's stage; 2 Cetoscarus ocellatus, no stage
   // recorded, read on the photo), each beside an adult of its species.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1302, juvOff: 2169, subOn: 22, subOff: 0, noAdult: 0});
+  // Its second pass on Pierre's own candidates (42): 3 more juveniles in play with a card (3 Acanthurus pyroferus, the
+  // angelfish-mimic young, no stage recorded, read on the photo), each beside an adult of its species.
+  // The weekly licence refresh of 2026-12-15 (tools/licences.py: a new licence the rules refuse leaves play): 4 juveniles
+  // out of play, 3 with a card (2 Arothron stellatus, 1 Platax batavianus) and 1 with none (a Siganus guttatus).
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1302, juvOff: 2168, subOn: 22, subOff: 0, noAdult: 0});
   // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
   // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');

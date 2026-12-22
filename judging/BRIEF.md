@@ -111,7 +111,9 @@ have) on the sharpest part of the coral and on its centre. Rate the coral's deta
   are blobs or fuzzy dots instead of points and lines (Pocillopora verrucae, Turbinaria corallites with no
   opening); oversharpening halos; sharp on a strip only; polyps or vesicles out; softness that shows only at 100%;
   a cast that leaves the features readable; a small (888-1500 px) but clean image.
-- **1 Poor**: the whole frame is damaged and the genus is hard to read even at screen size. Any one of:
+- **1 Poor**: the whole frame is damaged, the coral itself still in view (rule P3: Poor is low visual quality, never
+  a judgement of the genus; a frame with no coral to see is `exclude`, below). Poor photos play, last in their view:
+  the players' answers rate how hard each one is. Any one of:
   - motion blur or camera shake that shows in the whole-frame view (doubled or streaked edges);
   - a milky, murky or washed-out veil over the whole frame (no real blacks, no clean whites), with the detail
     soft at 100%;
@@ -171,8 +173,8 @@ Never a genus (above, "Visual criteria only"); `genus` is no field (the checks r
   `exclude`, above.
 
 **What you set aside, Pierre does not see** (Pierre, 2026-11-03: the pre-sort takes everything obvious off his hands).
-A candidate judged `aside: exclude` or `aside: cmp`, a near-duplicate (`dup`), a photo of several corals (`multi`) or a
-Poor photo (quality 1), with no `unsure`, no longer comes up in the admin's Candidates: the auto-sort rejects it
+A candidate judged `aside: exclude` or `aside: cmp`, a near-duplicate (`dup`) or a photo of several corals (`multi`),
+with no `unsure`, no longer comes up in the admin's Candidates: the auto-sort rejects it
 (excludes it for `exclude`; a `cmp` stays set aside, the "set aside" toggle above the queue keeps it reachable), below
 "What happens to a sure judgment". So be sure: at the least doubt, add `"unsure": ["aside"]` and it stays in his queue
 (an `exclude` with `unsure` is not set aside).
@@ -291,11 +293,13 @@ aim: real diversity of colonies and views, so the players learn the genus, not t
    on what you see ("a branching colony, unlike the massive lobes of the other photos"), and Pierre decides.
    **Rules learnt from Pierre's rejections** (2026-11-03: 85 photos he rejected or excluded, each looked at). Set
    aside without doubt (he never sees them): a near-duplicate of a candidate or of a live photo of the observation
-   (`dup`); several corals (`multi`, above); Poor quality (1) judged on the 100% crops; and the `exclude` cases of
+   (`dup`); several corals (`multi`, above); and the `exclude` cases of
    `aside` above (a hand over a fifth of the frame or more, a coral held or out of the water, another animal as the
    subject or other animals taking the eye off the coral, labels, scales or markers over the subject that no crop can
    remove, arrows or markers all over, two photos joined).
-   Very poor quality stays Poor (1), set aside. Lower in the queue only, not set aside: a subject under about a tenth
+   Poor quality (1) is never set aside: it is a rating, and a Poor photo is added like a Fair one (rule P3;
+   [docs/decisions/2026-12-10-coral-poor-enter.md](../docs/decisions/2026-12-10-coral-poor-enter.md)).
+   Not set aside either: a subject under about a tenth
    of the frame gets quality at most Fair (2) and a note "small" (Pierre has kept such photos). Labels, scale bars,
    rulers, markers or arrows that a crop removes without cutting the subject: suggest that crop and keep the photo
    (the import keeps each trim at half its size, `CROP_K`, so the box you write must trim twice as far as the label
@@ -303,7 +307,9 @@ aim: real diversity of colonies and views, so the players learn the genus, not t
    reasons to reject: watermarks, logos, date stamps, extended tentacles.
 3. `python3 tools/judging_cand.py --check <Genus>` until it passes, then `python3 tools/judging_cand.py` imports
    every passing genus into `data/suggest.json` `"cand"` (admin only: players never download it). Commit only
-   `judging/cand/*.json` and `data/suggest.json`.
+   `judging/cand/*.json` and `data/suggest.json`. Judgments of candidates added, rejected or excluded since stay in the
+   file as history, and the `best` of an observation and view may be one of them; `python3 tools/judging_cand.py --check --backlog`
+   (every genus, candidates not judged yet a warning) runs in CI.
 
 ### What happens to a sure judgment (auto-sort)
 
@@ -314,10 +320,17 @@ him in his draft, exactly as his own clicks would, and goes to the site with his
 
 | Your judgment (no `unsure`) | Done | Fields written |
 |---|---|---|
-| `keep: best`, quality 2 or 3, with `view` and `form` | added to that view, up to the cell's cap (Good first) | view, quality, growth form (+ polyps), the suggested crop |
-| `dup`, `multi`, or quality 1 | rejected (his ✕ Reject) | none |
+| `keep: best` or `alt`, any quality (1-3), with `view` and `form` | added to that view, up to the cell's cap (Good first, Poor last; an `alt` of a colony already in the cell takes no room) | view, quality, growth form (+ polyps), the suggested crop |
+| `dup` or `multi` | rejected (his ✕ Reject) | none |
 | `aside: exclude` | excluded (his ×) | none |
-| `alt`, `aside: cmp` | nothing: Pierre's (a `cmp` stays set aside) | none |
+| `aside: cmp` | nothing: Pierre's (it stays set aside) | none |
+
+An `alt` enters like the `best` of its observation, as on every subject (the duplicate definition,
+[docs/decisions/2026-11-24-what-a-duplicate-is.md](../docs/decisions/2026-11-24-what-a-duplicate-is.md); REE-422). A Poor
+photo enters like a Fair one, as the fish's and the sea slugs' low-ease photos do, and the Poor photos the auto-sort had
+rejected before come back the same way, unless Pierre touched them
+([docs/decisions/2026-12-10-coral-poor-enter.md](../docs/decisions/2026-12-10-coral-poor-enter.md)). The rule has one
+home for every subject, `autosort.js` `photoSure`.
 
 Each field is checked on its own (keep, view, quality, form): about 1 in 20 sure candidates (`autoCheck`, fixed per
 photo) is also shown to Pierre blind with a **Check** tag (a sure add is applied all the same, its add only; a sure
@@ -328,8 +341,8 @@ never switched off (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357). So 
 wrong answer now reaches the site; a marked doubt costs one swipe.
 
 Objective metrics (`tools/photo_metrics.py`, `data/metrics.json`: sharpness, size, colour cast) never decide; they only stop
-a sure judgment they contradict (a Good photo under 1000 px or among the 5% softest candidates, a Poor photo among the
-5% sharpest), which then goes to Pierre with the reason, and they order the sure adds of a full cell (sharper first
+a sure judgment they contradict (a Good photo under 1000 px or among the 5% softest candidates), which then goes to
+Pierre with the reason, and they order the sure adds of a full cell (sharper first
 within a quality).
 
 ## Ease: 1 to 5 (the same grid as the fish and the sea slugs)

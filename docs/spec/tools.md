@@ -434,6 +434,18 @@ subject is a test case, not the definition of the target.
     genus with none), then `AphiaClassificationByAphiaID` for each genus, about one request a second, cached with the rest. The monthly run refreshes it, and `--lineage` refreshes it alone. `--check` fails, offline, when a genus
     has no path to its root, a node has no genus under it, or the root is not the lowest common ancestor
     (`tests/lineage.test.js`). After the file, the tool writes every subject's tree section, whose Lineage view reads it.
+  - **The census** (`census`, `build_census`, every subject of `LINEAGE`; [REE-398](https://linear.app/reef-id/issue/REE-398)
+    step 1, Pierre 2026-12-07: "few species" is 5 or fewer worldwide, "recent" is since 2000): for each genus the lineage
+    placed, `n` its accepted extant species (`x` the extinct ones), and `moves`, the species moved into or out of it since
+    2000 (`was`, `now`, the year `y`, `how` it is dated and its `src`, from WoRMS's sources of the accepted record), `und`
+    the moves WoRMS gives no date for. Dated by WoRMS's "new combination reference", else the source it gives as the
+    record's basis when that is a revision, else the year of description in another genus (a lower bound): never the
+    earliest source after the description. `flagged(sec)` lists the genera with 5 species or fewer and a move; the report
+    prints them, with the moves dated by a record's basis, to read. About 3,000 WoRMS requests on a first run
+    (`--census` alone; the cache holds the replies), one genus per line in the file. `--check` fails offline when a genus
+    has no census, a count or a move is malformed or a move is older than 2000 (`tests/census.test.js`). The served
+    species count and former names on the sheets, the builders' warning and the admin's list are the next steps; the
+    family-level counts are not built.
   - **Its readers**: `inat_taxon(genus)`, the iNaturalist taxon `fetch_local.py`, `cand_gaps.py` and `coral_presence.py`
     search for a genus (`gen.<genus>.inat.id`: no search by name, no homonym guard; a genus the file does not hold, or
     with an inactive taxon, is skipped and said so; another taxon only by Pierre's decision); `aliases(name)`, through
@@ -551,6 +563,11 @@ subject is a test case, not the definition of the target.
   prints the usage on stderr and exits 2. Both come before anything is read or written: the bare call is a write (the
   import) only when it is a bare call, never by fall-through. `tests/toolargs.test.js` runs each on a scratch copy and
   asserts `data/` and `judging/` unchanged.
+  **`judging_cand.py --check`** (REE-537): a judgment of a candidate added, rejected or excluded since stays in its
+  `judging/cand/<Genus>.json` as history (the admin reads it in `data/suggest.json` "cand" for every candidate, and
+  re-importing a genus replaces all of its candidates' entries), so it is no error and counts for its observation's one
+  `best` per view; an id that is not the genus's own is a typo. `--check --backlog` (with `--check` only) makes the
+  candidates not judged yet a warning: the Checks workflow runs it on every genus.
   **The same for every `apply_*.py`, `fetch_approved.py`, `fetch_imr_originals.py`, `fetch_local.py`, `commonness.py`,
   `coral_presence.py`, `curplay.py`, `photo_metrics.py`, `r2_move.py` and `tree_section.py`** (REE-385, second part):
   `--help` exits 0, and an unknown flag, a stray word (a genus or subject that does not exist, a directory that is not

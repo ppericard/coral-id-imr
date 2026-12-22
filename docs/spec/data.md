@@ -457,7 +457,8 @@ published edits move with them, the unit after the slash of a keyed slot's name 
 which no prefix tells from the words around them (a mode's suffixes `quiz|c|d|h`, a role, a feat, a typed text), so for a flat
 subject: `idUp` takes only a capitalised word for a genus (`ID_ALIASES` `flat`), and its content is read by its own names:
 `data.json` through `idsFlatData` (a string is a unit when it is exactly one of the keys of `gen` and `x.gen`, in keys,
-lists, pair keys `A|B`; not a photo's taxon `t`, nor `spell` and `terms`; each record then carries its `name`, the key it had,
+lists, pair keys `A|B`; not a photo's taxon `t` nor its confirmed taxon `ct`, a name `stateTaxon` compares with `t`
+(REE-511), nor `spell` and `terms`; each record then carries its `name`, the key it had,
 since the id's Key only spells it) and the corals' part of `curation.json`, at its top, through `idsFlatCur` (`genera`,
 `mont`, the content editor's `nodes` and `pairs`); `tests/idswitchcoral.test.js` lists every path a genus name is met at in
 `data.json`, so a new one fails there. `core.js` `slateOf` and `gameOf` read `BENTHIC` and `BONUS` (bare names, which

@@ -21,7 +21,7 @@
   "seaslug-468033-cand-638458086": {"code": "o1g0sls5"},
   "seaslug-468033-cand-685792750": {"code": "o0g2ml11"},
   "seaslug-468033-cand-497892020": {"code": "d1g0sl15"},
-  "seaslug-468033-cand-735205932": {"code": "d1g0sm14"},
+  "seaslug-468033-cand-735205932": {"code": "d1g0sm14", "bb": [0.33, 0.21, 0.72, 0.62]},
   "seaslug-468033-cand-538922645": {"code": "d0g0sls3", "note": "two animals, one's head under the other's tail"}
  }
 }

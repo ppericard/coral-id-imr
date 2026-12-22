@@ -3002,6 +3002,24 @@ his remarks that answer no question are left out (the report keeps them).
   jour». To the docs past their size mark: «Probablement une grosse passe globale de nettoyage / homogénéisation à
   faire», an observation with "probablement", recorded as said and not a decision: no pass is decided or scheduled by
   it. Applied: no doc change (the integrator's launches in mode pilote, Linear REE-312 and REE-72).
+- **18:35, wrong answers that keep coming back put the engine rewrite first (REE-374).** Source: REE-374 comment, his
+  words on two more player reports. «j'ai eu 2 retours supplémentaires comme quoi les questions en fait sur lesquelles
+  les gens se trompaient avaient tendance à revenir, et du coup c'était toujours les mêmes questions / photos qui
+  revenaient. Et c'est d'autant plus embêtant quand les gens sont persuadés d'avoir raison» … «Donc ça met la priorité
+  sur la refonte du moteur, et notamment ce fameux calcul de comment on choisit de présenter les questions aux joueurs.
+  Donc ça serait bien de refaire un point complet sur toutes les issues qui sont liées à ça, et on va essayer de
+  reprioriser la refonte du moteur sur ce point là.» Decides: the engine rewrite, and how questions are chosen, comes
+  first; a full review of the linked issues. Applied: Linear REE-395 (the engine rewrite and its meta-study), REE-374.
+- **21:04, the engine rewrite plan: points 1, 3 and 4, and the iNaturalist API (REE-395).** Source: REE-395 comment, on
+  the study plan #1799. Point 1: «ok pour 3+7». Point 2: «je sais pas ce que c'est, mais je suis ta recommandation»
+  (withdrawn by his 2026-12-05 06:25 words below). Point 3: «il faut pouvoir tout casser en fait. […] s'il faut élargir,
+  on élargit. Il faut pas que les règles en place contraignent la réflexion. […] si on remet vraiment tout en jeu, il
+  faut remettre tout en jeu, y compris les règles qui gèrent tout ça. Donc oui, on a le droit, les agents ont le droit
+  de tout remettre en jeu.» Point 4: «moi j'ai jamais été fan d'un poids en dur comme ça, mais je vais quand même me
+  ranger avec ta recommandation d'attendre la note provisoire de la sous-étude sur la mémoire». The API: «pour l'API de
+  Inat, oui, bien sûr, on bascule en V2». Scope: the studies of the engine rewrite may question every rule, those rules
+  included; the iNaturalist calls move to API v2. Applied: the study plan (#1799) and its studies (#1802 to #1810);
+  the v2 switch (#1811); Linear REE-395.
 
 ## 2026-12-05
 
@@ -3013,6 +3031,43 @@ his remarks that answer no question are left out (the report keeps them).
   them takes the least seen. Q463 was posed but already settled by his words of 2026-11-23 19:23 (amended by none).
   Applied: docs/decisions/2026-12-05-reserve-take-back.md, docs/spec/reserve.md, docs/LEARNING.md "The reserve in the
   game" (the take-back, PR 1 of REE-248); the reserve's size is PR 2.
+- **06:25, a study phase decides nothing before its results (REE-395).** Source: REE-395 comment. «tu me forces à
+  prendre des décisions alors qu'on est dans une phase d'étude. Et donc, justement, le but, c'est de ne pas prendre de
+  décision de suite, mais d'attendre le résultat des études pour prendre des décisions.» On the objective, his input
+  and not a decision: «conceptuellement, le plaisir, ou fait plutôt l'apprentissage, il dépend du plaisir. […] il ne
+  faut pas le définir de manière arbitraire et en dur comme une variable plaisir». Decides: no fork of the rewrite is
+  settled before the synthesis of the studies; his 2026-12-04 21:04 point 2 is withdrawn. Applied: the synthesis
+  (#1820); Linear REE-395.
+- **06:27, cap the weight of missed photos now (REE-395).** Source: docs/decisions/2026-12-05-missed-photo-weight-cap.md
+  (#1816). «pour plafonner le poids des photos ratées, oui, on peut faire ça de suite». Scope: the cap on the weight of
+  a missed photo only. Applied: docs/decisions/2026-12-05-missed-photo-weight-cap.md (#1816); Linear REE-395.
+- **06:35, stop guarding against losing rights (REE-395).** Source: #1813 and
+  docs/decisions/2026-11-26-roles-groups-assignments.md. «Arrête d'anticiper des problèmes sur les droits qui
+  n'existent pas. On s'en fout que le manager il désigne un successeur. […] on avait accepté que au pire des cas de
+  toute façon il y a la personne ou les personnes qui ont le droit en écriture sur le repo qui peuvent de toute façon
+  changer. Donc il faut arrêter de trouver des moyens d'essayer de faire en sorte qu'on ne perde pas les droits.»
+  Scope: no successor mechanism for the manager role; anyone with write access to the repository can restore rights.
+  Applied: docs/decisions/2026-11-26-roles-groups-assignments.md, docs/SECURITY.md (#1813); Linear REE-395.
+- **06:48, a genus of two species, both at Dauin: a short, strong warning, thought first (REE-397).** Source: REE-397
+  comment (mostly the integrator's summary; only the words in quotes are his). «attention, ce genre il a que 2
+  espèces, et les 2 sont présentes à Dauin»; «sans pour autant le transformer en un papier de 10 000 lignes» … «simple
+  et relativement court dans chacun des endroits» … «une sorte de warning assez fort, notamment parce qu'il y a plein
+  de gens qui ont appris» … «à reconnaître Heliofungia basé sur la première espèce, et seulement la première espèce.»
+  Scope: the Heliofungia warning, short in each place it shows; a reflection before a build. Applied: #1817 (closed),
+  superseded by #1823; Linear REE-397.
+- **06:51, warn early on genera with few species or a recent change (REE-398).** Source: REE-398 description. «quand on
+  intègre des données de genre, des fiches et tout ça, d'avoir typiquement sur le genre, d'avoir le nombre d'espèces
+  qui sont dans ce genre. Pour nous, de lever un warning assez tôt quand on identifie qu'il y a un genre qui a très peu
+  d'espèces» … «Et encore plus si les espèces ont bougé récemment» … «je ne sais pas à quel moment dans le process» …
+  «mais clairement c'est un truc qu'il faudra vraiment vérifier» … «il y a des gens qui ont forcément appris des choses
+  qui sont pas complètement à jour, et donc il va y avoir des erreurs et des gens qui vont être frustrés parce qu'ils
+  vont pas comprendre pourquoi ils font des erreurs.» Scope: a check to add to data intake; where in the process is
+  left open. Applied: the study (#1819); Linear REE-398.
+- **19:08, no merging of the studies before their synthesis (REE-395).** Source: REE-395 comment. «je suis même pas
+  sûr qu'on doive en fait fusionner avant les synthèses des études» … «on fait une étude, on la fusionne, on fait une
+  autre étude, on la fusionne, ensuite on les compare et on fusionne, et à chaque fois on a des trains de fusion et des
+  tests» … «tout ça, ça sert à rien». Recorded as his view; the study merges were paused. Applied: the synthesis (#1820,
+  #1822); Linear REE-395.
 
 ## 2026-12-07
 
@@ -3026,6 +3081,24 @@ his remarks that answer no question are left out (the report keeps them).
   Applied: docs/decisions/2026-12-07-species-notes.md, docs/spec/data.md "Species notes", `tools/species_notes.json`
   (PR 1 of REE-397: the field, its writer, the sheet's box, the line under the tips, the plain sentence, `sum` and the
   Fungia pair line); the feedback and the card are PR 2.
+- **14:09, no floor on enjoyment, and the engine rewrite is urgent (REE-395).** Source: REE-395 comment;
+  docs/decisions/2026-12-07-bracket-served.md. Point 1: «pas de plancher sur le plaisir. De toute façon on ne saura pas
+  l'estimer». The priority: «Cette refonte du moteur devrait être une priorité maintenant, parce que j'ai des RAs qui
+  jouent tout les jours en ce moment, et leurs taux de réussite moyen ne sont pas ceux qu'on attend du moteur» …
+  «quand je vois des dents de scie comme sur ce graphe, ça dit bien qu'on n'est pas très bon dans le choix des
+  questions». Applied: #1825; Linear REE-395, REE-374 (the diagnosis).
+- **14:16, both rules in shadow, and priors from what we know (REE-395).** Source: REE-395 comment. Point 8: «ok» to
+  testing both rules in shadow and serving study B's bracket once the diagnosis supports it. Point 3: «Oui. De manière
+  générale, en terme de conception, l'a priori des paramètres est basé sur les informations qu'on a. Si on a pas d'info
+  pour estimer un paramètre, alors on l'évalue à zéro/aléatoire» … «dans ma tête je l'imagine un peu comme un
+  processus bayesien, qui utilise des apriori, et dont on affine les paramètres au fur et à mesure qu'on a plus
+  d'infos.» A question, not a decision: «Pour moi, les "Again" et les duels doivent être aussi tirés avec le même
+  moteur global in fine non?» On the admin line: «On peut la recalculer?» Applied: #1824, #1825,
+  docs/decisions/2026-12-07-bracket-served.md; Linear REE-395.
+- **20:49, work through the rewrite PRs up to the tenth, in order, overnight (REE-395).** Source: REE-395 comment. «je
+  valide le fait que tu travailles sur l'ensemble des PR jusqu'à la 10, du coup. Et probablement en les faisant une par
+  une et dans l'ordre» … «les passer une par une, les unes après les autres pour valider et pour essayer d'avancer au
+  maximum.» Applied: #1826 and the decision records of the rewrite; Linear REE-395.
 
 ## 2026-12-08
 
@@ -3036,6 +3109,53 @@ his remarks that answer no question are left out (the report keeps them).
   relance l'ajustement». Decides: within a family of levels (a subject's lineage ranks; its tags) the fit corrects by
   step-down max-T instead of Holm, and is run again. Applied: `tools/studies/ree395/rewrite-pr5/levelfit.py` `RULE`
   and `maxt`, its README, docs/reviews/2026-12-07-engine-rewrite-pr5-fit.md section 2.1 (no verdict changed).
+- **05:14 and 05:16, rule W27 cuts a part to integrate it better, not to drop it (REE-399).** Source: REE-399
+  description. 05:14: «c'est bien beau de dire qu'on retire des choses, mais normalement, la règle complète, c'est on
+  retire pour pouvoir mieux l'intégrer par ailleurs» … «j'ai l'impression que tu t'en sers régulièrement pour justifier
+  le fait de ne pas faire des choses» … «les fonctionnalités sont vidées de leur substance». 05:16: «c'est un vrai
+  problème de travail et ça mérite une issue parce que c'est une règle qui est hyper importante et qui du coup est mal
+  appliquée parce que tu l'avais juste gardée en tête partiellement». Applied: Linear REE-399 and its audit (REE-400 to
+  REE-405).
+- **05:21, build the photo memory, then switch both on (REE-395).** Source: REE-395 comment;
+  docs/decisions/2026-12-08-photo-memory-part.md. «ok, construis la mémoire photo puis active les deux». Applied:
+  docs/decisions/2026-12-08-photo-memory-part.md (#1834, #1846); Linear REE-395.
+- **05:28, Elo, response time, first launch, sea slugs and four digits (REE-395).** Source: REE-395 comment. Elo, open:
+  «est-ce qu'on utilise toujours le format des Elo» … «c'est quelque chose que les gens peuvent comprendre à peu près
+  intuitivement» … «je suis ouvert à des modifications». Response time, a question: «je suis persuadé que le temps de
+  réponse, c'est une information utile» … «est-ce qu'on a perdu ça complètement dans l'étude sur le moteur?» First
+  launch: «si le moteur s'ajuste vite, dans ce cas là on peut très bien faire démarrer justement à des niveaux
+  différents, toujours avec une grande incertitude». Sea slugs: «J'ai du mal à voir qu'est-ce qui justifierait de ne
+  pas utiliser le nouveau moteur pour les limaces de mer». The selection record: «Pour la précision de l'enregistrement
+  de la sélection, oui, on peut passer à 4 chiffres, oui. Je suis d'accord.» … «je suis pour qu'on enregistre autant
+  d'informations que nécessaire à partir du moment où ça reste des chiffres significatifs». Applied: the amendment of
+  docs/decisions/2026-12-07-selection-record-generator.md (#1839); docs/decisions/2026-12-08-player-state-switched-on.md
+  (#1837, #1846); Linear REE-395, REE-406.
+- **05:33, response time as a real dimension of the model (REE-406).** Source: REE-406 description. «je suis
+  convaincu, absolument convaincu, que le temps de réponse est un signal important sur la capacité d'un joueur à
+  reconnaître» … «une réponse où les gens ont mis longtemps ou ont même ouvert la photo par exemple a plus de risques
+  d'être erronée» … «une vraie dimension dans le modèle mathématique» … «seulement si on a suffisamment d'informations
+  et si ça apporte une meilleure précision». Scope: a dimension of the model, used where the data supports it, not
+  switched on for everyone by default. Applied: #1836, #1840; Linear REE-406.
+- **05:40, the sum first with hidden steps compared, and the engine deciding the path (REE-395).** Source: REE-395
+  comment. Point 2: «les deux hypothèses se valent» … «écrire les deux, c'est-à-dire la somme et les étapes cachées, de
+  livrer en premier la somme telle que recommandée par Astra, mais de comparer en arrière-plan au modèle proposé par
+  Claude, et ce qui nous permettra de mieux choisir». Point 5: «je vais suivre la recommandation A». Point 6, not
+  decided: «Je sais pas, j'ai pas assez d'informations pour décider là.» Point 7: «oui, ce que tu proposes, c'est ce
+  que j'aimerais qu'on ait in fine» … «il faudra quand même se poser la question d'un parcours pédagogique et de parfois
+  forcer l'ouverture de certaines choses» … «À un moment donné, pour l'apprentissage, il faut aussi être confronté à
+  des choses qui sont plus difficiles que notre niveau.» Applied: docs/reviews/2026-12-09-engine-rewrite-status.md;
+  Linear REE-395.
+- **05:44, "learned" is higher than 80%: an example to source (REE-407).** Source: REE-407 description. «pour moi
+  c'est pas appris. 80% c'est pas appris. Appris, c'est plus haut que ça.» … «au moins à 90 voire 95%.» … «à nouveau,
+  c'est un exemple que je donne, c'est arbitraire. Ça mérite d'être réfléchi, ça mérite d'être sourcé, ça mérite d'être
+  confronté aux données réelles». An example, not a decision. Applied: #1838; Linear REE-407.
+- **07:47, the multi-integrator question is closed (REE-522).** Source: REE-522 description. «on peut fermer la
+  question». Scope: the multi-integrator study (#1833), closed unmerged. Applied: no doc change (#1833 closed; Linear
+  REE-522).
+- **17:28, "learned": threshold 0.90, certainty equal to it, never with no answer (REE-407).** Source: REE-407 comment.
+  «pour les 3 questions les plus bloquantes sur Appris, ok pour ta recommandation du seuil à 0,90, ok pour ta
+  recommandation d'une certitude égale au seuil, et non, une unité ne peut pas être apprise si le joueur n'a aucune
+  réponse sur elle. Ça ne ferait aucun sens.» Applied: #1859; Linear REE-407.
 
 ## 2026-12-09
 
@@ -3106,6 +3226,37 @@ his remarks that answer no question are left out (the report keeps them).
   studies run outside the target; never a burst; after a usage-limit reset at most 2 resumed. Replaces the 13:41 entry's
   "at most 3 at once" and the 11-29 trial's 4. Applied: docs/rules/ship.md W22, docs/INTEGRATOR.md "Agents in mode
   auto", tools/checkin.md step 3.
+- **08:15, the Activity plan (REE-411).** Source: REE-411 comment. «ok» to the five-step Activity plan, (a) to (e).
+  Applied: step (d) (#1847); Linear REE-411.
+- **12:46, the photo calibration line (REE-414).** Source: REE-414 comment, on «Étalonnage des photos : 78 % sur une
+  photo moyenne (± 6)»: «Beaucoup mieux ^^». The same day, time not given in the source: «bonne idée» on the rename,
+  and «Pourquoi 1000+200x niveau, c'est pas hyper bien normalisé...». Applied: #1860; Linear REE-414.
+- **13:25, three "learned" points, and regular passes on the confirmed taxon (REE-407, REE-395).** Source: REE-407
+  comment: point 4 «ok», point 5 «ok pour ta reco», point 6 «d'accord avec toi». REE-395 comment, on the evaluation of
+  the deepest confirmed taxon (#1850): «Il faudra probablement refaire des passes régulièrement pour mettre à jour».
+  Applied: #1850; Linear REE-407, REE-395.
+- **13:28, one photo intake rule, exceptions justified (REE-272).** Source: REE-272 comment. «Il faudrait qu'on
+  homogénéise les règles, quitte à faire des exceptions si elles sont bien justifiées». An idea, not decided: «peut-être
+  qu'il faudra aussi envisager un processus qui cible le type de photos ou d'observations en fonction du besoin du
+  moment ("photos de référence", photos "dégradées", ...)». On running the regular passes with the scheduled bot runs
+  (REE-419): «parfait». Applied: Linear REE-272, REE-419.
+- **13:33, the grid's gaps and a stock of good photos (REE-272).** Source: REE-272 comment. «C'est une décision. Mais
+  il faudrait probablement mieux construire nos stats pour identifier les manques dans la grilles. Idéalement on
+  aimerait avoir une diversité maximale sur quasiment tous les critères (incluant un stock conséquent de "bonnes"
+  photos qui sont celles qui permettent d'avoir des questions faciles pour les débutants)». Applied: Linear REE-272.
+- **13:36, the capacity formula (REE-272).** Source: REE-272 comment. «oui, ça me parait bien» to the capacity formula.
+  Applied: Linear REE-272, REE-423.
+- **13:56, the silent check, and the mastery exam (REE-407).** Source: REE-407 comment. Point (a), the silent check:
+  «ok». Retiring the mastery exam, not decided: «Eventuellement oui. A confirmer une fois notre "appris" éprouvé».
+  Applied: Linear REE-407.
+- **20:54, one level code for all game modes (REE-420).** Source: #1860 (`admin.js` `levelKpis`). «Ça devrait être la
+  même chose pour tous les modes de jeu» … «ça devrait être la même chose qui est réutilisée 3 fois. Mais du coup, un
+  seul code.» Applied: #1860; Linear REE-420.
+- **21:21 and 21:24, genus right but species wrong goes to the tree; common names count only when known (REE-395).**
+  Source: REE-395 comment. «ça on peut le traiter avec l'arbre, puisque finalement, c'est juste au niveau du genre et
+  raté au niveau de l'espèce». «Dans le parcours en nom commun, l'objectif c'est d'apprendre les noms communs. Et
+  quelqu'un qui ne connaîtrait que le nom scientifique et pas le nom commun» … «ça devrait pas compter juste pour le nom
+  commun». The integrator's reading was to be confirmed with him. Applied: no doc change (Linear REE-395).
 
 ## 2026-12-10
 
@@ -3177,6 +3328,64 @@ his remarks that answer no question are left out (the report keeps them).
   3. A test-smell line in AGENTS.md's review guidelines (source pinning, one-off vm contexts, duplicate cases): yes.
      Applied: AGENTS.md "Review guidelines"; rules/ship.md W12 (the shape of a test) (#1888). The three points'
      record: docs/decisions/2026-12-10-test-rules-shrink.md.
+- **06:10, a leaderboard on progress, and good players (REE-414).** Source: REE-414 comment; concerns, not decisions.
+  «classer un leaderboard sur un progrès, ça fait pas forcément énormément de sens» … «C'est plus représentatif d'une
+  capacité à passer du temps dans le jeu et à grind» … «les bons joueurs, c'est ceux qui finalement jouent quasiment le
+  moins» … «Ceux qui jouent le plus, c'est souvent ceux qui en ont le plus besoin» … «il faut que le côté compétitif, il
+  entre très tôt dans le jeu». Applied: the study (#1870); Linear REE-414.
+- **06:19 to 06:23, the "best" view rethought; one engine, exceptions justified (REE-420).** Source: REE-420
+  description, "His words (06:19 and 06:23)" (the times are not split). «Ça, je sens que c'est un vieux truc qui reste
+  et qui n'a jamais été corrigé.» «sur les coraux, ça ne fait même pas de sens d'avoir techniquement en fait une vue
+  meilleure qu'une autre» … «au minimum une photo large de la colonie plus une photo des corallites. Et idéalement aussi
+  une photo intermédiaire.» … «il faut clairement repenser le truc». «on a le droit de faire des exceptions par matière à
+  condition qu'elles soient justifiées. Mais il faut que le moteur derrière soit le même». Applied: #1867; Linear
+  REE-420.
+- **06:46, the refit before PR 9, and corrections in alpha (REE-395).** Source: REE-395 comment. Point 1: «on va suivre
+  ta recommandation de les insérer avant la pull request numéro 9». Point 2: «je considère l'app encore en mode alpha,
+  donc on corrige. Et on n'a pas forcément besoin d'envoyer des cartes. De toute façon, les gens ne regardent pas
+  vraiment ce niveau-là. Ils regardent leur progrès.» Point 3: «ok pour ta recommandation». Applied:
+  docs/decisions/2026-12-11-engine-refit.md (#1869, #1891, #1896); Linear REE-395.
+- **06:54, light reveals colours and patterns for fish (REE-420).** Source: REE-420 comment, a precision, not a
+  decision. «pour les poissons» … «c'est pas la lumière qui est un critère» … «la lumière c'est un critère pour toutes
+  les photos. Pour les poissons, c'est le fait que la lumière révèle les couleurs et révèle les patterns.» Applied:
+  #1867; Linear REE-420.
+- **06:55, every photo of an observation goes in (REE-420).** Source: REE-420 comment. «il me semblait que c'était de
+  toute façon toujours ce qu'on avait décidé» … «toutes les photos d'une observation entraient, sauf éventuellement
+  celles qui étaient des vrais doublons» … «la règle c'était que toutes les photos d'une observation rentraient».
+  Applied: #1867 (coral `alt` follows the same rule); Linear REE-420.
+- **09:54, the width gate (REE-441).** Source: REE-441 description. «ok» to option (a): the width gate D = 20 points,
+  exit at 1.25·D, with a provisional 25% floor. Applied: Linear REE-441.
+- **10:04, Find the X for corals and the "By genus" columns (REE-452).** Source: REE-452 description. E13, Find the X
+  for corals: «Ben oui». E16, the "By genus" columns: «oui». Applied: Linear REE-452.
+- **11:50 to 11:56, open species later; families of circles 1 and 2 first (REE-455).** Source: REE-455 description,
+  on two players' journeys. «Je me demande si on ne se précipite pas un peu trop pour ouvrir les espèces» … «la
+  pertinence c'est surtout les familles des cercles 1 et 2, et puis éventuellement le cercle 3 dans un deuxième temps».
+  11:55: «ça fait bizarre de recevoir des questions sur toujours les mêmes 4 espèces alors qu'on galère sur les
+  familles non?». 11:56, on option b': «ça me parait mieux en effet». Applied: Linear REE-455.
+- **16:36, the level graph in Journey, issue 451 next, the measure on the log, and Again (REE-459).** Sources: REE-459
+  description: «ça serait bien aussi d'avoir le graphe de l'évolution du niveau du joueur» … «peut-être qu'il faut
+  visualiser à la fois le niveau et son incertitude. Je ne sais pas exactement comment est-ce qu'on peut visualiser ça
+  sur le graphique». REE-451 comment: «tu peux enchaîner avec l'issue 451 après la PR 1878». #1883: «tu peux
+  éventuellement lancer la mesure, hein, puisqu'elle se fait sur le log». REE-395 comment, a question, not a decision:
+  «Again, est-ce que c'est vraiment un format séparé? Parce que pour moi, Again, c'était juste un format duel sur une
+  erreur récente». Applied: #1882, #1883, #1893; Linear REE-459, REE-451, REE-458.
+- **16:40, a single choice format (REE-395).** Source: REE-395 comment. «faire un seul format de choix, oui. Le fait
+  que ce soit après une confusion récente, c'est une raison, mais c'est une raison qui ne doit pas être explicite, qui
+  doit être juste le moteur a accès à toutes les données et donc il choisit de remonter ça et de proposer cette
+  question parce que ça maximise l'apprentissage du joueur». Applied: #1920; Linear REE-492.
+- **16:43, points 4 to 7 of the rewrite, and REE-459 to do (REE-395).** Source: REE-395 comment. Point 4: «ok». Point
+  5: «Mouais... Du coup c'est quand même pas du même niveau que l'espèce de Heliofungia... On continue de monitorer mais
+  ya aucune raison d'agir pour l'instant». Point 6: «ok» (REE-460). Point 7: «ok» (REE-461). REE-459: «a faire».
+  Applied: Linear REE-395, REE-407, REE-459, REE-460, REE-461.
+- **18:48, stop fearing thresholds (REE-463).** Source: REE-463 description. «Les seuils sur le nombre d'appels par
+  question ou par réponse» … «il faut arrêter d'avoir peur absolument des seuils. Les seuils, ils sont là pour dire
+  attention, on est en train de grossir, mais peut-être que c'est justifié.» … «On est passé de 200 000 voire plus
+  appels à 18 000 en un travail» … «maintenant tu es en train d'essayer d'optimiser pour 4.» Applied: #1875, #1890;
+  Linear REE-463, REE-430.
+- **18:54 and 18:58, run only the tests of what was touched (REE-465).** Source: REE-465 description. 18:58: «le fait
+  qu'un agent ne lancerait que les fichiers de test de ce qu'il a touché, c'était censé être la règle depuis quasiment
+  un mois». 18:54: «chaque test complet attend 15 à 30 minutes son tour. C'est impossible». Applied: docs/rules/ship.md
+  W14 (#1885); Linear REE-465.
 
 ## 2026-12-11
 
@@ -3244,6 +3453,71 @@ his remarks that answer no question are left out (the report keeps them).
   with no family exception; a close-up asks for the structure its genus is told by (corallites, valleys and ridges, or a
   mushroom coral's septa and teeth); the mushroom-coral line above. Applied: judging/GRID.md, judging/BRIEF.md "Ease: 1
   to 5"; the held genera judged on it (#1934); record: docs/decisions/2026-12-11-coral-grid-by-view.md.
+- **05:55, the level question, family as hidden levels, and the rewrite's priority (REE-456, REE-451).** #1902: «je
+  suis plutôt d'avis de retirer la question du niveau. Si tu arrives à me montrer que après une vingtaine et peut-être
+  au maximum une cinquantaine de questions grâce au nouveau moteur, on arrive vraiment à identifier rapidement le
+  niveau réel du joueur» … «Moi, c'est le seul critère finalement.» REE-451 comment: «c'était un exemple que j'ai donné.
+  Pour l'instant, on n'a pas déclaré de famille» … «je n'ai pas demandé que ça soit un jeu». #1948: «La refonte du
+  moteur, c'est une priorité». Applied: #1902, #1948; Linear REE-456, REE-451, REE-522.
+- **06:00 and 06:26, local checks rather than paid GitHub Actions (REE-470).** Source: #1898 (06:00): «le problème de
+  GitHub Actions, c'est que si le jour où je bascule sur un repo privé, ça va me coûter des sous» … «Alors que le faire
+  tourner localement, ça me coûte rien.» #1946 (06:26): «je suis tes recommandations, hein. A et E tout de suite, D
+  ensuite et B comme chantier à part». Applied: #1898, #1901, #1946; Linear REE-470.
+- **08:53, the level does not follow learning (REE-474).** Source: REE-474 comment. «oui!!!» to taking REE-474 right
+  after step 2. His observation: «Ce que j'observe sur le graphe du ELO du Journey c'est que le "niveau" ne progresse
+  pas et que l'incertitude ne diminue pas, meme apres 1000-2000 questions. Ce qui n'est juste pas possible.» (two
+  players named, left out here) … «Le moteur ne s'ajuste pas bien au vrai niveau, et ne tient pas compte de
+  l'apprentissage». Applied: #1905; Linear REE-474.
+- **09:55 to 10:05, use everyone's data, through one extraction tool (REE-480, REE-481, REE-482).** Sources: REE-480
+  (09:55): «je comprend pas pourquoi on attend. On a deja eu des debutants sur plus de 1000 questions». REE-481 (09:57):
+  «On s'en fout de quel appareils ils ont utilise.... je ne comprend pas la limitation.... On a sauvegarde les donnees
+  de tout le monde de puis le debut». #1908 (10:02): «on devrait avoir un outil programmatique qui extrait les donnees
+  dont on a besoin de la feuille, sans se pose de questions a chaque fois»; (10:05) «plutot ca». Applied: #1908; Linear
+  REE-480, REE-481, REE-482.
+- **10:18, the vd key in the log (REE-395).** Source: docs/decisions/2026-12-11-value-draw-shadow.md. «oui» to «J'ajoute
+  la clé vd au journal pour que l'ombre puisse être mesurée ?». Applied: docs/decisions/2026-12-11-value-draw-shadow.md
+  (#1907, #1913); Linear REE-395.
+- **10:29, Elo and uncertainty per subject in a dynamic players table (REE-484).** Source: #1910. «est ce que je peux
+  avoir une colonne avec les ELO score et leur incertitude pour chaque matiere, et un tableau dynamique ou je peux
+  selectionner les colonnes a afficher, et redimensionner la taille des colonnes?»; 10:30: «et trier sur chaque colonne
+  bien sur». Applied: docs/spec/admin-players.md (#1910); Linear REE-484.
+- **13:36, the engine works the same everywhere (REE-485).** Source: REE-485 description. «Pourquoi c'est un réglage en
+  dur plutôt qu'un paramètre dynamique?» «Non! Le moteur doit fonctionner pareil partout. Du coup je veux qu'on
+  comprenne le problème plutôt que de l'accepter comme acquis, et qu'on le règle» «Je suis septique». Applied: #1911;
+  Linear REE-485.
+- **13:44 and 14:22, the level drift: hypotheses, relayed by the integrator, not verbatim (REE-508).** Source:
+  docs/reviews/2026-12-11-level-drift.md, which quotes his words as relayed. 13:44: «C'est pas un niveau qui bouge
+  beaucoup, c'est l'ouverture des genres qui a fortement impacté son taux de réussite avant qu'il n'arrive à se
+  rattraper.» 14:22: «Le niveau ne devrait pas pouvoir bouger autant sur la base des toutes dernières réponses.» An
+  observation and hypotheses to test; its widening was corrected at 21:55 (REE-508). Applied:
+  docs/reviews/2026-12-11-level-drift.md; Linear REE-508.
+- **14:51, Again goes; the duel stays (REE-492).** Source: #1920. «Si c'est le cas, il ne faut plus les séparer. Le
+  Again disparaît et le seul format qui reste c'est le duel». 14:52: «le duel peut servir à cibler des faiblesses, mais
+  sans trop appuyer dessus jusqu'à ce que ça fasse mal». Applied: #1920; Linear REE-492.
+- **15:06 to 15:08, the photo prior stays in the Bayesian engine (REE-494).** Source: #1911. 15:06: «ça c'est l'a
+  priori. Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???? C'est passé à la trappe du
+  coup?» 15:07: «C'est justement ces photos qui nous permettent d'avoir un meilleur a priori sur chacun des éléments du
+  modèle...» 15:08: «oui!». Applied: #1911; Linear REE-494, REE-495.
+- **18:08, a one-off exception to rule A1 for one line of curation.json (REE-256).** Source: REE-256 comment. «ok» to
+  «Tu m'autorises cette exception ponctuelle à la règle A1 pour cette ligne de curation.json ?». Scope: that one line
+  only. Applied: #1921; Linear REE-256.
+- **18:17, players with 100 answers, the judging pass, the 20th-answer card, the unicornfish and easy questions
+  (REE-485, REE-493, REE-386, REE-487, REE-486).** REE-485: «oui» (players with at least 100 answers). #1927: «ok pour
+  jugement». REE-386 comment: «je t'autorise à lancer la passe de jugement». #1924: «Oui» to replacing the 20th-answer
+  card, and «Un seul argument pour tous! Je vois ça je zappe». #1915: «Sauf que A montre les scalpels par rapport au
+  corps en entier. J'aurais tendance à mettre les deux si possible». #1920: «Le moteur se trompe. J'affirme qu'il y a
+  clairement des photos/questions faciles-ish pour un joueur débutant». Applied: #1911, #1915, #1920, #1924, #1927,
+  #1930; Linear REE-485, REE-493, REE-386, REE-487, REE-486.
+- **18:21, one shared drift, and the fallback (REE-485, REE-501).** REE-485: «Aaaaah. Ok alors» (one shared drift,
+  each answer the same weight). REE-501: «Oui, solution de repli, c'est ça». Applied: #1911, #1930, #1948; Linear
+  REE-485, REE-501.
+- **21:55, the new identifiers everywhere, and the refit (REE-256, REE-395).** Partly recorded above (the reference
+  view). REE-256 comment: «il faut que ça soit les nouveaux identifiants partout pareil.» … «C'est on bascule tout vers
+  le nouveau format, point.» … «On fait pas de choses à moitié.» … «On modifie tout ce qui touche, y compris du coup
+  les outils qui lisent les anciens identifiants.» The refit, relayed by the integrator, not verbatim, in
+  docs/decisions/2026-12-11-engine-refit.md: «oui, on met le recalage en jeu à partir du moment où ça marche bien»; «on
+  le recalcule depuis le début si on peut»; «la difficulté par photo des poissons, on met tout». Applied: #1928,
+  #1949, docs/decisions/2026-12-11-engine-refit.md (#1911); Linear REE-256, REE-395.
 
 ## 2026-12-12
 
@@ -3266,3 +3540,67 @@ his remarks that answer no question are left out (the report keeps them).
   docs/spec/sync.md "Pooled photo statistics"); the selection record's `ck` (`core.js` `selCheck`; docs/spec/answer.md
   "Context"); record: docs/decisions/2026-12-12-offer-replay-inputs-kept.md.
 - **06:54, the model table: Fable is not for writing code (REE-518).** After the integrator ran three engine build agents on Fable (Pierre, 06:52: «Je croyais qu'on implémentait que avec Opus et que fable on l'utilisait seulement pour les questions de conception, donc les études en gros.»), to the proposal to say it in the table's row: «Oui, on peut changer effectivement le tableau pour lever l'incertitude. De manière générale, l'écriture du code, Opus est largement capable de faire ça. Fable, c'est vraiment sur soit des études, soit de la lecture du code pour essayer de comprendre des problèmes complexes, voilà. Mais c'est surtout Fable, c'est surtout sa réflexion qui nous intéresse. Mais l'écriture du code, Opus est plus que capable de faire le boulot. voire Sonnet, hein, comme on avait dit, hein, c'est-à-dire qu'en fait on doit s'adapter à la difficulté.» Decides: the Fable rows say Fable is for studies, design choices and reading code to understand complex problems, never for writing code; writing code follows the code rows (Opus 5.5 for the engine and hard code, Sonnet 5.5 where the change is ordinary or well specified), matched to the difficulty. Applied: docs/INTEGRATOR.md, the model and effort table.
+- **06:18, typed questions are harder, the merge queue, flounders and soles, and the custom quiz (REE-515, REE-492).**
+  Partly recorded above (the Seamoths). REE-515 comment: «les questions à saisir, je peux te dire que empiriquement, ce
+  sont des questions qui sont plus difficiles que le choix sur des choix multiples». #1946: «le bottleneck, c'est le
+  fait qu'on n'arrive pas à fusionner nos pull requests.» #1945: «C'est deux poissons plats qui se camouflent pas de la
+  même manière, qui sont au sol, ils sont extrêmement proches et du coup extrêmement faciles à confondre.» #1920: «le
+  quiz personnalisé il doit aussi tourner sur le nouveau moteur avec les mêmes règles que le quiz normal.» … «la seule
+  différence, c'est les unités qu'on choisit de jouer.» Applied: docs/decisions/2026-12-12-flounders-soles-pair.md
+  (#1945), #1946, #1920; Linear REE-515, REE-492, REE-121.
+- **06:24, curation, the wait for devices, the IDs Rewritten tab, and causality (REE-256, REE-515).** Partly recorded
+  above. REE-256 comment: «ok pour ta recommandation sur curation»; «Mais il ne faut pas que ça bloque le reste»;
+  «Oui, tu peux ajouter l'onglet IDs Rewritten». REE-515 comment: «Donc, attention à ne pas inverser la relation de
+  causalité.» Applied: Linear REE-256, REE-515.
+- **06:43, typed is harder for the same player and unit (REE-515).** Source: REE-515 comment. «C'est pas globalement
+  les questions tapées sont plus difficiles» … «On parle bien pour le joueur.» Applied: Linear REE-515.
+- **06:59, correct the history, one question in 15 unbiased, and a proper handover (REE-520, REE-522).** REE-520
+  description: «corriger le calcul sur l'historique, oui, c'est une bonne idée.» … «c'est une exception au moteur» …
+  «trouvons un compromis, une question sur 15». REE-522: «j'aimerais que tu arrêtes de lancer quoi que ce soit de
+  nouveau et que tu commences à écrire une passation propre». #1948: «Les agents ne se souviennent de rien». Applied:
+  #1948; Linear REE-520, REE-522.
+- **07:30, the three identifier formats (REE-256).** Source: REE-256 comment. «OK pour les 3 formats» (species in full
+  everywhere, `seaslug:sciname:Key`, the tools' tables as ids). Applied: #1949; Linear REE-256.
+- **15:39, old PRs are merged, not closed (REE-522).** Source: REE-522 comment. «Pourquoi les anciennes pull requests
+  seraient à fermer sans les intégrer? Ça veut dire que tu proposes qu'on perde les études parce que tu ne sais pas
+  régler le problème». Scope: #1902 and #1861 are to be merged. Applied: no doc change (Linear REE-522).
+
+## 2026-12-10 (recovered 2026-12-16, REE-440)
+
+- **12:00, IMR membership (REE-456).** In the issue description, «il y a des genres en plus, et des limitations
+  en terme de cercles. Quelqu'un qui ne suit pas le programme d'IMR n'a pas forcément besoin des chromis et
+  dacylus pour les poissons, ou même d'être limités aux cercles 1 et 2». This explains why the player's context
+  matters separately from experience. Applied: Linear REE-456.
+
+## 2026-12-11 (recovered 2026-12-16, REE-440)
+
+- **14:24 and 14:25, the level and its uncertainty (REE-485).** «Stable mais dont l'incertitude diminue avec le
+  nombre de réponses, et dont la valeur peut évoluer (plutôt vers le haut) en fonction de l'apprentissage. La seule
+  raison qui ferait tomber un niveau réel, c'est le temps entre les moments de pratique pour la personne, en jeu ou
+  dans la réalité.» His qualification at 14:25 was «A condition que le moteur modélise les processus correctement.
+  C'est une grosse hypothèse et objectif ambitieux». A hypothesis to check, with no guarantee about any particular
+  score. Applied: Linear REE-485 comments and docs/reviews/2026-12-11-level-drift.md (#1922).
+- **14:47, two timescales of forgetting (REE-485).** «en science de l'apprentissage il y a 2 temporalités pour
+  l'oubli. Une pause courte se rattrape vite. On est "rouillé" mais l'information est encore dans notre cerveau.
+  Mais plus la pause est longue et plus on a tendance à vraiment oublier des trucs, notamment ceux qu'on connaît
+  le moins. Et il faudra donc plus de travail de rattrapage pour revenir au niveau d'avant.» On his fish session,
+  «Là c'est juste que j'étais pas échauffé». Test warm-up and longer-term loss separately. Applied: REE-485,
+  REE-499 and docs/reviews/2026-12-11-level-drift.md (#1922).
+
+## 2026-12-16
+
+- **~17:10, Q464 (item 8.1), learning and the displayed level (REE-474).** «ok pour ta reco». Include demonstrated
+  gains from practice. Review the design independently and compare on real histories before activation. The
+  estimator and activation remain open. Applied: Linear REE-474 and REE-510.
+- **~17:10, item 8.2, automatic inclusion (REE-422).** «tout doit fonctionner pareil (et utiliser un code commun)
+  sauf exception justifiée. Est-ce qu'on a une exception justifiée?» Apply S1. The question asks for evidence
+  of an exception. It grants no new permission to publish or change a file format. Applied: Linear REE-422.
+- **~17:10, Q465 (item 8.3), Heliofungia (REE-529).** «ok» to the optional `w: 1` field on a `tax.spp` entry for
+  the previously agreed warning. Applied: Linear REE-529 for #1957.
+- **~17:10, item 9, pilot scope (REE-539).** «Ok pour les 5 points à lancer. Dans le suivi Linear, je suis aussi
+  persuadé qu'il y a un paquet d'issues qui sont en doublons ou mériteraient d'être regroupées au sein de la même
+  issue.» Start the engine review, ID readers, refit checks, integration continuity and tracking cleanup in that
+  order. Check overlaps before consolidating tickets. Applied: Linear REE-539.
+- **~17:22, project records (REE-539).** «Linear est LE service interne au coeur de mon projet. S'il y a bien
+  un endroit où on doit pouvoir écrire tous les détails c'est dans Linear». Keep the evidence needed to resume
+  project work on its Linear issue. Applied: Linear REE-536 and REE-539.

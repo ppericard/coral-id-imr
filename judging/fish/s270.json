@@ -397,6 +397,18 @@
   "fish-s270-cand-593177735": {
    "code": "p1g1ss12",
    "keep": "best"
+  },
+  "fish-s270-cand-773104791": {
+   "code": "p1g1ml13",
+   "keep": "best"
+  },
+  "fish-s270-cand-773104779": {
+   "code": "p1g2mmk2",
+   "keep": "alt"
+  },
+  "fish-s270-cand-773104798": {
+   "code": "p1g2mlk2",
+   "keep": "alt"
   }
  }
 }

@@ -72,6 +72,7 @@ Newest first, every record, written by `python3 tools/decisions_index.py --fix`.
 | 2026-12-10 | [Admin: a bare cross that only closes or hides is normal; one that decides says so in a word](2026-12-10-admin-close-cross.md) | #1880 |
 | 2026-12-10 | [Admin: explicit buttons in place of the cross](2026-12-10-admin-explicit-buttons.md) | #1868 |
 | 2026-12-10 | [A sure add drawn as a Check goes into play; its answered state has one writer](2026-12-10-check-into-play.md) | #1865 |
+| 2026-12-10 | [The Poor coral photos enter like the Fair ones, and the Poor photos the auto-sort had rejected come back](2026-12-10-coral-poor-enter.md) | #1962 |
 | 2026-12-10 | [The offers' inputs logged: the marks an offline replay needs to rebuild the offers over the whole tree](2026-12-10-offer-inputs-logged.md) | #1875 |
 | 2026-12-10 | [One mode reader: every reader of an answer's mode flags goes through core.js modeFlags](2026-12-10-one-mode-reader.md) | #1876 |
 | 2026-12-10 | [One module per rule, whatever the language: Python calls the JS module, and each rule has one home](2026-12-10-one-module-per-rule.md) | #1877 |

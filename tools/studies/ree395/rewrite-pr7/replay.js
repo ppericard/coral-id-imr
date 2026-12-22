@@ -54,6 +54,7 @@ const C = require(path.join(REPO, 'core.js'));
 const BL = require(path.join(REPO, 'tools', 'baseline', 'load.js'));
 const RP = require('../rewrite-pr6/replay.js');
 const TR = require('../rewrite-pr6/timereplay.js');
+const {photoMap} = require('../switchon/levels.js');
 const GU = require('./guess.js');
 let TODAY = C;
 
@@ -129,6 +130,9 @@ function holm(steps) {
   return steps;
 }
 
+// Each arm estimates its own guess. The state arm has none, even when the served model carries class rates.
+const withoutGuess = M => M ? Object.fromEntries(Object.entries(M).filter(([k]) => k !== 'gs')) : null;
+
 // One subject.
 function subject(s, rows, F, ctx) {
   const {SRV, models, mem, params} = ctx,
@@ -136,12 +140,10 @@ function subject(s, rows, F, ctx) {
     gen = S.replayed.gen(read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json')))),
     TD = TODAY,
     genTD = TD === C ? gen : RP.genOf(TD, s),
-    pmFile = S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0],
-    pm = C.statePhotoMap([read(path.join(REPO, pmFile))]),
+    pm = photoMap(S, models[s]),
     ask = C.idAsk(C.idForm('')),
     asked = M => C.stateModelsAsk({[s]: M}, ask)[s],
-    // the served model without a guess block of its own: every arm adds its own (the state arm none)
-    servedRaw = models[s] ? Object.fromEntries(Object.entries(models[s]).filter(([k]) => k !== 'gs')) : null,
+    servedRaw = withoutGuess(models[s]),
     V = ((F || {}).variants || {}).pure || {folds: {}},
     test = ((F || {}).test || []).filter(p => V.folds[p]),
     out = {answers: rows.filter(x => x.fit).length, find: rows.filter(x => x.fmt === 'find').length, devices: new Set(rows.map(x => x.p)).size, test: test.length};
@@ -374,7 +376,7 @@ function show(s, o) {
 }
 
 if (require.main !== module) {
-  module.exports = {subject, question, trainRow, judgedRow, holm, subjectDescriptors, servedBlock, ARMS, FITS, PARTS};
+  module.exports = {subject, question, trainRow, judgedRow, holm, subjectDescriptors, servedBlock, withoutGuess, ARMS, FITS, PARTS};
   return;
 }
 const argv = process.argv.slice(2);
@@ -389,14 +391,7 @@ const inside = f => {
 };
 if (inside(EXPORT) || inside(FOLDS) || (opt('--json') && inside(opt('--json')))) throw new Error('the export, the folds and the report stay outside the repository (rule D2)');
 require(path.join(REPO, 'tests', 'slot.js')).guard('tools/studies/ree395/rewrite-pr7/replay.js'); // one heavy run at a time (rule W24)
-const ST = path.join(REPO, 'tools', 'studies', 'ree395'),
-  SRV = require(path.join(ST, 'switchon', 'served.js'));
-const ctx = {
-  SRV,
-  models: SRV.build(),
-  mem: fs.existsSync(path.join(ST, 'photo-memory', 'state.json')) ? read(path.join(ST, 'photo-memory', 'state.json')) : null,
-  params: read(path.join(ST, 'rewrite-pr5', 'params.json'))
-};
+const ctx = TR.replayInputs();
 const X = read(EXPORT),
   F = read(FOLDS).subjects;
 const report = {v: 2, log: {tab: 'Answers', first_row: X.first, last_row: X.last}, baseline: BASE, subjects: {}};

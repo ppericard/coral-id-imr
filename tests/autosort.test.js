@@ -39,15 +39,19 @@ test('sure rule: what the pass is sure of, field by field', () => {
     crop: [0.1, 0, 1, 1]
   });
   assert.strictEqual(autoSure({k: 'best', v: 'macro', q: 3, fm: 'x'}).keep, 'add');
-  // Not an add: another angle, no form, no view, no quality.
-  assert.strictEqual(autoSure({k: 'alt', v: 'wide', q: 3, fm: 'B'}), null);
+  // Another zoom, framing or angle of the observation (alt) is added like the best (the duplicate decision of every subject).
+  assert.deepStrictEqual(autoSure({k: 'alt', v: 'wide', q: 3, fm: 'B'}), {keep: 'add', view: 'wide', quality: 3, form: 'B', crop: null});
+  // Not an add: no form, no view, no quality.
   assert.strictEqual(autoSure({k: 'best', v: 'wide', q: 3}), null);
   assert.strictEqual(autoSure({k: 'best', q: 3, fm: 'B'}), null);
   assert.strictEqual(autoSure({k: 'best', v: 'wide', fm: 'B'}), null);
-  // Sure rejects: the pre-sort's rules (near-duplicate, several corals, Poor), excluded when unusable.
+  // A Poor photo is added like a Fair one, its quality written (rule P3: identifiable, low visual quality).
+  assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 1, fm: 'B'}), {keep: 'add', view: 'wide', quality: 1, form: 'B', crop: null});
+  assert.strictEqual(autoSure({k: 'alt', v: 'macro', q: 1, fm: 'x'}).keep, 'add');
+  // Sure rejects: the pre-sort's rules (near-duplicate, several corals), excluded when unusable.
   assert.deepStrictEqual(autoSure({k: 'dup', v: 'wide', q: 3, fm: 'B'}), {keep: 'reject', why: 'dup'});
   assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 2, fm: 'B', m: 1}), {keep: 'reject', why: 'multi'});
-  assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 1, fm: 'B'}), {keep: 'reject', why: 'poor'});
+  assert.deepStrictEqual(autoSure({k: 'best', v: 'wide', q: 1, fm: 'B', m: 1}), {keep: 'reject', why: 'multi'});
   assert.deepStrictEqual(autoSure({g: 'exclude', q: 1, fm: 'x'}), {keep: 'exclude'});
   // A comparison image: moving it is Pierre's call.
   assert.strictEqual(autoSure({g: 'cmp', q: 2, fm: 'M'}), null);
@@ -479,7 +483,8 @@ test('metrics: a sanity flag only, never a decision on their own', () => {
   assert.match(metFlag(autoSure(add3), add3, [100, 0.5, 800, 20], ref), /small for Good/);
   assert.strictEqual(metFlag(autoSure(add3), add3, [30, 0.5, 1600, 20], ref), 'soft for Good');
   assert.strictEqual(metFlag(autoSure(add3), add3, [100, 0.5, 1600, 20], ref), null);
-  assert.strictEqual(metFlag(autoSure(poor), poor, [400, 0.5, 1600, 20], ref), 'sharp for Poor');
+  // A Poor add is not checked: Poor is a difficulty, never a gate, so a sharp Poor photo is added all the same.
+  assert.strictEqual(metFlag(autoSure(poor), poor, [400, 0.5, 1600, 20], ref), null);
   // A Fair add, a duplicate, no metrics: nothing to flag.
   const add2 = {...add3, q: 2},
     dup = {...add3, k: 'dup'};

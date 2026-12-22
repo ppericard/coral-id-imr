@@ -6,6 +6,8 @@ const test = require('node:test'),
 const C = require('../core.js');
 const TR = require('../tools/studies/ree395/rewrite-pr6/timereplay.js');
 const SRV = require('../tools/studies/ree395/switchon/served.js');
+const fs = require('fs'),
+  path = require('path');
 
 const rng = seed => () => {
   seed |= 0;
@@ -129,6 +131,43 @@ test("a test player's model is built the served way from the fold, its time bloc
   assert.strictEqual(Mk.c, 0.48);
   assert.deepStrictEqual(Mk.p.photo, [0.5, 0.01]);
   assert.deepStrictEqual(Mk.t, {k: 1.2});
+});
+
+test('--served reads both tables and the rules of the chosen checkout, independently for each subject', t => {
+  const root = fs.mkdtempSync(path.join(require('os').tmpdir(), 'ree510-served-'));
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  for (const file of ['core.js', 'tools/studies/ree395/switchon/served.js', 'tools/studies/ree395/rewrite-pr5/params.json']) {
+    fs.mkdirSync(path.dirname(path.join(root, file)), {recursive: true});
+    fs.copyFileSync(path.join(__dirname, '..', file), path.join(root, file));
+  }
+  const other = require(path.join(root, 'core.js')),
+    dir = path.join(root, 'tools', 'sync', 'src'),
+    first = {coral: {v: 'original', p: {}}, fish: {v: 'first', p: {}}},
+    refit = {coral: {v: 'updated', p: {}}, fish: {v: 'second', p: {}}};
+  fs.mkdirSync(dir, {recursive: true});
+  fs.writeFileSync(path.join(dir, 'statemodel.gs'), SRV.gsText(first));
+  fs.writeFileSync(path.join(dir, 'staterefit.gs'), SRV.refitText(refit));
+  for (const [s, sv] of [
+    ['coral', 'updated'],
+    ['fish', 'first']
+  ])
+    other.rvsOf(s).push({v: other.rvOf(s) + 1, state: true, sv});
+  assert.deepStrictEqual(TR.replayInputs(root).models, {coral: refit.coral, fish: first.fish});
+});
+
+test('the time and guess studies keep the served scale and memory around the held-out fit', () => {
+  const {SRV, models, mem, params} = TR.replayInputs(),
+    fold = {c: 1, sd: {player: 1, pu: 0.5, unit: 0.6}, nodes: {unit: {Aa: [0.2, 0.05]}}};
+  for (const s of ['coral', 'fish']) {
+    const served = models[s],
+      M = TR.foldModel(SRV, served, fold, s, mem, params);
+    assert.strictEqual(M.c, served.sc.k, s + ': the fold scaled by the current factor');
+    assert.strictEqual(M.p.root[1], served.p.root[1], s);
+    assert.strictEqual(M.p.unit[1], served.p.unit[1], s);
+    assert.deepStrictEqual(M.p.photo, served.p.photo, s);
+    assert.deepStrictEqual(M.t, served.t, s);
+    assert.deepStrictEqual(Object.keys(M.b.find(l => l.id === 'unit').nodes), ['Aa'], s + ': the fold keeps its own nodes');
+  }
 });
 
 test("a format cell's mean over both outcomes; the subject's own where the fit holds none", () => {

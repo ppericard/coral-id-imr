@@ -17,12 +17,13 @@
 #                                                      box off (judging/cand/detail/)
 #   python3 tools/judging_cand.py todo                 genera with candidates not judged yet (also shown in the admin)
 #   python3 tools/judging_cand.py --check [Genus ...]  check judging/cand/<Genus>.json, write nothing (exit 1 on error)
+#   python3 tools/judging_cand.py --check --backlog    the same, candidates not judged yet a warning (the whole-genus check of CI)
 #   python3 tools/judging_cand.py [Genus ...]          check, then import every genus that passes into data/suggest.json "cand"
 #
 # data/suggest.json "cand" {photo: {v view, q quality 1-3, k best|alt|dup, g set aside: exclude|cmp (never a genus), m several corals,
 # fm IMR growth form (+ "p" polyps extended), u unsure fields, n note, c suggested crop [l, t, r, b]}}; "by" {genus: {cand: {by, at, n}}}. Read only by
 # admin.html (players never download it). Re-importing a genus replaces its candidates' entries; the rest is kept.
-import json, os, sys, datetime, urllib.request, io
+import json, os, re, sys, datetime, urllib.request, io
 from collections import defaultdict, OrderedDict
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -63,6 +64,14 @@ def cands(n):
     k = (C.get('genera') or {}).get(n, {})
     add, seen = k.get('add') or {}, C.get('seen') or {}
     return [p for p in (D.get('cand') or {}).get(n, []) if p['f'] not in add and p['f'] not in X and f'cand:{p["f"]}' not in seen]
+
+def handled(n):
+    """Candidates of genus n that were judged and are no longer waiting: added, rejected or excluded since. Their judgments
+    stay in judging/cand/<Genus>.json as history, and in data/suggest.json "cand": the admin reads them for every candidate of
+    data/cand.json, an added one included (admin.js sugCands: its view, its quality and growth-form guesses, its suggested
+    crop), and re-importing a genus replaces all of its candidates' entries, so pruning the file would drop those."""
+    waiting = {p['f'] for p in cands(n)}
+    return {p['f']: p for p in (D.get('cand') or {}).get(n, []) if p['f'] not in waiting}
 
 def obs_of(p): return p.get('o') or p['f']
 
@@ -155,7 +164,10 @@ def cmd_sheets(names):
                 print(f'  {i} {p["f"]}  ({p.get("loc", "")}{", iNat label " + p["t"] if p.get("t") and p.get("t") != n else ""})')
             for p, v in Lv: print(f'  live {p["f"]}  ({v})')
 
-def check(n):
+def check(n, backlog=False):
+    """Errors, warnings and the file of genus n. backlog: candidates not judged yet are a warning, not an error (the whole-genus
+    check of every genus, `--check --backlog`: a pass runs on demand and judging waits for Pierre's OK over 100 photos, rule P7,
+    so a backlog is the normal state between passes; `todo` lists it)."""
     E, W = [], []
     j = load(f'judging/cand/{n}.json')
     if j is None: return [f'{n}: no judging/cand/{n}.json'], W, None
@@ -163,11 +175,15 @@ def check(n):
     if set(j) - {'genus', 'photos'}: E.append(f'{n}: unknown top-level keys {sorted(set(j) - {"genus", "photos"})}')
     if j.get('genus') != n: E.append(f'{n}: "genus" must be "{n}" (the file name)')
     mine = {p['f']: p for p in cands(n)}
+    # A judged candidate added, rejected or excluded since stays in the file as history (handled): checked like the others,
+    # and counted for its observation's best. So does one whose record left data/cand.json (moved to data/excluded.json,
+    # dropped once rejected, the share-alike photos removed in #568): its id is still the genus's own. Anything else is a typo.
+    known = {**handled(n), **mine}
     J, vs = j['photos'], views(n)
     best = defaultdict(list)
     for f, x in J.items():
         at = f'{n}/{f}'
-        if f not in mine: E.append(f'{at}: not a candidate waiting for {n} (typo, or already added, rejected or excluded)'); continue
+        if f not in known and not re.fullmatch(re.escape(n.lower()) + r'-(cand|x)-\d+', f): E.append(f'{at}: not a candidate of {n} (a typo?)'); continue
         if not isinstance(x, dict): E.append(f'{at}: must be an object'); continue
         if 'genus' in x: E.append(f'{at}: "genus" is refused: {NO_ID}; "aside" sets a photo aside on what is seen')
         if set(x) - FIELDS - {'genus'}: E.append(f'{at}: unknown fields {sorted(set(x) - FIELDS - {"genus"})}')
@@ -183,7 +199,7 @@ def check(n):
             if g not in ASIDE: E.append(f'{at}: aside is "exclude" or "cmp", not {g!r} ({NO_ID})')
             if 'keep' in x: E.append(f'{at}: omit "keep" when "aside" is set')
         elif x.get('keep') not in KEEP: E.append(f'{at}: keep must be one of {KEEP}')
-        elif x['keep'] == 'best': best[(obs_of(mine[f]), x.get('view'))].append(f)
+        elif x['keep'] == 'best' and f in known: best[(obs_of(known[f]), x.get('view'))].append(f)  # a photo whose record left the data has no observation to count for
         u = x.get('unsure', [])
         if isinstance(u, list) and 'genus' in u: E.append(f'{at}: unsure "genus" is refused: {NO_ID}')
         elif not isinstance(u, list) or set(u) - UNSURE: E.append(f'{at}: unsure must be a list of field names ({", ".join(sorted(UNSURE))})')
@@ -193,26 +209,30 @@ def check(n):
         if c is not None and not (isinstance(c, list) and len(c) == 4 and all(isinstance(v, (int, float)) for v in c) and 0 <= c[0] < c[2] <= 1 and 0 <= c[1] < c[3] <= 1):
             E.append(f'{at}: crop must be [left, top, right, bottom] fractions of the photo, 0 <= left < right <= 1, 0 <= top < bottom <= 1')
     missing = [f for f in mine if f not in J]
-    if missing: E.append(f'{n}: {len(missing)} candidate(s) not judged yet, e.g. {missing[:3]}')
-    # Exactly one "best" per observation and view among the candidates that show this genus; none only when every one of
-    # them is a dup and the observation has photos already live or added (a near-duplicate of a live photo, rule R1).
+    if missing: (W if backlog else E).append(f'{n}: {len(missing)} candidate(s) not judged yet, e.g. {missing[:3]}')
+    # Exactly one "best" per observation and view among the photos judged for this genus, the ones added, rejected or
+    # excluded since included (judging/BRIEF.md: the pass's best of its observation for this view is one photo, and it is
+    # the first to be added); none only when every waiting one is a dup and the observation has photos already live or
+    # added (a near-duplicate of a live photo, rule R1).
+    # The groups are every judged photo the genus knows, waiting and handled alike. A group of handled photos only may have no
+    # best (its best may have left the data: an id with no record is not counted); more than one is an error everywhere.
     grp = defaultdict(list)
     for f, x in J.items():
-        if f in mine and isinstance(x, dict) and not x.get('aside') and x.get('view') in vs: grp[(obs_of(mine[f]), x['view'])].append(f)
+        if f in known and isinstance(x, dict) and not x.get('aside') and x.get('view') in vs: grp[(obs_of(known[f]), x['view'])].append(f)
     for k, L in grp.items():
         b = best.get(k, [])
-        if not b and live(k[0]) and all(J[f].get('keep') == 'dup' for f in L): continue
+        if not b and (not any(f in mine for f in L) or live(k[0]) and all(J[f].get('keep') == 'dup' for f in L if f in mine)): continue
         if len(b) != 1: E.append(f'{n}: observation {k[0]}, view {k[1]}: {len(b)} photos marked best ({", ".join(b) or "none"}); exactly one: {", ".join(L)}')
     return E, W, j
 
-def cmd_import(names, only_check):
+def cmd_import(names, only_check, backlog=False):
     names = names or sorted(x[:-5] for x in os.listdir(P('judging', 'cand')) if x.endswith('.json')) if os.path.isdir(P('judging', 'cand')) else names
     bad_names = [n for n in names if n not in D['gen']]
     if bad_names: sys.exit(f'Unknown genus: {bad_names}')
     if not names: sys.exit('Nothing in judging/cand/ yet.')
     ok, bad = {}, []
     for n in names:
-        E, W, j = check(n)
+        E, W, j = check(n, backlog)
         for w in W: print('warning:', w)
         for e in E: print('ERROR:', e)
         (bad.append(n) if E else ok.__setitem__(n, j))
@@ -293,9 +313,10 @@ if __name__ == '__main__':
     a = sys.argv[1:]
     # Strict arguments (REE-385, tools/cliargs.py): --help prints the usage and exits 0; an unknown flag, a mistyped command
     # or an unknown genus prints it and exits 2: none of them reaches the import, which writes data/suggest.json.
-    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:24] if l.startswith('# ') or l == '#')
-    rest, flags, vals = cliargs.parse(a, USAGE, flags=('--check',), valued=('--by',))
+    USAGE = '\n'.join(l[2:] for l in open(__file__, encoding='utf-8').read().split('\n')[:25] if l.startswith('# ') or l == '#')
+    rest, flags, vals = cliargs.parse(a, USAGE, flags=('--check', '--backlog'), valued=('--by',))
     BY = vals.get('--by', 'claude')
+    if '--backlog' in flags and '--check' not in flags: cliargs.usage_error(USAGE, '--backlog goes with --check only: an import judges every candidate of its genus')
     if rest[:1] == ['big'] and len(rest) != 2 or rest[:1] == ['detail'] and len(rest) < 2:
         cliargs.usage_error(USAGE, f'{rest[0]} needs a photo id')
     if rest[:1] not in (['sheets'], ['big'], ['detail'], ['todo']) and [n for n in rest if n not in D['gen']]:
@@ -308,4 +329,4 @@ if __name__ == '__main__':
         print(os.path.relpath(fetch(p, 'large'), ROOT) if p else f'Unknown candidate {rest[1]}')
     elif rest[:1] == ['detail']: cmd_detail(rest[1:])
     elif rest[:1] == ['todo']: cmd_todo()
-    else: cmd_import(rest, '--check' in a)
+    else: cmd_import(rest, '--check' in a, '--backlog' in a)

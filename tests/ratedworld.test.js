@@ -509,8 +509,12 @@ test('the sheet mode: a population logs its answers with seconds, the ratings it
   assert.strictEqual(TG.gap, -0.22);
   assert.ok(RW.secOf(TG, 3, 0, 7, {...q, gap: 3}) < RW.secOf(TG, 3, 0, 7, {...q, gap: -1}));
   assert.strictEqual(RW.secOf(TW, 3, 0, 7, {...q, gap: 3}), RW.secOf(TW, 3, 0, 7, q), 'gap 0: unchanged');
+  // Measured on a photo outside the world (its time term 0): the seconds are rounded to 0.1 s, so on a real photo the
+  // ratio hung on which coral photo sorts first in data.json and how short its answer is (a Publish moved it to one
+  // answered in 1.3 s against 1.9 s, -0.38).
+  const q0 = {...q, ph: ['no-such-photo']};
   assert.ok(
-    Math.abs(Math.log(RW.secOf(TG, 3, 0, 7, {...q, gap: 2}) / RW.secOf(TG, 3, 0, 7, q)) + 0.44) < 0.06,
+    Math.abs(Math.log(RW.secOf(TG, 3, 0, 7, {...q0, gap: 2}) / RW.secOf(TG, 3, 0, 7, q0)) + 0.44) < 0.06,
     'a 2-logit gap: 0.44 log faster'
   );
   const o = {subject: 'coral', seed: 3, N: 30, cps: [30], profiles: ['beginner', 'expert'], every: 10},

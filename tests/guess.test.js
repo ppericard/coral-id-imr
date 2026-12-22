@@ -300,7 +300,7 @@ test("the deviations' spread is the data's: none when the formats agree, found w
 });
 
 test('the state switched on: only the corals’ served model carries a guess block (the refit of REE-478), every other subject keeps 1 / k', () => {
-  const served = require('./stm.stub.js').STM, // the models the sheet serves (core.js stateServing)
+  const served = require('../tools/studies/ree395/rewrite-pr6/timereplay.js').replayInputs().models,
     ids = Object.keys(served);
   assert.ok(ids.length >= 2, 'the served models are read');
   assert.deepStrictEqual(
@@ -310,6 +310,8 @@ test('the state switched on: only the corals’ served model carries a guess blo
   );
   ids.forEach(s => {
     assert.ok(C.stateOn(s), s + ': the state is switched on (#1846)');
+    const {gs, ...state} = served[s];
+    assert.deepStrictEqual(RG.withoutGuess(served[s]), state, s + ': the judge keeps the current model without its guess');
     if (!('gs' in served[s])) assert.strictEqual(C.stateGuess(served[s], 'a', ['a', 'b', 'c']), null, s + ': the guess stays 1 / k');
   });
   // the corals' block: class rates alone, no pair of its own (Pierre, 2026-12-10, «ok pour ta recommandation»)
