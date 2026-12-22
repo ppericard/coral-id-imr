@@ -2,7 +2,8 @@
 
 **Status: a protocol, sections 1 to 5 committed before section 3's simulation was run and before any answer row is read
 (rule L11). Section 6, added after, holds that simulation's result: it fails. Sections 7 and 8 compare the update built
-since with the full one: it falls short in 5 cells of 16, then in 1 once corrected. Section 4 has not started.**
+since with the full one: it falls short in 5 cells of 16, then in 1 once corrected. Section 9 holds the drift for the real run,
+and section 10 gives its result: a gain from a learning rate is not shown, in the corals or in the fish.**
 Offline only: nothing here is served, switches a part on, or changes what a player meets. No player is named (rule D2).
 The part under test is `core.js` `stateRate` (#1981), which no served model carries.
 
@@ -537,3 +538,85 @@ Corrected, the `live` arm alone reads 0.45810. No growth arm was looked at under
 **The replays are run again on the same fits** (section 4.7: a run is repeated only for a fault in the tools, named here).
 No rule, arm, subset or bar changes. The guess enters neither the fits nor the search of the drifts and the memory, and the
 fish carry none: their figures must come out the same to the last digit, which checks the repeat.
+
+### 10.2 The result [measured: `results-rate.json`]
+
+The repeat gave the fish, and every drift, memory and rate, the same to the last digit. All 15 left-out players finished,
+each run under its cap.
+
+**Corals: a gain from a learning rate is not shown. Fish: a gain from a learning rate is not shown.** This does not say that
+players do not learn, nor that the rate is useless: the test sees an effect of the size read so far less than half the time.
+**Starting numbers per subject are not shown to be better than shared ones**, in either subject.
+
+Mean gain per answer in nats, players as the unit; positive when the first arm predicts better:
+
+| Corals: 13 judged players, 5,380 answers | Mean gain | 95% interval | Better, worse | p | Corrected p |
+| --- | --- | --- | --- | --- | --- |
+| `shared` over `control` | +0.00113 | −0.00081 to +0.00306 | 9, 4 | 0.115 | 0.34 |
+| `subject` over `control` | +0.00093 | −0.00092 to +0.00277 | 9, 4 | 0.146 | 0.34 |
+| `subject` over `shared` | −0.00020 | −0.00064 to +0.00023 | 7, 6 | 0.81 | 0.81 |
+| Beside: `shared` over `live` | +0.00098 | −0.00119 to +0.00315 | 9, 4 | | |
+| Beside: `subject` over `live` | +0.00078 | −0.00158 to +0.00314 | 8, 5 | | |
+
+| Fish: 12 judged players, 8,544 answers | Mean gain | 95% interval | Better, worse | p | Corrected p |
+| --- | --- | --- | --- | --- | --- |
+| `shared` over `control` | +0.00103 | −0.00007 to +0.00214 | 9, 3 | 0.030 | 0.073 |
+| `subject` over `control` | +0.00085 | −0.00001 to +0.00171 | 9, 3 | 0.024 | 0.073 |
+| `subject` over `shared` | −0.00018 | −0.00045 to +0.00008 | 4, 8 | 0.91 | 0.91 |
+| Beside: `shared` over `live` | +0.00119 | −0.00008 to +0.00245 | 8, 4 | | |
+| Beside: `subject` over `live` | +0.00101 | −0.00005 to +0.00206 | 8, 4 | | |
+
+Mean loss, `control` / `shared` / `subject` / `live`: corals 0.45824 / 0.45711 / 0.45732 / 0.45810; fish 0.40181 / 0.40078 /
+0.40096 / 0.40197. The second condition (no worse than `live`) holds in both subjects. The first does not.
+
+**The new update alone**, the control under `arrow` over `live`: corals −0.00015 (−0.00240 to +0.00211), fish +0.00015
+(−0.00078 to +0.00109). It changes nothing that can be seen, and is not learning.
+
+**The low pairs.** The held level drift was 0.000134 to 0.000208 over the 15 folds, the unit's 0 to 0.00141. Two folds had a
+unit drift under half of today's. At the lowest pair, 0.000134 and 0, `arrow` was clearly short in one made-up cell of 8, by
+its next-answer loss (`cases-low.json`). So both readings are given. Without the two folds, 11 coral and 10 fish players:
+
+| `over control` | Corals | Fish |
+| --- | --- | --- |
+| `shared` | +0.00102, corrected p 0.54 | +0.00110, corrected p 0.14 |
+| `subject` | +0.00073, corrected p 0.54 | +0.00089, corrected p 0.14 |
+
+The outcomes are the same.
+
+### 10.3 The declared readings, never a gate
+
+Where the gain sits, `shared` over `control` (players better, worse):
+
+| | Corals | Fish |
+| --- | --- | --- |
+| First answer on a unit | +0.0113 (8, 5) | +0.0047 (6, 5) |
+| New specimen, practised unit | +0.0005 (7, 6) | +0.0003 (5, 6) |
+| The same, after 20 answers or more | −0.0033 (3, 4) | −0.0034 (4, 6) |
+| Any repeat | +0.0035 (9, 4) | +0.0070 (10, 1) |
+| Unverified identity | −0.0041 (3, 10) | +0.0041 (7, 4) |
+
+- **On new specimens of practised units, where learning should show, the gain is near nothing.** It is larger on repeats and
+  on first answers. The fish have no photo memory in the live build, so their rate may stand in for one [inferred]. These
+  are subsets of the same few players, with no correction: they say where to look, not what is so.
+- **50 answers ahead**: the forecasts inside 95% are 87 to 89 in 100 for the corals in every arm (mean squared z 1.60, 1.58,
+  1.60, and 1.52 for `live`), 96 to 98 for the fish (0.93 to 0.96, `live` 0.92). The rate does not make the margin less
+  honest than the control's, and the new update does not repair the corals' margin (REE-506). Score, lower is better,
+  `control` / `shared` / `subject` / `live`: corals 3.67 / 3.64 / 3.65 / 3.59, fish 2.91 / 2.93 / 2.93 / 2.98.
+- **Calibration gap** in points: corals 1.75 / 1.93 / 2.10 / 2.12, fish 1.09 / 1.01 / 0.98 / 1.51.
+- **The rates found**, over the folds: shared mean 0.14 to 0.18, spread 0.05 to 0.14. Per subject: corals 0.15 to 0.22, fish
+  0.10 to 0.17.
+- **Worst fall of the level over 20 answers**, median of 6 players: 15 to 16 points in every coral arm; fish 27 / 24 / 25 / 21.
+- **The level shown against `live`**, median (range): corals +26 (10 to 56), +31 (−23 to 59), +31 (−37 to 59); fish +27, +15,
+  +15 (−53 to 67).
+- Formats: in the record.
+
+### 10.4 What this run cannot conclude
+
+- Whether the drift falls once learning has its own part.
+- Whether the margin then narrows with practice.
+- How large the gain would be at another drift. Beside any gain stands the known limit: with no drift, on made-up players,
+  `arrow` understated the rate's gain by 11% with the photo memory and by 22 to 23% with families.
+- Anything new about these players: every row was already in Q466's comparison, and the sizes agree with it (+0.0008 for the
+  corals, +0.0010 for the fish).
+
+The raw replies, the extract, the name map, the exports, the fits and both private reports were deleted after the run.
