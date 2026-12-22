@@ -152,6 +152,9 @@ The rate's mean and spread take the corals' memory factor as every number of the
 
 ### 4.4 Read beside, never a second gate
 
+(The 50-answer forecast, the margin's honesty read from it, the few misses and the level shown were read and are withdrawn:
+section 13.)
+
 - **The 50-answer forecast** (amendment 5): from the 100th scored answer, whole blocks of 50 only, so a player needs 150
   scored answers; how many players and blocks that leaves is reported. The parts are frozen at the block's start and the
   practice counts advance. Its score, its mean squared z and its share inside 95%, per arm, whatever they say.
@@ -602,17 +605,11 @@ Where the gain sits, `shared` over `control` (players better, worse):
 - **On new specimens of practised units, where learning should show, the gain is near nothing.** It is larger on repeats and
   on first answers. The fish have no photo memory in the live build, so their rate may stand in for one [inferred]. These
   are subsets of the same few players, with no correction: they say where to look, not what is so.
-- **50 answers ahead**: the forecasts inside 95% are 87 to 89 in 100 for the corals in every arm (mean squared z 1.60, 1.58,
-  1.60, and 1.52 for `live`), 96 to 98 for the fish (0.93 to 0.96, `live` 0.92). The rate does not make the margin less
-  honest than the control's, and the new update does not repair the corals' margin (REE-506). Score, lower is better,
-  `control` / `shared` / `subject` / `live`: corals 3.67 / 3.64 / 3.65 / 3.59, fish 2.91 / 2.93 / 2.93 / 2.98.
 - **Calibration gap** in points: corals 1.75 / 1.93 / 2.10 / 2.12, fish 1.09 / 1.01 / 0.98 / 1.51.
 - **The rates found**, over the folds: shared mean 0.14 to 0.18, spread 0.05 to 0.14. Per subject: corals 0.15 to 0.22, fish
   0.10 to 0.17.
-- **Worst fall of the level over 20 answers**, median of 6 players: 15 to 16 points in every coral arm; fish 27 / 24 / 25 / 21.
-- **The level shown against `live`**, median (range): corals +26 (10 to 56), +31 (−23 to 59), +31 (−37 to 59); fish +27, +15,
-  +15 (−53 to 67).
 - Formats: in the record.
+- Three declared readings are withdrawn: section 13.
 
 ### 10.4 What this run cannot conclude
 
@@ -672,3 +669,30 @@ read. This was committed before the cells ran again.
 **The real-log result of section 10 does not depend on these cells.** It reads real answers, through the app's engine and the
 fits, and no made-up one. What rested on the cells is the decision to run it (section 9): no cell of 8 clearly short at
 today's drift, which holds. Section 3 at today's drift, the other ground, holds no family.
+
+## 13. Three readings withdrawn
+
+Sections 4.4 and 9.5 promised these readings whatever they said. **They were read, the tool was wrong, and they are
+withdrawn**: the integrator's call, 2026-12-22. Codex found both faults on #1984.
+
+| Withdrawn | Why |
+| --- | --- |
+| The level shown against `live`, and its worst fall over 20 answers | The tool looked a unit's answers up by the scheme's id where the replay's records hold the tools' spelling. It found none, so what the rate had gained was left out and the level was the root alone |
+| The 50 answers ahead: coverage, squared z, score, and the margin's honesty in the three bands of practice | What two answers on one observation share was read at the variance its memory had when last met, not at the wider one it has gone back to by the question's clock. The count looked surer than the model said |
+
+The second fault concerns the corals alone, since the fish have no memory in the live build. The fish's forecasts are
+withdrawn with it: they are the same code, and nobody has checked them apart.
+
+- **The gate does not use them.** The losses, the contrasts, the p values, the outcomes of section 10.2 and the table of where
+  the gain sits (10.3) come from the replay's own chance before each answer. The readings came after, from replays of their
+  own. The calibration gap reads those same chances and stands.
+- **Nothing is concluded on them**: not on the margin of any arm on real answers, nor on REE-506, nor on how the level shown
+  would move. The sentence that the update does not repair the corals' margin is withdrawn too.
+- **The log is not read again for them.** Their code is out of `ratetest.js` and their figures out of both records. The old
+  figures stay in the PR's history, at commit `63516be7`.
+
+**The parts that stay were checked once for the same two faults**, on made-up answers through the real preps and fits, for
+both subjects. Ids: every question of the players fitted finds its unit, species and photo node; every format, descriptor
+centre and guess descriptor is found; each answer's class and outcome are joined by its sheet row. Clocks: the fit's practice
+count is the replay's at every answer; the chance scored is the one the state held just before the answer; the full filter of
+`cases.js` relaxes a memory as `core.js` `stateMem` does. No other case was found.

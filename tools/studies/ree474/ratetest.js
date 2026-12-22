@@ -7,6 +7,9 @@
 //   node tools/studies/ree474/ratetest.js read <report.json> [--low-short yes|no] [--record]    the tables and the words
 //   node tools/studies/ree474/ratetest.js --check                                 the rules applied again to the record
 //
+// The 50-answer forecast, the worst fall and the level shown were read here and are withdrawn: two faults in their code (the
+// note's section 13), which this file no longer holds. The gate never used them.
+//
 // Nothing of the engine is written here: every replay is core.js replayProgress under a model ../ree395/refit/refit.js
 // assembles, the drift and the memory are its search (estimate), the statistics ../ree395/rewrite-pr6/replay.js paired.
 'use strict';
@@ -25,11 +28,6 @@ const RULE = {
   alpha: 0.05,
   min_judged: 100,
   min_players: 5,
-  block: 50,
-  from: 100,
-  settled: 500,
-  every: 10,
-  span: 20,
   sd_floor: 0.02,
   today: [0.000125, 0.000206], // the served drifts; a fold's pair under half of either is `low` (section 9.1)
   later: 16383 // the last row read before this test (amendment 8)
@@ -47,10 +45,8 @@ const SUBJECTS = ['coral', 'fish'],
     ['subject', 'live'],
     ['control', 'live']
   ],
-  KINDS = ['first', 'fresh', 'repeat', 'unknown'],
-  BANDS = {'100 to 299': [100, 299], '300 to 999': [300, 999], '1000 or more': [1000, Infinity]};
+  KINDS = ['first', 'fresh', 'repeat', 'unknown'];
 const CANNOT = 'the measure cannot tell';
-const PTS = 400 / Math.LN10;
 const r4 = x => Math.round(x * 1e4) / 1e4;
 const mean = a => (a.length ? a.reduce((t, x) => t + x, 0) / a.length : NaN);
 const logloss = (p, y) => -Math.log(Math.min(1 - 1e-12, Math.max(1e-12, y ? p : 1 - p)));
@@ -59,102 +55,9 @@ const logloss = (p, y) => -Math.log(Math.min(1 - 1e-12, Math.max(1e-12, y ? p : 
 // photo memory's factor, served.js baseOf) is the rate's too. Every arm but `live` keeps its covariances (cov: 1).
 const withRate = rate => X => ({...X, cov: 1, p: {...X.p, rate: rate ? [r4(rate[0] * X.sc.k), rate[1] > RULE.sd_floor ? r4(rate[1] * X.sc.k) : 0] : [0, 0]}});
 const asServed = X => X;
-// The player's covariances of two questions' parts, at the state they are frozen in, and what the memories and the pooled
-// nodes add: the 50-answer forecast's count (section 9.5). a, b: {L: the log count, units: [...], mem: Map, pool: Map}.
-function shared(P, a, b, extra) {
-  const G = P[C.LEVEL],
-    A = G.st[1] + extra.level,
-    B = Array.isArray(G.lr) ? G.lr[1] : 0,
-    c = (G.co || [0])[0],
-    co = u => (P[u] && Array.isArray(P[u].co) ? P[u].co : [0, 0]),
-    det = A * B - c * c,
-    via = ([x, r], [y, s]) => (B > 0 && det > 1e-9 * A * B ? (x * (B * y - c * s) + r * (A * s - c * y)) / det : G.co ? (x * y) / A : 0);
-  let t = A + (a.L + b.L) * c + a.L * b.L * B;
-  b.units.forEach(u => (t += co(u)[0] + a.L * co(u)[1]));
-  a.units.forEach(u => (t += co(u)[0] + b.L * co(u)[1]));
-  a.units.forEach(u => b.units.forEach(v => (t += u === v ? extra.unit(u) : via(co(u), co(v)))));
-  a.mem.forEach(([w, v], k) => b.mem.has(k) && (t += w * b.mem.get(k)[0] * v));
-  a.pool.forEach((v, k) => b.pool.has(k) && (t += v));
-  return t;
-}
-// Every whole block of RULE.block scored answers from the RULE.from-th: the state frozen at its start, the practice
-// counts, the answer clock and the drift advanced; the number right forecast with its variance. [{n, z, score, inside}].
-function forecasts(ctx, p, X, opt) {
-  const sorted = [...ctx.mine[p]].sort((a, b) => a.row[1] - b.row[1]),
-    scored = ctx.replay(p, opt).seq,
-    [qr, qu] = [X.p.root[1], X.p.unit[1]],
-    v0 = X.p.unit[0] * X.p.unit[0],
-    mem = Array.isArray(X.p.photo) ? X.p.photo[0] * X.p.photo[0] : null,
-    out = [];
-  for (let n = RULE.from; n + RULE.block <= scored.length; n += RULE.block) {
-    const upto = sorted.indexOf(scored[n - 1]),
-      P = ctx.records(p, opt, upto + 1),
-      asked = {};
-    if (!P || !P[C.LEVEL] || !Array.isArray(P[C.LEVEL].st)) continue;
-    const blk = scored.slice(n, n + RULE.block),
-      qs = [];
-    let mu = 0,
-      v = 0;
-    blk.forEach((x, j) => {
-      const q = RF.questionOf(ctx, opt, x.row),
-        G = P[C.LEVEL],
-        reads = [q.t, ...(q.from && q.from !== q.t && P[q.from] && Array.isArray(P[q.from].st) ? [q.from] : [])],
-        Pj = {...P, [C.LEVEL]: {...G, ok: (G.ok || 0) + j, st: [G.st[0], G.st[1] + j * qr]}};
-      // a unit's record as the block has advanced it: its answers so far, and its drift at each that read it
-      reads.forEach(u => {
-        const k = asked[u] || {n: 0, q: 0},
-          r = P[u] || {};
-        Pj[u] = {...r, ok: (r.ok || 0) + k.n, ...(k.q || r.st ? {st: r.st ? [r.st[0], r.st[1] + k.q * qu] : [0, v0 + k.q * qu]} : {})};
-      });
-      const a = C.statePredict(Pj, q.st, q.t, q.from, q.k, q.chs, q.R),
-        g = C.statePredict(Pj, q.st, q.t, q.from, q.k, q.chs, 0).e,
-        s = q.R > 0 && g < 1 ? Math.min(1, Math.max(0, (a.e - g) / ((1 - g) * q.R))) : 0,
-        keys = [...new Set((q.st.ph || []).filter(k => typeof k === 'string' && k))],
-        sm = G.sm || {};
-      qs.push({
-        j,
-        d1: ((1 - g) * q.R * s * (1 - s)) / Math.sqrt(1 + C.ST_LN * a.V),
-        L: Array.isArray(G.lr) ? Math.log(1 + (Pj[q.t].ok || 0) + (Pj[q.t].ko || 0)) : 0,
-        units: reads,
-        was: Object.fromEntries(reads.map(u => [u, (asked[u] || {q: 0}).q])),
-        mem: new Map(mem === null ? [] : keys.map(k => [k, [1 / keys.length, Array.isArray(sm[k]) ? sm[k][1] : mem]])),
-        pool: new Map((opt.M.b || []).map(L => [L, (q.st.keys || {})[L.id]]).filter(([, k]) => typeof k === 'string' && k).map(([L, k]) => [L.id + '\n' + k, Array.isArray(L.nodes[k]) ? L.nodes[k][1] : L.sd * L.sd]))
-      });
-      mu += a.e;
-      v += a.e * (1 - a.e);
-      reads.forEach((u, i) => {
-        const k = (asked[u] = asked[u] || {n: 0, q: 0});
-        k.q++;
-        if (!i) k.n++;
-      });
-    });
-    // two answers share a part's variance as it stands at the earlier one, one step's noise in
-    for (let i = 0; i < qs.length; i++)
-      for (let j = i + 1; j < qs.length; j++)
-        v +=
-          2 *
-          qs[i].d1 *
-          qs[j].d1 *
-          shared(P, qs[i], qs[j], {level: (i + 1) * qr, unit: u => (P[u] && P[u].st ? P[u].st[1] : v0) + (qs[i].was[u] + 1) * qu});
-    const err = blk.reduce((t, x) => t + x.y, 0) - mu,
-      z = err / Math.sqrt(v);
-    out.push({n, z, score: Math.log(v) + z * z, inside: Math.abs(z) <= 1.96 ? 1 : 0});
-  }
-  return out;
-}
-// The level shown of a player's records under model X, in points: the root and what the rate gained over the units of the
-// subject (section 9.5: those the model's pooled side holds).
-function shown(P, X) {
-  const G = (P || {})[C.LEVEL];
-  if (!G || !Array.isArray(G.st)) return null;
-  const units = Object.keys((X.b.find(L => L.id === 'unit') || {nodes: {}}).nodes),
-    g = Array.isArray(G.lr) && units.length ? mean(units.map(u => Math.log(1 + ((P[u] || {}).ok || 0) + ((P[u] || {}).ko || 0)))) : 0;
-  return C.eloShow(C.stateLv(G.sc, G.st[0] + (Array.isArray(G.lr) ? G.lr[0] * g : 0)), G.sc);
-}
-
 // ---- One player left out. ctxs: {subject: refit.js context, its priors on it}; fits: ratefit.py's; kinds: {row: [class,
 // earlier answers on the unit]}. Returns {N: the numbers, rate, s: {subject: {n, rows: [[row, y, format, class, earlier,
-// the chance per arm]], forecasts, fall, level}}}.
+// the chance per arm]]}}}.
 const ALL = [...ARMS, 'live'];
 function contexts(rows, priors) {
   const K = RF.content(),
@@ -167,16 +70,6 @@ function contexts(rows, priors) {
     );
     ctx.prior = (priors[s] || {});
     ctx.replay = (p, opt) => ctx.stateWith(p, opt);
-    ctx.records = (p, opt, n) =>
-      (
-        C.replayProgress(
-          [...ctx.mine[p]]
-            .sort((a, b) => a.row[1] - b.row[1])
-            .slice(0, n)
-            .map(x => x.row),
-          {gen: ctx.gen, state: opt}
-        )[p] || {}
-      ).P;
     out[s] = ctx;
   });
   return out;
@@ -217,27 +110,10 @@ function foldOf(ctxs, F, p) {
     const ctx = ctxs[s],
       opt = Object.fromEntries(ALL.map(a => [a, ctx.optOf(built[a].models[s])])),
       at = Object.fromEntries(ALL.map(a => [a, ctx.replay(p, opt[a]).at])),
-      xs = ctx.mine[p].filter(x => ctx.judged(x) && ALL.every(a => typeof (at[a].get(x) || {}).e === 'number')),
-      total = ctx.mine[p].length,
-      level = {},
-      fall = {},
-      ahead = {};
-    ALL.forEach(a => {
-      const X = built[a].models[s];
-      ahead[a] = forecasts(ctx, p, X, opt[a]);
-      level[a] = shown(ctx.records(p, opt[a], total), X);
-      if (total < RULE.settled + RULE.span) return;
-      const lv = [];
-      for (let n = RULE.settled; n <= total; n += RULE.every) lv.push(shown(ctx.records(p, opt[a], n), X));
-      const step = RULE.span / RULE.every;
-      fall[a] = Math.max(...lv.slice(step).map((x, i) => lv[i] - x));
-    });
+      xs = ctx.mine[p].filter(x => ctx.judged(x) && ALL.every(a => typeof (at[a].get(x) || {}).e === 'number'));
     out.s[s] = {
       n: xs.length,
-      rows: xs.map(x => [x.r, x.y, x.fmt, ...((F.kinds || {})[x.r] || ['unknown', null]), ALL.map(a => at[a].get(x).e)]),
-      ahead,
-      level,
-      fall
+      rows: xs.map(x => [x.r, x.y, x.fmt, ...((F.kinds || {})[x.r] || ['unknown', null]), ALL.map(a => at[a].get(x).e)])
     };
   });
   return out;
@@ -293,7 +169,6 @@ function tableOf(ps) {
   return {players: ps.length, answers: ps.reduce((t, p) => t + p.n, 0), loss: Object.fromEntries(ALL.map(a => [a, mean(loss.map(l => l[a]))])), tests, beside, ...outcomeOf(tests, beside)};
 }
 const range = v => (v.length ? [Math.min(...v), Math.max(...v)] : null);
-const middle = v => [...v].sort((a, b) => a - b)[v.length >> 1];
 // low: whether arrow was clearly short at the lowest pair met (true, false; null: no fold is low, or not run yet).
 function readingOf(folds, F, low = null) {
   const all = Object.values(folds),
@@ -325,21 +200,6 @@ function readingOf(folds, F, low = null) {
       T.later = {players: later.length, ...(later.length < RULE.min_players ? {verdict: CANNOT} : cell(later, () => true))};
       const rows = ps.flatMap(p => p.rows);
       T.calibration = Object.fromEntries(ALL.map((a, i) => [a, T6.gap(rows.map(x => x[5][i]), rows.map(x => x[1]))]));
-      T.ahead = Object.fromEntries(
-        ALL.map(a => {
-          const each = ps.map(p => p.ahead[a]).filter(x => x.length),
-            sum = xs => ({blocks: xs.length, inside: mean(xs.map(x => x.inside)), z2: mean(xs.map(x => x.z * x.z)), z: mean(xs.map(x => x.z))});
-          return [a, {players: each.length, score: mean(each.map(x => mean(x.map(y => y.score)))), ...sum(each.flat()), bands: Object.fromEntries(Object.entries(BANDS).map(([b, [lo, hi]]) => [b, sum(each.flat().filter(x => x.n >= lo && x.n <= hi))]))}];
-        })
-      );
-      const settled = ps.filter(p => typeof p.fall.live === 'number');
-      T.fall = {players: settled.length, ...(settled.length >= RULE.min_players ? Object.fromEntries(ALL.map(a => [a, middle(settled.map(p => p.fall[a]))])) : {})};
-      T.level_change = Object.fromEntries(
-        ARMS.map(a => {
-          const d = ps.map(p => p.level[a] - p.level.live);
-          return [a, {median: middle(d), range: range(d)}];
-        })
-      );
     }
     out.subjects[s] = T;
   });
@@ -368,7 +228,7 @@ function check(file = RECORD) {
 }
 
 if (require.main !== module) {
-  module.exports = {RULE, ALL, GROWTH, contexts, numbersOf, foldOf, withRate, forecasts, readingOf, outcomeOf, holm, contrast, lowPair, check, RECORD, FIRST, WORDS};
+  module.exports = {RULE, ALL, GROWTH, contexts, numbersOf, foldOf, withRate, readingOf, outcomeOf, holm, contrast, lowPair, check, RECORD, FIRST, WORDS};
   return;
 }
 const argv = process.argv.slice(2),
@@ -422,13 +282,6 @@ if (argv[0] === '--check') {
       console.log(`  ${k}: ${c.players} players, ${c.answers === undefined ? '' : c.answers + ' answers'} ${c.loss ? ALL.map(a => n5(c.loss[a])).join(' / ') + '; ' + c.gain.map(line).join('; ') : c.verdict || ''}`)
     );
     console.log('  calibration gap ' + ALL.map(a => `${a} ${(100 * T.calibration[a]).toFixed(2)}`).join(', '));
-    ALL.forEach(a => {
-      const x = T.ahead[a],
-        f = o => `${o.blocks} blocks, inside ${(100 * o.inside).toFixed(1)}%, z2 ${o.z2.toFixed(2)}, z ${o.z.toFixed(2)}`;
-      console.log(`  50 ahead, ${a}: ${x.players} players, score ${x.score.toFixed(3)}, ${f(x)} | ` + Object.entries(x.bands).map(([b, o]) => `${b}: ${o.blocks ? f(o) : 'none'}`).join(' | '));
-    });
-    console.log('  worst fall of the level over 20 answers, median: ' + JSON.stringify(T.fall));
-    console.log('  the level shown against live: ' + JSON.stringify(T.level_change));
   });
   if (argv.includes('--record')) {
     // each player's gain, sorted and unlabelled, only where --check needs it: the three contrasts (rule D2)
