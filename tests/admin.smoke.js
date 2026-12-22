@@ -5796,6 +5796,73 @@ async function lazyPart(b, base, fails) {
           await q.goto(base + 'admin.html?demo&slow=stats&load=4#coral/inbox/todo/health');
           await quiet();
           if (await q.evaluate(() => window.__early)) fails.push('sheet reads: the answer log was published before the photo ratings');
+          // (5) Activity draws from the answer log alone (REE-411 c): Recent sessions is on screen while the photo ratings and
+          // the player list (a second late each here) are not in, every signed-in player named from the short log's names
+          // (never "…": REE-411, after #1968), a session unfolded then says "Loading…" and shows its summary once they are in,
+          // the ratings and the list are asked only after the log is in. The header (tabs) is drawn with the page, its numbers
+          // at idle (REE-411 b).
+          {
+            const r = await p.context().newPage();
+            r.on('pageerror', e => fails.push(`${w}px Activity first draw page error: ${e.message}`));
+            await r.addInitScript(() => {
+              window.__first = null;
+              const t = setInterval(() => {
+                try {
+                  const v = document.getElementById('view');
+                  if (!window.__first && v.querySelector('[data-recent] .adm-urow')) {
+                    window.__first = {
+                      stats: !!STATS,
+                      users: !!USERS,
+                      ans: !!ANS,
+                      names: [...v.querySelectorAll('[data-recent] .adm-urow td:first-child')].map(x => x.innerText.trim()),
+                      tabs: [...document.querySelectorAll('#modes a:not([hidden])')].length
+                    };
+                    // a session unfolded at once, before the whole log, the ratings and the list are in (REE-411)
+                    v.querySelector('[data-recent] .adm-urow').click();
+                    window.__first.unfold = (v.querySelector('[data-sdet]') || {}).innerText;
+                  }
+                  if (window.__first) clearInterval(t);
+                } catch (e) {} // before admin.js has run
+              }, 5);
+            });
+            await r.goto(base + 'admin.html?demo&slow=stats&slow=users#coral/players/activity');
+            await calmed(r, fails, async () => `Activity first draw: ${await r.evaluate(() => location.hash)}`, {tail: 1500, draft: true});
+            const f = await r.evaluate(() => window.__first),
+              cl = await r.evaluate(() => window.DEMO_CALLS.map(c => ({...c}))),
+              names = await r.$$eval('[data-recent] .adm-urow td:first-child', L => L.map(x => x.innerText.trim())),
+              a1 = cl.find(c => c.k === 'answers'),
+              st = cl.find(c => c.k === 'stats'),
+              us = cl.find(c => c.k === 'users');
+            if (
+              !f ||
+              f.stats ||
+              f.users ||
+              f.ans ||
+              f.names.some(n => n.replace(/ you$/, '') === '…' || n === '') ||
+              !f.names.some(n => /\s/.test(n.replace(/ you$/, ''))) ||
+              !f.tabs ||
+              (f.unfold || '').trim() !== 'Loading…'
+            )
+              fails.push(
+                `${w}px Activity first draw waited for the ratings or the player list, or drew "…" for a name or an unfolded session ${JSON.stringify(f)}`
+              );
+            if (!a1 || !st || !us || st.t0 < a1.t1 || us.t0 < a1.t1)
+              fails.push(
+                `${w}px Activity first draw: the ratings and the list were asked before the log was in ${JSON.stringify({a1, st, us})}`
+              );
+            // Activity's first answer is the short log (REE-411 e); the whole log follows it, after the first draw
+            const al = cl.filter(c => c.k === 'answers');
+            if (al.length !== 2 || !al[0].short || al[1].short || al[1].t0 < al[0].t1)
+              fails.push(`${w}px Activity first draw: the log was not asked short, then whole ${JSON.stringify(al)}`);
+            if (!names.length || names.some(n => n === '…' || n === '') || JSON.stringify(names) !== JSON.stringify(f.names))
+              fails.push(`${w}px Activity first draw: names after the list landed ${JSON.stringify({first: f.names, names})}`);
+            // the session unfolded at the first draw ("Loading…" above) shows its summary once the log, the ratings and the
+            // list are in, without another tap
+            const sd = await r.$eval('[data-sdet]', e => e.innerText.trim()).catch(() => '');
+            if (!sd || sd === '…' || sd === 'Loading…')
+              fails.push(`${w}px Activity first draw: an unfolded session shows no summary (${JSON.stringify(sd)})`);
+            await r.close();
+          }
           await q.close();
         }
         await go('players/list');
@@ -7424,6 +7491,16 @@ async function lazyPart(b, base, fails) {
       q.on('pageerror', e => fails.push(`${w}px live Activity page error: ${e.message}`));
       await q.goto(base + 'admin.html?demo#coral/players/activity');
       await q.waitForSelector('[data-recent] tbody tr', {timeout: 20000}).catch(() => {});
+      // the names follow the first draw (the player list is asked once the page has drawn: "…" until it lands)
+      await q
+        .waitForFunction(
+          () => [...document.querySelectorAll('[data-recent] tbody tr[data-sopen]')].some(r => /Carla Demo/.test(r.cells[0].textContent)),
+          null,
+          {
+            timeout: 20000
+          }
+        )
+        .catch(() => {});
       const carla = () =>
         q.evaluate(() => {
           const tr = [...document.querySelectorAll('[data-recent] tbody tr[data-sopen]')].find(r =>
@@ -11386,7 +11463,8 @@ async function lazyPart(b, base, fails) {
         return {aside: !inQ(), note: !!document.querySelector('.adm-caside'), src: CSRC, prev};
       }, CF);
       if (!as.aside || !as.note) fails.push(`${w}px Pre-sort: the comparison image is not set aside (${JSON.stringify(as)})`);
-      // The rule (same as tools/excluded.py set_aside): several corals and Poor are set aside too, unless unsure.
+      // The rule (same as tools/excluded.py set_aside): several corals are set aside too, unless unsure; a Poor photo is
+      // not (rule P3).
       const rule = await p.evaluate(() =>
         [
           {g: 'exclude'},
@@ -11401,7 +11479,7 @@ async function lazyPart(b, base, fails) {
           {g: 'exclude', u: ['aside']}
         ].map(j => aside({j}))
       );
-      if (rule.join() !== 'true,true,true,true,true,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);
+      if (rule.join() !== 'true,true,true,true,false,false,false,false,false,false') fails.push(`${w}px Pre-sort rule: ${rule.join()}`);
       if (as.note) {
         await p.click('[data-caside]');
         await settle();

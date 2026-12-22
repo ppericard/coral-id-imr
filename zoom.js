@@ -23,6 +23,7 @@ const ZOOMI =
 // The one-time "Tap a photo to see it bigger" hint (quiz.js zoomHint): 'seen' once shown, 'zoomed' once a photo has been
 // enlarged on this device; either way it is never due again. Per device, not part of the progress.
 const ZHINT_KEY = 'reefid-zoomhint';
+// opts.above: the viewer opens over a card (a card is above the viewer otherwise: app.css #lightbox.above).
 // opts.over(p): an optional layer drawn over the whole photo (HTML in % of the photo, e.g. the labels of a Coral basics
 // step, proto/basics.js), with a Labels on/off switch; it follows the photo at fit and at actual size.
 function zoom(list, i, opts = {}) {
@@ -107,7 +108,7 @@ function zoom(list, i, opts = {}) {
     if (!fromBack && history.state && history.state.lb) history.back();
     lb.hidden = true;
     lb.innerHTML = '';
-    lb.classList.remove('full');
+    lb.classList.remove('full', 'above');
     document.removeEventListener('keydown', key);
     if (back && back.focus) back.focus({preventScroll: true});
   };
@@ -156,6 +157,7 @@ function zoom(list, i, opts = {}) {
   if (lbClose) lbClose(true);
   else history.pushState({lb: 1, d: pageDepth}, '');
   lbClose = close;
+  lb.classList.toggle('above', !!opts.above);
   lb.hidden = false;
   lb.onclick = e => {
     if (e.target === lb && !moved) close();

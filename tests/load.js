@@ -9,6 +9,7 @@
 //   const {app, page} = load(['model.js'], {stubs: {GX: n => U[n], P: {}}, now: Date.UTC(2026, 0, 1), edit: {...}});
 //   app.photoSet('Acropora')   any top-level binding of the page, a const or let of a file as well as a global
 //   app.PSTAT = {...}          assigns that binding, as the page's code sees it
+//   load(['core/ids.js']).app.idOf   a core part core.js does not export yet, run first on the core's exports
 //
 // stubs: any name, page parts included (localStorage, sessionStorage, fetch, document, setTimeout, Math...). A name a
 //   loaded file declares at its top level (const, let, var, function, class) is replaced at its declaration: its own
@@ -276,18 +277,25 @@ function fakePage(now) {
 function load(files, {stubs = {}, now, edit = {}} = {}) {
   if (!Array.isArray(files) || !files.length) throw new Error("load: name the files to run, e.g. load(['model.js'])");
   if (files.includes('core.js')) throw new Error('load: core.js is handed over whole to every page; leave it out of the files');
+  // A core part (core/<name>.js, core/parts.txt) whose names core.js does not export yet runs first, on the core's
+  // exports, so its functions are bindings of the page like any other; a page's files follow.
+  const PARTS = read('core/parts.txt')
+      .split('\n')
+      .map(l => 'core/' + l.split('#')[0].trim()),
+    core = PARTS.filter(f => files.includes(f)),
+    rest = files.filter(f => !core.includes(f));
   const P = pages(),
-    name = Object.keys(P).find(k => files.every(f => P[k].includes(f)));
+    name = rest.length ? Object.keys(P).find(k => rest.every(f => P[k].includes(f))) : 'app';
   if (!name) {
-    const stray = files.filter(f => !P.app.includes(f) && !P.admin.includes(f));
+    const stray = rest.filter(f => !P.app.includes(f) && !P.admin.includes(f));
     throw new Error(
       stray.length
         ? `load: ${stray.join(', ')} is served by no page (index.html, admin.html)`
-        : `load: ${files.join(', ')} are not all served by one page`
+        : `load: ${rest.join(', ')} are not all served by one page`
     );
   }
   for (const f of Object.keys(edit)) if (!files.includes(f)) throw new Error(`load: edit names ${f}, which is not loaded`);
-  const order = P[name].filter(f => files.includes(f)),
+  const order = [...core, ...P[name].filter(f => rest.includes(f))],
     names = Object.keys(stubs),
     ready = order.map(f => {
       const s = edit[f] ? edit[f](read(f)) : read(f);

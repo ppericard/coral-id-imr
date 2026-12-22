@@ -139,7 +139,17 @@ Each then adds its own part:
   proposal in pilote" above).
 - **The evening**, sent at 16:30 Manila so that Pierre has an hour before Rule 0's 17:30, adds "tonight": what the
   agents will do in the quiet hours if he answers (in pilote, only what he has already picked). In mode auto it also
-  gives the agents figures above.
+  gives the agents figures above. In both modes its run first makes a snapshot of the pooled-statistics replies the
+  sheet keeps when the newest in Drive is 3 days old or more, and uploads it ([tools/sheetdata/README.md](../tools/sheetdata/README.md#the-kept-pooled-statistics-replies-their-archive),
+  REE-525: the sheet keeps about a week of the fish's); an exit code 3, 4 or 5 goes into its problems and on REE-525.
+
+**Pierre's own photos at the evening summary** (REE-412, fallback (c); his 2026-12-09 08:42 and 08:44 decision that they
+are always pre-judged automatically). At each evening summary, run `python3 tools/judging_cand.py todo --own` and
+`python3 tools/judging_fish.py todo --own` (the short brief's "unjudged own photos: N corals, M fish" line gives the
+counts). If anything waits, launch one Opus 5.5 high judging agent on those photos: visual criteria only, no identity
+judgement (`--check` refuses it), under 100 photos for the pass (rule P7; more needs Pierre's OK on that pass), and one
+judging PR open at a time (W27 on `data/suggest.json`: if one is open, wait for its merge). Report the count in the
+summary. Never judge a photo yourself.
 
 The evening summary's wake is a daily scheduled task at 16:28 Manila, so the message is ready at 16:30. In mode pilote
 it is the only scheduled task. It goes into the integrator's reply when Pierre is in the session at that time. Rule 0
@@ -266,12 +276,13 @@ on 2026-11-20 05:39 («OK pour cette stratégie»):
 | Task | Model | Effort | Rests on |
 | --- | --- | --- | --- |
 | Photo judging (fish candidate pass; slugs and corals until measured) | Opus 5.5 | high | Measured (#1211): nothing lighter validated; gold set 2 tests Sonnet 5.5 high and Opus 5.5 medium; Haiku 5.5 out; 5% drift sample per batch |
-| Learning engine, design, architecture, security, independent reviews (a structural or design choice) | Fable 5.2 on the Claude side, with Astra in parallel (see below); Opus 5.5 only for a short pass on a disagreement | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; Anthropic + judgement: verification and edge cases; costly to undo |
-| A structural or design choice: the learning engine, product direction with outside studies, a choice costly to undo case by case (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, and Astra in parallel, blind to each other; replaces the 2026-11-26 "Fable 5.2, beside the Opus 5.5 study, never instead of it" | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; history: 2026-11-26, first measure #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise |
+| Studies, design choices and reading code to understand a complex problem: the learning engine's design, architecture, security, independent reviews (a structural or design choice). Never writing code: that follows the code rows below | Fable 5.2 on the Claude side, with Astra in parallel (see below); Opus 5.5 only for a short pass on a disagreement | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; Anthropic + judgement: verification and edge cases; costly to undo. Pierre, 2026-12-12 06:54 Manila: «Oui, on peut changer effectivement le tableau pour lever l'incertitude. De manière générale, l'écriture du code, Opus est largement capable de faire ça. Fable, c'est vraiment sur soit des études, soit de la lecture du code pour essayer de comprendre des problèmes complexes, voilà. Mais c'est surtout Fable, c'est surtout sa réflexion qui nous intéresse. Mais l'écriture du code, Opus est plus que capable de faire le boulot. voire Sonnet, hein, comme on avait dit, hein, c'est-à-dire qu'en fait on doit s'adapter à la difficulté.» (REE-518) |
+| A structural or design choice: the learning engine, product direction with outside studies, a choice costly to undo case by case (a data format, the architecture, security, a migration, a large refactor) | Fable 5.2, and Astra in parallel, blind to each other, for the study or the design; replaces the 2026-11-26 "Fable 5.2, beside the Opus 5.5 study, never instead of it". Building what they decide follows the code rows | high | Pierre, 2026-11-29 09:01: «OK pour B du coup»; history: 2026-11-26, first measure #1611 (Opus) and #1612 (Fable) on the rights model, same conclusion, Fable a little more precise. Pierre, 2026-12-12 06:54 Manila: «Oui, on peut changer effectivement le tableau pour lever l'incertitude. De manière générale, l'écriture du code, Opus est largement capable de faire ça. Fable, c'est vraiment sur soit des études, soit de la lecture du code pour essayer de comprendre des problèmes complexes, voilà. Mais c'est surtout Fable, c'est surtout sa réflexion qui nous intéresse. Mais l'écriture du code, Opus est plus que capable de faire le boulot. voire Sonnet, hein, comme on avait dit, hein, c'est-à-dire qu'en fait on doit s'adapter à la difficulté.» (REE-518) |
 | A mechanical study (information gathering, an inventory, no large question) | Opus 5.5 or a lighter model, no Astra | medium | Pierre, 2026-11-29 06:49: «Opus peut très bien fonctionner pour des études très mécaniques» |
 | Rule wording | Opus 5.5 | high | Judgement: Pierre's scope kept; his OK is the check |
 | Sourcing research with verbatim quotes | Opus 5.5 | medium (high for a batch where a quote is not found word for word in its source) | Anthropic: research, fewer wrong citations; quote check by script |
 | Studies | Opus 5.5 | medium (high when it decides the engine, a data format or the architecture) | Anthropic: research figures |
+| Writing code for the engine (`core.js`, `Code.gs`, the draw, Elo, progress) or hard code | Opus 5.5 | high | Pierre, 2026-12-12 06:54 Manila: the model comes from his words «l'écriture du code, Opus est largement capable de faire ça» (REE-518); "effort high for engine code" is the integrator's call (easy to correct); matched to the difficulty: ordinary or well specified code takes the Sonnet 5.5 rows below |
 | UI prototypes | Sonnet 5.5 (Opus 5.5 medium for a new format or the shared engine) | high | Anthropic: coding figures; Pierre's taps |
 | CI or test fixes | Sonnet 5.5 (Opus 5.5 high for a flake one run did not explain) | high | Anthropic: bug fixes in existing code want `high` |
 | Ordinary code (game formats, admin pages) | Sonnet 5.5 | high (medium for a small, fully specified change) | Anthropic: `medium` 7-15 points lower on coding |
@@ -466,8 +477,7 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   `merge_method=squash`, `sha=<head>`), once every check is green on that head (their number grows: CodeQL and other security checks run
   too), the mergeable state is `clean`, no unresolved thread, "Choices I made" empty. Check Codex's latest-head findings
   (`…/pulls/N/comments`, commit_id = head) even when the thread count is 0: a finding on the head may not be a thread yet.
-  Codex's security review must be completed for the full head SHA (`tools/queue/secreview.py`; `prstate.sh` shows it):
-  no findings is no proof that it ran (REE-232).
+  Codex's separate security review is not awaited (Pierre, 2026-12-22: «Pas besoin de remplacement. On zappe»; REE-232).
 - **Security bots** (Pierre turned on more automatic security audits in GitHub, 2026-11-08: CodeQL, secret scanning
   and push protection, possibly others): their alerts and comments on a PR count like Codex findings. Before a merge,
   each one is fixed, or the PR says in one line why it does not apply (false positive, test-only code), and its thread
@@ -508,10 +518,7 @@ chain. Sources: <https://code.claude.com/docs/en/sub-agents>,
   local merges (the train's build), not GitHub's: a PR can show a conflict there that the train does not
   ([record](decisions/2026-11-19-rules-tooling.md)).
 - **Codex on every new head** (Q305 c not adopted): a catch-up merge of `main`, even a clean one, and the `VERSION`
-  assign are new heads, so `@codex review` and wait. Codex reviews security by itself only when a PR opens or a draft
-  is marked ready; `@codex security review` started a code review instead (#1466). For a later head, turn the PR to
-  draft and back to ready (`ccr/convert_to_draft`, `ccr/ready_for_review`; `nightq.sh` does it once per head). The
-  train adds no head.
+  assign are new heads, so `@codex review` and wait. The train adds no head.
 - **Never hand-edit `?v=N`, `LAB_V` or the sw.js cache name `V`**: tools/stamp_versions.py does it at publish (Codex
   caught this on #701).
 - **Prettier**: CI uses 3.10.2; the local copy may be 3.8.1 and reformats some untouched lines differently. Check the

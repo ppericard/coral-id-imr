@@ -16,7 +16,14 @@ the rows read, kept and dropped by reason (`read`); `prep.js --check <export.jso
     node tools/studies/ree395/rewrite-pr6/prep.js <extract.json> <export.json>
     python3 tools/studies/ree395/rewrite-pr6/folds.py <export.json> <folds.json>
     node tools/studies/ree395/rewrite-pr6/replay.js <export.json> <folds.json> [--json <report.json>] [--state <state.json>]
-         [--baseline v1|live]
+         [--baseline v1|live] [--weigh answers|players]
+
+**How the noise search weighs the others' answers** (`--weigh`, `replay.js` `meanLoss`): `answers`, the default, pools
+the loss over the answers, so a player weighs by their answers (the runs of 2026-12-08); `players` takes each player's
+mean loss, then the mean over the players (the first run of REE-478's refit, which nothing serves: REE-485).
+The build's noises under the other weighting are estimated on every player beside it and kept in `state.json`
+(`noises.other`). A test player with no judged answer (every answer before the logged Expected) is in the folds and the
+training, never judged.
 
 **Today's scorer is a frozen baseline** ([tools/baseline/](../../../baseline/README.md)): the today arms of `replay.js`,
 `timereplay.js` and `../photo-memory/replay.js` run the version `--baseline` names, `v1` by default (the engine of
@@ -26,7 +33,11 @@ which (`baseline`).
 - `prep.js`: the saved replies as rows: PR 5's fields (it reproduces PR 5's row counts), the logged Expected, the
   device's history with the photos shown, and the row as `core.js` `replayProgress` reads it.
 - `folds.py`: PR 5's model fitted on every player, then without each test player in turn, in three variants (without
-  the practice curve; PR 5's fit as it is; with a photo-memory level). It takes the machine slot (rule W24).
+  the practice curve; PR 5's fit as it is; with a photo-memory level). It takes the machine slot (rule W24). Asked by
+  name (`--variants`, the refit of REE-478: [../refit/README.md](../refit/README.md)), it fits the base with the levels
+  of the photo part beside, on rows that carry them: `photo` (the part per photo shown), `desc` (the descriptor prior),
+  `photod` (both). `--subject` fits one subject, `--jobs` several fits at once, and `--cross` also fits each subject
+  without the test players of another subject who have answers in it (`also_of`; `test_cross.py`).
 - `replay.js`: the judge. Today's scorer and each variant of the state replay every device from its first row, through
   `replayProgress`; the build is chosen by PR 5's acceptance rule; then the build against today's scorer and the logged
   Expected: log-loss, calibration, by ability band and by format, PR 1's burst and photo-return readings. Its header
@@ -57,17 +68,18 @@ study's section 4). The results and their reading:
 
 - `prep.js` keeps each row's enlarging mark (`zm`, column N) and rank asked (`rk`, column S) beside the row, which the
   log's replay rows leave out and the game passes.
-- `timereplay.js`: the served models as `../switchon/served.js` `build` makes them (with their time block: lane T4),
-  from this checkout or `--served`, replayed as the switch-on replays them (`core.js` `stateOpt`, the subject's photo
-  records, the pooled side as served), the units renamed into the rows' form as an app reads them. Four arms: the
-  state with its time block, without it, today's scorer with `rtWeight` and without it. Held out (each test player
-  from a model built the served way from PR 6's "pure" fold without them) and served. Per player: log-loss and
+- `timereplay.js` uses the models selected by the rules of this checkout or the one named by `--served`
+  (`../switchon/levels.js` `modelsAt`). Its `replayInputs` also supplies the guess and level studies. Each replay
+  reads the photo records the model uses, including descriptors where needed, and renames units into the rows' form.
+  It compares the state with and without its time block and today's scorer with and without `rtWeight`. It runs
+  both held out (each test player from PR 6's "pure" fold without them) and served. Per player: log-loss and
   calibration overall, by band and by format; right minus expected by thirds of the net time; the never-missed rows;
   the identity of the first two arms' chances, abilities and records; the replay time each arm costs. Its header
   holds the rules. It takes the machine slot.
 
-Tests: `tests/statetimereplay.test.js` (the two state arms the same but the pace on made-up answers, the tool's pace
-the core's to the last digit, a fold's model built the served way, the cells' means, the thirds on a planted signal).
+Tests: `tests/statetimereplay.test.js` (the checkout's rules and tables, the two state arms the same but the pace
+on made-up answers, the tool's pace the core's to the last digit, a fold's model built with the served scale and
+memory, the cells' means, the thirds on a planted signal).
 
 **Its limits**, beyond PR 6's: the held-out models take the served noises, photo memory and time block (fitted on every
 player) around each fold's pooled side.

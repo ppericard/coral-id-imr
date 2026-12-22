@@ -218,9 +218,14 @@ function bodyCtx() {
     SUBJ: {id: 's', pages: ['cmp']},
     UNITS: {s: {inGame: () => true}},
     credit: () => 'credit',
+    sppWarnRow: () => null, // idtips.js: the warning is tests/speciesfeedback.test.js's
     taxonLine: t => (t ? '<p class="fbsp">This photo: a species</p>' : ''),
     againLeft: () => true,
     uname: n => `<u>${n}</u>`,
+    // app.js unameOne, unameArt, unameMany: these units' names are no plurals (tests/singularnames.test.js has the families')
+    unameOne: n => `<u>${n}</u>`,
+    unameArt: () => '',
+    unameMany: () => false,
     ORG: require('../core.js').ORG
   };
   vm.createContext(C);

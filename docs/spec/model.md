@@ -354,7 +354,10 @@ and `abilityOf` then reads the state. **Its photo memory** (`core.js` `stateMem`
 it shows (`st.ph`; a replay names the photos shown unless its caller names their observation), each weighing 1 over
 their number, moved by the same surprise. They are kept in the global level's record as `sm`
 (`{key: [mean, variance, the player's answers when it last moved]}`) and go back toward 0 by the player's answers at the
-model's rate. The memory is in the chance of a right answer, never in the ability. **Its switch and its readers**
+model's rate. The memory is in the chance of a right answer, never in the ability. **Its learning rate** (`stateRate`;
+no served model has one): with `M.p.rate`, its mean and its spread, the player's own rate (`lr`, `[mean, variance]`, in
+the global level's record) times the log of 1 + their earlier answers on the unit asked is one more part, in the chance
+and in the unit's ability. **Its switch and its readers**
 (LEARNING.md "The player state"): a rules version with `state: true` turns it on for its subject (`core.js` `rvState`);
 the sheet serves the model (`?stm=1`), the game passes it through `scoreInputs`' `state` (`model.js` `stateQ`) and every
 replay through `core.js` `stateFor`; every reader reads the state's value on the photo ratings' scale
@@ -444,7 +447,8 @@ observations at full weight. "Learned" asks a right answer on each variant group
 `examSet`, `examPassed`); the sheet's replay from the answer log applies the same rule to every player, the leaderboards
 included (`core.js` `treeVarTable`, `replayProgress` `vars`, `replayedOf`, `Code.gs` `subjVar_`). The first juvenile and
 the first sex or colour phase a player meets bring a card at Next (`quiz.js` `phaseArm`, `phaseCardFor`, `juvCard`,
-`phaseShow`: the photo beside one of its species in another phase, `core.js` `phasePair`; once per kind and subject,
+`phaseShow`: a photo beside one of its species in another phase, the two chosen to compare, `core.js` `phaseExamples` and
+`comparePair`, rule P8, each enlarging on a tap in the one viewer; once per kind and subject,
 `TOLD` `phase:<subject>-<kind>`). The juvenile card has no words of its own (its title names the two photos, "Juvenile and
 adult"): one rule for a young photo, juvenile or sub-adult (the phase intermediate, no phase flag), which brings it only
 where a source says its species' young look clearly different (`fish.json` species `jd.d`; `jd.sub` is information

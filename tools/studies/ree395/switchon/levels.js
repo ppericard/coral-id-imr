@@ -9,9 +9,9 @@
 // replayProgress twice:
 //   today  the subject's last rules version before the state (the Elo), as the sheet replays a log today;
 //   after  the rules version in force (core.js rvOf), which switches the state on: core.js stateFor with the model the
-//          sheet serves (tools/sync/src/statemodel.gs, STATE_MODEL_, the version the rules entry names), its units in
+//          sheet serves (core.js stateServing, the version the rules entry names), its units in
 //          the rows' form as an app reads them (core.js stateModelsAsk, idAsk), the subject's photo records as the sheet
-//          reads them (core.js statePhotoMap of its content file), the rows with the enlarging mark and the rank (the
+//          reads them (core.js statePhotoMapFor), the rows with the enlarging mark and the rank (the
 //          live form, what the sheet's replay rows carry from REE-395's replay inputs).
 // The level shown is the global level's (core.js LEVEL) as core.js eloShow writes it: 1000 + 200 th today; around the
 // subject's typical level on the state's record (sc). It shows from progress.js ELO_MIN answers (200); the change is
@@ -30,8 +30,15 @@ const SHOW = 200, // progress.js ELO_MIN
   SOME = 30,
   FRESH = [0, 0.32, 0.8];
 const read = f => JSON.parse(fs.readFileSync(f, 'utf8'));
-const GS = fs.readFileSync(path.join(REPO, 'tools', 'sync', 'src', 'statemodel.gs'), 'utf8');
-const STM = new Function(GS.replace('\nconst STATE_MODEL_ = ', '\nreturn '))();
+// The models the sheet serves (stmNow_). For timereplay.js --served, the tables and the rules that select among
+// them belong to the same checkout. A checkout before the refit serves its only table directly.
+function modelsAt(root) {
+  const core = require(path.join(root, 'core.js')),
+    table = (file, name) => new Function(fs.readFileSync(path.join(root, 'tools', 'sync', 'src', file), 'utf8').replace(`\nconst ${name} = `, '\nreturn '))(),
+    first = table('statemodel.gs', 'STATE_MODEL_');
+  return core.stateServing ? core.stateServing([first, table('staterefit.gs', 'STATE_REFIT_')]) : first;
+}
+const STM = modelsAt(REPO);
 const median = a => (a.length ? (s => (s.length % 2 ? s[s.length >> 1] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2))([...a].sort((x, y) => x - y)) : null);
 
 // The last rules version of subject s that does not switch the state on (the Elo's rules).
@@ -39,6 +46,16 @@ const rvElo = s =>
   C.rvsOf(s)
     .filter(e => !C.rvState(s, e.v))
     .pop().v;
+
+// The files the served model asks for (replay.gs statePm_): under a descriptor prior, the game file too.
+function photoMap(S, M) {
+  const pm = C.statePhotoMapFor(S, M, f => {
+    const p = path.join(REPO, f);
+    return fs.existsSync(p) ? C.idsOfFile(read(p), f) : null;
+  });
+  if (!pm) throw new Error(S.id + ': a content file of the served model is missing');
+  return pm;
+}
 
 // The replay's inputs of subject s under the state in force, as the sheet replays its log: the subject (S), its content
 // file (doc), its units (gen), its photo records (pm), the rules version in force (rv) and the state option (state:
@@ -49,7 +66,7 @@ function stateSetup(s) {
     // the units and the photo records as ../rewrite-pr6/timereplay.js reads them
     doc = read(path.join(REPO, S.replayed.file || (s === 'coral' ? 'data.json' : s + '.json'))),
     gen = S.replayed.gen(doc),
-    pm = C.statePhotoMap([read(path.join(REPO, S.replay ? 'data.json' : S.replayed.file || ((S.pool || {}).files || [])[0]))]),
+    pm = photoMap(S, STM[s]),
     rv = C.rvOf(s),
     asked = C.stateModelsAsk({[s]: STM[s]}, C.idAsk(C.idForm('')));
   if (!C.rvState(s, rv)) throw new Error(s + ': the rules in force do not switch the state on');
@@ -130,7 +147,7 @@ function subject(s, xs) {
 }
 
 if (require.main !== module) {
-  module.exports = {subject, stateSetup, liveRow, rvElo, STM};
+  module.exports = {subject, stateSetup, liveRow, rvElo, STM, modelsAt, photoMap};
   return;
 }
 const argv = process.argv.slice(2);

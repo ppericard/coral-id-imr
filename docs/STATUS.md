@@ -7,22 +7,32 @@ its state, the questions for Pierre and who waits on what live in Linear: [Proje
 Decisions for Pierre, and Waiting and blockers. The handover issue holds the order to resume in. This file changes
 when one of these lines changes, never on the sweep's rhythm. `python3 tools/brief.py --short` reads it.
 
-Last checked: reports and events: 2026-12-05 ~06:22 Manila (4 new reports, all to REE-397; 0 alerts; no JS crash, sync saves slow on one device)
+Last checked: reports and events: 2026-12-22 15:46 Manila (see REE-539)
 
-Last summary sent: 2026-12-04 ~16:20 Manila, the evening summary
+Last summary sent: 2026-12-21 ~16:38 Manila, evening summary
 
-Last question number: Q462
+Last question number: Q466
 
 ## Resume notes
 
-Written 2026-12-02 ~22:10 Manila, for the next integrator.
+**Start with the latest handover on REE-539** for the five pilot tasks. REE-474 records the Q466 decision and
+offline comparison. The switch remains open. REE-522 sections C and D cover earlier decisions.
 
-- Pierre's priorities stay 1 working methods, 2 foundations, 3 features.
+- Report a launch only once it happens. Continue unblocked work while waiting for an answer (REE-538).
+- A change to a page's first draw ships with a screenshot of that draw on realistic data (W17; REE-538).
+- A merge no longer waits for Codex's separate security review (Pierre, 2026-12-22: «On zappe»; REE-232).
+- Pierre's priority is the engine rewrite (REE-395): «La refonte du moteur, c'est une priorité» (2026-12-11 05:55).
+- The id switch follows `docs/reviews/2026-12-11-id-scheme-plan.md` §4.3; #1937 and #1939 have his answers.
+- #1952 recovered 68 entries for 4–12 December. Three more were found on 16 December. REE-440 lists six gaps.
+- Check reports and events since the date above. REE-525 holds the archive transfer evidence.
+- Every decided piece of work and every rule not followed gets its own Linear issue at once (REE-444, REE-445).
+  Agents do not remember across compactions: what is not in the repository or Linear is lost.
+- A red `main` never waits on one answer: ask at once with a fallback applied the same day (2026-12-11 18:21).
+- Fable for studies, design choices and reading code; code by Opus or Sonnet by difficulty (REE-518, #1944).
 - Never take `git checkout --theirs core.js` on a conflict (it wipes the part edits): resolve with `--ours` and
   `tools/sync_core.py --fix`.
-- A part cut under W27 restarts from a short design note, never as a case-by-case fix (REE-379).
-- A design or architecture choice goes to Fable plus Astra, not to an Opus plan.
-- Pierre's passing comments stay in their context (REE-375); his questions are not decisions (REE-353).
+- A part cut under W27 moves to its own branch and restarts from a short design note (REE-379, REE-399).
+- Pierre's passing comments stay in their context (REE-375, REE-508); his questions are not decisions (REE-353).
 
 [home]: https://linear.app/reef-id/document/project-home-reef-id-d5a0fef1ecbc
 [modes]: INTEGRATOR.md#work-modes-auto-and-pilote

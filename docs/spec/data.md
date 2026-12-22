@@ -105,7 +105,8 @@ unit (rule S1). The format is the same for any unit of any subject; today the wr
     species row `{n, t, s, p}`: `t` the text (plain, `*words*` in italics: a scientific name), `s` its sources, each
     `[name, where]` or `[name, where, address]` (`where` may be `""`), `n` the species' accepted name, `p` the photo of
     it shown beside its line (a photo id of the unit's, whose sure species is `n`: Pierre's own or not a genus-level
-    identification, `app.js` `coralTaxon`).
+    identification, `app.js` `coralTaxon`), and optionally `w: 1`: the unit's ID tips do not describe this species, so
+    a miss on its photo gets the warning line and, once per account, the card (below).
   - Room kept for REE-398, not built: the species count and the former names, beside `spp` in the same record.
 - **`qn`** (the instance's layer, `tools/instances/<id>/coral.json`, laid on `data.json` like `qt`): the line under the
   unit's ID tips, `{h, t, s}` as above, `h` its bold opening. It is the instance's own words (it may name the place,
@@ -117,9 +118,22 @@ rule P5; a photo the unit no longer has leaves its line alone), then every line'
 draws `qn` wherever `tipsList` draws the tips (the genus sheet, the ID tips view, the feedback's More, Compare, the Lab's
 tips), with its sources except on a Learn list card (bare). The writer stops on a line with no source, a species that is
 not an accepted species of the genus (`tools/taxonomy.json`), a photo that is not one of the genus's in `data.json` or
-not a sure photo of that species, a species of a `qn` line not confirmed in the country (`data/presence.json`, rule
-C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the files differ from it
-(`tests/speciesnotes.test.js`).
+not a sure photo of that species, a `w` that is not 1, a species of a `qn` line not confirmed in the country
+(`data/presence.json`, rule C8), or a `qn` line on a genus with no ID tips of the instance's; `--check` exits 1 when the
+files differ from it (`tests/speciesnotes.test.js`).
+
+The same `tax.spp` is read in the quiz, for any unit (rule S1; [decision](../decisions/2026-12-14-species-warning-and-card.md)):
+- **The warning** (`quiz.js` `fbLine`, `idtips.js` `sppWarnRow`, `sppWarnLine`): after a miss (or "I don't know") on a
+  photo whose sure species (`photoTaxon`, its name or the name it has now) is a row marked `w`, the feedback's one
+  decisive line (rule C3) is "Careful: X has two species that look different. This is H. y. Its line. See both on its
+  sheet ›" with the row's sources named after it (the sheet has the links), instead of the pair's line or the first tip.
+  The count is the box's species rows. A right answer, a species the tips describe or a unit with no `w` keeps its line.
+- **The species card** (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`, `sppPics`): the first such miss on
+  a unit brings, at the break at Next, a card with the unit's species side by side (their photos, one enlarging on a tap,
+  their lines, the sources, the credits); only when two species have a photo to show among the unit's own. The photos
+  compare (rule P8, `comparePair`): the missed one is kept when it is as good, and where photos carry no tags those of
+  its view come first; a species row's `p` is the sheet box's photo only. Once per subject and account, whatever the
+  unit, after the visit's first sync ([cards.md](cards.md), "The break at Next").
 
 ### A photo record
 
@@ -445,7 +459,8 @@ published edits move with them, the unit after the slash of a keyed slot's name 
 which no prefix tells from the words around them (a mode's suffixes `quiz|c|d|h`, a role, a feat, a typed text), so for a flat
 subject: `idUp` takes only a capitalised word for a genus (`ID_ALIASES` `flat`), and its content is read by its own names:
 `data.json` through `idsFlatData` (a string is a unit when it is exactly one of the keys of `gen` and `x.gen`, in keys,
-lists, pair keys `A|B`; not a photo's taxon `t`, nor `spell` and `terms`; each record then carries its `name`, the key it had,
+lists, pair keys `A|B`; not a photo's taxon `t` nor its confirmed taxon `ct`, a name `stateTaxon` compares with `t`
+(REE-511), nor `spell` and `terms`; each record then carries its `name`, the key it had,
 since the id's Key only spells it) and the corals' part of `curation.json`, at its top, through `idsFlatCur` (`genera`,
 `mont`, the content editor's `nodes` and `pairs`); `tests/idswitchcoral.test.js` lists every path a genus name is met at in
 `data.json`, so a new one fails there. `core.js` `slateOf` and `gameOf` read `BENTHIC` and `BONUS` (bare names, which
@@ -473,36 +488,42 @@ the evaluation tools read both forms too (below) and stay in the old one. An add
   the scheme, a key no unit has and an empty one pass unchanged) and `idDown(id)` its inverse. One to one over the ids in
   use, round trip and no collision (`tests/idcontract.test.js`). `FISH_RENAMED`, the fish's `t01` entries, stays a step of
   its own in front.
+- **`core/ids.js`** builds an id from its three parts: `idOf(subject, rank, key)`, the inverse of `idParts`, throws on a
+  part that breaks the grammar (it names the subject, the rank or the Key) and never returns null. A file path or an
+  address spells the same three parts with `/` (fish/species/s091): `idPath(id)` gives that form,
+  `idOfPath(path)` reads it back, null for anything else. Not exported by `core.js` yet; the Python tools reach them
+  through `tools/unitids.py` ([tools.md](tools.md)). `tests/ids.test.js`.
 - **`data/units.json`**, the registry: `{"v": 1, "units": [entry, …]}`, one entry per line in id order, one entry for each
   unit id ever minted: `{id, name, taxon: {name, rank, authority, authorityId}, since, status, to, old}`. `name` is the unit's
   name as shown, `taxon` the taxon it stands for (`authority` the source naming it, WoRMS `ref` else iNaturalist `inat`, with
   `authorityId` its id there; null when the content has none, as for a coral genus), `since` the day the entry was added,
   `status` `active` or `retired` (`to`: the unit or units it went to, set by hand), `old` its ids before the scheme.
 - **`node tools/units.js`** builds it from the content files and the file before it (the units are the families, the genera
-  and each `names` kind of species of a tree subject, the genus keys of a flat one; each id is `idUp` of the old id). It
-  never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
+  and each `names` kind of species of a tree subject, the genera of a flat one; each id is the unit's id as the content spells
+  it, read as the app reads it, `idsOfFile`: the tool converts nothing, and a unit met since the switch has an empty `old`).
+  It never drops an entry and refreshes only `name` and `taxon`; `--check` fails when a unit has no entry or an id breaks the
   contract. A change that adds a unit (a species, a genus) runs it. `tests/units.test.js` also fails when an entry on `main`
   is missing from the file, and a retired id in use fails the build.
-- **The admin and the tools read both forms** (`idin.js`, loaded by `admin.html` after `core.js` and required by the
-  tools). What they take in is brought to the one form they compute in, once, where it comes in, by the functions the
-  sheet receives with (`core.js` `idIn`, the one place that says which form; `idEntry`, `idReport`, `idStats`, `idCopy`,
-  `idsRead`): `idRowsIn` the answer-log rows (the unit shown and answered, a duel's mode and the choices, in readAnswers'
-  layout and the Answers tab's), `idAnswersIn` a readAnswers or readLive reply (its rows and the genera of its players),
-  `idStatsIn` the pooled statistics (`admin.js` `loadStats`, `loadOwnStats`), `idReportRowsIn` the Reports tab's rows,
-  `idSavedIn` a player's saved copy (`userPost`), and `idsRead` a stored analyses report (`admin-analyses.js` `anLoad`,
-  `tools/analyses.js`) and `calibration-set.json` (`tools/calibset.js` `docIn`). The tools that read the log:
-  `tools/abilityeval.js` `normalise` (so `barjudge.js` and `fieldeval.js`), `analyses.js`, `memreplay.js`, `realcheck.js`,
-  `rtprep.js`. Idempotent, and a reply with no id of the new form comes back as the very same object, so
-  today's data reads exactly as before. The content files they read (`data.json`, `fish.json`, the game files,
-  `curation.json`) and the units the admin builds from them (`autosort.js` `treeUnitsOf`, `analysis.js` `modMeta`) are in
-  the form kept until the builders write the new ids; `tests/idin.test.js` holds all of it on old, new and mixed fixtures.
-- **The admin's two doors** (`idin.js` `doorIn`, `doorOut`; REE-503, phase A1 of the id-scheme plan, PR #1928). Both are `core.js` `idsRead` over `idIn`, so a unit, a pair, a list or a whole record goes through the one
-  mapper, and what holds no unit of the other form comes back as the very object. Both take `(value, subject)`: mapping
-  down to the old ids ignores the subject, mapping up needs it, so the call sites name it now. **In**: what the app or the
-  sheet hands over (`admin.js` `importFlags` reads the flags the app wrote to `reefid-photo-flags`; `anLoad`,
-  `loadUsers`). **Out**: what goes into the draft or a file: `admin.js` `flagsSet` for a flag, and `output` (through
-  `draftOut`, each part with its subject), the one body of `curation.json` (Publish and Download), so a draft that holds
-  the scheme, put there by any writer or saved by an earlier admin, is published in the old ids. The out door translates and never refuses; it is not a check at Publish.
+- **The admin and tools read both forms** through `idin.js`, loaded after `core.js` or required by Node.
+  The readers call their mapper with `(id, subject)`. The default `idIn` gives the old ids, and a caller can pass
+  `idUp` for the scheme. `idRowsIn(rows, mapper)` uses each row's Subject in either layout, including for choices,
+  duel modes and the Answers tab's Offered cell. `idAnswersIn(reply, mapper, subject)` uses the requested subject
+  for player abilities and each row's own subject for answers. `idStatsIn(stats, mapper, subject)` reads one subject's
+  statistics. `idSavedIn` and `idStmIn` take the subject from each key and model. `admin-cards.js` `cardsParse` reads
+  it from Detail. The fixtures in `tests/idin.test.js` cover old, new and mixed rows.
+  The log readers include `tools/abilityeval.js` `normalise` (also used by `barjudge.js` and `fieldeval.js`),
+  `analyses.js`, `memreplay.js`, `realcheck.js`, `reachsim.js` and `rtprep.js`. `tools/calibset.js` `docIn`
+  reads `calibration-set.json` through `core.js` `idsRead`.
+- **Reports** have no Subject column. `idReportRowsIn(rows, mapper, {photoSubj, registry, unplaced})` uses a full unit
+  id, Where, a photo's subject or a unique old id from the supplied `data/units.json`. A caller can collect the
+  indexes of rows without a subject in `unplaced`. Their old ids stay as written. Only an exact old id in the
+  registry can turn the free text of Suggested genus into a full id.
+- **The admin's two doors** handle units, pairs, lists and maps. `doorIn(value, subject, mapper)` reads flags from
+  `reefid-photo-flags`, stored analyses and the player list. `doorOut(part, subject, published)` writes flags and
+  each subject's part of `curation.json` in the spelling of the latest published copy (`SAVED`). A part with no
+  unit yet follows the top level, and an empty file uses the old spelling. Species slots use the subject's first
+  name level. Two keys for one unit are merged by key, with the later value winning a disagreement (rule A1).
+  Publish and Download share `admin.js` `output` and `draftOut`. Translation never blocks Publish.
   `tests/iddoors.test.js` lists every place the admin page lets an id in or out (a call of the sheet, a read of a device
   store the app also writes, a write of `curation.json`) with its door, and fails on a new one that has none.
 

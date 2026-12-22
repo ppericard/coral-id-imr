@@ -17,6 +17,8 @@ function chkLoad() {
   CHK_LOAD = fetch('data/photo-checks.json?v=1', {cache: 'no-cache'})
     .then(r => (r.ok ? r.json() : {v: 1, sets: []}))
     .catch(() => ({v: 1, sets: []}))
+    // A set can mix subjects. Remove uses the item's unit when its photo has left the registry.
+    .then(j => doorIn(j))
     .then(J => {
       const bad = checkProblems(
         J,

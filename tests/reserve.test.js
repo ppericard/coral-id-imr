@@ -37,17 +37,17 @@ test('resHash and reserveId: fixed values, the same on every device and in the s
   assert.strictEqual(C.reserveId(null), '');
 });
 
-// A made-up subject: one family f:A of two species (s1 100 observations, s2 12) with a genus g:A of s1 alone and a
-// genus g:B of s2 alone, and a species unit of s1 (noex). n: observations per species; more: fields per photo.
+// A made-up subject: one family fish:family:A of two species (s1 100 observations, s2 12) with a genus fish:genus:A of s1
+// alone and a genus fish:genus:B of s2 alone, and a species unit of s1 (noex). n: observations per species; more: fields per photo.
 const world = (n = {s1: 100, s2: 12}, more = {}) => {
   const ph = sp => Array.from({length: n[sp]}, (_, i) => ({f: `${sp}-${i}`, o: `${sp}o${i}`, sp, ...((more[sp] || {})[i] || {})})),
     s1 = ph('s1'),
     s2 = ph('s2');
   return {
     gen: {
-      'f:A': {id: 'f:A', views: {wide: [...s1, ...s2]}},
-      'g:A': {id: 'g:A', rank: 'genus', parent: 'f:A', views: {wide: s1.slice()}},
-      'g:B': {id: 'g:B', rank: 'genus', parent: 'f:A', views: {wide: s2.slice()}},
+      'fish:family:A': {id: 'fish:family:A', views: {wide: [...s1, ...s2]}},
+      'fish:genus:A': {id: 'fish:genus:A', rank: 'genus', parent: 'fish:family:A', views: {wide: s1.slice()}},
+      'fish:genus:B': {id: 'fish:genus:B', rank: 'genus', parent: 'fish:family:A', views: {wide: s2.slice()}},
       s1u: {id: 's1u', noex: 1, views: {wide: s1.slice()}}
     }
   };
@@ -57,8 +57,8 @@ const count = (R, sp) => [...R].filter(k => k.startsWith(sp + ' ')).length;
 test('reserveOf: stable per player, whatever the build or the order of the photos', () => {
   const a = C.reserveOf(world(), 'Player One'),
     X = world();
-  X.gen['f:A'].views.wide.reverse();
-  X.gen['g:A'].views.wide.reverse();
+  X.gen['fish:family:A'].views.wide.reverse();
+  X.gen['fish:genus:A'].views.wide.reverse();
   const b = C.reserveOf(X, ' player one');
   assert.ok(a.size > 0);
   assert.deepStrictEqual([...b].sort(), [...a].sort(), 'the same reserve on another device (another order, the name typed otherwise)');
@@ -78,12 +78,12 @@ test('reserveOf: two players reserve different observations, so every photo is p
 });
 
 test('reserveOf: up to 15 per unit with an exam, the floors kept (30 per unit, 8 per species)', () => {
-  // g:A (100 observations of s1) reaches 15, which its family f:A (112) holds too; g:B (12 of s2) is under its floor of
+  // genus A (100 observations of s1) reaches 15, which its family A (112) holds too; genus B (12 of s2) is under its floor of
   // 30: it keeps all its photos, its family taking none of them.
   const R = C.reserveOf(world(), 'p');
   assert.strictEqual(count(R, 's1'), 15);
   assert.strictEqual(count(R, 's2'), 0, 'a thin genus keeps all its photos');
-  // s2 at 40: g:B may hold up to 10 (30 kept).
+  // s2 at 40: genus B may hold up to 10 (30 kept).
   const R2 = C.reserveOf(world({s1: 100, s2: 40}), 'p');
   assert.ok(count(R2, 's2') >= 1 && count(R2, 's2') <= 10, 's2: ' + count(R2, 's2'));
   [
@@ -95,23 +95,24 @@ test('reserveOf: up to 15 per unit with an exam, the floors kept (30 per unit, 8
       .forEach(g => {
         const L = g.views.wide,
           h = L.filter(p => S.has(p.sp + ' ' + p.o)).length;
-        assert.ok(h <= 15 || g.id === 'f:A', g.id + ' ' + h);
+        assert.ok(h <= 15 || g.id === 'fish:family:A', g.id + ' ' + h);
         assert.ok(L.length - h >= 30 || h === 0, g.id + ' floor');
       })
   );
   // A family of six species of 10: in turn, each keeping 8 (two each), 48 left in practice.
-  const many = {gen: {'f:M': {id: 'f:M', views: {wide: []}}}};
-  for (let s = 0; s < 6; s++) for (let i = 0; i < 10; i++) many.gen['f:M'].views.wide.push({f: `m${s}-${i}`, o: `m${s}o${i}`, sp: 'm' + s});
+  const many = {gen: {'fish:family:M': {id: 'fish:family:M', views: {wide: []}}}};
+  for (let s = 0; s < 6; s++)
+    for (let i = 0; i < 10; i++) many.gen['fish:family:M'].views.wide.push({f: `m${s}-${i}`, o: `m${s}o${i}`, sp: 'm' + s});
   const RM = C.reserveOf(many, 'p');
   assert.strictEqual(RM.size, 12);
   for (let s = 0; s < 6; s++) assert.strictEqual(count(RM, 'm' + s), 2);
   // Four species of 10 (40 in all): 10 above the family's floor, but 2 each keeps 8: 8 reserved, 32 in practice.
-  many.gen['f:M'].views.wide = many.gen['f:M'].views.wide.filter(p => p.sp < 'm4');
+  many.gen['fish:family:M'].views.wide = many.gen['fish:family:M'].views.wide.filter(p => p.sp < 'm4');
   assert.strictEqual(C.reserveOf(many, 'p').size, 8);
   // Three species of 12 (36): 6 above the floor, each species could give 4: the floor binds, 6 reserved.
-  const three = {gen: {'f:T': {id: 'f:T', views: {wide: []}}}};
+  const three = {gen: {'fish:family:T': {id: 'fish:family:T', views: {wide: []}}}};
   for (let s = 0; s < 3; s++)
-    for (let i = 0; i < 12; i++) three.gen['f:T'].views.wide.push({f: `t${s}-${i}`, o: `t${s}o${i}`, sp: 't' + s});
+    for (let i = 0; i < 12; i++) three.gen['fish:family:T'].views.wide.push({f: `t${s}-${i}`, o: `t${s}o${i}`, sp: 't' + s});
   assert.strictEqual(C.reserveOf(three, 'p').size, 6);
 });
 
@@ -122,14 +123,14 @@ test('reserveOf: never Pierre’s own, a reference-level photo, nor a card’s p
   for (let i = 0; i < 60; i++) tags[i] = [{own: true}, {imr: true}, {rep: 1, e: 3, jt: 'p1g0sl1x'}, {e: 5, jt: 'p1g0sl1x'}, {}, {}][i % 6];
   const X = world({s1: 100, s2: 12}, {s1: tags});
   assert.ok(
-    !C.refLevel(X.gen['g:A'].views.wide[2]) && C.refLevel(X.gen['g:A'].views.wide[3]),
+    !C.refLevel(X.gen['fish:genus:A'].views.wide[2]) && C.refLevel(X.gen['fish:genus:A'].views.wide[3]),
     'the fixture: 2 is not of reference level, 3 is'
   );
-  X.gen['f:A'].cover = 's1-4';
-  X.gen['g:A'].featP = {s1: [X.gen['g:A'].views.wide[10]]};
-  X.covers = {s1: X.gen['g:A'].views.wide[16]};
+  X.gen['fish:family:A'].cover = 's1-4';
+  X.gen['fish:genus:A'].featP = {s1: [X.gen['fish:genus:A'].views.wide[10]]};
+  X.covers = {s1: X.gen['fish:genus:A'].views.wide[16]};
   // a second photo of observation s1o70, Pierre's own: the whole observation stays practice
-  X.gen['f:A'].views.wide.push({f: 's1-70b', o: 's1o70', sp: 's1', own: true});
+  X.gen['fish:family:A'].views.wide.push({f: 's1-70b', o: 's1o70', sp: 's1', own: true});
   const R = C.reserveOf(X, 'p');
   for (const k of R) {
     const i = +k.split(' ')[1].slice(3);
@@ -163,15 +164,15 @@ test('reserveSplit: the reserve out of every view, into held (marked ho, one cop
     );
     assert.deepStrictEqual([...g.views.wide, ...C.heldOf(g)].map(p => p.f).sort(), before[k], k + ': the same photos in all');
   });
-  assert.ok(!('held' in X.gen['g:B']), 'no held key without a reserved photo');
-  const f0 = C.heldOf(X.gen['f:A'])[0];
+  assert.ok(!('held' in X.gen['fish:genus:B']), 'no held key without a reserved photo');
+  const f0 = C.heldOf(X.gen['fish:family:A'])[0];
   assert.strictEqual(
-    C.heldOf(X.gen['g:A']).find(p => p.f === f0.f),
+    C.heldOf(X.gen['fish:genus:A']).find(p => p.f === f0.f),
     f0,
     'one copy of a photo across the units'
   );
   assert.strictEqual(C.heldOf(X.gen.s1u).length, 15, 'a species unit (no exam) withholds them too');
-  assert.ok(!world().gen['f:A'].views.wide.some(p => p.ho), 'the photos it was given are not marked');
+  assert.ok(!world().gen['fish:family:A'].views.wide.some(p => p.ho), 'the photos it was given are not marked');
 });
 
 test('reserveSplit: a coral genus’s views and game lists (applySlots sl), every view; the lists given never changed', () => {
@@ -319,7 +320,7 @@ test('examSet: the player’s reserved photos never shown first (the hardest), t
   assert.strictEqual(E.examSet('u').shown[0].e, 1, 'the hardest of them (photoDiff: the lowest ease)');
   // Every reserved photo shown (on another unit): a photo never seen, before any seen one.
   const seenH = Object.fromEntries(H.map(p => [p.f, [1, 1]])),
-    F = engine('fish', L, {score: 0.9, held: H, others: {'f:X': {ps: seenH}}, ps: {p0: [2, 1], p1: [1, 0]}}),
+    F = engine('fish', L, {score: 0.9, held: H, others: {'fish:family:X': {ps: seenH}}, ps: {p0: [2, 1], p1: [1, 0]}}),
     q = F.examSet('u').shown[0];
   assert.ok(!q.ho && !['p0', 'p1'].includes(q.f), 'a practice photo never seen: ' + q.f);
   // Every observation seen: the least seen on the unit of those never answered right on it (as before).
@@ -338,7 +339,7 @@ test('examSet: a reserved observation already met (any photo of it) waits behind
       {f: 'x2', o: 'ox', e: 1, ho: 1},
       {f: 'y1', o: 'oy', e: 4, ho: 1}
     ],
-    E = engine('fish', L, {score: 0.9, held: H, others: {'f:X': {ps: {x1: [1, 1]}}}});
+    E = engine('fish', L, {score: 0.9, held: H, others: {'fish:family:X': {ps: {x1: [1, 1]}}}});
   for (let i = 0; i < 10; i++) assert.strictEqual(E.examSet('u').shown[0].f, 'y1');
   const F = engine('fish', L, {score: 0.9, held: H});
   assert.ok(['x1', 'x2'].includes(F.examSet('u').shown[0].f));
@@ -384,7 +385,7 @@ test('photoSet: a species whose practice photos were all shown takes its reserve
   assert.ok(![...F.keys()].some(f => /^hb/.test(f)), 'B still has unseen practice photos: its reserve stays out');
   // Seen on another unit counts (shownAll), and by observation: a sibling photo of one already shown is not new.
   const seenB = Object.fromEntries(L.filter(p => p.sp === 'B').map(p => [p.f, [1, 1]])),
-    G = drawn(engine('fish', L, {score: 0.9, held: H, others: {'f:X': {ps: seenB}}}));
+    G = drawn(engine('fish', L, {score: 0.9, held: H, others: {'fish:family:X': {ps: seenB}}}));
   assert.ok([...G.keys()].some(f => /^hb/.test(f)) && ![...G.keys()].some(f => /^ha/.test(f)), [...G.keys()].join());
 });
 
@@ -477,18 +478,18 @@ test('quiz.js: a reserved photo (the exam’s) logged |h before |kN, |t and |x; 
 
 test('the replay decides alike: an answer on a reserved photo (|h, |h|x) replays as the same answer without the token', () => {
   const t0 = Date.UTC(2026, 10, 18),
-    gen = {'f:X': {look: ['f:Y'], fam: 'X'}, 'f:Y': {look: ['f:X'], fam: 'Y'}},
+    gen = {'fish:family:X': {look: ['fish:family:Y'], fam: 'X'}, 'fish:family:Y': {look: ['fish:family:X'], fam: 'Y'}},
     row = (i, m, ok) =>
       C.logRow(
         {
           id: 'a' + i,
           t: new Date(t0 + i * 1000).toISOString(),
-          g: 'f:X',
-          a: ok ? 'f:X' : 'f:Y',
+          g: 'fish:family:X',
+          a: ok ? 'fish:family:X' : 'fish:family:Y',
           ok,
           m,
           ph: 'h' + (i % 4),
-          ch: 'f:X f:Y',
+          ch: 'fish:family:X fish:family:Y',
           e: 0.7,
           th: 0.5,
           sc: {d: 0.2, r: 1}

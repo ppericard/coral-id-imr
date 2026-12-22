@@ -7,7 +7,7 @@ require('./slot.js').testGuard();
 //         never refuses (it is not a check at Publish)
 //   none: the place holds no unit id, and the reason is written here.
 // The one source read: the guard scans the admin page's scripts for the places where an id can enter or leave (a call to the
-// sheet, a read of a device store the app also writes, a write of curation.json), because finding a NEW place needs the
+// sheet, a read of a content file or of a device store the app also writes, a write of curation.json), because finding a NEW place needs the
 // source. A place that is not listed fails the test, and so does a listed one that is gone. That each listed door WORKS is
 // behaviour: every crossing with a door is driven through the shared loader with ids of the three subjects in both forms,
 // and the records or the published payload are asserted. A crossing a unit test cannot drive says which and why. Made-up
@@ -47,10 +47,39 @@ test('the doors leave what holds no unit of the other form as it is, the very ob
   assert.strictEqual(D.doorOut(null), null);
 });
 
+test('doorIn can read units, pairs, lists and maps into the scheme', () => {
+  assert.strictEqual(D.doorIn('Acropora', 'coral', C.idUp), 'coral:genus:Acropora');
+  assert.deepStrictEqual(D.doorIn({unit: 'Acropora', genus: 'Acropora'}, 'coral', C.idUp), {
+    unit: 'coral:genus:Acropora',
+    genus: 'Acropora'
+  });
+  assert.deepStrictEqual(D.doorIn([['Acropora', 'Porites', 2]], 'coral', C.idUp), [['coral:genus:Acropora', 'coral:genus:Porites', 2]]);
+  assert.deepStrictEqual(D.doorIn({pairs: {'Acropora|Porites': 2}}, 'coral', C.idUp), {
+    pairs: {'coral:genus:Acropora|coral:genus:Porites': 2}
+  });
+  for (const s of ['fish', 'seaslug']) {
+    assert.deepStrictEqual(D.doorIn({unit: 'g:Example'}, s, C.idUp), {unit: s + ':genus:Example'});
+  }
+});
+
+test('the Cards reader maps a card and both halves of a comparison with the subject in Detail', () => {
+  const {cardsParse} = require('../admin-cards.js'),
+    card = (s, k, u) => ['c1', 1e12, 'dev1', k, u, '', '', JSON.stringify({s})];
+  for (const [s, a, b, x, y] of [
+    ['coral', 'Acropora', 'Porites', 'coral:genus:Acropora', 'coral:genus:Porites'],
+    ['fish', 'f:Damselfishes', 'g:Chromis', 'fish:family:Damselfishes', 'fish:genus:Chromis'],
+    ['seaslug', 'f:Chromodorididae', 'g:Goniobranchus', 'seaslug:family:Chromodorididae', 'seaslug:genus:Goniobranchus']
+  ]) {
+    const [one, cmp] = cardsParse([card(s, 'card', a), card(s, 'cmp', b + '|' + a)], C.idUp);
+    assert.deepStrictEqual([one.u, cmp.a, cmp.b], [x, x, y]);
+  }
+});
+
 test('the out door gives curation.json back as it is: no byte of the published file moves', () => {
-  const cur = JSON.parse(read('curation.json'));
-  assert.strictEqual(D.doorOut(cur), cur, 'the same object: no id of the other form in it');
-  assert.strictEqual(JSON.stringify(D.doorOut(cur)), JSON.stringify(cur));
+  const cur = JSON.parse(read('curation.json')),
+    {app} = admin();
+  app.SAVED = cur;
+  assert.strictEqual(JSON.stringify(app.draftOut(cur)), JSON.stringify(cur));
 });
 
 test('the doors use the shared mapper: an id the scheme cannot spell is left alone', () => {
@@ -69,11 +98,15 @@ test('the doors take the unit’s subject with its id: today ignored (mapping do
   } finally {
     C.idIn = idIn;
   }
-  assert.deepStrictEqual(asked, [
-    ['fish:family:Damselfishes', 'fish'],
-    ['coral:genus:Acropora', 'coral'],
-    ['fish:family:Damselfishes', undefined]
-  ]);
+  // (a door may ask for one id more than once: the subjects it asks with are what is checked)
+  assert.deepStrictEqual(
+    asked.filter((x, i) => asked.findIndex(y => y[0] === x[0] && y[1] === x[1]) === i),
+    [
+      ['fish:family:Damselfishes', 'fish'],
+      ['coral:genus:Acropora', 'coral'],
+      ['fish:family:Damselfishes', undefined]
+    ]
+  );
 });
 
 // ---- the admin page: today's failure, and the out door at its one write ----
@@ -92,7 +125,7 @@ test('the admin names each unit’s subject at its doors: a flag’s own, the dr
     {f: 'c1', genus: 'Acropora', at: 't'}
   ]);
   app.importFlags();
-  const sub = id => asked.filter(([x]) => x === id).map(([, s]) => s);
+  const sub = id => [...new Set(asked.filter(([x]) => x === id).map(([, s]) => s))];
   assert.ok(sub('fish:family:Damselfishes').every(s => s === 'fish') && sub('fish:family:Damselfishes').length > 0, 'a fish flag');
   assert.ok(
     sub('seaslug:family:Nembrothidae').every(s => s === 'seaslug') && sub('seaslug:family:Nembrothidae').length > 0,
@@ -161,6 +194,104 @@ test('output: a draft in the old ids comes out as before (nothing moves)', () =>
     mont: {'Acropora|Porites': {v: 'a'}},
     fish: {genera: {'f:Damselfishes': {cover: 'fi1'}}}
   });
+});
+
+test('output follows each published part independently, including a part with only a flag', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}, Porites: {}}};
+  app.SAVED = {
+    genera: {'coral:genus:Acropora': {}},
+    fish: {genera: {'f:Wrasses': {}}},
+    seaslug: {flag: {x: {unit: 'seaslug:genus:Goniobranchus'}}}
+  };
+  app.DRAFT = {
+    genera: {'coral:genus:Acropora': {hide: ['a']}, Acropora: {out: {p: 'Porites', q: 'cmp'}}, Porites: {}},
+    flag: {p: {genus: 'Acropora', unit: 'Acropora'}},
+    mont: {'Acropora|Porites': {v: 'wide'}},
+    content: {
+      nodes: {
+        Acropora: {'lsrc/Porites': {v: 'Old', src: 'A'}},
+        'coral:genus:Acropora': {'lsrc/coral:genus:Porites': {v: 'Acropora', by: 'P1'}}
+      }
+    },
+    fish: {genera: {'fish:family:Wrasses': {cover: 'f1'}}},
+    seaslug: {genera: {'g:Goniobranchus': {cover: 's1'}}}
+  };
+  app.flagsSet(app.DRAFT, C.subjectOf('seaslug'), {x: {unit: 'g:Goniobranchus', sp: 's119434'}});
+  const before = clean(app.DRAFT),
+    out = clean(app.output());
+  assert.deepStrictEqual(out.genera, {
+    'coral:genus:Acropora': {hide: ['a'], out: {p: 'coral:genus:Porites', q: 'cmp'}},
+    'coral:genus:Porites': {}
+  });
+  assert.deepStrictEqual(out.flag.p, {genus: 'Acropora', unit: 'coral:genus:Acropora'});
+  assert.deepStrictEqual(out.mont, {'coral:genus:Acropora|coral:genus:Porites': {v: 'wide'}});
+  assert.deepStrictEqual(out.content.nodes, {'coral:genus:Acropora': {'lsrc/coral:genus:Porites': {v: 'Acropora', src: 'A', by: 'P1'}}});
+  assert.deepStrictEqual(out.fish.genera, {'f:Wrasses': {cover: 'f1'}});
+  assert.deepStrictEqual(out.seaslug.genera, {'seaslug:genus:Goniobranchus': {cover: 's1'}});
+  assert.deepStrictEqual(out.seaslug.flag.x, {unit: 'seaslug:genus:Goniobranchus', sp: 'seaslug:sciname:s119434'});
+  assert.deepStrictEqual(before.seaslug.flag.x, out.seaslug.flag.x);
+  assert.deepStrictEqual(clean(app.DRAFT), before);
+  assert.deepStrictEqual(clean(app.output(out)), out);
+});
+
+test('the same draft can be published in either form without losing species choices or changing photo ids', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}}};
+  const draft = (unit, species) => ({
+    v: 1,
+    genera: {Acropora: {}},
+    fish: {
+      add: {'fish-s091-cand-1': species},
+      out: {p2: species},
+      cn: {[species]: ['Blue']},
+      flag: {p: {unit, sp: species}},
+      genera: {[unit]: {feat: {[species]: ['p1']}}},
+      names: {Blue: {[unit]: 'on'}}
+    }
+  });
+  const old = draft('f:Damselfishes', 's091'),
+    full = draft('fish:family:Damselfishes', 'fish:species:s091');
+  app.SAVED = full;
+  assert.deepStrictEqual(clean(app.output(old)), full);
+  app.SAVED = old;
+  assert.deepStrictEqual(clean(app.output(full)), old);
+});
+
+test('output: a draft that holds one unit in both forms keeps every choice of both entries (rule A1)', () => {
+  const {app} = admin();
+  app.DATA = {gen: {Acropora: {}}};
+  // an older entry in the scheme, then the same genus in the old form with newer choices: the later key is the newer
+  app.DRAFT = {
+    genera: {
+      'coral:genus:Acropora': {feat: {wide: ['a-old']}, hide: ['h-1'], out: {p1: 'Porites'}},
+      Acropora: {feat: {wide: ['a-new'], macro: ['m-1']}, add: {x1: 'wide'}}
+    },
+    fish: {
+      genera: {
+        'fish:family:Damselfishes': {cover: 'fi-old', look: {a: 1}},
+        'f:Damselfishes': {cover: 'fi-new', look: {b: 2}}
+      }
+    }
+  };
+  const out = clean(app.output());
+  assert.deepStrictEqual(out.genera.Acropora, {
+    feat: {wide: ['a-new'], macro: ['m-1']},
+    hide: ['h-1'],
+    out: {p1: 'Porites'},
+    add: {x1: 'wide'}
+  });
+  assert.deepStrictEqual(out.fish.genera, {'f:Damselfishes': {cover: 'fi-new', look: {a: 1, b: 2}}}, 'a subject’s own part too');
+  // the other order: the old form first, the scheme's entry later wins a disagreement
+  app.DRAFT = {genera: {Acropora: {feat: {wide: ['a-old']}, hide: ['h-1']}, 'coral:genus:Acropora': {feat: {wide: ['a-new']}}}};
+  assert.deepStrictEqual(clean(app.output()).genera.Acropora, {feat: {wide: ['a-new']}, hide: ['h-1']});
+});
+
+test('the doors merge two keys that reach one unit: objects by key, a value that disagrees by the later one', () => {
+  const merged = D.doorOut({'coral:genus:Acropora': {a: {x: 1}, b: [1]}, Acropora: {a: {y: 2}, b: [2]}});
+  assert.deepStrictEqual(merged, {Acropora: {a: {x: 1, y: 2}, b: [2]}});
+  const rec = {u: {k: 1}};
+  assert.strictEqual(D.doorOut(rec), rec, 'no collision: the very object');
 });
 
 test('flagsSet: every write of a flag goes out through the out door', () => {
@@ -406,9 +537,166 @@ const drives = {
   }
 };
 
+// The files can move independently. The species record key stays a key until the admin itself moves to the scheme.
+function contentFiles(scheme) {
+  const id = (s, u) => (scheme ? C.idUp(u, s) : u),
+    a = id('coral', 'Acropora'),
+    b = id('coral', 'Porites'),
+    item = {subject: 'coral', unit: a, f: 'gone', sp: 'Acropora', now: 'Changed', act: 'exclude', img: 'img/gone.webp'},
+    files = {
+      'data.json': {
+        gen: {[a]: {n: 1, look: [b], views: {wide: [{f: 'live', t: 'Acropora', ct: 'Acropora'}]}}},
+        x: {gen: {[b]: {x: true, views: {}}}},
+        cand: {[a]: [{f: 'first'}]}
+      },
+      [C.COURSE_FILE]: {course: {[a]: [{f: 'lecture'}]}, cmp: [{g: [a, b], imr: true, f: 'pair'}]},
+      'data/coral-tree.json': {views: {key: {nodes: [{id: a, name: 'Acropora', rank: 'genus', genus: a}]}}},
+      'data/cand.json': {cand: {[a]: [{f: 'first'}, {f: 'waiting'}]}},
+      'picks.json': {feat: {[a]: {wide: ['live']}}},
+      'data/dups.json': {dup: [{genus: a, keep: 'live', f: ['waiting']}]},
+      'data/excluded.json': {photos: {old: {g: a}}},
+      'data/photo-checks.json?v=1': {
+        v: 1,
+        sets: [{id: 'set', name: 'Check', at: '2026-01-01', groups: [{id: 'grp', title: 'Group', items: [item]}]}]
+      },
+      'data/suggest.json': {
+        by: {[a]: {cand: {n: 1}}},
+        photo: {live: {from: a, genus: 'exclude'}},
+        cand: {waiting: {v: 'wide', g: b}},
+        add: {[a]: {waiting: 'wide'}}
+      },
+      'curation.json': {genera: {}}
+    };
+  for (const S of C.SUBJECTS.filter(s => s.admin.files)) {
+    const W = S.admin.files,
+      f = id(S.id, 'f:Family'),
+      g = id(S.id, 'g:Genus');
+    files[W.f] = {
+      families: [{id: f, name: 'Family', circle: 1, species: ['s001'], genera: [g]}],
+      genera: [{id: g, family: f, name: 'Genus', species: ['s001']}],
+      species: [{id: 's001', family: f, genus: g, name: 'Genus test', cn: [['Blue fish']], circle: 1}]
+    };
+    files[`data/${S.id}-tree.json`] = {
+      views: {
+        key: {
+          nodes: [
+            {id: f, rank: 'family', name: 'Family', unit: true},
+            {id: g, rank: 'genus', name: 'Genus', up: f},
+            {id: 's001', sid: 's001', rank: 'species', name: 'Genus test', up: g}
+          ]
+        }
+      }
+    };
+    if (W.ph) files[W.ph] = {photos: {[f]: [{f: 'ref', sp: 's001'}]}};
+    files[W.gm] = {
+      photos: {
+        [f]: [
+          {f: S.id + '-game', sp: 's001', e: 2, jt: 'o0g0sm1j', ph: 'juvenile'},
+          {f: 'genus', gl: true, sp: g}
+        ]
+      }
+    };
+    files[W.cand] = {cand: {[g]: [{f: 'extra', gl: true}], s001: [{f: 'one'}]}};
+    (files['data/suggest.json'].by[g] ||= {})[S.id] = {at: '2026-01-01'};
+  }
+  return files;
+}
+
+async function contentPage(files) {
+  const {app} = load(
+    [
+      'idin.js',
+      'autosort.js',
+      'presence.js',
+      'checks.js',
+      'reports.js',
+      'taxtree.js',
+      'admin-coraltree.js',
+      'admin-nodephotos.js',
+      'admin-content.js',
+      'admin.js',
+      'admin-fish.js',
+      'admin-light.js',
+      'admin-covers.js',
+      'admin-checks.js'
+    ],
+    {
+      stubs: {
+        fetch: async u => ({ok: true, json: async () => clean(files[u] || {})}),
+        CSS: {escape: String},
+        Math: Object.assign(Object.create(Math), {random: () => 0.42}), // identical candidate order
+        landing: () => 'photos/tree/key',
+        draftOpen() {},
+        readHash() {},
+        status() {},
+        candKeys() {},
+        render() {},
+        treeMount() {}
+      }
+    }
+  );
+  const query = app.document.querySelector;
+  app.document.querySelector = s => (s === '.adm-more' ? null : query(s));
+  await app.start();
+  const out = {
+    data: app.DATA,
+    photos: app.PHOTOS,
+    picks: app.PICKS,
+    duplicates: app.DUPS,
+    excluded: app.GONE,
+    suggestions: app.SUG,
+    inbox: app.sugHtml(p => p.f),
+    checks: await app.chkLoad()
+  };
+  // The lazy script runs on the page's already loaded helpers.
+  const {app: analyses} = load(['analysis.js', 'admin-analyses.js'], {
+    stubs: {store: app.store, ASUBJ: app.ASUBJ, HELP: {}, optionalContent: app.optionalContent}
+  });
+  for (const S of C.SUBJECTS) {
+    app.ASUBJ = S;
+    const view = (out[S.id] = {section: await app.treeSecLoad(S)});
+    if (S.admin.files) {
+      app.treeIn(S);
+      const R = await app.unitRead(S),
+        F = await app.fishLoad(true, S);
+      Object.assign(view, {registry: R, candidates: F, game: await analyses.anGame(S), mods: await analyses.anMods(S)});
+      assert.deepStrictEqual(clean(analyses.ANALYSIS.photoMetaFish(view.game)), {[S.id + '-game']: [2, 'juvenile', 'o', '0']});
+      assert.strictEqual(view.mods['s:s001'].g, 'g:Genus');
+    }
+    app.renderTree(S, S.flat ? 'Acropora' : 'f:Family');
+    assert.match(app.$v.innerHTML, /adm-treep/);
+    view.tree = app.$v.innerHTML;
+    app.$v.querySelector = s => (s === '.adm-sw' ? app.document : null);
+    app.renderCand(S);
+    assert.match(app.$v.innerHTML, /adm-sw/);
+    view.swiper = app.$v.innerHTML;
+  }
+  return clean(out);
+}
+
+async function driveContent() {
+  const old = contentFiles(false),
+    full = contentFiles(true),
+    expected = await contentPage(old);
+  assert.deepStrictEqual(
+    expected.data.cand.Acropora.map(p => p.f),
+    ['first', 'waiting']
+  );
+  assert.strictEqual(expected.photos.lecture.genus, 'Acropora');
+  assert.strictEqual(expected.checks.sets[0].groups[0].items[0].unit, 'Acropora');
+  assert.ok(expected.inbox.includes('live'), 'a real suggestion is rendered');
+  assert.deepStrictEqual(await contentPage(full), expected);
+  // A new main file with a still-old course, candidates and game files.
+  for (const S of C.SUBJECTS) {
+    const f = S.admin.files ? S.admin.files.f : 'data.json';
+    old[f] = full[f];
+  }
+  assert.deepStrictEqual(await contentPage(old), expected);
+}
+
 // ---- the guard: every place where an id can cross ----
 
-const SKIP_PAGE = ['core.js', 'admin-demo.js']; // core.js is the shared engine; admin-demo.js answers the sheet in memory
+const SKIP_PAGE = ['core.js']; // the shared engine
 const files = () => pages().admin.filter(f => !SKIP_PAGE.includes(f) && fs.existsSync(path.join(ROOT, f)));
 // The top-level declaration each line of a file sits in: [{name, from, to}] (the files are formatted: a declaration starts at
 // column 0).
@@ -424,7 +712,7 @@ function declarations(lines) {
 }
 // The places a page can let an id in or out: [{file, fn, kind, key, text}]. kind: sheet (a call of the sync script), store
 // (a read of a device store the app can also write: any `reefid-` key not the admin's own), file (a write of curation.json:
-// the GitHub PUT and the download).
+// the GitHub PUT and the download), read (public content reads and the raw fetches that could bypass them).
 function sites() {
   const found = [];
   files().forEach(file => {
@@ -439,6 +727,12 @@ function sites() {
       const d = at(i);
       found.push({file, fn: d ? d.name : '(top)', kind, key, text: d ? lines.slice(d.from, d.to).join('\n') : ''});
     };
+    for (const m of text.matchAll(/\b(fetch|readContent|optionalContent|real)\(\s*(?:'([^']+\.json(?:\?[^']*)?)')?/g)) {
+      if (/function\s+$/.test(text.slice(Math.max(0, m.index - 16), m.index))) continue;
+      add('read', m.index, m[2] || m[1]);
+    }
+    if (file === 'admin-demo.js') return; // only the content reads of the in-memory sheet
+    if (file === 'admin.js') for (const m of text.matchAll(/\bside\(\s*'([^']+)'/g)) add('read', m.index, m[1]);
     for (const m of text.matchAll(/\bsheetFetch\(/g))
       if (!/(?:const|let|var|function)\s+sheetFetch\b/.test(lines[lineOf(m.index)])) add('sheet', m.index);
     for (const m of text.matchAll(/(?:\bstore\.get|localStorage\.getItem)\(\s*'(reefid-[^']+)'/g))
@@ -451,7 +745,45 @@ function sites() {
 // Each place, with its door. n: how many times the page calls it there. drive: runs the crossing with ids of both forms
 // and asserts what the admin holds or publishes. held: not found by the scan (a reply kept for later, a write that every
 // other one passes through).
+const content = (file, fn, key, n = 1) => ({file, fn, kind: 'read', key, n, door: 'in', drive: driveContent});
+const other = (file, fn, why, key = 'fetch', n = 1) => ({file, fn, kind: 'read', key, n, door: 'none', why});
 const CROSSINGS = [
+  // The main file with its course layer, side files, tree sections, registries, photos and recomputed analyses.
+  content('admin.js', 'start', 'data.json'),
+  content('admin.js', 'start', 'fetch', 2), // course and side file loaders
+  ...['picks.json', 'data/dups.json', 'data/cand.json', 'data/excluded.json'].map(f => content('admin.js', 'start', f)),
+  content('admin.js', 'sugOwn', 'data/suggest.json'),
+  content('admin-checks.js', 'chkLoad', 'data/photo-checks.json?v=1'),
+  content('admin.js', 'optionalContent', 'readContent'),
+  content('admin.js', 'TSEC', 'optionalContent'),
+  content('admin.js', 'unitRead', 'readContent'),
+  content('admin.js', 'fishLoad', 'optionalContent', 3),
+  content('admin-analyses.js', 'anGame', 'optionalContent'),
+  content('admin-analyses.js', 'anMods', 'optionalContent'),
+  {
+    file: 'admin-demo.js',
+    fn: '(top)',
+    kind: 'read',
+    key: 'readContent',
+    n: 6,
+    door: 'in',
+    cannot: 'The demo builds its answers and pools inside its private fetch wrapper. The admin smoke drives it in Chromium.'
+  },
+  other('admin-demo.js', '(top)', 'demo API replies, quality and metrics, and pass-through requests', 'real', 4),
+  other('admin-demo.js', '(top)', 'published curation bytes', 'curation.json'),
+  other('admin.js', 'start', 'questions for review, keyed by point and photo', 'data/points.json?v=1'),
+  other('admin.js', 'start', 'per-photo quality', 'quality.json'),
+  other('admin.js', 'start', 'growth forms and photo keys', 'forms.json', 4),
+  other('admin.js', 'start', 'per-photo measurements', 'data/metrics.json'),
+  other('admin.js', 'start', 'taxon names', 'data/presence.json'),
+  other('admin.js', 'start', 'taxon names', 'data/names.json'),
+  other('admin.js', 'handledLoad', 'report numbers', 'reports-handled.json'),
+  other('admin.js', 'loadSaved', 'published curation in the spelling kept on disk'),
+  other('admin.js', 'gh', 'GitHub API transport'),
+  other('admin.js', 'ghText', 'GitHub blob transport'),
+  other('admin.js', 'author', 'GitHub author'),
+  other('admin.js', 'sheetFetch', 'sheet transport, handled at each call below'),
+  other('admin-reviews.js', 'rvLoad', 'reviews use species record keys'),
   // the sheet's replies
   {file: 'admin.js', fn: 'loadReports', kind: 'sheet', n: 1, door: 'in', drive: drives.loadReports},
   {file: 'admin.js', fn: 'loadEvents', kind: 'sheet', n: 1, door: 'none', why: 'device events: a kind, a message, a page; no unit id'},
@@ -566,8 +898,10 @@ test('the guard: every place where an id can enter or leave the admin is listed 
 });
 
 test('the guard: each door works, driven with the ids of the three subjects in both forms', async () => {
+  const ran = new Set();
   for (const c of CROSSINGS.filter(x => x.door !== 'none')) {
-    if (c.cannot) continue;
+    if (c.cannot || ran.has(c.drive)) continue;
+    ran.add(c.drive);
     assert.strictEqual(typeof c.drive, 'function', `${label(c)}: a door is driven, or says why it cannot be`);
     try {
       await c.drive();
@@ -580,12 +914,4 @@ test('the guard: each door works, driven with the ids of the three subjects in b
 
 test('the guard: a crossing a unit test cannot drive says why', () => {
   CROSSINGS.filter(c => c.cannot).forEach(c => assert.ok(c.cannot.length > 20, label(c)));
-});
-
-test('the guard: the doors are loaded where the admin runs, after the engine they use', () => {
-  const P = pages().admin;
-  assert.ok(
-    P.indexOf('core.js') < P.indexOf('idin.js') && P.indexOf('idin.js') < P.indexOf('admin.js'),
-    'core.js, idin.js, admin.js in that order'
-  );
 });

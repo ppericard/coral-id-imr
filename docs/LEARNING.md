@@ -322,8 +322,12 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   estimated parts, served only when the acceptance switches them on; none did on the log of 2026-12-09. Without the
   block, without a wrong alternative offered, or for a name typed, g is as before (1 / k, 0 typed). The rates are
   estimated offline on the players' wrong answers (`tools/studies/ree395/rewrite-pr7/`); no served model carries the
-  block yet, and switching it on is a rules version per subject whose acceptance passes (the corals' did on that log,
-  the fish's not yet).
+  block yet, and switching it on is a rules version per subject whose acceptance passes. Pierre decided the corals' at
+  the next refit, class rates only (2026-12-10, REE-438): `tools/studies/ree395/switchon/served.js` `GUESS_SERVED`
+  serves the class rates and the units' descriptors, no pair of its own, only where that form passes its test. At the
+  refit of 2026-12-11, judged on the players with 100 judged answers, it passes for the corals (+0.0061, 10 players
+  better and 3 worse, p 0.002) and is in their refitted model, switched on (below); the fish's was read and does not
+  pass (p 0.14).
 - **The photo node and its descriptor prior, switched off** (REE-494; the
   [study](reviews/2026-12-11-photo-prior-part.md)): a question also names the photos it shows as one pooled node
   (`core.js` `stateKeys` `photo`: a photo alone itself, a set shown together one node) and, under a model that reads
@@ -336,8 +340,33 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   part passes with its prior (the prior alone 11 players of 12, the part 11 of 12, both 11 of 12; the ease about 0.06
   logit a point beside the tags); the corals' photo part passes without one (14 of 15; their view, quality and crop
   predict nothing, and they have no judged ease yet); the sea slugs cannot tell. No served model carries the level:
-  switching it on is a refit of the levels with it in, the state's replay and a rules version per subject.
-- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`) go with the device that played in a merge of two
+  the refit of 2026-12-11 carries it, switched on (next). A replay under a model that reads descriptors takes its
+  photo records from the subject's game file too (`core.js` `statePmFiles`, `statePhotoMapFor`; `Code.gs`
+  `statePm_`), so the sheet reads what the game's own question reads; under any other model a replay reads the files
+  it read before.
+- **The refit of 2026-12-11, switched on** (REE-478; the
+  [decision](decisions/2026-12-11-engine-refit.md), the [note](reviews/2026-12-11-engine-refit.md),
+  `tools/studies/ree395/refit/`). The models of every subject estimated again on the whole log by player, with the
+  recipe Pierre decided: one pair of process noises for every subject, estimated with each answer weighing the same
+  (the level's 0.000125 an answer, where the corals served 0.000347 and the fish 0.00158: the band's floor goes from
+  ±70 to ±60 and from ±122 to ±65 points); the corals' photo memory kept (spread 0.643); a part per photo for the
+  corals and the fish, with the fish's descriptor prior; the corals' computed guess. Each part passed its test on
+  players left out, judged on those with 100 judged answers. The sheet holds these models in a second table
+  (`Code.gs` `STATE_REFIT_`, `tools/sync/src/staterefit.gs`, built from `tools/studies/ree395/refit/state.json`)
+  beside `STATE_MODEL_`. **One constant switches it on**, `core.js` `STATE_REFIT`, true since 2026-12-11 (Pierre,
+  21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien»): each subject's rules end with a
+  version that names its refitted model (`STATE_REFIT_RVS`: `RVS` 21, `FISH_RVS` 14, `SEASLUG_RVS` 10), and the sheet
+  serves and replays with the model each subject's rules name (`stateServing`, `Code.gs` `stmNow_`). Every player is
+  replayed from the first answer of their log, silently (`tests/staterefit.test.js`). Going back is a further
+  version that names the models of before, never a version taken away. The first-launch priors are read from the
+  model being built (`tools/studies/ree395/switchon/served.js` `prOf`): each answer starts at that model's own
+  pooled mean. **The readers' scale of a refitted model is defined from the model, the same way for every subject**
+  (Pierre, 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»; the note's
+  section 17.1): a level is the log-odds of a right answer, luck aside, on the subject's median photo in the
+  standard question (one photo, four plausible names). The typical level a model serves is its pooled mean minus
+  that photo's difficulty, over k (`served.js` `typicalOf`, `refit.js` `photoRef`, `state.json` `scale`): corals
+  0.8375, fish 1.2767, sea slugs 1.1654. No player's level enters it.
+- **The record's parts** (`st`, the global level's `sm`, `sc`, `sv`, `tp`, `zh`, `lr`) go with the device that played in a merge of two
   devices, with the account that answered more in a merge of two accounts (`sm`: the union of the observations met),
   are the log's when a replay is adopted (rule D9), and travel with their record in a lighter save: `sm` by the
   observations that changed or went, rebuilt by a script that knows how (`core.js` `DZ_SM_SHEET`), else whole
@@ -371,12 +400,27 @@ hold that model scores with the Elo and adopts no replay made under the state (`
   memories. They are kept in the global level's record (`sm`), so a memory follows its photo whatever unit asks it. It
   says nothing of a specimen never seen: it is in the chance of a right answer, never in the ability. It replaces, in
   the state, today's four memory offsets by history (`core.js` `MEM`).
+- **The learning rate, inert** (REE-474; the [design](reviews/2026-12-14-learning-term-design.md), section 2): one more
+  part on the player's side, how much this player gains on a unit by answering it, times the log of 1 + their earlier
+  answers on the unit asked. A model with one gives its mean and its spread between players (`M.p.rate`); the player's
+  own starts there, takes its share of the same surprise as every part, has no noise, and is kept in the global level's
+  record (`lr`). It is knowledge of the unit, so it is in the unit's ability (`stateTh`); the level shown does not read
+  it yet (the design's section 2.3, a later PR). At a spread of 0 it is one pooled rate, never moved. Under such a
+  model the state's parts are kept to 8 decimals (`r8`), 4 under any other: at 4 the last small steps of a variance
+  are lost, which alone would hold a margin near ±50 points with no drift. **No served model carries a rate**, so no
+  score, level or replay reads it (`tests/staterate.test.js`: the replay of the engine of before, byte for byte). It is
+  there for REE-474's test on the real log; serving it would be a refit and a rules version (rule D5).
 - **The model is data** (`stateParts` `M`): the root's pooled mean, the two player spreads, the pooled levels switched
   on with their nodes, the two process noises, the photo memory's spread and rate when it has one, and the practice
   curve when the fit has one. Every number is estimated from the pooled answers by the offline fits
   (`tools/studies/ree395/rewrite-pr5/params.json`, `tools/studies/ree395/rewrite-pr6/state.json`,
   `tools/studies/ree395/photo-memory/state.json`, `tools/studies/ree395/switchon/priors.json`); the sheet serves them
-  (above).
+  (above). **A refit** estimates them again and is a rules version per subject naming its model (rule D5). That of
+  2026-12-11 ([decision](decisions/2026-12-11-engine-refit.md)) read every row from the first, each answer linked to its
+  player (`tools/sheetdata/`). It estimated the two noises and the memory with each player weighing the same
+  (`tools/studies/ree395/rewrite-pr6/replay.js` `--weigh players`). The fish's root noise went from 0.00158 to 0.000148 per answer. The
+  corals' result, a noise of 0.004 that two players carry and no memory, waits on Pierre (the note's section 6). The time
+  block and the readers' scale were kept as fitted on rows 4268 to 11748.
 - **What it leaves aside, on purpose**: a smaller fault's size weighs no state step (a step size set by hand; it still
   weighs the bar). Parts keep no covariance between them.
 
@@ -902,7 +946,8 @@ rule until the engine is rewritten (Pierre, 2026-12-07 20:41).
   over seeds 1-8: the sea slugs' 0.053 on seed 7); the baseline serves some under the band and the
   Again 0.02 to 0.11 under the aim (seeds 1-8). After a miss, the offer served sits nearer the aim than the first offer of
   the same question, which the baseline would have served. The test plays frozen data only (`tests/fixtures/bracket/`,
-  written by `tools/bracket_fixture.js`), so no Publish and no refill of the candidate photos moves its one seed. The
+  written by `tools/bracket_fixture.js`, its files respelt in the id scheme on 2026-12-11 and checked one to one against
+  what they were by `tests/bracketfixture.test.js`), so no Publish and no refill of the candidate photos moves its one seed. The
   simulated player is the model's own: this says what follows from the rule, not what players learn. Regression: the unit
   tests, the draw and fish smokes and the answer cost. `SEL_V` 5 (regression, one seed, the state scoring every answer):
   every question is planned and served, the chance the bracket picks on is the scorer's `e` to 1e-9 (reading
@@ -1002,8 +1047,10 @@ computed on these offers.
   Beside `o` the record logs the marks of those inputs (`model.js` `offerMarks`): `pl` the units in play, `ps` the pooled
   statistics held, `mt` the effective sets of the units met and ready, `md` the served model, `fl` the first-launch
   answer, `im` the IMR answer (docs/spec/answer.md "Context"), about 55 characters an answer; each such input moves its
-  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from a record and the inputs kept by its marks is
-  REE-462, cut from #1875 under rule W27 (rebuild in the app's own code; a comeback's recall has no mark yet). The model,
+  own mark (`tests/offers.test.js`). The tool that rebuilds the offers from the log is
+  `tools/studies/ree395/offerreplay.js` (REE-462; [its note](reviews/2026-12-11-offer-replay.md)): the app of a deploy
+  started as its page starts, by the shared loader, on the device's storage rebuilt from the log, the marks picking the
+  units in play and met; a comeback's recall has no mark yet, and the pooled statistics are not kept. The model,
   the first-launch and IMR answers, the content and the code are then named by the log; the units met and ready stay on
   the phone, and the units in play and the pooled statistics have no version: their marks say which was read, and a
   rebuild of real rows needs them kept (the decision's open points).
@@ -1402,6 +1449,11 @@ look-alikes first (`model.js` `distractors` with every trap); each photo drawn a
 tiles, answered only once the four are in (`quiz.js` `qGate`). Scored as a quiz answer with 4 choices: the photo of
 another unit tapped is a miss on the unit asked and a mix-up of the pair, never that unit given (REE-26 point 11 a;
 "The genus wrongly given in the Elo"); logged `|f` with the photo tapped (`pa`). A subject or player with no tile draws exactly as without it.
+The prompt names one fish, so a family says its singular: "Find the Puffer", never "Find the Puffers" (the key's labels are
+plurals; `fish.json` families `sing`, REE-490, Pierre, 2026-12-11 14:36: «Find the *Puffer* ?»); a label that names two groups
+has none and the prompt is worded around it ("Find one of the Tunas & Mackerels"). `quiz.js` `findAsk` says it for the
+planner and the kept question, `app.js` `unameOne` / `unameArt` (`core.js` `unitSay`) for every unit of every subject; the
+verdict reads "it's a Puffer" the same way.
 It is a format of its own, `find` (`core.js` `fmtOf`, `analysis.js` `FORMATS`): its photo is aimed with the `find`
 offset and the answer scored with it, and the sheet fits that offset on Find the X answers alone, never in `k4`. Today
 it counts 0 wherever it is played, as every format offset does for a subject the sheet does not rate (`model.js`
@@ -1811,8 +1863,9 @@ so the trap arrives with its explanation. Why and who decided: the
   cleared at sign-out (rule D7).
 - **The out-of-region warning** (`fish.json` species `region`: why and its sources; `tools/fish_lookalikes.json`
   `regional`): a photo of a species whose look varies by region, taken outside the Philippines (`loc` `world`), never
-  shows on the card; the card takes the form met here first (near Dauin, then the Philippines, the larger views first),
-  or waits. Every card photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
+  shows on the card; the card takes the form met here first (near Dauin, then the Philippines), or waits, and shows the
+  two photos that compare best (`core.js` `comparePair`, rule P8), each enlarging on a tap in the one viewer. Every card
+  photo shows one subject and no watermark (the judged flag `w`). The photo stays in play.
 - **The pair drilled** (FISH_PATH.md "Look-alikes at any rank", view 2; the build's choices:
   [decision](decisions/2026-11-19-mimicry-pairs-drilled.md)), per photo, never a declared pair of the two whole units
   (no `look`, no confusion prior, no opening group); a mix-up there counts in the player's own record of the two units,
@@ -2872,7 +2925,13 @@ player's π (each genus's and species' μ on a stream of its own, keyed by its i
 plays the same photos and the same other units, so the arms stay paired; each photo file's ε, judged ease and time
 intensity likewise, keyed by its file id, since 2026-11-27, REE-281: a refill of the candidate photos moves no other
 photo's draw, where one stream over the sorted files moved them all); the same seed gives the same world, so two
-versions of the app compare on it. `model.js` runs whole in a Node vm, with
+versions of the app compare on it. Since 2026-12-11 (REE-256, Pierre: the new ids everywhere, the tools that read the old
+ones included) the tool reads each data file as the app reads it (`core.js` `idsOfFile`), so its units are the ids of the
+scheme (`fish:genus:Chromis`, `coral:genus:Acropora`) and the stream of a genus or a species is keyed by that id: **the
+world was drawn again once**, each fish genus's and species' μ another draw of the same distribution (1,558 of them),
+where the families', the corals', each photo's ε and judged ease and the player's π are the same as before. A run made
+before that day does not pair with one made after it on the fish's genera and species. `tests/bracket.test.js` plays
+families and corals only, and prints the same runs as before the change. `model.js` runs whole in a Node vm, with
 the app's globals it reads written around it (the units, the photos, `pool`, the circles' gates, the scientific
 genera's set, an in-memory store), and `core.js` `scoreAnswer` scores each answer as the game does (the Elo, the
 domain-score bar, the global level, rule L2), so the aim, the start's lean, `photoSet` (Gaussian choice, `RARE`, the

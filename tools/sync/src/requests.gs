@@ -93,14 +93,17 @@ function doGet_(e){
   // pairs and offsets in that form (see formOut_); without it, the form the sheet keeps.
   // (counted as old or new, idformSeen_, when the request carries units: not the board, the achievements or the admin's answers)
   const form = e.parameter.stats || e.parameter.stm || e.parameter.name ? idformSeen_(e.parameter) : CORE_.idForm(e.parameter.idform);
+  // The gate (events.gs UPDATE_): the statistics, the models and a load asked by an old shell are refused; it updates.
+  if ((e.parameter.stats || e.parameter.stm || e.parameter.name) && idfOld_(e.parameter, form)) return json_(gateNo_(e.parameter, e.parameter.stats ? 'photo stats' : e.parameter.stm ? 'state models' : 'load', 'idform'));
   if (e.parameter.stats) { TIM_.op = 'stats'; const sid = statsSid_(e.parameter.s), st = statsServed_(sid) || stats_(true, sid), vs = selfVersionsGet_();
     const out = {ok: st.ok, s: sid, photos: st.photos, conf: st.conf, mem: st.mem, memn: st.memn, gd: st.gd, fmt: st.fmt};
     if (vs && typeof vs.n === 'number' && vs.n >= SELF_VERSIONS.WARN) out.vers = vs.n;
     return json_(CORE_.idStats(out, id => CORE_.idAsk(form)(id, sid))); }
-  // ?stm=1: the player state's model of every subject (STATE_MODEL_; core.js STATE_SHEET), its unit ids in the form the
+  // ?stm=1: the player state's model of every subject (stmNow_: STATE_MODEL_, a refitted model once a subject's rules
+  // name it; core.js STATE_SHEET), its unit ids in the form the
   // app holds (idform, as every reply). An app asks it only while a subject's rules switch the state on (sync.js loadStm),
   // and so does the admin; no other reply changes.
-  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(STATE_MODEL_, CORE_.idAsk(form))});
+  if (e.parameter.stm) return json_({ok: true, stm: CORE_.stateModelsAsk(stmNow_(), CORE_.idAsk(form))});
   if (e.parameter.answers) return json_({ok: false, error: 'token'});
   if (e.parameter.board) return json_(board_(e.parameter.s));
   if (e.parameter.achs) return json_(achs_());
@@ -149,7 +152,9 @@ function loadPost_(p){
   Object.keys(p).forEach(k => { if (k !== 'ld' && k !== 'gname' && k !== 'gpin' && /^(string|number|boolean)$/.test(typeof p[k])) par[k] = String(p[k]); });
   par.name = typeof p.gname === 'string' ? p.gname : '';
   par.pin = typeof p.gpin === 'string' || typeof p.gpin === 'number' ? String(p.gpin) : '';
-  return loadReq_(par, idformSeen_(p));  // a list or a comma string, as a save's body (doPost_)
+  const form = idformSeen_(p);  // a list or a comma string, as a save's body (doPost_)
+  if (idfOld_(p, form)) return json_(gateNo_(p, 'load', 'idform'));  // the gate (events.gs UPDATE_)
+  return loadReq_(par, form);
 }
 // The load of a player's saved copy (row: their RAs row, the code checked), as GET ?name=&pin= answers it, and as a
 // light save answers 'stale' (doPost_). q: pt, rv (undefined: no replay asked), rvs, have (the revision of the copy the
@@ -245,19 +250,26 @@ function doPost_(e){
   if (p.readStats || p.readAnswers || p.readLive) {  // admin: per-player numbers, see doGet; readLive (live_)
     const who = gate_(p.token, 'players', p.readLive ? 'readLive' : p.readStats ? 'readStats' : 'readAnswers');  // roles (gate_)
     if (!who) return json_({ok: false, error: 'token'});
-    if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = 'admin answers';  // timed (timEnd_)
+    if (p.readAnswers && !p.readLive && !p.readStats) TIM_.op = p.short && !p.devs ? 'admin answers short' : 'admin answers';  // timed (timEnd_); the short form (answers_) apart, so its time reads on its own
     else if (p.readStats && !p.readLive) TIM_.op = 'admin stats';  // the photo ratings, timed (timEnd_)
     // readStats from the snapshot (statsAdmin_), else the whole log; s: the subject (statsSid_: the corals without it)
-    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs}));
+    return json_(p.readLive ? live_() : p.readStats ? statsAdmin_(p.s) || stats_(true, p.s) : answers_({name: p.aname, pin: p.apin, who: who, lean: p.lean, devs: p.devs, short: p.short}));
   }
   if (p.roles || p.roleGrant || p.roleRevoke || p.roleMake || p.roleEdit || p.roleDrop || p.assign || p.unassign) return json_(roles_(p));  // the admin list, roles and assignments (roles_, roleDo_)
   if (p.users || p.userData || p.userDelete || p.userMerge || p.anonDelete || p.userBoard || p.userArchive || p.userGroup || p.userStart || p.statsExclude || p.groupMake || p.groupEdit || p.groupDrop || p.mergePlan) return json_(users_(p));  // admin user management (see users_)
   let {name, pin} = clean_(p);
   if (!name || !/^\d{4}$/.test(pin)) return json_({ok: false, error: 'input'});
   // idform: the subjects whose unit ids the app holds in the new form (core.js idForm), told in the request's body as in
-  // a GET's query. Every unit id the request carries is brought to the form the sheet keeps, whoever sent it; the reply is
-  // given in the asker's form (formOut_).
+  // a GET's query. A request that passes the gate below carries every unit in the scheme, the form the sheet keeps; the
+  // reply is given in the asker's form (formOut_).
   const form = idformSeen_(p);
+  // The gate (events.gs UPDATE_), before the lock and before anything is counted, logged or written: an old shell; then an
+  // answer or the summary spelt as before the scheme (the saved copy is checked once a light save's delta has rebuilt it,
+  // below). The device keeps its answers queued.
+  if (idfOld_(p, form)) return json_(gateNo_(p, 'save', 'idform'));
+  const app = idfApp_(p), sum0 = p.summary && typeof p.summary === 'object' ? p.summary : {};
+  if (app && Array.isArray(p.answers) && p.answers.some(idAnswerOld_)) return json_(gateNo_(p, 'save', 'answers'));
+  if (app && CORE_.idSummary(sum0, (id, sid) => CORE_.idKept(id, sid || sumSubj_())) !== sum0) return json_(gateNo_(p, 'save', 'summary'));
   const lock = lock_();
   let out, held = true;
   try {
@@ -320,6 +332,9 @@ function doPost_(e){
       if (!ld) return json_({ok: false, error: 'delta', rev: rev});
       p.data = ld;
     }
+    // The saved copy spelt as before the scheme anywhere (core.js idCopy: each subject's progress, cards, custom list and
+    // surprise cards): the gate refuses the save whole, nothing written (events.gs UPDATE_).
+    if (app && CORE_.idCopy(p.data, CORE_.idKept) !== p.data) return json_(gateNo_(p, 'save', 'saved copy'));
     // The saved copy's units in the form the sheet keeps (core.js idCopy: each subject's progress, cards and custom list).
     p.data = CORE_.idCopy(p.data, CORE_.idKept);
     // Caps: at most 40 new accounts and 3000 answers per name every 6 hours; over that, nothing is written and the

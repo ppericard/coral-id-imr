@@ -413,6 +413,7 @@ test("the record keeps the bracket's keys, in order, and the sheet keeps them wh
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ]

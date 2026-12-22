@@ -29,7 +29,9 @@ CHECK = (200, 500, 1000, 1500, 2000)  # the answers a curve is read at, and the 
 NOISE_GRID = (0.0, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2, 3e-2)  # per answer: root, unit
 BLOCK = 200  # R5's block of answers
 MIN_SHOWN = 6  # R4a: a photo asked this many times with a scoring record
-FAMILIES = (('growth', ('prac', 'grow_u', 'grow_s')), ('noise', ('noise',)), ('served', ('served',)))
+FAMILIES = (('growth', ('prac', 'grow_u', 'grow_s')), ('noise', ('noise',)), ('noise_p', ('noise_p',)), ('served', ('served',)))
+NOISES = {'noise': 'answer', 'noise_p': 'player'}  # the noise parts and how each search weighs the others (the note's 1.11)
+WINDOWS = {'start': 200, 'early': (201, 300), 'late': 100}  # the note's 1.11: answers 201-300 against the last 100
 log1p = math.log1p
 
 # A part: (its pooled slopes' names, their values on a row, the player-side factors it adds). 'noise' changes the
@@ -44,6 +46,7 @@ PARTS = {
     'grow_s': (('g_s',), lambda r: (log1p(r.get('np', 0)),), ('slope:np',)),
     'served': (('sv_d',), lambda r: (r.get('d') or 0.0,), ()),
     'noise': ((), lambda r: (), ()),
+    'noise_p': ((), lambda r: (), ()),
 }
 
 
@@ -63,8 +66,13 @@ def join(parts):
 
 
 def fitted(v):
-    """The model a variant is fitted as: itself without 'noise'."""
-    return join([x for x in parts_of(v) if x != 'noise'])
+    """The model a variant is fitted as: itself without its noise part."""
+    return join([x for x in parts_of(v) if x not in NOISES])
+
+
+def noise_of(v):
+    """How a variant's noise is searched ('answer' or 'player'), or None without a noise part."""
+    return next((NOISES[x] for x in parts_of(v) if x in NOISES), None)
 
 
 def set_variant(L, v):
@@ -122,10 +130,12 @@ class Run:
         set_variant(self.L, fitted(v))
         return self.L.predict(mine, M, M['facs'], side)
 
-    def noise(self, v, out):
+    def noise(self, v, out, weigh='answer'):
         """The two process noises that predict the other players' next answers best under the fold's model (the pooled
-        side held: their answers are in it), by coordinate search on NOISE_GRID from (0.001, 0.001), twice."""
-        k = (fitted(v), out)
+        side held: their answers are in it), by coordinate search on NOISE_GRID from (0.001, 0.001), twice. weigh:
+        'answer', the mean over the others' answers (the declared search); 'player', the mean over the others of each
+        one's mean (each player weighing the same, the note's 1.11)."""
+        k = (fitted(v), out, weigh)
         if k in self.q:
             return self.q[k]
         M = self.model(v, out)
@@ -135,8 +145,8 @@ class Run:
             s = n = 0
             for p in others:
                 P = self.filt(v, M, self.by[p], {'q': q})
-                s += sum(self.L.logloss(x, r['y']) for x, r in zip(P, self.by[p]))
-                n += len(P)
+                lp = sum(self.L.logloss(x, r['y']) for x, r in zip(P, self.by[p]))
+                s, n = (s + lp, n + len(P)) if weigh == 'answer' else (s + lp / max(1, len(P)), n + 1)
             return s / max(1, n)
 
         q = [1e-3, 1e-3]
@@ -159,7 +169,7 @@ class Run:
         if v not in self.ho:
             out = {}
             for t in self.test:
-                side = {'q': self.noise(v, t)} if 'noise' in parts_of(v) else None
+                side = {'q': self.noise(v, t, noise_of(v))} if noise_of(v) else None
                 out[t] = self.filt(v, self.model(v, t), self.by[t], side)
             self.ho[v] = out
         return self.ho[v]
@@ -194,8 +204,8 @@ class Run:
             'worse': sum(1 for x in gains if x < 0),
             'logloss': [mean([self.loss(base, t) for t in self.test]), mean([self.loss(with_, t) for t in self.test])],
         })
-        if name == 'noise':
-            res['noise_folds'] = sorted(self.noise(with_, t) for t in self.test)
+        if name in NOISES:
+            res['noise_folds'] = sorted(self.noise(with_, t, NOISES[name]) for t in self.test)
         return res
 
 
@@ -287,17 +297,39 @@ def points(pts):
     return [{'at': k, **{f: round(PTS * x) for f, x in pts[k].items()}} for k in sorted(pts)]
 
 
+def window_marks(n):
+    """The answers of the early and the late window of a player with n answers (the note's 1.11): answers 201 to 300,
+    and the last 100. None early when n is under 400 (the windows would meet)."""
+    a, b = WINDOWS['early']
+    early = list(range(a, b + 1)) if n >= b + WINDOWS['late'] else []
+    return early, list(range(n - WINDOWS['late'] + 1, n + 1))
+
+
+def windows(C, early, late):
+    """The windows' means of a curve's fields, in points, and the rise from the early window to the late one."""
+    if not early:
+        return None
+    m = lambda ks, f: PTS * mean([C[k][f] for k in ks])
+    out = {w: {f: round(m(ks, f)) for f in ('root', 'level', 'half_root', 'half')} for w, ks in (('early', early), ('late', late))}
+    out['rise_root'] = out['late']['root'] - out['early']['root']
+    out['rise_level'] = out['late']['level'] - out['early']['level']
+    return out
+
+
 def r2(R, variants):
     """Per long player and variant, the curve in points, and its rise from answer 200 to the last."""
     out = []
     for t in R.long:
         o = {'answers': len(R.by[t]), 'first_ability': R.by[t][0].get('ab'), 'curves': {}}
         for v in variants:
-            side = {'q': R.noise(v, t)} if 'noise' in parts_of(v) else None
-            P = points(curve(R, v, t, side))
+            side = {'q': R.noise(v, t, noise_of(v))} if noise_of(v) else None
+            n = len(R.by[t])
+            early, late = window_marks(n)
+            C = curve(R, v, t, side, [k for k in CHECK if k < n] + [n] + early + late)
+            P = points({k: C[k] for k in C if k in CHECK or k == n})
             a = next((x for x in P if x['at'] == 200), P[0])
             o['curves'][v] = {'points': P, 'rise_root': P[-1]['root'] - a['root'], 'rise_level': P[-1]['level'] - a['level'], 'half_last': P[-1]['half'],
-                              'half_root_last': P[-1]['half_root']}
+                              'half_root_last': P[-1]['half_root'], 'windows': windows(C, early, late)}
         out.append(o)
     return out
 
@@ -456,7 +488,7 @@ def run_subject(L, s, rows, levels, clock, log):
     growth = out['gate']['growth']
     best = max(growth['parts'], key=lambda t: (t.get('test') or {}).get('gain', -1))['id']
     out['best_growth'] = best
-    variants = ['base', 'noise'] + [t['id'] for t in growth['parts']]
+    variants = ['base', 'noise', 'noise_p'] + [t['id'] for t in growth['parts']]
     # Exploratory, added after the first run (the note's section 2.2): when the served part passes and no growth part
     # does, the growth family again on top of it, to see whether learning shows once the difficulty served is read.
     if out['gate']['served']['on']:

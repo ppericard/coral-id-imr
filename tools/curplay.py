@@ -98,11 +98,13 @@ def read(root, cur):
     fish-game.json holds. The files it needs missing (a test's made-up repository): cur as it is."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fish_game
+    import unitids
 
     def get(name):
+        # read in the scheme, whichever spelling the file holds (REE-256: the deploy runs this on the candidates and the
+        # curation while they are respelt one by one, and the players' copy always holds the scheme)
         try:
-            with open(os.path.join(root, name), encoding='utf-8') as fh:
-                return json.load(fh)
+            return unitids.load(name, root=os.path.abspath(root))
         except FileNotFoundError:
             return None
     S, cand = get('data/suggest.json'), get('data/fish-cand.json')
@@ -117,8 +119,8 @@ def main(argv):
     if len(pos) > 1 or (pos and not os.path.isdir(pos[0])):
         cliargs.usage_error(__doc__, f'Not a directory: {pos[-1]!r}' if pos else None)
     root = pos[0] if pos else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
-    with open(os.path.join(root, 'curation.json'), encoding='utf-8') as fh:
-        cur = json.load(fh)
+    import unitids
+    cur = unitids.load('curation.json', root=os.path.abspath(root))  # in the scheme, whichever spelling the file holds; curation.json is only read (rule A1)
     s = slim(read(root, cur))
     text = json.dumps(s, ensure_ascii=False, separators=(',', ':'))
     tmp = os.path.join(root, 'curation-play.json.tmp')

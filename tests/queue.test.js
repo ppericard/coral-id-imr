@@ -488,7 +488,7 @@ test('the assignver commit names no session', () => {
   assert.match(t, /QUEUE_TRAILERS/);
 });
 
-// ---- Codex's security review on the head (REE-232) ----
+// ---- Codex's review on the head ----
 // Codex's summary comment, as the API returns it: two hidden markers with the review's state as JSON.
 const SHA = '33f0556dbc1a3bb0125730d2c02b3c6fa4925c10',
   OTHER = '00956cfd4f53c53d42120597ec84ea5962a4a6b2',
@@ -511,126 +511,15 @@ const summary = (sha, status, {state = status, stateSha = sha, unresolved = null
   if (escape) s = s.replace(/\{/g, '&#123;').replace(/\}/g, '&#125;');
   return s;
 };
-const secreview = (comments, sha = SHA, raw = null) =>
-  tmp(d => {
-    const f = path.join(d, 'issue.json');
-    fs.writeFileSync(f, raw !== null ? raw : comments.map(p => JSON.stringify(p)).join('\n')); // gh --paginate pages
-    const r = spawnSync('python3', ['-I', path.join(DIR, 'secreview.py'), sha, f], {encoding: 'utf8'});
-    assert.strictEqual(r.status, 0, r.stderr);
-    return r.stdout.trim();
-  });
 const c = (body, user = CODEX, at = '2026-11-22T09:10:29Z') => ({user, body, updated_at: at, created_at: at});
 const receipt = c(`Codex Review: Didn't find any major issues.\n\n**Reviewed commit:** \`${SHA.slice(0, 10)}\``);
 
-test('secreview: only a completed security review of the exact full head is "completed" (REE-232)', () => {
-  assert.strictEqual(secreview([[receipt, c(summary(SHA, 'completed'))]]), `completed ${SHA}`);
-  // the markers escaped as HTML entities read the same
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed', {escape: true}))]]), `completed ${SHA}`);
-  // on a second page, and the latest state wins when the summary was written twice
-  assert.strictEqual(
-    secreview([[c(summary(SHA, 'running'), CODEX, '2026-11-22T09:07:46Z')], [c(summary(SHA, 'completed'), CODEX, '2026-11-22T09:10:29Z')]]),
-    `completed ${SHA}`
-  );
-});
-
-test('secreview: running, absent, another commit, failed or with findings is not ready (REE-232)', () => {
-  assert.strictEqual(secreview([[receipt, c(summary(SHA, 'running'))]]), `running ${SHA}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'queued'))]]), `running ${SHA}`);
-  // the code review's clean receipt alone says nothing about the security review
-  assert.strictEqual(secreview([[receipt]]), `absent ${SHA}`);
-  assert.strictEqual(secreview([[]]), `absent ${SHA}`);
-  // a completed review of an older head is not this head's
-  assert.strictEqual(secreview([[c(summary(OTHER, 'completed'))]]), `stale ${SHA}`);
-  // a short SHA prefix is never enough, either way
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed'))]], SHA.slice(0, 10)), `? ${SHA.slice(0, 10)}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'failed'))]]), `failed:failed ${SHA}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'cancelled'))]]), `failed:cancelled ${SHA}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed', {unresolved: true}))]]), `findings ${SHA}`);
-});
-
-test('secreview: "completed" needs both markers, well formed (REE-232, Codex review of #1466)', () => {
-  const lines = s => s.split('\n');
-  const only = (s, name) =>
-    lines(s)
-      .filter(l => !l.includes(name))
-      .join('\n');
-  // the security marker alone says completed: the unresolved findings and the agreement cannot be checked
-  assert.strictEqual(secreview([[c(only(summary(SHA, 'completed'), 'codex-review-state:v1'))]]), `? ${SHA}`);
-  assert.strictEqual(secreview([[c(only(summary(SHA, 'completed'), 'codex-security-review:v1'))]]), `? ${SHA}`);
-  // one marker alone may still say a review is under way
-  assert.strictEqual(secreview([[c(only(summary(SHA, 'running'), 'codex-review-state:v1'))]]), `running ${SHA}`);
-  // a state marker that is named but malformed (no JSON object) is never skipped
-  const broken = summary(SHA, 'completed').replace(
-    /<!-- codex-review-state:v1 \{.*\} -->/,
-    '<!-- codex-review-state:v1 {"security_review": -->'
-  );
-  assert.strictEqual(secreview([[c(broken)]]), `? ${SHA}`);
-  // #1466 itself: a code review under way and no security review at all (its state all null, no security marker)
-  const codeOnly = `<!-- codex-pull-request-review-summary -->\n<!-- codex-review-state:v1 ${JSON.stringify({
-    code_review: {commit_sha: SHA, has_any_findings: null, has_unresolved_findings: null, status: 'running'},
-    security_review: {commit_sha: null, has_any_findings: null, has_unresolved_findings: null, status: null}
-  })} -->\n| 📝 **Code Review** | 🔄 **Running** |`;
-  assert.strictEqual(secreview([[c(codeOnly)]]), `absent ${SHA}`);
-});
-
-test("secreview: markers that are not the Codex bot's, or that cannot be read, never pass (REE-232)", () => {
-  // a person, or another bot, quoting a completed summary
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed'), {login: 'someone', type: 'User'})]]), `absent ${SHA}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed'), {login: 'chatgpt-codex-connector[bot]', type: 'User'})]]), `absent ${SHA}`);
-  // the two markers disagree on the status or on the commit
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed', {state: 'running'}))]]), `? ${SHA}`);
-  assert.strictEqual(secreview([[c(summary(SHA, 'completed', {stateSha: OTHER}))]]), `? ${SHA}`);
-  // a marker whose JSON does not parse, or a file that does not
-  assert.strictEqual(
-    secreview([[c(summary(SHA, 'completed').replace('"status":"completed","pull', '"status":completed,"pull'))]]),
-    `? ${SHA}`
-  );
-  assert.strictEqual(secreview(null, SHA, '[{"user": '), `? ${SHA}`);
-  // a missing file
-  const r = spawnSync('python3', ['-I', path.join(DIR, 'secreview.py'), SHA, path.join(os.tmpdir(), 'no-such-queue-file.json')], {
-    encoding: 'utf8'
-  });
-  assert.strictEqual(r.stdout.trim(), `? ${SHA}`);
-});
-
-test('nightq trains only on a completed security review read for the very head it trains (REE-232)', () => {
-  const t = read('nightq.sh');
-  const gate = t.indexOf('case "$sec" in "completed "*) ;; *) log "#$n: SKIPPED (Codex security review not completed on the head');
-  assert.ok(gate > 0, 'the gate');
-  assert.ok(gate < t.indexOf('python3 tools/train.py'));
-  // the wait loop does not stop on a security review still running, absent or unreadable
-  assert.match(t, /case "\$\{sec%% \*\}" in completed\|findings\|failed:\*\) secdone=1;; \*\) secdone=0;; esac/);
-  assert.match(t, /\[ "\$codex" != "summary" \] && \[ \$secdone = 1 \]; then break; fi/);
-  // the full head SHA, not the line's short one
-  assert.match(t, /if \[ "\$cur" != "\$secsha" \]; then log "#\$n: SKIPPED \(the security review read is not for head/);
-  assert.ok(t.indexOf('"$cur" != "$secsha"') < t.indexOf('python3 tools/train.py'));
-  // Codex reviews security by itself only when a PR opens or a draft is marked ready ("@codex security review" started a
-  // code review on #1466): a later head with none is turned to draft and back to ready, once per head
-  assert.match(
-    t,
-    /case "\$\{sec%% \*\}" in stale\|absent\)\n\s*if \[ "\$pend" = "0" \] && \[ "\$asked" != "\$\{sec#\* \}" \]; then[\s\S]*?if ask_security "\$n"; then\n\s*asked=\$tries_sha/
-  );
-  // REE-299: a head is "asked" only after the call succeeded, never before
-  assert.ok(t.indexOf('if ask_security "$n"; then') < t.indexOf('asked=$tries_sha'));
-  assert.doesNotMatch(t, /asked=\$\{sec#\* \}\n\s*ask_security/);
-  assert.ok(t.indexOf('asked=""') < t.indexOf('while [ $i -lt 60 ]'), 'reset for each PR');
-  assert.doesNotMatch(t, /codex-security\.md|comments -[fF] body="?@codex security review/);
-  // a draft is never marked ready by the queue: drafts are skipped before anything else
-  assert.match(
-    t,
-    /if \[ "\$\(gh api \$R\/pulls\/\$n --jq \.draft\)" != "false" \]; then log "#\$n: draft \(or unreadable\), skipped"; continue; fi/
-  );
-  assert.ok(t.indexOf('--jq .draft)" != "false"') < t.indexOf('bash "$Q/wait_ready.sh"'));
-  // prstate gives the field, "?" when the comments could not be read
-  const p = read('prstate.sh');
-  assert.match(p, /\| security@head: \$\{sec:-\? \$sha\} \|/);
-  assert.match(p, /sec="\? \$sha"\n\s*if \[ \$iok = 1 \]; then sec=\$\(python3 -I "\$Q\/secreview\.py" "\$sha" "\$d\/issue\.json"/);
-});
-
 // Exercise the queue at the boundary between prstate's review gates and the train. No GitHub or repository writes.
+// The nightq fixture can run all 60 polls. Even with sleep stubbed, its child processes can
+// take over 15 seconds on the shared machine. This limit only detects a hung test.
+const NIGHTQ_TEST_TIMEOUT = 45000;
 const runNightq = ({
   code = "Didn't find any major issues.",
-  security = 'completed ' + SHA,
   head = SHA,
   conflict = false,
   trainOut = '',
@@ -670,7 +559,7 @@ const runNightq = ({
     );
     const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), ...prs], {
       encoding: 'utf8',
-      timeout: 15000,
+      timeout: NIGHTQ_TEST_TIMEOUT,
       env: {
         ...process.env,
         PATH: d + path.delimiter + process.env.PATH,
@@ -683,7 +572,7 @@ const runNightq = ({
         TRAIN_OUT: trainOut,
         GATES:
           `#1 open ${SHA.slice(0, 7)} merge=behind [] checks: ${checks} | codex@head: ${code} | ` +
-          `security@head: ${security} | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None`,
+          `head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None`,
         ...env
       }
     });
@@ -724,11 +613,9 @@ test('nightq dry-runs and trains the reviewed SHA of a behind PR without editing
   assert.match(refused.out, /SKIPPED \(train dry run refused\): conflicts with main/);
 });
 
-test('nightq refuses missing code or security approval, the wrong security SHA, and a moved head', () => {
+test('nightq refuses a missing code approval and a moved head', () => {
   for (const [opts, why] of [
     [{code: 'none'}, /Codex not clean on head/],
-    [{security: 'stale ' + SHA}, /Codex security review not completed/],
-    [{security: 'completed ' + OTHER}, /the security review read is not for head/],
     [{head: OTHER}, /head moved since the gates were read/]
   ]) {
     const r = runNightq(opts);
@@ -739,10 +626,10 @@ test('nightq refuses missing code or security approval, the wrong security SHA, 
 
 // ---- prstate: Codex's clean receipt from its review-state marker alone (REE-344) ----
 // prstate.sh run against fixture API answers: a gh shim serves each call from files, no network. The issue comments
-// are the fixture; the head is SHA, checks green, no review comments, no threads.
+// and optional review data are the fixtures. The head is SHA.
 // The check-runs answer is a fixture too (25 green runs unless given): the shim applies the script's own --jq to it.
 const GREEN_RUNS = Array.from({length: 25}, (_, i) => ({name: `job ${i}`, status: 'completed', conclusion: 'success'}));
-const runPrstate = (issueComments, runs = GREEN_RUNS) =>
+const runPrstate = (issueComments, runs = GREEN_RUNS, {review = [], ccr = [], ccrError, pages = []} = {}) =>
   tmp(d => {
     fs.writeFileSync(path.join(d, 'runs.json'), JSON.stringify({check_runs: runs}));
     fs.writeFileSync(
@@ -750,14 +637,18 @@ const runPrstate = (issueComments, runs = GREEN_RUNS) =>
       JSON.stringify({head: {sha: SHA}, state: 'open', mergeable_state: 'clean', body: '## Choices I made\n\nNone\n'})
     );
     fs.writeFileSync(path.join(d, 'issue.json'), issueComments.map(p => JSON.stringify(p)).join('\n')); // gh --paginate pages
+    fs.writeFileSync(path.join(d, 'review.json'), JSON.stringify(review));
+    fs.writeFileSync(path.join(d, 'ccr.json'), JSON.stringify(ccrError ? {status: ccrError} : ccr));
+    pages.forEach((p, i) => fs.writeFileSync(path.join(d, `page${i}.json`), JSON.stringify(p)));
     fs.writeFileSync(
       path.join(d, 'gh'),
       '#!/bin/bash\ncase "$*" in\n' +
         '  *"/check-runs"*) while [ $# -gt 0 ]; do [ "$1" = --jq ] && { jq -r "$2" "$FX/runs.json"; exit; }; shift; done ;;\n' +
         '  *"/issues/1 --jq"*) echo "" ;;\n' +
         '  *"/issues/1/comments"*) cat "$FX/issue.json" ;;\n' +
-        '  *"/pulls/1/comments"*) echo "[]" ;;\n' +
-        '  *"/pulls/1/ccr/review_threads") echo "[]" ;;\n' +
+        '  *"/pulls/1/comments"*) cat "$FX/review.json" ;;\n' +
+        `  *"/pulls/1/ccr/review_threads") cat "$FX/ccr.json"; exit ${ccrError ? 1 : 0} ;;\n` +
+        '  "api graphql "*) case "$*" in *"after=next"*) cat "$FX/page1.json" ;; *) cat "$FX/page0.json" ;; esac ;;\n' +
         '  *"--jq .commit.committer.date") echo 2026-11-22T09:00:00Z ;;\n' +
         '  *"/pulls/1") cat "$FX/pr.json" ;;\n' +
         '  *) exit 1 ;;\nesac\n',
@@ -774,12 +665,65 @@ const runPrstate = (issueComments, runs = GREEN_RUNS) =>
 const codexOf = line => (line.match(/ \| codex@head: ([^|]*) \| /) || [])[1];
 const CLEAN = /^Didn't find any major issues/;
 
+const thread = (id, isResolved) => ({id: 'thread' + id, isResolved, comments: {nodes: [{fullDatabaseId: String(id), replyTo: null}]}});
+const threadPage = (nodes, totalCount = nodes.length, more = false, headRefOid = SHA) => {
+  const reviewThreads = {nodes, totalCount, pageInfo: {hasNextPage: more, endCursor: more ? 'next' : 'last'}};
+  return {data: {repository: {nameWithOwner: 'o/r', pullRequest: {number: 1, headRefOid, reviewThreads}}}};
+};
+const withThreads = (pages, options = {}) => runPrstate([[c(summary(SHA, 'completed'))]], GREEN_RUNS, {ccrError: '404', pages, ...options});
+
+test('prstate: on a missing CCR route, count every thread and match the root comment to its REST finding', () => {
+  const review = [4914025684, 4914025685, 4914025686].map(id => ({id, commit_id: SHA, user: CODEX}));
+  const first = threadPage([thread(review[0].id, true)], 2, true);
+  const line = withThreads([first, threadPage([thread(review[1].id, false)], 2)], {review});
+  // One resolved on page one, one open on page two, one bot finding without a thread yet.
+  assert.match(line, /head comments: 3 \| open threads: 1 \| unanswered@head: 2 \|/);
+  assert.match(runNightq({env: {GATES: line}}).out, /SKIPPED \(open threads\)/);
+  const empty = withThreads([threadPage([])]);
+  assert.match(empty, /open threads: 0 \| unanswered@head: 0 \|/);
+  const ccr = [{resolved: false, comment_ids: [42]}];
+  assert.match(withThreads([threadPage([])], {ccrError: null, ccr}), /open threads: 1 \|/);
+});
+
+test('prstate: incomplete or inconsistent thread evidence leaves both gates unreadable', () => {
+  const first = threadPage([thread(1, true)], 2, true);
+  const partial = withThreads([first]); // second call failed
+  for (const line of [
+    partial,
+    withThreads([first, threadPage([thread(2, true)], 2, false, OTHER)]),
+    withThreads([first, threadPage([thread(1, true)], 2)]),
+    withThreads([threadPage([], 1)]),
+    withThreads([{...threadPage([]), errors: [{message: 'partial'}]}]),
+    withThreads([threadPage([thread(1, 'false')])]),
+    withThreads([threadPage([thread('bad', true)])]),
+    withThreads([threadPage([])], {ccrError: '403'}),
+    withThreads([threadPage([])], {ccrError: null, ccr: [{}]})
+  ])
+    assert.match(line, /open threads: \? \| unanswered@head: \? \|/, line);
+  const blocked = runNightq({env: {GATES: partial}});
+  assert.ok(!blocked.calls.some(s => s.startsWith('train ')));
+});
+
+// Pierre, 2026-12-22 (REE-232): Codex's security review is not awaited. Its state, whatever it says, holds back no PR
+// whose code review is clean on the head, and the queue never turns a PR to draft to ask for one.
+test('a missing, failed or stale security review does not hold back a clean PR (REE-232)', () => {
+  const none = summary(SHA, null, {stateSha: null, code: {commit_sha: SHA}}).replace(/<!-- codex-security-review:v1 .*-->\n/, '');
+  const failed = summary(OTHER, 'failed', {stateSha: OTHER, unresolved: true, code: {commit_sha: SHA}});
+  for (const markers of [none, failed]) {
+    const line = runPrstate([[c(markers)]]);
+    assert.match(codexOf(line), CLEAN, line);
+    const r = runNightq({env: {GATES: line}});
+    assert.strictEqual(r.calls.at(-1), `train o/r tools/train.py --sha ${SHA} 1`);
+    assert.ok(!r.gh.some(s => /ccr\//.test(s)), r.gh.join('\n'));
+  }
+});
+
 test("prstate: Codex's review-state marker, completed for the full head with no findings, is the clean receipt (REE-344)", () => {
   // #1622: the summary comment with its markers is Codex's only comment on the head, no "Codex Review:" line
   const line = runPrstate([[c(summary(SHA, 'completed'))]]);
   assert.match(codexOf(line), CLEAN, line);
-  assert.match(line, new RegExp(`\\| security@head: completed ${SHA} \\| head comments: 0 \\| open threads: 0 \\| unanswered@head: 0 \\|`));
-  // the same marker, its braces HTML-escaped (secreview.py reads that form too)
+  assert.match(line, /\| head comments: 0 \| open threads: 0 \| unanswered@head: 0 \|/);
+  // the same marker, its braces HTML-escaped
   assert.match(codexOf(runPrstate([[c(summary(SHA, 'completed', {escape: true}))]])), CLEAN);
   // the textual receipt keeps working, alone or beside the marker
   assert.strictEqual(codexOf(runPrstate([[receipt]])), "Didn't find any major issues.");
@@ -832,125 +776,6 @@ test('prstate: any other marker, or one not from the Codex bot, is no clean rece
     'a later marker with findings'
   );
   notClean([[]], 'no comment');
-});
-
-test('ask_security: draft then ready through the CCR routes, a PR left a draft said loudly (REE-232)', () => {
-  const t = read('nightq.sh');
-  const fn = t.match(/^ask_security\(\) \{\n[\s\S]*?\n\}$/m)[0];
-  // a stand-in gh: logs each call, and refuses the routes named in FAIL
-  const run = fail =>
-    tmp(d => {
-      const bin = path.join(d, 'bin');
-      fs.mkdirSync(bin);
-      fs.writeFileSync(
-        path.join(bin, 'gh'),
-        '#!/bin/bash\necho "$*" >> "$CALLS"\nfor f in $FAIL; do case "$*" in *"$f"*) exit 1;; esac; done\necho \'{"draft":false}\'\n',
-        {mode: 0o755}
-      );
-      const calls = path.join(d, 'calls');
-      const r = spawnSync('bash', ['-c', `R=repos/o/r\nlog() { echo "LOG $*"; }\n${fn}\nask_security 7; echo "rc=$?"`], {
-        encoding: 'utf8',
-        env: {...process.env, PATH: `${bin}:${process.env.PATH}`, CALLS: calls, FAIL: fail}
-      });
-      return {out: r.stdout.trim(), calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : []};
-    });
-  let r = run('');
-  assert.deepStrictEqual(r.calls, [
-    'api -X POST repos/o/r/pulls/7/ccr/convert_to_draft',
-    'api -X POST repos/o/r/pulls/7/ccr/ready_for_review'
-  ]);
-  assert.strictEqual(r.out, 'rc=0');
-  // converting refused: nothing else is tried, and the log names the call (REE-299)
-  r = run('convert_to_draft');
-  assert.strictEqual(r.calls.length, 1);
-  assert.match(r.out, /LOG #7: convert_to_draft refused, Codex's security review not asked\nrc=1/);
-  // ready refused twice: the PR is left a draft and the log says so
-  r = run('ready_for_review');
-  assert.strictEqual(r.calls.length, 3);
-  assert.match(r.out, /LOG #7: left as a draft \(ready_for_review refused twice\): mark it ready by hand\nrc=1/);
-});
-
-// The wait loop around ask_security (REE-299): a stand-in gh refuses convert_to_draft the first FAILS times, and a stand-in
-// prstate reports the security review stale until ready_for_review was called, then completed.
-const runAskLoop = fails =>
-  tmp(d => {
-    const calls = path.join(d, 'calls');
-    const shim = (name, body) => fs.writeFileSync(path.join(d, name), '#!/bin/bash\n' + body + '\n', {mode: 0o755});
-    shim('sleep', 'exit 0');
-    shim('pgrep', 'exit 1');
-    shim('git', GIT_SHIM);
-    shim(
-      'gh',
-      'case "$*" in\n' +
-        '  *"--jq .state") echo open ;;\n  *"--jq .draft") echo false ;;\n  *"--jq .head.sha") echo "$HEAD_SHA" ;;\n' +
-        '  *convert_to_draft) echo "convert" >> "$CALLS"; n=$(cat "$D/n" 2>/dev/null || echo 0); echo $((n + 1)) > "$D/n"\n' +
-        '    [ "$n" -lt "$FAILS" ] && exit 1; exit 0 ;;\n' +
-        '  *ready_for_review) echo "ready" >> "$CALLS"; touch "$D/readied"; exit 0 ;;\n  *) exit 1 ;;\nesac'
-    );
-    shim(
-      'bash',
-      'case "$1" in */wait_ready.sh) exit 0 ;; */prstate.sh) [ -e "$D/readied" ] && s=completed || s=stale\n' +
-        '  echo "#1 open ${HEAD_SHA:0:7} merge=clean [] checks: 24 runs, 0 pending, 0 failed | codex@head: Didn\'t find any major issues. | security@head: $s $HEAD_SHA | head comments: 0 | open threads: 0 | unanswered@head: 0 | choices: None" ;;\n' +
-        '  *) echo "bash $*" >> "$CALLS"; exit 1 ;; esac'
-    );
-    shim('python3', 'echo "train $*" >> "$CALLS"');
-    const r = spawnSync('/bin/bash', [path.join(DIR, 'nightq.sh'), '1'], {
-      encoding: 'utf8',
-      timeout: 15000,
-      env: {
-        ...process.env,
-        PATH: d + path.delimiter + process.env.PATH,
-        REPO_DIR: d,
-        QUEUE_DIR: d,
-        QUEUE_REPO: 'o/r',
-        CALLS: calls,
-        D: d,
-        FAILS: String(fails),
-        HEAD_SHA: SHA
-      }
-    });
-    assert.strictEqual(r.status, 0, r.error || r.stderr);
-    return {out: r.stdout, calls: fs.existsSync(calls) ? fs.readFileSync(calls, 'utf8').trim().split('\n') : []};
-  });
-
-test('nightq logs a refused convert_to_draft and asks the head again a minute later (REE-299)', () => {
-  const r = runAskLoop(1);
-  assert.match(r.out, /#1: convert_to_draft refused, Codex's security review not asked/);
-  assert.match(r.out, /#1: draft then ready, so Codex reviews the security of /);
-  assert.ok(r.out.indexOf('convert_to_draft refused') < r.out.indexOf('draft then ready'));
-  assert.deepStrictEqual(
-    r.calls.filter(c => c === 'convert' || c === 'ready'),
-    ['convert', 'convert', 'ready']
-  );
-  assert.ok(
-    r.calls.some(c => c.startsWith('train ')),
-    'trained once the review completed'
-  );
-  // asked at once when nothing fails: one conversion only
-  const ok = runAskLoop(0);
-  assert.deepStrictEqual(
-    ok.calls.filter(c => c === 'convert' || c === 'ready'),
-    ['convert', 'ready']
-  );
-  assert.doesNotMatch(ok.out, /refused/);
-});
-
-test('nightq gives up asking a head after 3 attempts and says so (REE-299)', () => {
-  const r = runAskLoop(99);
-  assert.strictEqual(r.calls.filter(c => c === 'convert').length, 3);
-  assert.strictEqual((r.out.match(/convert_to_draft refused/g) || []).length, 3);
-  assert.match(r.out, /#1: security review of \w{7} not asked after 3 attempts/);
-  assert.ok(!r.calls.some(c => c.startsWith('train ')));
-});
-
-test("nightq reads the security field first on the line, so the PR's own text cannot imitate it (REE-232)", () => {
-  const fn = read('nightq.sh').match(/^security_of\(\) \{.*\}$/m)[0];
-  const field = line => spawnSync('bash', ['-c', `${fn}\nsecurity_of "$1"`, '_', line], {encoding: 'utf8'}).stdout.trim();
-  const head = `#1 open ${SHA.slice(0, 7)} merge=clean [] checks: 7 runs, 0 pending, 0 failed | codex@head: Didn't find any major issues.`;
-  const tail = 'head comments: 0 | open threads: 0 | unanswered@head: 0 | choices:';
-  assert.strictEqual(field(`${head} | security@head: running ${SHA} | ${tail} None`), `running ${SHA}`);
-  assert.strictEqual(field(`${head} | security@head: running ${SHA} | ${tail} None | security@head: completed ${SHA} |`), `running ${SHA}`);
-  assert.strictEqual(field(`${head} | ${tail} None`), '');
 });
 
 // ---- fifoq.sh: the waiters in arrival order, then nightq.sh (REE-220). Shims for pgrep, sleep and bash: no GitHub. ----

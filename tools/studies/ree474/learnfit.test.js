@@ -24,6 +24,12 @@ test(
     assert.strictEqual(X.filter.same, true);
     assert.ok(X.filter.falls, 'without noise the level’s variance only falls');
     assert.ok(X.filter.va_last[1] > 5 * X.filter.va_last[0], 'with a noise it stays up');
+    // study B's growth (REE-480, studyb.py): no slope is the filter itself, a root slope raises every later answer's
+    // chance and not the first; 9 x 36 recipes, a root noise of 0 folds its multipliers; ties go to the smaller change
+    assert.deepStrictEqual(X.grow, {same: true, first_same: true, later_higher: true});
+    assert.deepStrictEqual(X.studyb.recipes, [324, 108]);
+    assert.deepStrictEqual(X.studyb.tie, [true, false, true, true]);
+    assert.deepStrictEqual(X.studyb.loss_clip, [20.723, 20.723]);
     // planted learning (each player's own rate per log of practice on a unit)
     assert.strictEqual(X.planted.on.length, 1, 'one growth part switches on: two that carry one signal do not both pass');
     assert.deepStrictEqual(X.planted.steps_ok, X.planted.on, 'and the rule applied again to the recorded steps gives it');

@@ -276,7 +276,7 @@ test("photos-push refuses a patch outside the photos job's files, a rename, a sy
   refused(change, 'photos-push', 'a path edited to leave img/', 'the patch touches img/\\.\\./tools');
 });
 
-test("fish-push commits only the fish job's two files", () => {
+test("fish-push commits only the fish job's three files", () => {
   refused(
     build(d => write(d, 'data.json', '{"a": 9}\n'), {crafted: true}),
     'fish-push',
@@ -287,6 +287,7 @@ test("fish-push commits only the fish job's two files", () => {
     d => {
       write(d, 'data/fish-cand.json', '{"a": 5}\n');
       write(d, 'tools/fish_refill.json', '{"a": 6}\n');
+      write(d, 'data/suggest.json', '{"a": 8}\n');
       write(d, 'data.json', '{"a": 7}\n'); // left out by the job's own git add
     },
     {jobName: 'fish'}
@@ -295,8 +296,91 @@ test("fish-push commits only the fish job's two files", () => {
   assert.strictEqual(git(ORIGIN, 'log', '-1', '--format=%s', 'main'), 'Candidate photos: refill the short fish species');
   assert.deepStrictEqual(git(ORIGIN, 'diff', '--name-only', 'main~1', 'main').split('\n').sort(), [
     'data/fish-cand.json',
+    'data/suggest.json',
     'tools/fish_refill.json'
   ]);
+});
+
+// The fish job's steps in order: each step's run (inline or a `run: |` block, dedented), its condition and its name.
+function steps(jobName) {
+  const lines = job(jobName).split('\n'),
+    starts = lines.map((l, i) => (/^ {6}- /.test(l) ? i : -1)).filter(i => i >= 0);
+  return starts.map((s, k) => {
+    const L = lines.slice(s, starts[k + 1] || lines.length).map(l => l.replace(/^ {6}(- )?/, '').replace(/^ {2}/, '')),
+      key = name => L.find(l => l.startsWith(name + ':')),
+      r = key('run'),
+      i = L.indexOf(r);
+    let run = r && r.slice(4).trim();
+    if (run === '|') {
+      const body = L.slice(i + 1).filter(l => l.trim() && !/^\S/.test(l)),
+        pad = Math.min(...body.map(b => b.search(/\S/)));
+      run = body.map(b => b.slice(pad)).join('\n');
+    }
+    return {run, cond: key('if'), name: (key('name') || '').slice(5).trim()};
+  });
+}
+
+// The refill tags the covers again (tools/fetch_fish.py --rep): the fish job's steps between the refill and its commit
+// must carry the reference flag into data/suggest.json, and its commit must take it, so data/suggest.json never lags
+// behind data/fish-cand.json on main (tests/fishbase.test.js "every tagged judged candidate carries the flag r"). Run
+// here as the job runs them, on a copy of the repository's data where the refill has just untagged a judged cover: the
+// staged change must drop that candidate's flag r.
+test('the fish job carries the refill’s reference flag into data/suggest.json, and commits it', () => {
+  const S = steps('fish'),
+    refill = S.findIndex(s => /tools\/fetch_fish\.py --refill\b/.test(s.run || '')),
+    commit = S.findIndex(s => s.name === 'Prepare the commit');
+  assert.ok(refill > 0 && commit > refill, `refill step ${refill}, commit step ${commit}`);
+  const between = S.slice(refill + 1, commit);
+  between.forEach(s => assert.ok(!s.cond, `a step after the refill runs only on a condition: ${s.cond}`));
+  // A shadow of the repository: symlinks, but for the files the job writes and commits, copied.
+  const dir = fresh(),
+    own = ['data/fish-cand.json', 'data/suggest.json', 'tools/fish_refill.json'];
+  fs.mkdirSync(dir);
+  const shadow = (rel, d) =>
+    fs.readdirSync(path.join(ROOT, rel)).forEach(n => {
+      const r = rel ? `${rel}/${n}` : n;
+      if (n === '.git' || n === 'node_modules') return;
+      if (own.includes(r)) fs.copyFileSync(path.join(ROOT, r), path.join(d, n));
+      else if (own.some(o => o.startsWith(r + '/'))) {
+        fs.mkdirSync(path.join(d, n));
+        shadow(r, path.join(d, n));
+      } else fs.symlinkSync(path.join(ROOT, r), path.join(d, n));
+    });
+  shadow('', dir);
+  git(dir, 'init', '-q', '-b', 'main');
+  git(dir, 'add', ...own);
+  git(dir, 'commit', '-q', '-m', 'base');
+  // The refill's change: a judged candidate that was its taxon's cover is no longer it.
+  const cf = path.join(dir, 'data/fish-cand.json'),
+    C = JSON.parse(fs.readFileSync(cf, 'utf8')),
+    SG = JSON.parse(fs.readFileSync(path.join(dir, 'data/suggest.json'), 'utf8')).fish,
+    p = Object.values(C.cand)
+      .flat()
+      .find(x => x.rep === 'inaturalist' && SG[x.f] && /r/.test(SG[x.f].jt.slice(7)));
+  assert.ok(p, 'a judged iNaturalist cover in the data');
+  delete p.rep;
+  fs.writeFileSync(cf, JSON.stringify(C));
+  // `python`, as on the runner.
+  const bin = fresh();
+  fs.mkdirSync(bin);
+  fs.symlinkSync(execFileSync('which', ['python3'], {encoding: 'utf8'}).trim(), path.join(bin, 'python'));
+  const rt = fresh();
+  fs.mkdirSync(rt);
+  [...between, S[commit]].forEach(s => {
+    const r = spawnSync('bash', ['-eo', 'pipefail', '-c', s.run], {
+      cwd: dir,
+      env: {...ENV, PATH: `${bin}:${ENV.PATH}`, RUNNER_TEMP: rt},
+      encoding: 'utf8'
+    });
+    assert.strictEqual(r.status, 0, `${s.run}: ${r.stderr}`);
+  });
+  const patch = fs.readFileSync(path.join(rt, 'change/change.patch'), 'utf8');
+  assert.match(patch, /^diff --git a\/data\/suggest\.json /m, 'the commit takes data/suggest.json');
+  git(dir, 'reset', '-q', '--hard');
+  git(dir, 'apply', '--index', path.join(rt, 'change/change.patch'));
+  const after = JSON.parse(fs.readFileSync(path.join(dir, 'data/suggest.json'), 'utf8')).fish[p.f];
+  assert.ok(!/r/.test(after.jt.slice(7)), `${p.f}: ${after.jt} keeps the flag r its candidate lost`);
+  assert.strictEqual(after.jt, SG[p.f].jt.slice(0, 7) + SG[p.f].jt.slice(7).replace('r', ''));
 });
 
 test("the push jobs share one check, the job's files only differ", () => {

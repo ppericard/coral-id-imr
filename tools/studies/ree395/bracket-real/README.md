@@ -6,14 +6,15 @@ The script of step 1 of the status review's section 5 (`docs/reviews/2026-12-09-
 was declared and committed before the run. Nothing here changes the app, writes the sheet or reaches it from a test
 (rules D1, L11, L12).
 
-**Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector,
-the replies saved in a folder outside the repository and deleted after the run, in any row chunks (each reply's range
-gives its first row): columns B to I (`bi-*.json`), L (`l-*.json`), Q to W (`qw-*.json`; R is the Subject), Y
-(`y-*.json`) and AB (`ab-*.json`). Never read: column A (Name), P (Typed), X (Rejected tries), the Activity tab or any
-other column holding names. Each device id becomes D1, D2... in memory, in order of first appearance; the labels are
-local to one extract.
+**Inputs, private (rules D1, D2, L12).** The sync sheet's Answers tab, read-only through the Google Sheets connector by
+the fixed plan of [../../../sheetdata/](../../../sheetdata/README.md), turned into its canonical extract outside the
+repository and deleted after the run. Of it the script reads columns B to O, R (the Subject), AB (the Context) and the
+player. **The player is the unit** (REE-481, REE-482): each name a pseudonym P1, P2..., a player's devices joined,
+every row from the tab's first answer, never P, Q or X. The output's `dev` holds the player, `extract.read` the rows
+read, kept and dropped by reason.
 
-    node tools/studies/ree395/bracket-real/read.js <raw dir> [--json <out.json>]
+    node tools/sheetdata/extract.js <raw dir> <extract.json> --names <private names.json>
+    node tools/studies/ree395/bracket-real/read.js <extract.json> [--json <out.json>]
 
 - **Question 1**, per device: the bracket's rows (`SEL_V` 4, route `draw`, `again` or `duel`, with `of`), the mean
   `pd` − target where an offer was in the band (target: `ta` when logged, else `t`), the realised right rate against the
@@ -27,5 +28,5 @@ local to one extract.
   read on `pp` and on `pd`.
 - **Question 3**, by format and by unit over the bracket's rows, and the share of `bf` `hard` by route, device and unit.
 
-`results.json` holds the aggregates of the run the note reads (devices as local labels only). Tests:
+`results.json` holds the aggregates of the run the note's section 9 reads (players as local labels only). Tests:
 `tests/bracketreal.test.js` (the kind read from the offers, the intervals).

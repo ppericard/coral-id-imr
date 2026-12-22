@@ -8,12 +8,30 @@ const test = require('node:test'),
   path = require('path');
 const C = require('../core.js');
 const L = require('../tools/studies/ree414/replay.js');
-const SRV = require('../tools/studies/ree395/switchon/served.js');
 
 const ROOT = path.join(__dirname, '..');
 const read = f => JSON.parse(fs.readFileSync(path.join(ROOT, f), 'utf8'));
-const MODELS = SRV.build();
+const MODELS = L.context(50, 100).models;
 const asked = s => C.stateModelsAsk({[s]: MODELS[s]}, C.idAsk(C.idForm('')))[s];
+
+test("the level, perimeter and low-coverage replays can score with each subject's current rules", () => {
+  for (const s of ['coral', 'fish', 'seaslug']) {
+    const rv = C.rvOf(s);
+    assert.strictEqual(MODELS[s].v, C.stateSv(s, rv), s);
+    assert.ok(C.stateFor(s, rv, {[s]: asked(s)}, {}), s);
+  }
+});
+
+test("the frozen tree arm reads an unseen photo's descriptors as the replay does", () => {
+  const M = asked('fish'),
+    photo = {f: 'unseen.jpg', e: 5},
+    unit = Object.keys(M.b.find(l => l.id === 'unit').nodes)[0],
+    opt = C.stateOpt(M, C.statePhotoMap([[photo]])),
+    row = ['P1', 1000, unit, unit, 1, 'quiz', photo.f, null, null, '', unit + ' other'],
+    st = C.stateQuestion(M, unit, C.fmtOf('quiz', 2), [photo], ''),
+    expected = C.statePredict({}, st, unit, '', 2, [unit, 'other']);
+  assert.strictEqual(L.arms({}, row, {M, vu: M.p.unit[0] ** 2}, opt).tree, expected.e);
+});
 
 test('replay.js: the seeded draws repeat and are standard normals', () => {
   const a = L.normals(4000, L.rng(5)),
@@ -185,7 +203,13 @@ test('perimeters.js: the perimeters come from the data, nested, none empty', () 
     fish = read('fish.json'),
     U0c = C.gameOf(data),
     U0f = Object.keys(C.subjectOf('fish').replayed.gen(fish)).filter(k => k.startsWith('f:')),
-    pick = (s, doc, U0) => Object.fromEntries(PM.perimetersOf(s).map(p => [p.id, U0.filter(u => new Set(p.units(s, doc, U0)).has(u))]));
+    pick = (s, doc, U0) =>
+      Object.fromEntries(
+        PM.perimetersOf(s).map(p => {
+          const units = new Set(p.units(s, doc, U0));
+          return [p.id, U0.filter(u => units.has(u))];
+        })
+      );
   const c = pick('coral', data, U0c),
     f = pick('fish', fish, U0f);
   assert.deepStrictEqual(c.imr, C.slateOf(data), 'the IMR corals are the slate');

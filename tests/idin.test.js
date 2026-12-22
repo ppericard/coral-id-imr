@@ -33,8 +33,29 @@ test('idRowsIn: a row in the old form, the new form or a mix comes out as the ol
       assert.deepStrictEqual(out, old, `${layout} ${form}`);
       assert.deepStrictEqual(rows, before, 'what it was given is not changed');
       assert.deepStrictEqual(IN.idRowsIn(out), old, 'idempotent');
+      assert.deepStrictEqual(IN.idRowsIn(rows, C.idUp), ALL(speller('new'), layout), `${layout} ${form} into the scheme`);
     }
   }
+});
+
+test('idRowIn reads a blank subject, a short row and the units in the tab’s Offered cell', () => {
+  const r = ALL(speller('old'), 'tab').find(r => r[C.LOG_SUBJ] === 'seaslug');
+  r[28] = JSON.stringify([
+    ['c', 'g:Goniobranchus', 0.5],
+    ['r', 'g:Goniobranchus']
+  ]);
+  const mapped = IN.idRowIn(r, C.idUp);
+  assert.deepStrictEqual(JSON.parse(mapped[28]), [
+    ['c', 'seaslug:genus:Goniobranchus', 0.5],
+    ['r', 'g:Goniobranchus']
+  ]);
+  assert.strictEqual(IN.idRowIn(mapped, C.idUp), mapped);
+  const short = Array(18).fill(null);
+  short[1] = 1e12;
+  short[5] = 'quiz-duel|Acropora|Porites';
+  const out = IN.idRowIn(short, C.idUp);
+  assert.strictEqual(out[5], 'quiz-duel|coral:genus:Acropora|coral:genus:Porites');
+  assert.deepStrictEqual(out.slice(2, 5), short.slice(2, 5));
 });
 
 test('idRowsIn: today’s rows (the old form) come back as the very same objects; what is not a unit never moves', () => {
@@ -100,10 +121,24 @@ test('idAnswersIn: the rows of a readAnswers or readLive reply and the genera of
   };
   const old = reply('old');
   assert.strictEqual(IN.idAnswersIn(old), old, 'today’s reply is the very same object');
+  assert.deepStrictEqual(IN.idAnswersIn(old, C.idUp), reply('new'));
   for (const form of ['new', 'mixed']) assert.deepStrictEqual(IN.idAnswersIn(reply(form)), old, form);
   assert.deepStrictEqual(IN.idAnswersIn({ok: true, rows: []}), {ok: true, rows: []});
   for (const x of [null, undefined, 3, 'x', [1]]) assert.strictEqual(IN.idAnswersIn(x), x);
   assert.deepStrictEqual(IN.idAnswersIn({error: 'token'}), {error: 'token'});
+});
+
+test('the request selects the players’ units and statistics, each row and served model has its own subject', () => {
+  const rows = ALL(speller('old'), 'ans');
+  for (const [subject, units] of Object.entries(UNITS)) {
+    const [a, b] = Object.keys(units),
+      reply = (u, rows) => ({players: {p1: [0, 1, 2, {[u]: 0.3}]}, rows}),
+      stats = (u, v) => ({photos: {p: [1, 2, 3, 4, u]}, gd: {[v]: [4, 2]}, conf: {[[u, v].sort().join('|')]: [1, 0]}}),
+      models = u => ({[subject]: {b: [{id: 'unit', nodes: {[u]: {n: 1}}}]}});
+    assert.deepStrictEqual(IN.idAnswersIn(reply(a, rows), C.idUp, subject), reply(units[a], ALL(speller('new'), 'ans')));
+    assert.deepStrictEqual(IN.idStatsIn(stats(a, b), C.idUp, subject), stats(units[a], units[b]));
+    assert.deepStrictEqual(IN.idStmIn(models(a), C.idUp), models(units[a]));
+  }
 });
 
 test('idStatsIn: the pooled statistics (a photo’s unit, the offsets, the mix-up pairs), in either form', () => {
@@ -164,6 +199,33 @@ test('idReportRowsIn: the unit expected, answered and suggested of a report and 
   assert.strictEqual(IN.idReportRowsIn(null), null);
 });
 
+test('reports use the page, photos or registry, preserve free text and list rows with no identifiable subject', () => {
+  const registry = JSON.parse(text('data/units.json')),
+    row = (g, a, fix, photos, where) => ['r1', 1e12, 'P1', 1, 'wrong', g, a, fix, 'Acropora', 'quiz-duel|' + g + '|' + a, photos, where],
+    rows = [
+      row('g:Goniobranchus', 'f:Chromodorididae', 'TryAgain', '', '#seaslug/practice/quiz'),
+      row('f:Damselfishes', 'f:Wrasses', 'g:Chromis', 'ph1 ph2', ''),
+      row('Acropora', 'Porites', 'Maybe', '', 'home'),
+      row('g:Unknown', '', 'Porites', '', ''),
+      row('Acropora', '', 'Porites', '', 'coral/practice/quiz')
+    ],
+    before = copy(rows),
+    unplaced = [],
+    options = {registry, photoSubj: p => (p === 'ph2' ? 'fish' : ''), unplaced},
+    out = IN.idReportRowsIn(rows, C.idUp, options);
+  assert.deepStrictEqual(
+    out[0],
+    row('seaslug:genus:Goniobranchus', 'seaslug:family:Chromodorididae', 'TryAgain', '', '#seaslug/practice/quiz')
+  );
+  assert.deepStrictEqual(out[1], row('fish:family:Damselfishes', 'fish:family:Wrasses', 'fish:genus:Chromis', 'ph1 ph2', ''));
+  assert.deepStrictEqual(out[2], row('coral:genus:Acropora', 'coral:genus:Porites', 'Maybe', '', 'home'));
+  assert.strictEqual(out[3], rows[3]);
+  assert.deepStrictEqual(unplaced, [3]);
+  assert.strictEqual(out[4][7], 'coral:genus:Porites');
+  assert.deepStrictEqual(rows, before);
+  assert.strictEqual(IN.idReportRowsIn([rows[4]], C.idUp)[0][7], 'Porites', 'no registry to verify the suggestion');
+});
+
 test('idSavedIn: each subject’s progress (with its maps), cards and custom list in a player’s saved copy, in either form', () => {
   const copyOf = form => {
     const S = speller(form),
@@ -182,6 +244,7 @@ test('idSavedIn: each subject’s progress (with its maps), cards and custom lis
   };
   const old = copyOf('old');
   assert.strictEqual(IN.idSavedIn(old), old, 'today’s copy is the very same object');
+  assert.deepStrictEqual(IN.idSavedIn(old, C.idUp), copyOf('new'));
   for (const form of ['new', 'mixed']) assert.deepStrictEqual(IN.idSavedIn(copyOf(form)), old, form);
   // one unit under both forms (an old and a new app saved in turn): the record with more answers, the maps added
   const both = {[C.subjKey('fish', 'progress')]: JSON.stringify({'f:Wrasses': {ok: 1, ko: 0}, 'fish:family:Wrasses': {ok: 4, ko: 1}})};
@@ -261,7 +324,7 @@ test('admin.html loads idin.js after core.js and before admin.js; the file runs 
   const ctx = vm.createContext({});
   vm.runInContext(text('core.js'), ctx);
   vm.runInContext(text('idin.js'), ctx);
-  for (const f of ['idRowIn', 'idRowsIn', 'idAnswersIn', 'idStatsIn', 'idReportRowsIn', 'idSavedIn'])
+  for (const f of ['idRowIn', 'idRowsIn', 'idAnswersIn', 'idStatsIn', 'idReportRowsIn', 'idSavedIn', 'doorIn', 'doorOut'])
     assert.strictEqual(typeof ctx[f], 'function', f);
   assert.deepStrictEqual(
     copy(

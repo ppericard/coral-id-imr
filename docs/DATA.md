@@ -16,7 +16,8 @@ Three writers exist besides a pull request:
 - **The admin's Publish** (Pierre, through `admin.html`) commits `curation.json` and nothing else (rule A1).
 - **The Candidate photos workflow** ([approved-photos.yml](../.github/workflows/approved-photos.yml)) runs after a
   Publish and on demand. It commits `data.json`, `data/cand.json`, `data/excluded.json`, the fish and sea-slug photo files,
-  `tools/fish_refs.json`, `tools/fish_refill.json` and `img/`.
+  `tools/fish_refs.json`, `tools/fish_refill.json` and `img/`, and the reference flag of the fish judgements in
+  `data/suggest.json` after a refill (`tools/judging_fish.py rep`).
 - **The merge train** moves the `release` branch (the sheet script's source); it writes no data.
 
 Everything else is written by a tool that a pull request runs and commits. A tool never writes `curation.json`.

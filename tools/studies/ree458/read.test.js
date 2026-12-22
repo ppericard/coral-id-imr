@@ -21,6 +21,11 @@ test('the first logged Ability reads the answer under both sets of priors, the s
   assert.strictEqual(choiceOf(0.5712, 0.5712), 'fresh');
   assert.strictEqual(choiceOf(0.21, 0.57), null);
   assert.strictEqual(choiceOf(null, 0.57), null);
+  // a first row logged before the subject's first-launch question shipped holds no answer (REE-481's whole histories)
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-03T12:00:00+08:00'), 'coral'), null);
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-04T12:00:00+08:00'), 'coral'), 'new');
+  assert.strictEqual(choiceOf(0, 0.57, Date.parse('2026-11-04T12:00:00+08:00'), 'fish'), null);
+  assert.strictEqual(choiceOf(0.4, 0.57, Date.parse('2026-11-06T12:00:00+08:00'), 'fish'), 'imr');
 });
 
 test('the declared priors sit where the Elo started a fresh player, on the state scale, in the answers order', () => {
@@ -54,7 +59,8 @@ test('the runner replays a synthetic one-row export on the level question’s hi
   assert.deepStrictEqual(H.startBand('imr'), [0.25, 0.875]);
   assert.strictEqual(H.startCheck([], 'new', 0, 0, 0), null, 'between checkpoints: no verdict');
   const row = require('../../../idin.js').idRowsIn([
-    C.logRow({t: '2026-11-01T08:00:00Z', g: 'Acropora', a: 'Acropora', ok: 1, m: 'live', ph: 'p1.jpg', e: 0.6, th: 0.4, ch: 'Acropora Porites', id: 'a1', s: 'coral'}, 'D1')
+    // logged after the question shipped (RULE.ASKED, REE-481): before it, a first row reads as unread
+    C.logRow({t: '2026-11-10T08:00:00Z', g: 'Acropora', a: 'Acropora', ok: 1, m: 'live', ph: 'p1.jpg', e: 0.6, th: 0.4, ch: 'Acropora Porites', id: 'a1', s: 'coral'}, 'D1')
   ])[0];
   const x = {r: 5000, p: 'D1', s: 'coral', u: 'Acropora', fmt: 'live', g: 0.25, y: 1, sp: '', np: 0, nu: 0, mem: 0, e: 0.6, fit: true, zm: null, rk: '', row};
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ree458-')),

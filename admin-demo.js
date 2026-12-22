@@ -48,7 +48,7 @@
         .forEach(r => ((r[5] = 'quiz|t'), (r[11] = '')));
   }
   async function make() {
-    const D = await real('data.json', {cache: 'no-cache'}).then(r => r.json());
+    const D = await readContent(ADM0, 'data.json', real);
     const gen = {...D.gen, ...((D.x && D.x.gen) || {})},
       list = Object.keys(D.gen),
       pics = {};
@@ -397,12 +397,10 @@
     {
       const FX = SUBJECTS.find(x => x.admin.cur && x.sheets),
         more = SUBJECTS.filter(x => x !== FX && x.sheets && x.admin.files && x.admin.files.gm),
-        get = u =>
-          real(u, {cache: 'no-cache'})
-            .then(r => (r.ok ? r.json() : null))
-            .catch(() => null);
-      const got = await Promise.all(more.map(x => get(x.admin.files.gm))),
-        trees = await Promise.all(more.map(x => (unitRankOf(x) === 'genus' ? get(x.admin.files.f) : null)));
+        got = await Promise.all(more.map(x => readContent(x, x.admin.files.gm, real).catch(() => null))),
+        trees = await Promise.all(
+          more.map(x => (unitRankOf(x) === 'genus' ? readContent(x, x.admin.files.f, real).catch(() => null) : null))
+        );
       more.forEach((x, i) => {
         const [t, L] = Object.entries((got[i] && got[i].photos) || {}).find(([, L]) => L && L.length && L[0].f) || [],
           s = t && trees[i] && (trees[i].species || []).find(y => y.id === L[0].sp),
@@ -857,7 +855,7 @@
     // fana: each other subject's made-up answers for its Analyses report alone (anaReport), by subject id
     const fana = {};
     if (FS) {
-      const [fj, fp] = await Promise.all(['fish.json', 'fish-photos.json'].map(f => real(f, {cache: 'no-cache'}).then(r => r.json())));
+      const [fj, fp] = await Promise.all([FS.admin.files.f, FS.admin.files.ph].map(f => readContent(FS, f, real)));
       let fs = 11;
       const frnd = () => (fs = (fs * 1103515245 + 12345) % 2147483648) / 2147483648,
         // The game's units as the app builds them (core.js treeGen: the book's families), those with photos.
@@ -1000,15 +998,7 @@
     if (FS) {
       const more = SUBJECTS.filter(x => x !== FS && !x.replay && x.sheets && x.admin.files && x.admin.files.gm),
         got = await Promise.all(
-          more.map(x =>
-            Promise.all(
-              [x.admin.files.f, x.admin.files.gm].map(u =>
-                real(u, {cache: 'no-cache'})
-                  .then(r => (r.ok ? r.json() : null))
-                  .catch(() => null)
-              )
-            )
-          )
+          more.map(x => Promise.all([x.admin.files.f, x.admin.files.gm].map(u => readContent(x, u, real).catch(() => null))))
         );
       more.forEach((x, i) => {
         const [tree, gm] = got[i];
@@ -1137,7 +1127,7 @@
     // Code.gs pools_: each subject's game photos per unit, from the real public files its SUBJECTS pool names.
     await Promise.all(
       SUBJECTS.filter(X => X.pool).map(X =>
-        Promise.all(X.pool.files.map(f => real(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))))
+        Promise.all(X.pool.files.map(f => readContent(X, f, real)))
           .then(F => (S.pools[X.id] = unitPool(X, F)))
           .catch(() => {})
       )
@@ -1835,6 +1825,8 @@
       // published before them).
       if (/[?&]slow=stats\b/.test(location.search) && /readStats|[?&]stats=/.test(String(opts.body || '') + url))
         await new Promise(r => setTimeout(r, 1000));
+      // ?demo&slow=users: the player list answers a second after the rest (the Activity tab draws without it, REE-411 c).
+      if (/[?&]slow=users\b/.test(location.search) && /"users":/.test(String(opts.body || ''))) await new Promise(r => setTimeout(r, 1000));
       if ((opts.method || 'GET') !== 'POST') {
         const q = new URL(url).searchParams;
         // ?stm=1 (Code.gs STATE_MODEL_): the player state's models, answered as the script that serves them
@@ -1877,8 +1869,17 @@
       // The admin asks for the log lean (admin.js leanIn): served so, as Code.gs answers_ does (core.js rowsPack); its rows
       // otherwise.
       if (p.readAnswers) {
-        const a = answers(!!p.devs),
-          lean = p.lean ? rowsPack(a.rows) : null;
+        const a = answers(!!p.devs);
+        // The short form (Code.gs answers_ with short, REE-411 e): the six columns Activity draws from, the rest null, 18 values
+        // a row, no players, `short: 1`; a read with the devices is the whole one.
+        if (p.short && !p.devs) {
+          a.rows = a.rows.map(r => r.map((v, j) => ([0, 1, 4, 5, 11, 17].includes(j) ? v : null)).slice(0, 18));
+          a.players = {};
+          a.short = 1;
+          // its names (Code.gs shortNames_, REE-411): the live accounts as the player list serves them
+          a.names = userList().users.map(u => ({name: u.name, id: u.id, board: u.board}));
+        }
+        const lean = p.lean ? rowsPack(a.rows) : null;
         if (lean) {
           a.lean = lean;
           delete a.rows;
@@ -1957,6 +1958,7 @@
     window.DEMO_PENDING++;
     const url = String(u && u.url ? u.url : u),
       c = url.startsWith('https://script.google.com/') ? {k: kindOf(url, opts), t0: performance.now()} : null;
+    if (c && opts && /"short":1/.test(opts.body || '')) c.short = true; // the answer log's short form (REE-411 e)
     if (c) window.DEMO_CALLS.push(c);
     try {
       return await demoFetch(u, opts);

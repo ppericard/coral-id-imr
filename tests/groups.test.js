@@ -34,8 +34,11 @@ test('declared pairs always stay grouped: merged first, split only by the cap, n
   // A declared pair alone (the fish Lizardfishes and Sandperches, IMR's): the data never split it.
   const U = RW.unitsOf('fish'),
     f = RW.engine(U, RW.world(U, 1), {seed: 1});
-  setConf(f, {'f:Lizardfishes|f:Sandperches': [500, 0]});
-  assert.ok(same(groups(f), 'f:Lizardfishes', 'f:Sandperches'), 'declared, never mixed up in 500 offers: still one group');
+  setConf(f, {'fish:family:Lizardfishes|fish:family:Sandperches': [500, 0]});
+  assert.ok(
+    same(groups(f), 'fish:family:Lizardfishes', 'fish:family:Sandperches'),
+    'declared, never mixed up in 500 offers: still one group'
+  );
   Object.values(G).forEach(g => assert.ok(g.length <= run(e, 'GROUP.MAX'), 'at most GROUP.MAX: ' + g));
   // Every declared pair is in one group, or the cap kept them apart (their two groups would not fit in one).
   D.forEach(([x, y]) => assert.ok(same(G, x, y) || sizeOf(G, x) + sizeOf(G, y) > run(e, 'GROUP.MAX'), `${x} / ${y} split with room left`));
@@ -61,11 +64,13 @@ test('fish: families from the declared groups; genera from their IMR sub-entry, 
   e.ctx.bonusList = () => U.extra; // every scientific genus in play
   const G = groups(e);
   assert.ok(
-    same(G, 'f:Butterflyfishes', 'f:Angelfishes') && same(G, 'f:Snappers', 'f:Emperors') && same(G, 'f:Triggerfishes', 'f:Filefishes')
+    same(G, 'fish:family:Butterflyfishes', 'fish:family:Angelfishes') &&
+      same(G, 'fish:family:Snappers', 'fish:family:Emperors') &&
+      same(G, 'fish:family:Triggerfishes', 'fish:family:Filefishes')
   );
   // The Surgeonfish of IMR (Acanthurus, Ctenochaetus, Zebrasoma) are one group; Naso (IMR's Unicornfish), a sibling, is not in it.
-  assert.strictEqual(G['g:Acanthurus'].join(' '), 'g:Acanthurus g:Ctenochaetus g:Zebrasoma');
-  assert.ok(!G['g:Naso'] && !G['g:Chromis'], 'siblings alone are not declared (the family prior, under the trap level)');
+  assert.strictEqual(G['fish:genus:Acanthurus'].join(' '), 'fish:genus:Acanthurus fish:genus:Ctenochaetus fish:genus:Zebrasoma');
+  assert.ok(!G['fish:genus:Naso'] && !G['fish:genus:Chromis'], 'siblings alone are not declared (the family prior, under the trap level)');
   assert.ok(
     Object.keys(G).every(n => G[n].every(m => (e.G[m].rank || '') === (e.G[n].rank || ''))),
     'one rank a group'

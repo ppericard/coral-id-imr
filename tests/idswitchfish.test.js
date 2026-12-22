@@ -510,7 +510,8 @@ test('every per-subject store of the app is moved or holds no unit id (the list 
     'allmet-all': 'a time',
     'phase-juvenile': 'a time',
     'phase-phase': 'a time',
-    mim: 'the pairs shown, by the pair’s id (M1)'
+    mim: 'the pairs shown, by the pair’s id (M1)',
+    spp: 'a time'
   };
   const list = /\.\.\.\['progress', 'quiz', 'reset', 'intro', 'intro-offer', 'rv', 'st', 'start', 'wink', 'custom'\]/.test(sync);
   assert.ok(list, 'sync.js clears the stores this test names');
@@ -714,8 +715,8 @@ test('the switch is data: SUBJECTS renamed scheme on the fish (as on the sea slu
   assert.ok(v && v.msg === null, 'a silent rules version');
   assert.strictEqual(v.v, 11, 'after the species’ box (10)');
   assert.ok(
-    L.filter(x => x.v > v.v).every(x => x.state === true),
-    'the last but the player state switched on (12: docs/decisions/2026-12-08-player-state-switched-on.md)'
+    L.find(x => x.v === v.v + 1).state === true,
+    'followed by the player state switched on (12: docs/decisions/2026-12-08-player-state-switched-on.md)'
   );
   assert.ok(C.rvOf('fish') >= v.v);
   // the entry table is kept: the course’s entries still go to their families, then to the scheme

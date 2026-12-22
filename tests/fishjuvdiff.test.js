@@ -25,16 +25,16 @@ const F = json('fish.json'),
   BY = Object.fromEntries(F.species.map(s => [s.name, s])),
   SPS = Object.fromEntries(F.species.map(s => [s.id, s]));
 const QUIZ = src('quiz.js');
-// quiz.js juvCard and phaseWord, on core.js phaseOf, phaseKind and phasePair.
+// quiz.js juvCard and phaseWord, on core.js phaseOf, phaseKind and phaseExamples.
 const gate = new Function(
   'phaseOf',
   'phaseKind',
-  'phasePair',
+  'phaseExamples',
   'PHASEC',
   block(QUIZ, 'function juvCard(', '\n}\n', {through: 1, file: 'quiz.js'}) +
     block(QUIZ, 'const phaseWord = ', ';\n', {through: 1, file: 'quiz.js'}) +
     '\nreturn {juvCard, phaseWord};'
-)(C.phaseOf, C.phaseKind, C.phasePair, {WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}});
+)(C.phaseOf, C.phaseKind, C.phaseExamples, {WORD: {juvenile: 'Juvenile', male: 'Male', female: 'Female', intermediate: 'Intermediate'}});
 
 test('tools/fish_juv_differs.json: every value with its https sources and their quote, every species in fish.json', () => {
   const vals = Object.values(J.species);
@@ -217,7 +217,11 @@ test('the gate on every photo in play: a card only where its source says so, alw
   // REE-412's pass on Pierre's own candidates (121): 8 more juveniles in play with a card (2 Halichoeres hortulanus, 3
   // Novaculichthys taeniourus and 1 Labrichthys unilineatus, the observer's stage; 2 Cetoscarus ocellatus, no stage
   // recorded, read on the photo), each beside an adult of its species.
-  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1302, juvOff: 2169, subOn: 22, subOff: 0, noAdult: 0});
+  // Its second pass on Pierre's own candidates (42): 3 more juveniles in play with a card (3 Acanthurus pyroferus, the
+  // angelfish-mimic young, no stage recorded, read on the photo), each beside an adult of its species.
+  // The weekly licence refresh of 2026-12-15 (tools/licences.py: a new licence the rules refuse leaves play): 4 juveniles
+  // out of play, 3 with a card (2 Arothron stellatus, 1 Platax batavianus) and 1 with none (a Siganus guttatus).
+  assert.deepStrictEqual({juvOn, juvOff, subOn, subOff, noAdult}, {juvOn: 1302, juvOff: 2168, subOn: 22, subOff: 0, noAdult: 0});
   // the 22 sub-adults in play (14 Diagramma pictum, the Diagramma melanacrum sweetlips, the 6 of the held species and
   // the second wave's Platax pinnatus; their young sourced as different), under the same rule
   const c = card('fish-s596-cand-552119382');
@@ -253,7 +257,9 @@ test('the juvenile card says nothing of its own: its title names the two photos,
       TREEU: {sps: {}},
       safeUrl: u => u,
       GX: () => g,
-      phasePair: () => null,
+      phaseExamples: p => [p, null],
+      cardFig: (x, i, alt, cap) => `<figure data-z="${i}">${cap}</figure>`,
+      cardZoom: () => {},
       phasePool: () => [],
       gamePhotoOk: () => true,
       photoTaxon: () => null,
@@ -277,7 +283,7 @@ test('the juvenile card says nothing of its own: its title names the two photos,
   let o = show({p: j, k: 'juvenile', q: a}, g);
   assert.strictEqual(o.title, 'Juvenile and adult');
   assert.ok(!/phlines|different|careful/i.test(o.body + o.title), o.body);
-  assert.strictEqual((o.body.match(/<figure>/g) || []).length, 2);
+  assert.strictEqual((o.body.match(/<figure/g) || []).length, 2);
   o = show({p: {f: 's', jt: 'p1g0sl1', ph: 'intermediate'}, k: 'juvenile', q: a}, g);
   assert.strictEqual(o.title, 'Sub-adult and adult');
   // the sex or colour phase card keeps its lines

@@ -225,9 +225,9 @@ test("a PR that adds, renames or removes a core part: main's tool, on the shadow
   const r = repo(),
     t = shadow(r);
   try {
-    // Added: core/ids.js named in the PR's core/parts.txt, before the exports. Main's tool knows no such part of its own.
-    r.write('core/ids.js', '  // ids: the id contract\n  const IDS_PROBE = 1;\n');
-    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^exports\.js/m, 'ids.js  # the ids\nexports.js'));
+    // Added: core/probe.js named in the PR's core/parts.txt, before the exports. Main's tool knows no such part of its own.
+    r.write('core/probe.js', '  // probe: a part to add\n  const IDS_PROBE = 1;\n');
+    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^exports\.js/m, 'probe.js  # a probe\nexports.js'));
     assert.match(tool(t, '--check').stderr, /core\.js is not its parts joined/);
     const add = tool(t, '--fix');
     assert.strictEqual(add.status, 0, add.stdout + add.stderr);
@@ -240,20 +240,20 @@ test("a PR that adds, renames or removes a core part: main's tool, on the shadow
     );
     assert.ok(r.read(GS).includes('  const IDS_PROBE = 1;\n'), 'and so does the copy in Code.gs');
     for (const root of [t, r.d]) assert.strictEqual(tool(root, '--check').status, 0, tool(root, '--check').stderr);
-    assert.ok(tool(r.d, '--list').stdout.split('\n').includes('core/ids.js'));
-    assert.match(tool(r.d, '--where', String(core.split('\n').findIndex(l => l.includes('IDS_PROBE')) + 1)).stdout, /core\/ids\.js:2/);
+    assert.ok(tool(r.d, '--list').stdout.split('\n').includes('core/probe.js'));
+    assert.match(tool(r.d, '--where', String(core.split('\n').findIndex(l => l.includes('IDS_PROBE')) + 1)).stdout, /core\/probe\.js:2/);
     r.commit();
     // Renamed: the part's file and its line in the list change together.
-    fs.renameSync(path.join(r.d, 'core/ids.js'), path.join(r.d, 'core/idscheme.js'));
-    r.write('core/parts.txt', r.read('core/parts.txt').replace('ids.js', 'idscheme.js'));
+    fs.renameSync(path.join(r.d, 'core/probe.js'), path.join(r.d, 'core/probed.js'));
+    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^probe\.js/m, 'probed.js'));
     const mv = tool(t, '--fix');
     assert.strictEqual(mv.status, 0, mv.stdout + mv.stderr);
     assert.strictEqual(tool(r.d, '--check').status, 0);
     assert.ok(r.read('core.js').includes('IDS_PROBE'), 'the code is still in core.js');
     r.commit();
     // Removed: file and line gone, core.js without it.
-    fs.rmSync(path.join(r.d, 'core/idscheme.js'));
-    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^idscheme\.js.*\n/m, ''));
+    fs.rmSync(path.join(r.d, 'core/probed.js'));
+    r.write('core/parts.txt', r.read('core/parts.txt').replace(/^probed\.js.*\n/m, ''));
     const rm = tool(t, '--fix');
     assert.strictEqual(rm.status, 0, rm.stdout + rm.stderr);
     assert.ok(!r.read('core.js').includes('IDS_PROBE') && !r.read(GS).includes('IDS_PROBE'));

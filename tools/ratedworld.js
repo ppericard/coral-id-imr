@@ -93,6 +93,17 @@ function dataFrom(get) {
   XCACHE = DCACHE = null;
   Object.keys(TCACHE).forEach(k => delete TCACHE[k]);
 }
+// A data file as the app reads it, its units in the scheme (REE-256, 2026-12-11; core.js idsOfFile, the reader of the app's
+// treeIn, rawIn and curIn): subject:rank:Key whichever spelling the file holds, so the units, the world's draws and the
+// simulated players' records carry the ids the app and the sheet carry, and this tool translates nothing else. (Deleted with
+// idsOfFile once the files hold the scheme, rule Z1.) The ids of a fish genus or species key its own stream in a seed's
+// world (idHash, world), so the world was drawn again once at this change: each genus's and species' mu is another draw
+// of the same distribution; the families', the corals', each photo's eps and judged ease are the same as before.
+const readIn = f => C.idsOfFile(dataOf(f), f, true);
+// picks.json by the corals' units (app.js picksIn: {feat: {genus: {view: [photo]}}}, empty today).
+const FLAT = C.SUBJECTS.find(S => S.flat);
+const picksIn = k =>
+  k && k.feat && typeof k.feat === 'object' ? {...k, feat: Object.fromEntries(Object.entries(k.feat).map(([g, v]) => [C.unitIn(FLAT, g), v]))} : k;
 
 // The fish units as the app builds them (app.js treeBuild without the curation's covers, which change no game photo),
 // every photo in its unit's views: each simulated player's reserve is split out in engine (core.js reserveOf). Pierre's
@@ -101,10 +112,10 @@ function dataFrom(get) {
 let XCACHE = null;
 function fishUnits() {
   if (XCACHE) return XCACHE;
-  const F = dataOf('fish.json'),
-    ph = dataOf('fish-photos.json'),
-    gm = C.treeGameRead(dataOf('fish-game.json')),
-    CUR = dataOf('curation.json'),
+  const F = readIn('fish.json'),
+    ph = readIn('fish-photos.json'),
+    gm = C.treeGameRead(readIn('fish-game.json')),
+    CUR = readIn('curation.json'),
     src = fs.readFileSync(path.join(ROOT, 'app.js'), 'utf8'),
     ctx = vm.createContext({...C, Math, Map, Set, Object, Array, JSON, String, Number}),
     treeGenera = vm.runInContext('(' + cut(src, 'function treeGenera(', '\n}\n', {through: 1, file: 'app.js'}) + ')', ctx);
@@ -129,11 +140,13 @@ function fishUnits() {
 let DCACHE = null;
 function coralUnits() {
   if (DCACHE) return DCACHE;
-  const d = C.withCourse(dataOf('data.json'), dataOf(C.COURSE_FILE)), // the course file laid on where data.json lacks it (REE-294 (b))
-    CUR = dataOf('curation.json'),
+  // the course file laid on where data.json lacks it (REE-294 (b)), then the units in the scheme, in the app's order (app.js
+  // courseIn, rawIn)
+  const d = C.idsOfFile(C.withCourse(dataOf('data.json'), dataOf(C.COURSE_FILE)), 'data.json', true),
+    CUR = readIn('curation.json'),
     fj = dataOf('forms.json'),
     autoq = dataOf('quality.json').q || {},
-    picks = dataOf('picks.json'),
+    picks = picksIn(dataOf('picks.json')),
     // app.js forms(): gunsure a list in the file, a lookup in the app
     FORMS = {gf: fj.gf || {}, form: fj.form || {}, cf: fj.cf || {}, forms: fj.forms || [], gunsure: Object.fromEntries((fj.gunsure || []).map(f => [f, 1]))},
     GX = n => d.gen[n] || ((d.x || {}).gen || {})[n],
@@ -171,7 +184,7 @@ function treeUnits(subject) {
   if (subject === 'fish' || subject === 'coral') return unitsOf(subject);
   if (!TCACHE[subject]) {
     const S = C.SUBJECTS.find(x => x.id === subject),
-      L = S.pool.files.map(f => dataOf(f)),
+      L = S.pool.files.map(readIn),
       pf = k => (S.pool.as.includes(k) ? L[S.pool.as.indexOf(k)] : null),
       ph = pf('ph') || {},
       gm = C.treeGameRead(pf('gm')),
@@ -219,7 +232,7 @@ function treeShape(subject, X) {
 function coralShape(subject) {
   const {d, GX, imrFormsOf} = coralUnits(),
     slate = C.slateOf(d),
-    extra = C.BONUS.filter(n => GX(n));
+    extra = C.flatUnits(C.BONUS).filter(n => GX(n));
   return {
     subject,
     DATA: d,
@@ -548,7 +561,7 @@ function playerOf(U, W, {profile, seed, N, cps, app = 'truth', beyond = '', lear
   // common name, else its low start (the check's assumption: no profile says more of the scientific species)
   (U.ssp || []).forEach(n => {
     const g = G[G[n].parent] || {};
-    know[n] = LP.genKnown(prof, knows, g.parent, g.imrg) && spK.has(C.spUnitId('cn', G[n].sp)) ? LP.spKnow(prof, spK, C.spUnitId('cn', G[n].sp)) : prof.lo;
+    know[n] = LP.genKnown(prof, knows, g.parent, g.imrg) && spK.has(C.spUnitId('cn', G[n].sp, U.subject)) ? LP.spKnow(prof, spK, C.spUnitId('cn', G[n].sp, U.subject)) : prof.lo;
   });
   const teach = (n, x = 1) => n in know && (know[n] += Math.min(1, prof.rate * x) * (1 - know[n])),
     trueD = (n, p) => (W.mu[n] || 0) + (W.eps[p.f] || 0),

@@ -13,12 +13,13 @@ const tool = require('../tools/report_image.js');
 const ROOT = path.join(__dirname, '..');
 const syncSrc = fs.readFileSync(path.join(ROOT, 'sync.js'), 'utf8');
 
-const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({Acropora: {ok: n, ko: 0}})});
+// (units in the scheme, as today's app sends them: the sheet's gate, REE-256 S2)
+const prog = n => ({'reefid-sync-coral-progress': JSON.stringify({'coral:genus:Acropora': {ok: n, ko: 0}})});
 const rep = (id, extra = {}) => ({
   id,
   t: '2026-11-21T00:00:00Z',
   why: 'photo',
-  g: 'Acropora',
+  g: 'coral:genus:Acropora',
   a: '',
   fix: '',
   note: 'blurry',
@@ -263,6 +264,25 @@ test('Code.gs (rule D7): an image goes with its report: account deleted with eve
     s.sheets.Reports.getRange(2, 2, 2, 2)
       .getValues()
       .every(r => String(r[0]).startsWith('~deleted ') && r[1] === 0)
+  );
+});
+
+test('Code.gs (rule D7): a report cell set aside (old unit spelling) goes with its report, when its account is deleted', () => {
+  const s = signedIn();
+  s.post({name: 'Ben', pin: '5678', data: prog(1), summary: {}});
+  // Ana's report names a unit spelt as before the scheme, Ben's too: each cell is written blank and set aside in Events.
+  post(s, [rep('a1', {g: 'Acropora'}), rep('a2')]);
+  post(s, [rep('b1', {g: 'Porites'})], {rname: 'Ben', rpin: '5678'});
+  const aside = () => (s.sheets.Events ? s.sheets.Events.rows.slice(1) : []).filter(x => x[2] === 'aside').map(x => [x[9], x[3]]);
+  assert.deepStrictEqual(aside(), [
+    ['a1', 'report Expected: Acropora'],
+    ['b1', 'report Expected: Porites']
+  ]);
+  assert.strictEqual(s.post({dname: 'Ana', dpin: '1234', selfDelete: 1}).deleted, true);
+  assert.deepStrictEqual(aside(), [['b1', 'report Expected: Porites']], "Ana's aside row went with her report, Ben's stays");
+  assert.ok(
+    s.sheets.Events.rows.flat().every(c => !String(c).includes('Acropora')),
+    'nothing of the cell Ana sent is left in Events'
   );
 });
 

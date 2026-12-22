@@ -30,6 +30,44 @@
     // RV_CARD.min points or more gets the standard card instead (rvMsgs with skip, progress.js rvNoticeAdd).
     down: true
   };
+  // The refit of 2026-12-11 (REE-478; docs/decisions/2026-12-11-engine-refit.md; the note
+  // docs/reviews/2026-12-11-engine-refit.md), switched on (Pierre, 2026-12-11 21:55 Manila, «oui, on met le recalage en
+  // jeu à partir du moment où ça marche bien»). STATE_REFIT is its one switch. True: each entry below is the last of
+  // its subject's list (RVS, FISH_RVS, SEASLUG_RVS: rule D5, msg null), naming its refitted model (sv); the sheet
+  // serves that model (Code.gs STATE_REFIT_, stateServing) and replays every player under it from the first answer of
+  // their log, silently (rules D6, D8). False: the three entries are in no list, and every rules version, replay and
+  // reply is what it was before. A rules version already applied on a device is not taken back by setting it to false:
+  // to go back to the models of before, a further entry of each list names them (sv: the model of STATE_MODEL_), and
+  // every player is replayed again (the review's section 18).
+  const STATE_REFIT = true;
+  const STATE_REFIT_RVS = {
+    coral: {
+      v: 21,
+      at: '2026-12-11',
+      why: "The player state's model refitted on the whole answer log, each answer linked to its player (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): one pair of process noises for every subject, estimated with each answer weighing the same (Pierre, 2026-12-11 18:21 Manila, «Aaaaah. Ok alors»), so the level's band narrows; the photo memory kept, its spread estimated again; a difficulty per photo shown, learned from the answers (Pierre, 2026-12-11 15:06, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»); the guess computed from the names offered, class rates only (Pierre, 2026-12-10 06:46, «ok pour ta recommandation»). Each part passed its test on players left out. The readers' scale is defined from the model, the same way for every subject: a level is the log-odds of a right answer, luck aside, on the subject's median photo in the standard question (Pierre, 2026-12-11 21:55, «les niveaux, il faut qu'ils soient définis de manière objective et mathématique»; the review's section 17). Switched on: Pierre, 2026-12-11 21:55, «oui, on met le recalage en jeu à partir du moment où ça marche bien». Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mc0ie9o'
+    },
+    fish: {
+      v: 14,
+      at: '2026-12-11',
+      why: "The player state's model refitted, as the corals' rules version 21 (REE-478, REE-481; docs/decisions/2026-12-11-engine-refit.md): the same pair of process noises as every subject, about a tenth of the level's noise of before, so a miss moves a settled level far less and its band narrows; a difficulty per photo shown, which starts from the photo's judged ease, judged tags and crop and is moved by the answers (REE-494; Pierre, 2026-12-11 15:06 Manila, «Je croyais qu'on avait gardé notre a priori dans notre nouveau moteur bayesien???»). Both parts passed their test on players left out. The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null,
+      state: true,
+      sv: 'mv4nwml'
+    },
+    seaslug: {
+      v: 10,
+      at: '2026-12-11',
+      why: "The player state's model refitted, as the corals' rules version 21 and the fish's 14 (REE-478; docs/decisions/2026-12-11-engine-refit.md): their model stays the coarser level above, the corals' and the fish's refitted models pooled, with the process noises every subject shares; their own answers still cannot tell (one player with 100 answers). The readers' scale is defined from the model, as the corals' (the review's section 17). Every player replayed at once under it from the first answer of their log, silently (rule D6), the leaderboard included (rule D8)",
+      msg: null,
+      state: true,
+      sv: 'm15bz5iv'
+    }
+  };
   const RVS = [
     {
       v: 1,
@@ -166,7 +204,8 @@
       why: "A photo counts down to the deepest taxon confirmed on its observation, at every rank (REE-395; docs/decisions/2026-12-09-taxon-counts-when-confirmed.md): the player state reads a photo's taxon only down to its ct (Research Grade at it, two people at or below it, or the trusted expert with nobody disagreeing; core.js stateTaxon), so a coral photo confirmed only at its genus reads its genus alone. The state stays on with the same served model (RVS 19's state and sv: no refit). 13 coral photos in play lose their species. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
       // No card (rule D5).
       msg: null
-    }
+    },
+    ...(STATE_REFIT ? [STATE_REFIT_RVS.coral] : [])
   ];
   const RV = RVS[RVS.length - 1].v;
   // The rules versions of the fish progress replayed by the sheet (SUBJECTS fish replayed rvs; docs/LEARNING.md "Fish:
@@ -260,7 +299,15 @@
       msg: null,
       state: true,
       sv: 'm13pdeql'
-    }
+    },
+    {
+      v: 13,
+      at: '2026-12-12',
+      why: "The Flounders and the Soles a look-alike pair (REE-514; docs/decisions/2026-12-12-flounders-soles-pair.md; Pierre, 2026-12-11 21:55 Manila and 2026-12-12 06:18, the FAO guide's Soleidae page): the instance's layer declares the pair, so fish.json gives each family the other as a look-alike, the sheet's replay counts a wrong pick of one for the other as a look-alike mix-up (treeReplayGen), and a change to an instance's look-alike pairs replays every player's progress (docs/rules/sheet.md D5, its look-alike pairs line). The state and its served model stay those of rules version 12. Every player replayed at once under it, silently (rule D6), the leaderboard included (rule D8)",
+      // No card (rule D5).
+      msg: null
+    },
+    ...(STATE_REFIT ? [STATE_REFIT_RVS.fish] : [])
   ];
   // The rules versions of the sea slugs' progress replayed by the sheet (SUBJECTS seaslug replayed rvs), their own list
   // numbered from 1, as FISH_RVS is. No card (rules D5, D6).
@@ -320,7 +367,8 @@
       msg: null,
       state: true,
       sv: 'm1f46p06'
-    }
+    },
+    ...(STATE_REFIT ? [STATE_REFIT_RVS.seaslug] : [])
   ];
   // A subject's rules versions (the corals' RVS, another subject's SUBJECTS replayed rvs) and the last of them (0: none).
   const rvsOf = id => {
@@ -336,7 +384,8 @@
   // appends that entry, msg null, and the sheet replays every player's log under the state, the leaderboards with it,
   // rule D8). rvState(id, rv): whether a replay under rules version rv of subject id runs the state (Code.gs rplMake_);
   // stateOn(id): whether the subject's rules in force do (the game: model.js stateQ). Switched on by RVS 19, FISH_RVS 12
-  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md); switched off again by a further entry of
+  // and SEASLUG_RVS 9 (docs/decisions/2026-12-08-player-state-switched-on.md), each refit a further entry naming its model
+  // (the refit of 2026-12-11: STATE_REFIT, above); switched off again by a further entry of
   // the subject's list that says state: false (the last entry that says either wins).
   const rvState = (id, rv) =>
     (L => !!L.length && L[L.length - 1].state === true)(rvsOf(id).filter(e => e && typeof e.state === 'boolean' && e.v <= rv));
@@ -356,6 +405,23 @@
     const M = isObj(models) && isObj(models[id]) ? models[id] : null,
       sv = stateSv(id, rv);
     return M && (!sv || M.v === sv) ? M : null;
+  }
+  // The models the sheet serves now, of the tables it holds (tables: [{subject: M}], Code.gs STATE_MODEL_ then
+  // STATE_REFIT_, a refit built switched off): each subject's is the first table's, unless a later table holds the
+  // model its rules in force name (stateSv) and the first does not. So appending a subject's refit entry to its rules
+  // (STATE_REFIT) is what makes the sheet serve and replay its refitted model; until then every reply and every replay
+  // read the first table, as before.
+  function stateServing(tables) {
+    const out = {};
+    (Array.isArray(tables) ? tables : []).filter(isObj).forEach(T =>
+      Object.keys(T).forEach(s => {
+        if (!isObj(T[s])) return;
+        const sv = stateSv(s, rvOf(s)),
+          had = Object.prototype.hasOwnProperty.call(out, s);
+        if (!had || (sv && T[s].v === sv && out[s].v !== sv)) out[s] = T[s];
+      })
+    );
+    return out;
   }
   // The script that serves the player state's model (Code.gs STATE_MODEL_, ?stm=1) and replays with it (rule
   // D4): the game scores with the state only from a reply of this version on (model.js stateQ). A model in an older
@@ -489,7 +555,9 @@
   // pl the pool's stamp (then on every record with o), ps the pooled statistics' stamp, mt the stamp of the effective
   // sets of the units met and ready, md the served state model's stamp (none with no model), fl the
   // first-launch answer in force (a CHOICE id), im 1 when the player said "I'm at IMR" (none otherwise). Each stamp: 6
-  // characters of a hash (SEL_STAMP).
+  // characters of a hash (SEL_STAMP). ck (REE-517; docs/decisions/2026-12-12-offer-replay-inputs-kept.md): on a
+  // comeback's question, the clock its offers read each unit's recall at (model.js recallAt), in ms since 1970, whole, from CK_MIN to CK_MAX; only
+  // beside o. A comeback's record without it was made by an app that did not log it (its build b says which).
   // The value draw in shadow on those offers (model.js valueDraw; docs/decisions/2026-12-11-value-draw-shadow.md; Pierre,
   // 2026-12-11 10:18) adds vd after o, one text (vdPack, vdRead): what it would have served of the offers o holds.
   // selCheck: the record as the sheet keeps it, each key checked, an
@@ -520,6 +588,7 @@
       'md',
       'fl',
       'im',
+      'ck',
       'o',
       'vd'
     ],
@@ -528,7 +597,10 @@
     SEL_ROUTES = ['draw', 'open', 'again', 'duel', 'findx', 'exam', 'comeback', 'custom'],
     SEL_FBS = ['one', 'near', 'hard', 'easy', 'gap'],
     SEL_OFS = 6,
-    SEL_MAX = 805;
+    SEL_MAX = 805,
+    // a comeback's clock (ck): from 2026-01-01 to 2100-01-01, 13 digits
+    CK_MIN = Date.UTC(2026, 0, 1),
+    CK_MAX = Date.UTC(2100, 0, 1);
   // The offers over the whole tree (model.js wholeOffers; docs/spec/answer.md "Context" o; the decision:
   // docs/decisions/2026-12-09-whole-tree-offers-shadow.md): complete questions sampled over every unit met and in play and
   // every format, with no unit drawn first, each with the probability it was sampled with and its predicted chance. One
@@ -688,6 +760,7 @@
         md: v => typeof v === 'string' && SEL_STAMP.test(v),
         fl: v => typeof v === 'string' && !!startOpt(v),
         im: v => v === 1,
+        ck: v => Number.isInteger(v) && v >= CK_MIN && v < CK_MAX,
         o: v => !!offRead(v),
         vd: v => !!vdRead(v)
       };
@@ -702,6 +775,8 @@
     if (o.g && o.of && genRead(o.g).ob.length !== o.of.length) return null;
     // vd only with o, one chance for each of its offers
     if (o.vd && (!o.o || vdRead(o.vd).pr.length !== offRead(o.o).of.length)) return null;
+    // ck only with o, whose chances it is the clock of
+    if (o.ck !== undefined && !o.o) return null;
     return JSON.stringify(o).length <= SEL_MAX ? o : null;
   }
   // An answer's id, its attempt id: made on the device once per answer, kept with it in the queue and sent as it is at

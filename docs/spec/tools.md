@@ -47,9 +47,20 @@ written with `tools/datajson.py`.
   run's calls in one Node start (`python3 tools/corecall.py FN [ARGS_JSON]` prints one). `core_cli.js` reads one call
   `{"fn", "args"}` or a list of them on stdin and writes the value or the list of values as JSON (Infinity and NaN as
   the bare words Python's `json` reads; a Set as a list, a Map as an object). Only the names of its `ALLOW` run, each
-  with its module and what a tool reads it for: `kOf`, `guessOf`, `fmtOf` (the answer's mode) and `treePid` (a photo
-  id from a file name). Any other name, an inherited one, a missing export, a bad request or a throw exits 1 with the
-  reason and prints nothing. A rule a tool needs is added to `ALLOW` with its caller. `tests/corecli.test.js`.
+  with its module and what a tool reads it for: `kOf`, `guessOf`, `fmtOf` (the answer's mode), `treePid` (a photo
+  id from a file name), `idParts` and `idsOfFile` (unit ids, for `unitids.py`). Any other name, an inherited one, a missing export, a bad request or a throw exits 1 with the
+  reason and prints nothing. A rule a tool needs is added to `ALLOW` with its caller. `core_cli.js --lines` keeps one
+  Node process for many small calls, one call per line in and `{"v": value}` or `{"e": reason}` per line out;
+  `corecall.ask(fn, args)` is its Python side, one process for the run, a failed call raising `RuntimeError`.
+  `tests/corecli.test.js`.
+- **`unitids.py`**: the Python tools' one way to a unit id and in and out of a content file (REE-256), through
+  `corecall.ask`, with no rule of its own: `of(subject, rank, key)` (the id as `core.js` `idOf` mints it, `ValueError`
+  naming the part that breaks the grammar), `parts(id)`, `path(id)` and `of_path(p)` (the path form
+  `fish/species/s091`), `load(name, root)` (a repository content file with its units in the scheme whichever spelling it
+  holds, through `core.js` `idsOfFile`; `root` another checkout, default this one) and `dump(name, value, fmt, root)`
+  (refuses a value `load` would still move).
+  Until `core.js` exports `idOf`, `idPath` and `idOfPath`, `of`, `path` and `of_path` join the parts and check them
+  with `idParts`; `tests/unitids.test.js` checks they agree with `core/ids.js` on every unit of the registry.
   **The one-home registry**, `tests/onehome.test.js`, names each rule written more than once, its one home (file and
   function) and the patterns that betray a copy in JS, `.gs` or Python, over the app's files, `proto/`, `core/`, the
   sheet's parts and `tools/` (the frozen study, baseline and archive folders and the generated `core.js` and `Code.gs`
@@ -423,6 +434,18 @@ subject is a test case, not the definition of the target.
     genus with none), then `AphiaClassificationByAphiaID` for each genus, about one request a second, cached with the rest. The monthly run refreshes it, and `--lineage` refreshes it alone. `--check` fails, offline, when a genus
     has no path to its root, a node has no genus under it, or the root is not the lowest common ancestor
     (`tests/lineage.test.js`). After the file, the tool writes every subject's tree section, whose Lineage view reads it.
+  - **The census** (`census`, `build_census`, every subject of `LINEAGE`; [REE-398](https://linear.app/reef-id/issue/REE-398)
+    step 1, Pierre 2026-12-07: "few species" is 5 or fewer worldwide, "recent" is since 2000): for each genus the lineage
+    placed, `n` its accepted extant species (`x` the extinct ones), and `moves`, the species moved into or out of it since
+    2000 (`was`, `now`, the year `y`, `how` it is dated and its `src`, from WoRMS's sources of the accepted record), `und`
+    the moves WoRMS gives no date for. Dated by WoRMS's "new combination reference", else the source it gives as the
+    record's basis when that is a revision, else the year of description in another genus (a lower bound): never the
+    earliest source after the description. `flagged(sec)` lists the genera with 5 species or fewer and a move; the report
+    prints them, with the moves dated by a record's basis, to read. About 3,000 WoRMS requests on a first run
+    (`--census` alone; the cache holds the replies), one genus per line in the file. `--check` fails offline when a genus
+    has no census, a count or a move is malformed or a move is older than 2000 (`tests/census.test.js`). The served
+    species count and former names on the sheets, the builders' warning and the admin's list are the next steps; the
+    family-level counts are not built.
   - **Its readers**: `inat_taxon(genus)`, the iNaturalist taxon `fetch_local.py`, `cand_gaps.py` and `coral_presence.py`
     search for a genus (`gen.<genus>.inat.id`: no search by name, no homonym guard; a genus the file does not hold, or
     with an inactive taxon, is skipped and said so; another taxon only by Pierre's decision); `aliases(name)`, through
@@ -540,6 +563,11 @@ subject is a test case, not the definition of the target.
   prints the usage on stderr and exits 2. Both come before anything is read or written: the bare call is a write (the
   import) only when it is a bare call, never by fall-through. `tests/toolargs.test.js` runs each on a scratch copy and
   asserts `data/` and `judging/` unchanged.
+  **`judging_cand.py --check`** (REE-537): a judgment of a candidate added, rejected or excluded since stays in its
+  `judging/cand/<Genus>.json` as history (the admin reads it in `data/suggest.json` "cand" for every candidate, and
+  re-importing a genus replaces all of its candidates' entries), so it is no error and counts for its observation's one
+  `best` per view; an id that is not the genus's own is a typo. `--check --backlog` (with `--check` only) makes the
+  candidates not judged yet a warning: the Checks workflow runs it on every genus.
   **The same for every `apply_*.py`, `fetch_approved.py`, `fetch_imr_originals.py`, `fetch_local.py`, `commonness.py`,
   `coral_presence.py`, `curplay.py`, `photo_metrics.py`, `r2_move.py` and `tree_section.py`** (REE-385, second part):
   `--help` exits 0, and an unknown flag, a stray word (a genus or subject that does not exist, a directory that is not

@@ -3,7 +3,9 @@
 **Status: a study (read-only, REE-458).** It changes no code of the app, no sheet tab and no rule. It informs Pierre's
 decision on the first-launch level question (REE-456); it does not take it. Written against `origin/main` at
 `5babbc7b`. No player is named (rule D2): devices stand in for players and appear as local labels D1, D2..., in order of
-first appearance in this extract.
+first appearance in this extract. **Section 8 re-runs it on whole histories linked by player (REE-481): the corals the
+same; for the fish, 11 players read instead of 3, the declared answer predicts the first 20 answers worse for 7 of 11
+(median −0.036 nats), and the reading becomes "the measure cannot tell". The recommendation stands.**
 
 **Pierre's question** (REE-458, 2026-12-10 16:30 Manila): «est-ce que cette première question sur le niveau, elle est
 même encore pertinente? Si on a un moteur qui est très bon à détecter le niveau rapidement, c'est quoi presque l'intérêt
@@ -307,3 +309,54 @@ not take either.
   summary, section 6 and the reviews index now say only what was measured.
 - **Added beside the plan, labelled exploratory**: Q3 for each of the three answers on the fresh fish devices, and the
   oracle's start read against the answers' bands (`results.json`, `oracle.band`). Neither enters the reading.
+
+## 8. Re-run on whole histories, linked by player (REE-481, 2026-12-11)
+
+REE-481 found that the study tools linked answers by device only and left out every row before the Device column (sheet
+row 4268), which rule D2 never asked for. The script ran again, unchanged but for one guard below, on the Answers tab
+read on 2026-12-11 at about 10:10 Manila (rows 2 to 16225, newest row 2026-12-10 23:38) through the canonical extract
+(`tools/sheetdata/`): the player is the unit, a player's devices joined, every row kept but those of a device never
+signed in ("~anon", 87 coral rows of two devices) or of a deleted account (none), which the sheet's `readlog.gs` keeps
+for the pooled photo statistics only. `results.json` now holds this run; sections 2 to 7 keep the device run's figures
+and labels [measured].
+
+**One guard added, found while reading the re-run's counts, before its reading**: with the whole log, a player's first
+row can predate the first-launch question (it shipped on 2026-11-04 for the corals, #428, and 2026-11-05 for the
+other subjects, #538); the Elo then started everyone at 0, which the plan's rule would read as `new`. Such a first row
+now reads as unread (`RULE.ASKED`). Without the guard, 11 coral players read as `new`.
+
+| | Device run (sections 2 to 7) | Device run on today's rows | Player run |
+| --- | --- | --- | --- |
+| Rows read, kept, dropped | 15,952; 11,671; 4,266 without a device, 15 winks | 16,224; 11,943; 4,266, 15 | 16,224; 16,121; 87 never signed in, 16 winks |
+| Corals: units, answer read | 16 devices; 7 (`know` 3, `imr` 3, `new` 1) | the same | 17 players; 7 (`know` 1, `imr` 5, `new` 1), 10 unread |
+| Fish | 15 devices; 3 (`new` 2, `imr` 1), 3 fresh, 9 unread | the same (two devices longer) | 13 players; 11 (`new` 3, `imr` 7, `know` 1), 1 fresh, 1 unread |
+| Sea slugs | 2 devices; 2 (`new`) | the same | 2 players; the same |
+
+The device run on today's rows gives every summary figure of section 3 again: the change below is the linking's.
+
+| | Corals: device run → player run | Fish: device run → player run |
+| --- | --- | --- |
+| Q1, n\*(0.05) declared against neutral, median (range) | 0 (0–11) → 0 (0–11): **the same** | 13 (5–19) → 13 (2–27): **the same** |
+| Q1, `new` against `know` | 21 (14–53) → 19 (4–34) | 11 (2–14) → 10.5 (2–14) |
+| Q2, declared better than neutral, answers 1–20 | 3 of 7, median −0.003 → 2 of 7, −0.010 | 2 of 3, +0.067 → **4 of 11, −0.036** |
+| answers 21–40 | 5 of 6, +0.009 → 5 of 6, +0.004 | 1 of 3, 0.000 → 3 of 11, −0.009 |
+| answers 41–60 | 5 of 6, +0.001 → 4 of 6, +0.001 | 0 of 3, −0.015 → 5 of 11, −0.007 |
+| The fitted start's gain on 21–40, median | −0.002 → −0.002 | +0.003 → +0.005 (12 players) |
+| Q3, `startCheck` at 40 and 60 | none `lo` (0 of 6) → `lo` once at 40 (an `imr` player, 131 answers) | `hi` 1 of 3 at 60 → `lo` 1 at 40 and at 60 (an `imr` player), `hi` 5 of 11 at 60 |
+| The declared reading (section 1.7) | "quick", 4 of 6 → **"quick", 4 of 6: the same** | "quick", 2 of 3 → **"the measure cannot tell"**: 7 quick and 3 slow of 11, under two thirds |
+
+**What changes in the conclusions** [inferred]:
+
+- **The same**: the answer's prior stops moving the predictions by 5 points within a median of 0 coral and 13 fish
+  answers; after answer 20 no start tested helps much (medians within ±0.01 nats); the corals' reading stays "quick".
+- **Changed, for the fish**: with 11 players read instead of 3, the declared answer **predicts the first 20 answers
+  worse** for 7 of 11 players (median −0.036 nats per answer), where the device run saw it help the two beginners
+  (+0.067). Seven of the eleven answered "IMR course", and their prior sits away from where they play. The fish reading
+  goes from "quick" to "the measure cannot tell" (3 of 11 players settle slowly).
+- **Changed, for the fallback check**: it now fires, though rarely: `lo` for one coral and one fish `imr` player, `hi`
+  for 5 of 11 fish players at 60 answers (the fish have no card).
+- **For Pierre's decision (section 6)**: the recommendation stands and is firmer for the fish. As a prior for the
+  level, the answer does not help on the corals and costs on the fish; the IMR question is the part worth keeping.
+- **Limits**: the answer is still read from the first logged Ability, so a player whose first row in a subject
+  predates the question, or carried a level, is unread (10 corals, 1 fish). The coral `know` device of 20 answers (D4) was a device never signed in: it is no
+player here.

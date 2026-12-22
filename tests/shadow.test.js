@@ -178,9 +178,9 @@ for (const subject of SUBJECTS) {
     );
     // the shadow's own keys, among the bracket's (tests/bracket.test.js: tb, of, bf, s0, r0), the offer generator's
     // (tests/selrecord.test.js: g) and the offers over the whole tree with their inputs' marks and the value draw on them
-    // (tests/offers.test.js: o, ps, mt, md, fl, im, vd)
+    // (tests/offers.test.js: o, ps, mt, md, fl, im, vd) and a comeback's clock (tests/comebackclock.test.js: ck)
     assert.deepStrictEqual(
-      [...E.F.SEL_KEYS].filter(k => !['tb', 'of', 'g', 'bf', 's0', 'r0', 'ps', 'mt', 'md', 'fl', 'im', 'o', 'vd'].includes(k)),
+      [...E.F.SEL_KEYS].filter(k => !['tb', 'of', 'g', 'bf', 's0', 'r0', 'ps', 'mt', 'md', 'fl', 'im', 'ck', 'o', 'vd'].includes(k)),
       ['v', 't', 'ta', 'r', 'pp', 'pd', 'wa', 'sa', 'sb', 'fb', 'pl']
     );
     ['v', 't', 'r', 'pp', 'sa', 'sb', 'pl'].forEach(k => assert.ok(k in out.rec, k));

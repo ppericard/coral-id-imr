@@ -28,7 +28,8 @@ module.exports = async function lookCheck(p, w, fails, tag = '') {
   await p.waitForTimeout(700);
   const d = await p.evaluate(() => ({
     pairs: UNITS[SUBJ.id].deck().length,
-    shown: classics().length,
+    // the pairs with a photo a side (learn.js montage): a pair whose family has no photo in play yet waits off the deck
+    shown: classics().filter(p => montage(...p)).length,
     one: SUBJ.views.length === 1,
     pair: [...document.querySelectorAll('#view .lkph figcaption')].length,
     imgs: document.querySelectorAll('#view .lkph img').length,

@@ -127,8 +127,31 @@
     (docs || []).forEach(walk);
     return out;
   }
+  // The content files a replay's photo map is read from (statePhotoMap), for subject S under model M: its replayed file,
+  // else its pool's first (the corals' data file, which holds their photo records; a tree subject's units, which hold
+  // none: what every replay read before); and, when a level of M starts a photo from its descriptors (statePriored),
+  // its pool's game file too (as: 'gm'), which holds a tree subject's photo records and their descriptors. So a replay
+  // under such a model reads the descriptors the game's own question reads (stateQuestion), and a replay under any
+  // other model reads what it read before.
+  function statePmFiles(S, M) {
+    const P = isObj(S) && isObj(S.pool) ? S.pool : {},
+      files = Array.isArray(P.files) ? P.files : [],
+      first = (isObj(S) && isObj(S.replayed) && S.replayed.file) || files[0],
+      gm = Array.isArray(P.as) ? files[P.as.indexOf('gm')] : undefined;
+    return [first, ...(statePriored(M) && gm !== first ? [gm] : [])].filter(f => typeof f === 'string' && !!f);
+  }
+  // That photo map itself, read(file) giving a file's parsed content (null when it cannot be read): statePhotoMap of the
+  // files statePmFiles names, the game file read whole (treeGameRead, as every reader of it), null when one is missing.
+  function statePhotoMapFor(S, M, read) {
+    const docs = statePmFiles(S, M).map((f, i) => {
+      const d = read(f);
+      return d && i ? treeGameRead(d) : d;
+    });
+    return docs.length && docs.every(d => !!d) ? statePhotoMap(docs) : null;
+  }
   // The served models with their unit ids in the form an app holds (Code.gs doGet_ stm; core.js idAsk): each subject's
-  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b) and its computed
+  // pooled level of units (id 'unit') keyed by ask(unit id, subject), and so its time block's (t.b), a level's centres
+  // per unit (c: a descriptor prior's, statePrior) and its computed
   // guess's (gs: the pairs' two ids, shared and per format, the descriptors' units and the look-alikes they list); the
   // rest as it is. A
   // new object, the models untouched.
@@ -137,10 +160,11 @@
     const out = {};
     Object.keys(models).forEach(s => {
       const M = models[s],
+        renamed = o => Object.fromEntries(Object.keys(o).map(k => [ask(k, s), o[k]])),
         units = B =>
           (Array.isArray(B) ? B : []).map(L =>
-            L && L.id === 'unit' && isObj(L.nodes)
-              ? {...L, nodes: Object.fromEntries(Object.keys(L.nodes).map(k => [ask(k, s), L.nodes[k]]))}
+            L && ((L.id === 'unit' && isObj(L.nodes)) || isObj(L.c))
+              ? {...L, ...(L.id === 'unit' && isObj(L.nodes) ? {nodes: renamed(L.nodes)} : {}), ...(isObj(L.c) ? {c: renamed(L.c)} : {})}
               : L
           );
       // the computed guess's units (M.gs: its pairs, both ids, and its descriptors, the look-alikes they list)
@@ -536,9 +560,9 @@
   // replayed ability and answer count, as a unit's (docs/reviews/2026-11-09-level-count-checkpoints.md). The replay
   // never decides the exam (mxKeeps, lm).
   // Under the player state, its parts are the log's too: the root (st), the photo memory (sm), the readers' scale and the
-  // model's version (sc, sv), the pace and the enlarging habit (tp, zh), and a unit's part (st, REPLAYED); a replay under
-  // the Elo has none, so a device that adopts it drops its own.
-  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh'];
+  // model's version (sc, sv), the pace, the enlarging habit and the learning rate (tp, zh, lr), and a unit's part (st,
+  // REPLAYED); a replay under the Elo has none, so a device that adopts it drops its own.
+  const LEVEL_LOG = ['th', 'vr', 'lt', 'tyk', 'rt', 'st', 'sm', 'sc', 'sv', 'tp', 'zh', 'lr'];
   // vl (replayProgress vars): the unit's variant groups with no right answer in the log, kept on the record so the app's
   // exam asks them (model.js varLeft) even where the photos seen ps, merged with the saved copy below, hold a right answer
   // the log lacks (one played before the fish answers were logged): the log is the only reference (rule D9); quiz.js

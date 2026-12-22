@@ -388,6 +388,14 @@
   "fish-s240-cand-624799438": {
    "code": "p1g2bl11",
    "keep": "best"
+  },
+  "fish-s240-cand-773104822": {
+   "code": "p1g0sls4",
+   "keep": "best"
+  },
+  "fish-s240-cand-773104838": {
+   "code": "p1g0sls3",
+   "keep": "alt"
   }
  }
 }

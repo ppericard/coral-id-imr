@@ -20,6 +20,12 @@ checked.
 
 ## Summary
 
+**Re-run on whole histories, linked by player (REE-481; section 10).** No part passes in either subject: the corals'
+photo difficulty, the one part that passed below, does not on the whole log (+0.00004 nats, 9 of 15 players better,
+p 0.49). Each player's own rate of learning a unit leans in both subjects without passing. The band is still at the
+noise floor, but the corals' log now asks for about four times their served noise. The summary below is the device
+run's.
+
 Rows 4268 to 16225 of the Answers tab, read at about 09:25 Manila on 2026-12-11: 11,943 answers the fit reads on 18
 devices (fish 6,987, corals 4,788, sea slugs 168). 11 test players in each of the corals and the fish. Long players:
 3 fish devices with 1,000 answers or more; 3 coral devices with 500 or more, one of them above 1,000. All [measured]
@@ -252,7 +258,7 @@ learn, and it sets no value.
 
 ### 1.11 Declared before the re-run on whole histories (REE-481)
 
-Not part of the declaration of 1.1 to 1.8. Written on 2026-12-11 at about 10:40 Manila, after REE-481 found that the
+Not part of the declaration of 1.1 to 1.8. Committed on 2026-12-11 at 10:14 Manila (`6f585a5c`), after REE-481 found that the
 study tools linked answers by device only and dropped every row before the Device column (sheet row 4268), and before
 any reading below ran on the new extract. The extract was fetched and the shared prep run for its counts only (rows
 read, kept, dropped; players): no outcome was read.
@@ -694,6 +700,121 @@ a predictor of the answer is wrong by construction. The game itself reads it onl
   test them.
 - **Not run**: the state's own replay with each part in `core.js`; the parts are in the fit's filter, which mirrors
   the state's step. Sea slugs: nothing can be told.
+
+## 10. Re-run on whole histories, linked by player (REE-481)
+
+Declared in section 1.11 before it ran. The Answers tab read again on 2026-12-11 at about 10:10 Manila, rows 2 to
+16225 (newest row 2026-12-10 23:38), through the canonical extract of `tools/sheetdata/` (linked by player; a device
+never signed in, "~anon", and a deleted account's answers are no player, as the sheet's `readlog.gs` reads them); the
+extract deleted after the runs. `results.json` now holds this run; sections 2 to 9 keep the device run's figures. All
+[measured] unless marked.
+
+### 10.1 The rows
+
+| | Device run (sections 2 to 9) | Player run |
+| --- | --- | --- |
+| Rows read | 11,958 (from row 4268) | 16,224 (from row 2) |
+| Dropped | 4,266 before the Device column (not read), 15 winks | 87 of two devices never signed in (corals), 16 winks |
+| Answers the fit reads | 11,943 on 18 devices | 16,121 from 17 players |
+| Corals | 4,788, 16 devices, 11 test players | 7,430, 17 players, 15 test players |
+| Fish | 6,987, 15 devices, 11 test players | 8,523, 13 players, 12 test players |
+| Sea slugs | 168, 2 devices, 1 test player | 168, 2 players, 1 test player |
+| Long players | corals 3 (500+), fish 3 (1,000+) | corals 6 (500+: 1,587, 1,072, 791, 691, 645, 578; two reach 1,000), fish 3 (1,000+: 1,736, 1,730, 1,234) |
+
+The fish player with 1,730 answers was two devices in the device run (1,322 and 408 answers); the one with 1,234 had
+1,030 answers from row 4268. "First ability 0" below is the first logged Ability; for a coral player whose first row
+predates the first-launch question (2026-11-04) it is the Elo's start, not the answer "new". The corals gained
+over half again of their answers and four test players, all from before row 4268. The base on the whole log: corals root
+0.86, player spread 0.72, unit part 0.43 (device run 0.70, 0.95, 0.46); fish root 1.40, 0.83, 0.46 (1.28, 0.85, 0.37).
+
+### 10.2 The gate
+
+| Family, part | Corals: gain [95%], better / worse, p, adjusted p | Fish | Against the device run |
+| --- | --- | --- | --- |
+| growth, `prac` | +0.0008 [−0.0029, +0.0044], 8 / 7, 0.33, 0.44: off | +0.0005 [−0.0006, +0.0016], 7 / 5, 0.17, 0.34: off | the same |
+| growth, `grow_u` | +0.0015 [−0.0004, +0.0035], 12 / 3, 0.056, 0.12: off, **leans** (spread 0.11) | +0.0008 [−0.0004, +0.0020], 8 / 4, 0.085, 0.23: off, **leans** (spread 0.11) | changed: from 5 / 6 and 6 / 5 to leaning in both |
+| growth, `grow_s` | −0.0001, 5 / 10, 0.55: off | +0.0003, 5 / 7, 0.40: off | the same |
+| noise, `noise` (per answer) | +0.0011 [−0.0009, +0.0031], 7 / 8, 0.14: off | +0.0002 [−0.0001, +0.0006], 8 / 4, 0.13: off, leans | the same verdict |
+| noise, `noise_p` (each player the same) | +0.0014 [−0.0012, +0.0040], 7 / 8, 0.13: off | +0.0002 [−0.0003, +0.0006], 8 / 4, 0.20: off, leans | new |
+| served, `served` | +0.0000 [−0.0033, +0.0034], 9 / 6, 0.49: **off** (slope −0.60) | −0.0002, 6 / 6, 0.73: off | **reversed for the corals**: it passed (+0.0043, 8 / 3, p 0.024) |
+
+- **No part passes in either subject.** The corals' photo difficulty no longer passes: on the 15 test players of the
+  whole log the logged difficulty predicts no better (+0.00004 nats). Its pass rested on the device run's 11 coral
+  test players, who were nearly the same play as REE-437's rows (study B's point).
+- **Each player's own rate of learning a unit leans in both subjects** (12 of 15 coral players better, 8 of 12 fish),
+  without passing after the family's correction. It is the part study B's test (REE-480,
+  [2026-12-11-growth-test-study-b.md](2026-12-11-growth-test-study-b.md)) asks about in another form.
+- **The noise the log finds moved.** Weighed per answer, the corals' root noise is 0.0003 to 0.003 per answer
+  (median 0.001; device run 0 to 0.0003), four times what they are served (0.00025 on the fit's scale); weighed per
+  player, 0.001 to 0.003 (median 0.003). The fish: 0.0001 in 11 folds of 12 and 0.0003 in one, per answer; 0.0001 to
+  0.0003 per player: the served 0.00158 is still 5 to 16 times above it. Neither weighing passes the gate. So the
+  device run's "the corals' served noise is already in the range" is **reversed**: on whole histories the corals' log
+  asks for more noise, not the same; the fish's for less, as before.
+
+### 10.3 The long players' curves, between the fixed windows
+
+Rises are the mean over each player's last 100 answers minus the mean over their answers 201 to 300, in points
+(section 1.11). R1 is the served curve as the Journey draws it (`served.js`, players with 500 answers or more); R2 the
+fit's filter, the player held out (the root; for `grow_u`, the level over the player's units).
+
+| Long player | R1 served: early → late, rise; late band | R2 base | R2 `noise` | R2 `noise_p` | R2 `grow_u` level |
+| --- | --- | --- | --- | --- | --- |
+| Corals, 1,587 | 916 → 1064, **+148**; ±76 (floor ±74) | +88 | +241 | +263 | +161 |
+| Corals, 1,072 (first ability 0) | 1115 → 1183, +68; ±73 (±68) | +29 | +56 | +56 | +51 |
+| Corals, 791 | 1042 → 1076, +34; ±73 (±70) | +2 | +95 | +95 | +54 |
+| Corals, 691 (first ability 0) | 1054 → 1108, +54; ±73 (±69) | +53 | +2 | −45 | +58 |
+| Corals, 645 (first ability 0) | 1135 → 1134, −1; ±73 (±69) | −23 | +47 | +47 | −9 |
+| Corals, 578 (first ability 0) | 1163 → 1179, +16; ±77 (±73) | −28 | +7 | +75 | 0 |
+| Fish, 1,736 | 1082 → 1254, **+172**; ±117 (±116) | +94 | +131 | +131 | +157 |
+| Fish, 1,730 (first ability 0) | 1144 → 1145, +1; ±120 (±117) | +39 | +29 | +29 | +51 |
+| Fish, 1,234 | 1438 → 1268, −170; ±119 (±118) | −86 | −124 | −140 | −76 |
+
+The served curve's other fish players with 500 answers or more (R1 only): 770 −30, 688 +59, 559 +1.
+
+- **R0**, with no model of learning (first fifth to last, threshold +5 points for two thirds): corals +13.8 (1.13
+  logits, about 200 points), +3.5, +4.7, −5.2, −7.4, +2.2: 1 of 6; fish +9.9 (+0.78 logits), +6.4 (+0.52), −6.8: 2 of
+  3. The device run: 3 of 6. **Changed**: learning shows clearly for three long players (one coral, two fish), not as
+  a cohort.
+- **The band is at its floor** (H2): ±73 to ±77 against floors of ±68 to ±74 for the corals, ±117 to ±120 against
+  ±116 to ±118 for the fish. **The same.**
+- **The unit parts** (H3): the mean of a long player's unit parts stays within 11 points of 0 at every checkpoint.
+  **The same.**
+- **The two players Pierre named** cannot be named here (rule D2); the integrator maps the answer counts back. The
+  coral player with 1,587 answers rose by 148 points on the served curve between the windows, and by 241 to 263 under
+  the noise the log finds; the fish player with 1,736 by 172.
+
+### 10.4 The other readings
+
+- **R4a** (legacy ratings): corals 230 photo sets, 145 fall and 85 rise (mean −0.059 logits); 23 units of 37 fall,
+  mean −0.046. The long players' mean progress by R0: +0.19 logits. Direction holds, about a quarter of the progress
+  (device run: a sixth). Fish: 27 photo sets, 13 units, 10 rise: too few. **The same reading.**
+- **R4b** (the state's pooled side frozen after the warm-up): the frozen arm's rise is larger by −12, +7, −25, −1, +5 and
+  −3 points for the corals and −8, +2, −2 for the fish (declared: 35 for two thirds); later answers: corals +0.0007
+  (4 better, 6 worse), fish −0.0031 (1 and 4). **H4 does not hold in the fit: the same.**
+- **R4c** (exploratory): corals +0.078 (correlation +0.63), fish +0.048: no absorption. The same.
+- **R5** (the draw): the logged photo difficulty rises with practice for 4 of the 6 coral long players and the 3 fish;
+  success stays within 5 points of the logged Expected in most blocks for 2 of 6 coral and 3 of 3 fish players.
+  With `served` off, **H5 is not supported for the corals: reversed**; the fish: the same.
+- **R6**: the filter is sure to half a logit from answer 9 to 32 (corals) and 25 to 41 (fish). The players who look
+  expert get 0.076 to 0.086 of information per answer on answers 21 to 50 (corals, 6 players) against a median of
+  0.092, and 0.053 to 0.083 (fish, 5) against 0.086; they met 4 to 6 units in their first 20 answers. The same.
+- **R7** (simulated, at the new spreads: experts two spreads above the mean, +1.43 and +1.66 logits): known at answer
+  17 and 20; found at a median of 58 (corals) and 62 (fish) at the aim, 85 and 102 capped. **The update is still too
+  slow at the aim (over 50): the same. What the expert is asked no longer doubles it for the corals (1.5 times, the
+  declared factor is 2): changed**; the fish 1.6 times, the same.
+
+### 10.5 What changes in the conclusions
+
+| | Device run | Player run | |
+| --- | --- | --- | --- |
+| H1, growth | not supported | not supported; `grow_u` leans in both subjects | changed (figures) |
+| H2, noise floor | supported | supported; the corals' log asks for 4 times the served noise, the fish's for a fifth to a sixteenth | the floor the same; the corals' noise reversed |
+| H3, unit parts | not supported | not supported | the same |
+| H4, ratings | legacy: small; state: not supported | the same | the same |
+| H5, the draw | corals supported in its main part (`served` passes) | corals not supported (`served` +0.0000, p 0.49); fish not | **reversed for the corals** |
+| Section 8, item 1 (switch on the coral photo difficulty through REE-437) | the one part that passes | nothing passes on whole histories | **reversed**: REE-437's specimen level needs its own test on a later cohort (study B), not this support |
+| Section 8, item 2 (the fish band to about ±59–77 at the next refit) | from a per-answer search | per player too: the fish noise 0.0001 to 0.0003 | the same |
+| Section 8, item 4 (the update's lag for an expert) | 63 and 59 answers | 58 and 62 | the same |
 
 Reproduce: [tools/studies/ree474/README.md](../../tools/studies/ree474/README.md). The record:
 `tools/studies/ree474/results.json`.

@@ -2,7 +2,7 @@
  "photos": {
   "seaslug-871903-cand-718234190": {"code": "p1g0sm14"},
   "seaslug-871903-cand-2667339": {"code": "d1g0sl15", "bb": [0.0875, 0.0703, 0.855, 0.8021]},
-  "seaslug-871903-cand-513881724": {"code": "o1g0sm13"},
+  "seaslug-871903-cand-513881724": {"code": "o1g0sm13", "bb": [0.2, 0.12, 0.83, 0.7]},
   "seaslug-871903-cand-65800779": {"code": "o1g0mm13"},
   "seaslug-871903-cand-658951428": {"code": "o1g0sm13"},
   "seaslug-871903-cand-610911232": {"code": "h1g0sm12"},

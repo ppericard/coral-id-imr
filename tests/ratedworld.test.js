@@ -204,8 +204,8 @@ test('the rank share: a unit whose parent is not a unit of the game is never hel
     S = vm.runInContext('({sharesNow, shareW, shareRoom})', ctx),
     G = vm.runInContext('GX', ctx),
     [a, b] = X.c1;
-  G(a).parent = 'f:NotAUnit';
-  G(b).parent = 'f:NotAUnit';
+  G(a).parent = 'fish:family:NotAUnit';
+  G(b).parent = 'fish:family:NotAUnit';
   ctx.P['~level'] = {ok: 1, ko: 0};
   assert.strictEqual(S.sharesNow().lv.get(a), null);
   assert.strictEqual(S.shareRoom(a), true);
@@ -220,8 +220,8 @@ test('the rank share leaves alone an IMR player’s IMR genera and the scientifi
   const vm = require('vm'),
     {ctx, M} = RW.engine(X, RW.world(X, 3), {app: 'truth'}),
     S = vm.runInContext('({sharesNow, shareW, shareRoom})', ctx),
-    fam = 'f:Damselfishes',
-    imr = 'g:Chromis',
+    fam = 'fish:family:Damselfishes',
+    imr = 'fish:genus:Chromis',
     other = X.sci.find(n => X.gen[n].parent === fam && !X.gen[n].imrg),
     tick = () => (ctx.P['~level'] = {ok: ((ctx.P['~level'] || {}).ok || 0) + 1, ko: 0});
   assert.ok(X.gen[imr].imrg && other);
@@ -357,8 +357,8 @@ test('the profiles’ species on the real units: the cheatsheet’s 24, the firs
 test('the corals: the slate and the bonus genera as the app builds them, a run with its kinds', () => {
   const U = RW.unitsOf('coral');
   assert.strictEqual(U.slate.length, 40);
-  assert.ok(U.slate.includes('Millepora') && U.extra.length > 0);
-  assert.ok(U.views('Acropora').wide.length > 0 && U.views('Acropora').medium.length > 0);
+  assert.ok(U.slate.includes('coral:genus:Millepora') && U.extra.length > 0);
+  assert.ok(U.views('coral:genus:Acropora').wide.length > 0 && U.views('coral:genus:Acropora').medium.length > 0);
   const W = RW.world(U, 1),
     g = U.slate.map(n => W.mu[n]);
   assert.ok(Math.abs(sd(g) - RW.RATED.CORAL_GD) < 0.15, String(sd(g)));
@@ -478,13 +478,13 @@ test("live answers before a unit's card: its card's question comes as any card's
 test('D* over the game photos only; a typed miss on a slate genus may name a bonus genus', () => {
   const U = RW.unitsOf('coral'),
     {ctx, G} = RW.engine(U, RW.world(U, 1)),
-    all = [...new Set(['wide', 'medium', 'macro'].flatMap(v => G.Millepora.views[v] || []))],
-    ok = RW.judgePhotos(ctx, G, 'Millepora');
+    all = [...new Set(['wide', 'medium', 'macro'].flatMap(v => G['coral:genus:Millepora'].views[v] || []))],
+    ok = RW.judgePhotos(ctx, G, 'coral:genus:Millepora');
   assert.ok(ok.length > 0 && ok.length < all.length, `${ok.length} of ${all.length}`);
-  ok.forEach(p => assert.ok(ctx.gamePhotoOk('Millepora', p)));
+  ok.forEach(p => assert.ok(ctx.gamePhotoOk('coral:genus:Millepora', p)));
   const b = U.extra[0],
-    o = RW.typedOthers(G, ['Acropora', 'Porites', b], 'Acropora', () => true);
-  assert.deepStrictEqual(o, ['Porites', b]);
+    o = RW.typedOthers(G, ['coral:genus:Acropora', 'coral:genus:Porites', b], 'coral:genus:Acropora', () => true);
+  assert.deepStrictEqual(o, ['coral:genus:Porites', b]);
   const F = RW.unitsOf('fish'),
     g = F.extra[0],
     fo = RW.typedOthers(RW.engine(F, RW.world(F, 1)).G, [F.slate[0], F.slate[1], g], F.slate[0], () => true);
@@ -509,8 +509,12 @@ test('the sheet mode: a population logs its answers with seconds, the ratings it
   assert.strictEqual(TG.gap, -0.22);
   assert.ok(RW.secOf(TG, 3, 0, 7, {...q, gap: 3}) < RW.secOf(TG, 3, 0, 7, {...q, gap: -1}));
   assert.strictEqual(RW.secOf(TW, 3, 0, 7, {...q, gap: 3}), RW.secOf(TW, 3, 0, 7, q), 'gap 0: unchanged');
+  // Measured on a photo outside the world (its time term 0): the seconds are rounded to 0.1 s, so on a real photo the
+  // ratio hung on which coral photo sorts first in data.json and how short its answer is (a Publish moved it to one
+  // answered in 1.3 s against 1.9 s, -0.38).
+  const q0 = {...q, ph: ['no-such-photo']};
   assert.ok(
-    Math.abs(Math.log(RW.secOf(TG, 3, 0, 7, {...q, gap: 2}) / RW.secOf(TG, 3, 0, 7, q)) + 0.44) < 0.06,
+    Math.abs(Math.log(RW.secOf(TG, 3, 0, 7, {...q0, gap: 2}) / RW.secOf(TG, 3, 0, 7, q0)) + 0.44) < 0.06,
     'a 2-logit gap: 0.44 log faster'
   );
   const o = {subject: 'coral', seed: 3, N: 30, cps: [30], profiles: ['beginner', 'expert'], every: 10},
@@ -548,9 +552,28 @@ test('the sheet mode: a population logs its answers with seconds, the ratings it
   // The ratings served: the sheet's replay (core.js eloOf, genusOffsetsOf, photoMemOf). One answer of a player not
   // trusted yet: its photo is named under its unit at weight 0 and no unit offset is made, as the sheet serves it
   // (core.js photoEloStep, REE-427).
-  const log = [['p1', 1, 'Acropora', 'Acropora', 1, 'quiz|k4', 'x', null, null, null, 'Acropora Porites', 0, 3, 0]],
+  const log = [
+      [
+        'p1',
+        1,
+        'coral:genus:Acropora',
+        'coral:genus:Acropora',
+        1,
+        'quiz|k4',
+        'x',
+        null,
+        null,
+        null,
+        'coral:genus:Acropora coral:genus:Porites',
+        0,
+        3,
+        0
+      ]
+    ],
     s = RW.sheetStats(log);
-  assert.ok(s.photos.x && s.photos.x[1] === 0 && s.photos.x[4] === 'Acropora' && !('Acropora' in s.gd) && s.mem.length === 4);
+  assert.ok(
+    s.photos.x && s.photos.x[1] === 0 && s.photos.x[4] === 'coral:genus:Acropora' && !('coral:genus:Acropora' in s.gd) && s.mem.length === 4
+  );
   // learncmp reads the population measures, one value per seed.
   const F = r => ({subject: 'coral', world: 'rated', seeds: 1, questions: 30, checkpoints: [30], runs: r.runs, pop: [r.pop]}),
     R = L.compare(F(a), F(c), {primary: {at: L.parseAt('rateErr@30'), dir: 'down'}});

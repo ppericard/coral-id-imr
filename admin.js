@@ -653,7 +653,7 @@ function partEdit(C, S, fn) {
 const flagsOf = (C, S = ASUBJ) => curPart(C, S).flag || {};
 // The flags go into the draft through the out door (idin.js doorOut): a flag's unit is kept in the form curation.json holds.
 function flagsSet(C, S, F) {
-  partEdit(C, S, P => ({...P, flag: doorOut(F, S.id)}));
+  partEdit(C, S, P => ({...P, flag: doorOut({flag: F}, S.id, SAVED).flag}));
 }
 // A flag is a task only while its photo is in play and still exists (Pierre, 2026-11-20: "Si je supprime une photo,
 // pourquoi je dois encore cliquer sur Done pour évacuer le warning?"). Stale: the photo left play (flagGone: Remove, ×,
@@ -1671,6 +1671,28 @@ function status() {
   const m = MEMO['status|'] && MEMO['status|'].saved === SAVED ? MEMO['status|'] : (MEMO['status|'] = {saved: SAVED, ...status0()});
   statusDraw(m);
 }
+// status() after the page is drawn, at idle (REE-411 b): the header's numbers (the draft's changes for Publish, the suggestions,
+// the cells over the cap: 0.2-0.3 s on a phone at CPU x4, with the draft's comparison) are not what Players › Activity's first
+// draw waits for. The tabs come at once (from the numbers last computed, else without them), the numbers at idle, one run
+// however many draws came before it. Why status0 runs again in a load (measured twice on a made-up draft: the first draw,
+// then once the suggestions are laid): sugLoad's laying empties the whole MEMO (memoReset, then status()), the header's
+// suggestion count among it, and the draft is compared again from scratch. It is off the first draw now.
+let STATUS_IDLE = false;
+function statusIdle() {
+  const m = MEMO['status|'];
+  if (m) statusDraw(m);
+  else {
+    navs(0);
+    fitModes();
+  }
+  if (STATUS_IDLE) return;
+  STATUS_IDLE = true;
+  const go = () => {
+    STATUS_IDLE = false;
+    status();
+  };
+  'requestIdleCallback' in window ? requestIdleCallback(go, {timeout: 1500}) : setTimeout(go, 100);
+}
 // The button's state and its title read the one difference Publish's review lists (pubParts, REE-415): on, the published
 // file would change; parts, those changes in words (admin-publish-pure.js pubNames), key order never counted.
 function status0() {
@@ -2636,15 +2658,23 @@ const fuWink = (u, cover) =>
 // the rows show them, is made here). The section holds what the sources give; what comes from the photos is added at load:
 // the genus-level leaves (fuGlLeaves) and each node's unit record (u, g), read from the units the page holds.
 let TT = null; // {units, T}
+// A subject's public content, in the admin's spelling before any registry, photo list or demo answer uses it.
+// A registry needs every file (null on a missing file); pages with optional data use an empty map instead.
+async function readContent(S, file, get = fetch) {
+  const r = await get(file, {cache: 'no-cache'});
+  if (!r.ok) return null;
+  const j = await r.json();
+  // The demo also reads the published curation for its pools. Keep that shared file as it came.
+  return file === FILE ? j : doorIn(j, S.id);
+}
+const optionalContent = (S, file) =>
+  readContent(S, file).then(
+    j => j || {},
+    () => ({})
+  );
 // The builds' tree sections by subject id ({} when a file is missing), and the one read of a subject's file.
 const TSEC = {},
-  treeSecLoad = S =>
-    TSEC[S.id]
-      ? Promise.resolve(TSEC[S.id])
-      : fetch(`data/${S.id}-tree.json`, {cache: 'no-cache'})
-          .then(r => (r.ok ? r.json() : {}))
-          .catch(() => ({}))
-          .then(x => (TSEC[S.id] = x));
+  treeSecLoad = S => (TSEC[S.id] ? Promise.resolve(TSEC[S.id]) : optionalContent(S, `data/${S.id}-tree.json`).then(x => (TSEC[S.id] = x)));
 // A view of the section of the subject whose units these are (FISHS: FISHC's), never the page's (the trees are kept per units,
 // and another subject's page may build them first: Covers, a third subject); null while it is not read.
 const fuSection = view => ttSection(TSEC[(FISHS || ASUBJ).id], view);
@@ -4919,7 +4949,7 @@ const HELP = {
   units: `<p><b>Key</b> | <b>WoRMS</b> (at the top right): the same species in two classifications, each with one parent per node. <b>WoRMS</b>: the reference taxonomy (WoRMS, from fish.json), its classes, orders, suborders, families, subfamilies, genera and species as WoRMS names and ranks them, which are not always the key's (Labridae holds the wrasses and the parrotfishes; Pycnochromis five of the key's Chromis). A species is the same page in both views (its photos, its ★ cover, its tools); the switch keeps it. A WoRMS taxon's page is read-only for now: its cover is the default by the rule (its species with a reference photo most seen near the centre), and its children's cards show theirs; ★ Cover on a WoRMS taxon waits for your decision on how to store it. A count of tree problems in the bar (a missing parent) says fish.json's taxonomy needs a refresh.</p><p><b>Key</b>: the key's classification as a tree at the left (Allen et al. 2015, the key in force): its groups, the book's families, their genera and species, each with its rank in grey, its species and photos in play. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. Every node opens a page of its own: a group, its families' cards; a family, a genus or a species, its photos in play. Above the bar, the path from the group (each step a link); in the bar, the select of the node's children (its genera, its species: the way down on a phone, where the tree is hidden) and the family select. The families: English name first, the scientific names below; <b>${ORG.short}</b> tags the families and genera in the ${ORG.course} (its ${ORG.short} name in the tooltip); <b>All / ${ORG.short}</b> shows every family or the ${ORG.course}'s only. <b>Tag…</b> beside it shows only what carries one tag, combined with All / ${ORG.short}, in both views: a <b>Circle</b>, the <b>Look-alikes</b> (every family in a pair the ${ORG.course} compares, or one pair), <b>Needs photos</b> (species under their target), <b>Needs work</b> (families not ready to validate), <b>Draft</b> (what changed since your last Publish); each option says how many species it shows, the tree, the family select, the cards and the drill-down follow it, and it is remembered in this browser. <b>Tag…</b> again shows everything. Each page's bar shows its cover in force and why: your ★, else the default (for a family or a genus, its species with a reference photo most seen near the centre, then your ★ cover of that species, else its easiest reference photo; for a species, its first photo: featured, then the easiest), with a link to Cover proposals when the rule picks another photo than yours. A family's page: one block per genus, one section per species, most common first, each with its observations in play against its target (${TREET.obs}, ${TREET.top} for the PDF's most sighted, ${TREET.wink} for a species met only on the surprise cards) and its photos in play: featured first (your order), then the game's order: the easiest, then the most reference-like, whoever took them (your own photos are not moved up). A surprise-card species shows ${TREET.wink} photos, its featured ones first, then the surprise card's own; <b>N more</b> shows the rest, still in play. <b>Feature</b> (up to ${TREEFEAT} per species), <b>★ Cover</b> (the cover of the page's node: the family's on its page, the genus's on the genus's, the species' on the species'; each genus and species heading shows its cover in force, ringed when it is yours, and its name opens its page; a photo shows which covers it is; the family's card and sheet, the genus's card, row and sheet cards, the species' first photo on the sheets; a juvenile only once you confirm it: on a juvenile photo it asks first; a pick on one you have not confirmed is ignored and flagged, its page offers <b>Juvenile: confirm as cover?</b> (also while a Light proposal would tag your cover juvenile), and it is counted in the bar of every page: <b>N ★ covers now juvenile</b> opens one; a photo with a watermark is never a default cover, but your ★ on one stays yours: its page asks <b>Watermark: keep as cover?</b>, <b>Keep</b> records your answer, <b>Choose another</b> opens its Cover proposal (a photo without one), and Home skips it either way), <b>Remove</b> (out for good, below), <b>Not this</b> (another species of the family, or no game species: yours only), <b>Crop</b> (with the rotation), <b>Tags</b> (its ease, phase and tag rows, as on a Candidates card; Count <i>Other species, confusable</i> or <i>Unclear</i> also takes the photo out of play, <i>Other species, no risk</i> keeps it in play): one click each, Undo steps back. <b>Remove</b> takes a photo out for good (the games, the candidates; imports skip it): one click, <b>Undo</b> in the toast just after, and the <b>Removed</b> list at the bottom of its species' page (and of its genus's, its family's, its group's) puts it back with <b>Put back</b>, a candidate again (a reference photo the game holds, in play again). A photo shown elsewhere (a report, a flag, Health) has these same tools. <b>✓ Validated</b> (on the family's page) once nothing is missing: every species at its target (your own observations are outside it: the target counts the other observers'), ${TREEEASY} easy photos (ease 4-5), every phase the ${ORG.course} names. <b>Other species, out of play</b> (under the species): the photos you added whose tags read other species one could take for the subject (count Other species, confusable; or other species not sorted yet, the code before the split): never in play (rule P3). <b>Keep in play</b> sets the count to Other species, no risk (in play); <b>Remove</b> takes the photo out for good. A species whose candidates come from another iNaturalist taxon (the Pacific form iNaturalist splits off) says so under its name, here and on its Candidates card; its ${ORG.short} name is kept. Each species heading counts its candidates still waiting; they are added in Candidates. Publish sends it all (curation.json fish).</p><p><b>Sheet</b> (above the photos, on a family, a genus or a species the app gives a sheet; not on a genus the app opens as its species or its family, a surprise-card family or a WoRMS taxon): every text of its sheet you may edit, as the content editor (Pierre, 2026-11-15, Q359), with the text players see. <b>${ORG.short}</b> marks the ${ORG.course}'s words: editable, the original kept; the sheet keeps their label. <b>✎</b> opens the text (a list one line per item; an empty box hides it), with an optional <b>Source</b> and <b>Link</b> shown with it on the sheet; when you fill an empty text with no source, Save asks once (<b>Save without source</b> then saves). <b>⊘</b> hides it, <b>↺</b> brings the original back (<b>Original</b> shows it beside yours). When the built text changed after your edit (<b>Base changed</b>), players keep yours and the box shows the three: when you edited, now, yours; <b>Keep mine</b>, <b>Take the new</b> or <b>Edit</b>. <b>In the base</b>: the build now says what you wrote; <b>Remove</b> drops your copy. An edit that cannot apply (its node gone, a text the page no longer has, the wrong kind) shows its text with <b>Remove</b>. <b>N sheet edits to check</b> in the bar of every Tree page opens the first. One click each, Undo steps back; Publish sends them (curation.json fish content) and counts them per rank.</p><p><b>Structure</b> (above the Sheet, on a family's page; not a surprise-card family): its <b>Circle</b> and its <b>Look-alikes</b>, as the content editor (Pierre, 2026-11-15, Q359). <b>1</b>, <b>2</b>, <b>3</b> (the subject's own words for each circle under its number, and in the rows and the Circle tag: the fish's are the ${ORG.course}, After the course and Beyond the course) or <b>None</b> (off the game: its species leave the game and the score) sets the circle in force; <b>↺</b> brings the built one back (<b>Original</b> says which). Each look-alike pair of the family: <b>Withdraw</b> takes it out (traps, duels, the exam's comparisons and the progress's look-alike weight), <b>↺</b> brings it back; <b>Add a look-alike…</b> picks the other family, then an optional <b>Source</b> and <b>Link</b> (left empty, Save asks once; <b>Save without source</b> then saves); its words are each sheet's Look-alike line, which shows at once. In the <b>Tag…</b> filter, <b>Any look-alike</b> offers <b>+ Pair</b> (both families chosen), one pair its state and the same tools; the pairs you withdrew or added say so, and <b>No circle</b> lists the families you took off the game. A built value changed since your edit (<b>Base changed</b>): yours stays in force; <b>Keep mine</b> or <b>Take the new</b>. One click each, Undo steps back. Publish asks once, saying it changes every player's path and progress: each player's progress is recalculated from their answers (Q363), and the leaderboard follows. Where the units are genera and the pairs join genera, the Structure box is on each genus's page (a genus the app opens as its family or its one species included), with no Circle, and <b>Tag…</b> › <b>Any look-alike</b> lists the genus pairs; there, each look-alike line on the Sheet (<b>Look-alike: …</b>) is the list of the sources that name the pair, one a line, its words then <b>|</b> and its link.</p><p><b>Names</b> (on a family's page, folded; where the subject has a name index, the fish: a name typed on a family question is read as the family it names): the names this family carries that another family carries too, and the kind words (razorfish, toby), each with the families it reaches. <b>Accepted</b> gives the name to the whole family, whatever part of it the name designates; <b>Often</b> the same, and the feedback names the family gently; <b>Off</b> takes it away from this family (it stays known, never a slip of another family). A click on the pressed one brings the built reading back. In the <b>Tag…</b> filter, <b>Shared names</b> shows the families with at least one such name. One click each, Undo steps back; Publish sends them (curation.json fish names).</p><p><b>Common names</b> (on a species' page, under the Sheet, for a species the build gives names): its 1 to 3 names in force, the ${ORG.short} name marked; the first is the main name every player but a player at ${ORG.short} sees first. <b>✎</b> opens one box per name (the main name may not be empty, a name may not be listed twice); <b>Save</b> replaces the species' list in the game; a name you take out is no longer accepted when typed. <b>↺</b> brings the built list back (<b>Original</b> shows it). One click each, Undo steps back; Publish sends them (curation.json fish cn).</p>`,
   ctree: `<p>The genera as a tree, in two classifications, each with one parent per node; a genus is the same node in both, and the switch at the top right keeps it. <b>Key</b>: the ${ORG.lecture} groups (1 to 11), each with its genera, numbered first, then the ★ genera with the group of their look-alikes, as the app shows them; <b>No ${ORG.short} group</b> holds Millepora, the bonus genera and the genera of the Coral Finder book (never its growth-form boxes: genera are never grouped by growth form). <b>WoRMS</b>: the family WoRMS gives each genus (data/names.json, refreshed by tools/taxonomy.py), which is not always the lecture's (Pachyseris, Plerogyra); a count of tree problems in the bar means a genus WoRMS has no record of. ▸ unfolds a node (remembered in this browser); with the keyboard, ↑ ↓ move, → unfolds, ← folds or goes up, Enter opens. A group or a family opens its genera's cards (each as on the genus list: cover, number or ★, photos on the site, what it needs, ✓ and the draft's dot); a genus, its cover and why, what it needs, and all its photo tools (the former Photos › Genera tab, folded into the Tree, 19 Nov 2026): its photos per view with ★ Cover, Feature, Remove, Not this and the rest (see the notes below), Validated, and, when there are any, <b>Removed</b> (<b>Put back</b> returns one, the photos an earlier Remove took off the site included; the ones that name no genus any more wait on the first page of the view). A group or a family lists those of its genera. No cover above the genera yet. <b>All / ${ORG.short}</b> shows every genus or the ${ORG.slate}'s only; <b>Tag…</b> beside it shows only the genera with one tag, in both views: ★ Starred, the <b>Look-alikes</b> (any, or one pair of Photos › Look-alikes), <b>Needs work</b>, <b>Candidates waiting</b>, <b>Draft</b> (changed since your last Publish); each option says how many genera it shows, and it is remembered in this browser.</p>`,
   mont: `<p>The classic look-alikes in force (pairs the ${ORG.lecture} or the Coral Finder text compare, less those you withdrew on the Tree, plus those you added there, marked <b>(added)</b>; a withdrawn pair's photos stay chosen and come back with it), one side-by-side pair each on the site's Look-alikes page. Pick the view, then click a photo on each side. Rows you haven't touched show the automatic pick (same view, same growth form, ${ORG.short} then your photos first). <b>All</b> mixes the zoom levels, to pair two nearby zooms. <b>Auto / Manual</b> says whether the pair shows the automatic pick or yours (clicking a view or a photo makes it Manual; Auto drops your picks for that pair). <b>Shown / Hidden</b>: Hidden keeps a pair off the site until there are good examples.</p>`,
-  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Your own photos are outside every cap: the cap counts the other observers' colonies, a full cell never holds yours back, the auto-sort adds your sure ones whatever the cap, and when they come up is weighed on your own colonies of their cell. Adding another observer's photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, Fair or Good, is added with its view, quality, growth form and crop (up to the cap); near-duplicates, several corals and Poor photos are rejected, unusable ones excluded. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos also comes up as a <b>Check</b>, blind: your answer is compared with the agent's (shown after). A sure add drawn as a Check is in play already, with its view only (its quality, growth form and crop are yours to give on the card); a sure reject waits for your answer, out of play either way. Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied: nothing waits for your checks. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
+  cand: `<p>Every new candidate, one at a time, genera taking turns, the genus × view with the fewest game colonies far more often. The genera of the games (the ${ORG.slate}, Millepora, the bonus genera) come first: the other genera of the Coral Finder book (Key-only: in the Coral ID Key only) only once a source has no game candidate left, and only for Colony and Close-up (no corallite photos). Set quality and growth form, then add it to a view (keys 1 2 3), Reject (←), Skip (→) or Not this. Rejected photos stay candidates on their genus page. × excludes for good. Undo steps back.</p><p><b>Full cells</b>: a genus x view with ${CELL_MAX} colonies in the games is full (${CAP.sheet} for a Key-only genus, as many as its sheet and the Coral ID Key show). Its candidates wait outside the queue (the count under the sources; Show them brings them in) and come back when it drops below its cap. Your own photos are outside every cap: the cap counts the other observers' colonies, a full cell never holds yours back, the auto-sort adds your sure ones whatever the cap, and when they come up is weighed on your own colonies of their cell. Adding another observer's photo to a full view asks which colony it replaces: that colony's photos of the view stay on the genus sheet and leave the games (sheet only); or Add anyway.</p><p><b>Auto</b>: at each load, what the candidate pass is sure of is done for you in the draft (Publish sends it): the best photo of its observation in its view, and another zoom or angle of it, Good, Fair or Poor, is added with its view, quality, growth form and crop (up to the cap; Poor photos last, the players' answers rate how hard they are); near-duplicates and several corals are rejected, unusable ones excluded. A Poor photo it had rejected before Poor photos entered comes back the same way, unless you touched it. Photos it added carry an "auto" tag; the <b>Auto</b> chip after the toggles opens its line ("under" on the chip when a field is under its threshold); Details lists every auto decision with Undo (the photo comes back here for good). About 1 in 20 sure photos also comes up as a <b>Check</b>, blind: your answer is compared with the agent's (shown after). A sure add drawn as a Check is in play already, with its view only (its quality, growth form and crop are yours to give on the card); a sure reject waits for your answer, out of play either way. Removing an auto-added photo on its genus page counts as rejecting it. Agreement per field (keep, view, quality, growth form) over the last ${AUTO.win} checks and corrections, in the order you made them: a field under its threshold (keep ${Math.round(100 * AUTO.min.keep)}%, view ${Math.round(100 * AUTO.min.view)}%, quality ${Math.round(100 * AUTO.min.quality)}%, form ${Math.round(100 * AUTO.min.form)}%, after ${AUTO.n0}) is flagged, and still applied: nothing waits for your checks. Details shows the disagreements with the agent's note and the photo metrics. Once every ${AUTO.retest} photos, a <b>Retest</b>: a photo you rated, blind, to measure your own consistency (your first rating stays).</p>`,
   health: `<p>How the app is working for players, from the answers already logged (most players never send feedback). Anonymous ids only, counts, no names. Every account counts, yours too.</p>
     <p><b>Photos everyone misses.</b> Counted on players, not answers (one player missing the same photo again and again is not everyone): photos answered by ${HEALTH.PL_MIN} players or more, ${HEALTH.PL_MISS} or more of whom, and a majority, miss it (under ${Math.round(HEALTH.PL_LOW * 100)}% of their own answers on it right), and either shown in ${HEALTH.PH_MIN} answers or more with under ${Math.round(HEALTH.PH_LOW * 100)}% right or clearly harder than the other photos of their genus (<b>harder than its genus</b>: a difficulty at least ${HEALTH.PH_FAR} above the median of their genus's rated photos on the photo Elo scale, with ${HEALTH.PH_MIN}+ rated answers). They may be mislabelled, show another coral, or be bad photos: click to enlarge, the genus name opens its page. Right % and answers count every answer that showed the photo; then the players who miss it out of those who answered it; then how many starting players recognise it (hover it for the raw difficulty and its gap to the genus median).</p>
     <p><b>Genera that don't take off.</b> Per slate genus, from the answers where it was shown: players who met it, the median of their right rates on it, and Stuck = players with ${HEALTH.G_MIN}+ answers on it still under ${Math.round(HEALTH.G_LOW * 100)}% over their last ${HEALTH.G_MIN} (out of the players with ${HEALTH.G_MIN}+ answers). Most stuck first.</p>`,
@@ -6528,7 +6558,7 @@ const infraCard = () =>
 const unitRead = S => {
   const W = (S && S.admin.files) || {},
     k = ['f', 'ph', 'gm'].filter(x => W[x]);
-  return Promise.all(k.map(x => fetch(W[x], {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))).then(L => {
+  return Promise.all(k.map(x => readContent(S, W[x]))).then(L => {
     const J = Object.fromEntries(k.map((x, i) => [x, L[i]]));
     return !W.f || k.some(x => !J[x]) || (W.ph && !J.ph.photos) ? null : unitBuild(S, J);
   });
@@ -7506,8 +7536,8 @@ const ownBonus = p => !!p.own;
 // corallite photo (vg macro) is not proposed.
 // Judged candidates (data/suggest.json "cand": real diversity kept, sorted by hand after a pre-sort): the best photo of each
 // view of an observation first, other angles later, near-duplicates, Poor photos, several corals and the photos set aside (unusable, comparison image) last.
-// Only the sure unusable ones, several corals, Poor photos, comparison images and near-duplicates are set aside (aside,
-// below); every other candidate still comes up. Not judged yet = like a best Fair photo.
+// Only the sure unusable ones, several corals, comparison images and near-duplicates are set aside (aside, below); every
+// other candidate still comes up (a sure Poor photo is a sure add: rule P3). Not judged yet = like a best Fair photo.
 const JK = {best: 1, alt: 0.3, dup: 0.04},
   JQ = {3: 1.3, 2: 1, 1: 0.15};
 const jw = p => {
@@ -7521,13 +7551,14 @@ const JKT = {
   alt: 'another angle of its observation',
   dup: 'near-duplicate of another photo of its observation'
 };
-// Set aside by the pre-sort (no sorting by hand of the obvious): a candidate the judging agent found unusable (no coral,
-// aquarium, museum specimen or label, drawing, hand over the frame…), a comparison image, a near-duplicate of another
-// photo of its observation (candidate or live), a photo of several corals or a Poor one (rules learnt from 85 photos the
-// admin rejected, judging/BRIEF.md), without any doubt (no `unsure`), no longer comes up; a count and a Show link keep
-// them reachable. Same rule as tools/excluded.py set_aside: keep both identical.
-const aside = p =>
-  !!(p.j && (p.j.g === 'exclude' || p.j.g === 'cmp' || p.j.k === 'dup' || p.j.m || p.j.q === 1) && !(p.j.u && p.j.u.length));
+// Set aside by the pre-sort (no sorting by hand of the obvious): a candidate the sure rule excludes or rejects
+// (autosort.js photoSure, through autoSure), or a comparison image it is sure of, no longer comes up; a count and a Show
+// link keep them reachable. tools/excluded.py set_aside is still a Python copy (tests/onehome.test.js lists it;
+// tests/sure.test.js checks both give the same answer on every judgement of the pass).
+const aside = p => {
+  const s = p.j && autoSure(p.j);
+  return !!(s ? s.keep !== 'add' : p.j && p.j.g === 'cmp' && !(p.j.u && p.j.u.length));
+};
 const jLine = p => {
   const j = p.j;
   if (!j) return '';
@@ -7572,8 +7603,9 @@ const localDay = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 // The candidates the auto-sort takes, [{n, p, s}] (autosort.js autoTake: judged, not stopped by the metrics, not decided,
-// not logged, a sure add in a view its genus takes under its cap), and a Check not applied (?) still waiting, which
-// autoRun applies once its add finds room and the Gap column (covAfter) counts as that add. One plan for both.
+// not logged, a sure add in a view its genus takes under its cap), a Check not applied (?) still waiting, which
+// autoRun applies once its add finds room and the Gap column (covAfter) counts as that add, and a Poor photo the run had
+// set aside (autosort.js poorBack: s.back), which comes back as a sure add. One plan for both.
 function autoPlan() {
   const idx = aIdx(),
     plan = [];
@@ -7581,7 +7613,7 @@ function autoPlan() {
     const add = entry(n).add || {},
       vs = capViews(n).map(x => x[0]);
     cands(n).forEach(p => {
-      const s = autoTake(p, idx[p.f], !!add[p.f] || rejected(p.f), vs, v => cellView(n, {vg: v}));
+      const s = autoTake(p, idx[p.f], !!add[p.f] || (rejected(p.f) && 'reject'), vs, v => cellView(n, {vg: v}));
       if (s) plan.push({n, p, s});
     });
   });
@@ -7603,9 +7635,10 @@ function viewRoom() {
 }
 function autoRun() {
   if (!DATA || !DRAFT || !Object.keys((SUG && SUG.cand) || {}).length) return null;
-  // idx: the log; a photo of the plan found in it is a Check not applied (?) still waiting (autoTake).
+  // idx: the log; a photo of the plan found in it is a Check not applied (?) still waiting (autoTake), or a Poor photo
+  // the run had set aside (s.back: autosort.js poorBack), which is no Check (its draw, fixed per photo, gave its plain 'r').
   const idx = aIdx(),
-    plan = autoPlan().map(x => ({...x, check: autoCheck(x.p.f) || !!idx[x.p.f]}));
+    plan = autoPlan().map(x => ({...x, check: !x.s.back && (autoCheck(x.p.f) || !!idx[x.p.f])}));
   if (!plan.length) return null;
   // Each cell fills up to its cap (capOf, colonies): the nearest first (Dauin, the Philippines, abroad: the photo's loc),
   // whoever took it (rule P1: no source priority), then Good before Fair, then the sharper one (data/metrics.json, a tie-breaker
@@ -7625,26 +7658,32 @@ function autoRun() {
   const {fits} = viewRoom();
   // Every field applied, whatever its agreement: a field under its threshold is flagged (autoBlock), never switched off
   // (Pierre, 2026-11-30 09:41 and 2026-12-09 20:46, REE-357). A photo is logged on today's map; a waiting Check keeps its
-  // own day's entry, rewritten.
+  // own day's entry, rewritten; a photo brought back is logged on today's map, its add after its reject.
   const day = localDay(),
     A = {...(DRAFT.auto || {})},
-    log = (f, code) => {
-      const d = idx[f] ? idx[f].day : day;
+    log = (f, code, back) => {
+      const d = idx[f] && !back ? idx[f].day : day;
       A[d] = {...(A[d] || {}), [f]: code};
     },
-    R = {add: 0, reject: 0, exclude: 0, check: 0, full: 0};
+    R = {add: 0, back: 0, reject: 0, exclude: 0, check: 0, full: 0};
   plan.forEach(({n, p, s, check}) => {
     const f = p.f,
-      held = !!idx[f];
+      held = !!idx[f] && !s.back;
     if (s.keep === 'add') {
       if (!fits(n, s.view, p)) {
         // No room: the add waits in its full cell; a Check is logged all the same (?, shown blind) and applied once a
-        // later load finds room.
+        // later load finds room. A photo the route back would bring back stays set aside until then.
         if (check && !held) {
           log(f, autoCode(s, null, true));
           R.check++;
         }
         return R.full++;
+      }
+      if (s.back) {
+        // Brought back: the run's own reject leaves (a map left empty stays {}: merge3 reads a missing map as removed).
+        DRAFT.seen = {...DRAFT.seen};
+        delete DRAFT.seen[CK(f)];
+        R.back++;
       }
       const k = (DRAFT.genera[n] = {...entry(n)});
       k.add = {...(k.add || {}), [f]: s.view};
@@ -7661,7 +7700,7 @@ function autoRun() {
       if (set.form) DRAFT.gf = {...(DRAFT.gf || {}), [f]: s.form};
       const crop = !!(s.crop && !crOf(f));
       if (crop) DRAFT.crop = {...(DRAFT.crop || {}), [f]: s.crop};
-      log(f, autoCode(s, set, false, crop));
+      log(f, autoCode(s, set, false, crop), s.back);
       R.add++;
     } else if (check) {
       // A sure reject or exclusion drawn as a Check is not applied (?): the photo is out of play either way.
@@ -7700,16 +7739,12 @@ const TLOAD = {};
 async function fishLoad(withGame, S = FISHS) {
   if (!S) return null;
   const T = (TLOAD[S.id] = TLOAD[S.id] || {}),
-    W = S.admin.files || {},
-    get = u =>
-      fetch(u, {cache: 'no-cache'})
-        .then(r => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+    W = S.admin.files || {};
   if (!T.C)
     await (T.L =
       T.L ||
       // (with its tree section, the build's classification: tools/tree_section.py, treeSecLoad)
-      Promise.all([get(W.cand), get(W.f), treeSecLoad(S)]).then(([C, F]) => {
+      Promise.all([optionalContent(S, W.cand), optionalContent(S, W.f), treeSecLoad(S)]).then(([C, F]) => {
         // Its candidate lists by the unit they are candidates of (tools/fetch_fish.py keys them by species id;
         // tools/fetch_seaslugs.py by iNaturalist taxon id, genus name for a genus-level list, an informal species' key):
         // each key read through the tree's own ids (a species' inat, a genus's name, an id's part after its prefix).
@@ -7754,7 +7789,7 @@ async function fishLoad(withGame, S = FISHS) {
   if (withGame && !T.C.plays)
     await (T.G =
       T.G ||
-      get(W.gm).then(G0 => {
+      optionalContent(S, W.gm).then(G0 => {
         const G = treeGameRead(G0), // its records whole (core.js: the file's short form)
           L = Object.values((G && G.photos) || {}).flat();
         // The judgment a game record carries (a reference photo is judged outside data/suggest.json), with its resolved phase.
@@ -7807,7 +7842,7 @@ async function fishAutoUndo(f) {
 const fishToast = R =>
   `Fish auto-sort: ${R.add} proposed in, ${R.back ? `${R.back} back in, ` : ''}${R.out ? `${R.out} taken out by a newer judgement, ` : ''}${R.reject} set aside${R.check ? `, ${R.check} to check` : ''}${R.full ? ` (${R.full} wait: their species is at its target)` : ''}. Publish sends them.`;
 const autoToast = R =>
-  `Auto-sort: ${R.add} added, ${R.reject + R.exclude} set aside${R.check ? `, ${R.check} to check in Candidates` : ''}${R.full ? ` (${R.full} wait in full cells)` : ''}. Publish sends them.`;
+  `Auto-sort: ${R.add} added${R.back ? ` (${R.back} Poor ${R.back === 1 ? 'photo' : 'photos'} it had set aside)` : ''}, ${R.reject + R.exclude} set aside${R.check ? `, ${R.check} to check in Candidates` : ''}${R.full ? ` (${R.full} wait in full cells)` : ''}. Publish sends them.`;
 // One auto decision taken back (Auto › Undo): what it wrote leaves the draft (a value the admin changed since stays),
 // the log keeps it marked undone so it is never applied again, and the photo is a candidate again. One Undo step.
 function autoUndo(f) {
@@ -8319,7 +8354,7 @@ const CAND_BUILD = {
           Q.S,
           `${[...new Set(Q.rows.filter(x => x.full).map(x => capOf(x.n)))].sort((a, b) => b - a).join(' or ')} ${obsLow(Q.S)}`
         ),
-        aside: 'set aside by the pre-sort (unusable, several corals, poor, comparison image or near-duplicate)',
+        aside: 'set aside by the pre-sort (unusable, several corals, comparison image or near-duplicate)',
         // Reminder: the judging agent runs on demand.
         judge: 'Ask your agent for the candidate pass (judging/BRIEF.md)'
       }),
@@ -8720,21 +8755,26 @@ function cropEditor(p, opt) {
 }
 
 /* ---------- Save / download ---------- */
-// The one body of curation.json (Publish and Download). The draft goes out through the out door first (idin.js doorOut): a
-// unit the file holds in the old ids is written in them, whoever put the other form in the draft (an older admin's saved
-// draft included), and a coral key in the scheme is not dropped by the filter on DATA.gen below. Each part goes out with its
-// subject: a tree subject's own part (TREES, by its curation key), and every other key the corals' (ADM0).
-const draftOut = D =>
-  Object.keys(D || {}).reduce((out, k) => {
-    const S = TREES.find(x => curKey(x) === k) || ADM0,
-      v = doorOut(D[k], S && S.id);
-    return v === D[k] ? out : Object.assign(out === D ? {...D} : out, {[k]: v});
-  }, D);
+// Publish and Download share one body. Each subject's part follows SAVED, the latest published file. Keep the flat
+// subject's keys together so the out door can tell a genus id from a name for display.
+const draftOut = D => {
+  const flat = {...D};
+  TREES.forEach(S => delete flat[curKey(S)]);
+  const out = {...D, ...doorOut(flat, ADM0.id, SAVED)};
+  TREES.forEach(S => {
+    const k = curKey(S);
+    if (D[k]) out[k] = doorOut(D[k], S.id, SAVED);
+  });
+  return out;
+};
 const output = (C0 = DRAFT) => {
   const C = draftOut(C0);
-  const genera = {};
+  // The content file and the curation can move separately. Keep DATA's order and the published spelling.
+  const genera = {},
+    keys = new Map(Object.keys(C.genera).map(n => [idIn(n, ADM0.id), n]));
   Object.keys(DATA.gen)
-    .filter(n => C.genera[n])
+    .map(n => keys.get(idIn(n, ADM0.id)))
+    .filter(n => n && C.genera[n])
     .forEach(n => {
       genera[n] = C.genera[n];
     });
@@ -9159,7 +9199,8 @@ const sugOwn = h => /^players\//.test(h),
       .then(r => (r.ok ? r.json() : {}))
       .catch(() => ({}))
       // no identity judgement from the judging pass, whatever the page the admin opens on (autosort.js visualOnly)
-      .then(visualOnly);
+      // The pass covers every subject. Its by keys and the corals' photo, add and dup entries can name units.
+      .then(j => doorIn(visualOnly(j)));
 let SUG_LATE = null,
   SUG_P = null,
   // The fish auto-sort of this load: ASORT_GO starts it (once: ASORT_P is its run), set when the laying has run (sugRun); the
@@ -9225,7 +9266,8 @@ async function start() {
           .catch(e => {
             console.warn(`${u} not loaded:`, e.message);
             return {};
-          })).then(j => (j && j[k]) || {});
+          })).then(j => (j && j[k]) || {}),
+    unitsIn = x => doorIn(x, ADM0.id);
   // The demo opens as before (the suggestions first) unless asked with ?demo&late: the smoke's steps start from a page
   // whose auto-sort has run, and only tests/admin.smoke.js loadPart opens it late.
   const late = sugOwn(landing()) && (!DEMO || /[?&]late\b/.test(location.search));
@@ -9236,19 +9278,20 @@ async function start() {
       // with the instance's course file laid on where data.json lacks the lecture's photo records (core.js courseLoad; REE-294 (b))
       fetch('data.json', {cache: 'no-cache'})
         .then(r => r.json())
-        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null)))),
+        .then(d => courseLoad(d, f => fetch(f, {cache: 'no-cache'}).then(r => (r.ok ? r.json() : null))))
+        .then(unitsIn),
       side('quality.json', 'q'),
       side('forms.json', 'gf'),
       side('forms.json', 'gunsure'),
-      side('picks.json', 'feat'),
+      side('picks.json', 'feat').then(unitsIn),
       // The judging agent's suggestions (3.5 MB, 0.4 MB gzipped): a Players page does not read them, so it opens without them
       // and they follow (sugLater); every other page waits for them as before.
       late ? {} : sugGet(),
       loadSaved(),
-      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? x : [])),
+      side('data/dups.json', 'dup').then(x => (Array.isArray(x) ? unitsIn(x) : [])),
       // Candidates waiting live in data/cand.json (tools/datajson.py; data.json, which every player downloads, keeps only those
       // curation.json names): merged in here, as one list per genus.
-      side('data/cand.json', 'cand'),
+      side('data/cand.json', 'cand').then(unitsIn),
       // Objective metrics (tools/photo_metrics.py): tie-breakers and sanity flags for the auto-sort only.
       side('data/metrics.json', 'm'),
       // The presence rule per photo species (tools/coral_presence.py; rule C8): the "out of rule" flag.
@@ -9262,7 +9305,7 @@ async function start() {
         .catch(() => null),
       // The records of the photos Pierre excluded, archived by the Publish (tools/excluded.py; 20 kB): a removed photo's tile
       // keeps its source and rights tags (REE-363).
-      side('data/excluded.json', 'photos')
+      side('data/excluded.json', 'photos').then(unitsIn)
     ]);
     if (PJ && Array.isArray(PJ.points))
       PTS = {
@@ -10831,6 +10874,10 @@ function renderKcov() {
 // player (same scale: a player whose level equals a photo's difficulty gets it right about half the time beyond
 // chance). The views of Activity, Photo stats, To do › Health and the live Analyses views (LIVE_STATS); their tab and view switch are in #subnav (navs()).
 let ANS = null,
+  // Players › Activity draws from the answer log before the photo ratings are in (loadStats first): ANS_EARLY, the log as
+  // read, is what ANS becomes once they are. Only Activity reads it (ansNow); every other page waits for ANS (the log and
+  // the ratings). logWait(): a promise kept until a log, early or complete, is in.
+  ANS_EARLY = null,
   RAS = {},
   GD = {}, // the genus offsets of the hierarchical photo Elo (?stats=1 gd): {genus: [offset, weighed answers]}
   SMEM = memOf(null),
@@ -10843,10 +10890,34 @@ let ANS = null,
 // render, sort or filter click (the log keeps growing). ANS is
 // replaced, never changed in place, whenever the log is loaded again.
 let ANS_MEMO = {a: null, m: {}};
+// The log a page draws from: ANS, else, on Players › Activity alone, the log read before the ratings (ANS_EARLY: the same
+// object once they are in). No other page ever sees it.
+// The whole log's read failed after Activity drew from a valid short log (REE-411 e): ANS is the failed read, as for any page, and
+// Activity keeps the short log (ANS_EARLY) with a note, asking the whole log again at the next light read's time (liveArm).
+const earlyKept = () => !!(ANS && ANS.old && ANS_EARLY && ANS_EARLY.short);
+const ansNow = () => (ANS && !(earlyKept() && cur === 'players/activity') ? ANS : cur === 'players/activity' ? ANS_EARLY : null);
+// What is computed from the early log (before the ratings) is kept apart: a number that needs the ratings is never kept
+// from a time they were missing.
+let EARLY_MEMO = {a: null, m: {}};
 const ofAns = (k, fn) => {
+  if (!ANS || (earlyKept() && cur === 'players/activity')) {
+    if (EARLY_MEMO.a !== ANS_EARLY) EARLY_MEMO = {a: ANS_EARLY, m: {}};
+    return k in EARLY_MEMO.m ? EARLY_MEMO.m[k] : (EARLY_MEMO.m[k] = fn());
+  }
   if (ANS_MEMO.a !== ANS) ANS_MEMO = {a: ANS, m: {}};
   return k in ANS_MEMO.m ? ANS_MEMO.m[k] : (ANS_MEMO.m[k] = fn());
 };
+const LOG_WAIT = [],
+  RATINGS_WAIT = []; // the ratings' read, held back until Activity's first draw is out (loadStats first)
+// Once let go (Activity has drawn, or another page asked for the log or the ratings) it stays so: a log that comes in after
+// that asks for the ratings at once.
+let RATINGS_FREE = false;
+const ratingsGo = () => {
+  RATINGS_FREE = true;
+  RATINGS_WAIT.splice(0).forEach(f => f());
+};
+const logIn = () => LOG_WAIT.splice(0).forEach(f => f());
+const logWait = () => new Promise(f => (ANS || ANS_EARLY ? f() : LOG_WAIT.push(f)));
 // Reads of the sync sheet, one per kind on its way at a time (never the whole answer log three times at once, each
 // render before the first reply starting another): sheetRead(k, go) gives the read k on its way, or starts it with
 // go(fresh), whose reply is used only while fresh() (the read was not dropped since).
@@ -10875,6 +10946,7 @@ function sheetAgain(...kinds) {
     sheetDrop(k);
     if (k === 'ans') {
       ANS = null;
+      ANS_EARLY = null;
       // the Cards log is joined to the answer log by device: a delete or merge that leaves the answers leaves its join
       CRD = null;
       sheetDrop('cards');
@@ -10905,7 +10977,7 @@ function sheetEarly(h) {
       : /^players\/list\/(journey|anon)\//.test(h)
         ? ['users', 'ans', 'pages']
         : h === 'players/activity'
-          ? ['users', 'ans']
+          ? ['ans1'] // the log alone: the ratings and the player list follow it (loadStats first, renderStats)
           : h === 'players/visits'
             ? ['pages', 'events', 'ans', 'users']
             : h === 'analyses/learning/stops'
@@ -10927,6 +10999,7 @@ function sheetEarly(h) {
                             : [];
   const go = {
     ans: () => loadStats(),
+    ans1: () => loadStats(false, true),
     ratings: () => loadStats(true),
     users: loadUsers,
     pages: loadPages,
@@ -10953,7 +11026,12 @@ function leanIn(j) {
   delete j.lean;
 }
 // ratingsOnly (Photo stats › Overview): the photo ratings alone (?stats=1), not the whole answer log.
-function loadStats(ratingsOnly) {
+// first (Players › Activity's opening, REE-411 c): the answer log is asked alone, and Activity draws from it (ANS_EARLY) the
+// moment it is in; the photo ratings (and the player list, actUsers) are asked only then, so they neither share the line
+// with the log nor hold the first draw. ANS, the log the other pages read, is still set only once the ratings are in too.
+// The log of that first read is the short form when the script serves it (logRead, REE-411 e): the whole log follows with the ratings.
+function loadStats(ratingsOnly, first) {
+  if (!first) ratingsGo(); // any other page asking for the log or the ratings: no more waiting for Activity's first draw
   // The sheet keeps the anonymous-id salt secret and returns the caller's own id (me) for its name and code; the local
   // digest below only matches a very old script.
   const sy = store.get('reefid-account', null) || {},
@@ -10984,50 +11062,97 @@ function loadStats(ratingsOnly) {
   const old = (j, q) => (j && j.error === 'input' ? get(q) : j);
   // The answer log and the photo ratings are two reads, each reused while on its way (sheetRead): a page drawn again
   // before they are in, or another page asking for them, starts no second read.
-  const gs = STATS
-    ? null
-    : sheetRead('stats', fresh =>
-        // The player state's models (?stm=1, core.js STATE_SHEET) in the same chain, for the replays of a subject whose rules
-        // switch it on: the statistics land with them, never before (progOf, stateMissing); never asked while none does.
-        Promise.all([
-          (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn),
-          typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
-        ]).then(([s, m]) => {
-          if (!fresh() || !s) return;
-          // each model's time block only from the script that serves it (core.js stateServed, STATE_TIME_SHEET)
-          SSTM = m && m.ok && m.stm && typeof m.stm === 'object' ? stateServed(m.stm, m.v) : null;
-          STATS = s.ok ? s.photos || {} : {};
-          RAS = s.ok ? s.ras || {} : {};
-          GD = (s.ok && s.gd) || {};
-          // The photo memory offsets and pooled confusions the app plays with (its PMEM, PCONF), for the full replay.
-          SMEM = memOf(s.ok && s.mem);
-          SCONF = (s.ok && s.conf) || {};
-          SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
-        })
-      );
+  const startStats = () =>
+    STATS
+      ? null
+      : sheetRead('stats', fresh =>
+          // The player state's models (?stm=1, core.js STATE_SHEET) in the same chain, for the replays of a subject whose rules
+          // switch it on: the statistics land with them, never before (progOf, stateMissing); never asked while none does.
+          Promise.all([
+            (TOKEN ? post({readStats: 1}).then(j => old(j, '?stats=1')) : get('?stats=1')).then(idStatsIn),
+            typeof stateAny === 'function' && stateAny() ? get('?stm=1' + idformParam()) : null
+          ]).then(([s, m]) => {
+            if (!fresh() || !s) return;
+            // each model's time block only from the script that serves it (core.js stateServed, STATE_TIME_SHEET)
+            SSTM = m && m.ok && m.stm && typeof m.stm === 'object' ? stateServed(m.stm, m.v) : null;
+            STATS = s.ok ? s.photos || {} : {};
+            RAS = s.ok ? s.ras || {} : {};
+            GD = (s.ok && s.gd) || {};
+            // The photo memory offsets and pooled confusions the app plays with (its PMEM, PCONF), for the full replay.
+            SMEM = memOf(s.ok && s.mem);
+            SCONF = (s.ok && s.conf) || {};
+            SFMT = s.ok ? fmtsOf(s) : {}; // the per-format offsets (core.js fmtOffsetsOf), as the app's PFMT
+          })
+        );
+  // first: the ratings wait for the log (below), the one read in flight until Activity can draw.
+  let gs = first && !ratingsOnly && !STATS ? null : startStats();
+  // One read of the answer log, as the pages read it. short (Players › Activity's first read, REE-411 e): the short form
+  // is asked for, the six columns Activity draws from (Code.gs answers_ with short, v307); the reply says it is the short
+  // form (A.short), and a script before v307 sends the whole log without it, which is then read as any whole log (rule D4).
+  const logRead = short =>
+    Promise.all([
+      TOKEN
+        ? post({readAnswers: 1, lean: 1, ...(short ? {short: 1} : {}), ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j =>
+            old(j, '?answers=1')
+          )
+        : {ok: false, error: 'token'},
+      digest
+    ]).then(([a]) => {
+      if (a && a.me) MEID = a.me;
+      leanIn(a);
+      a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
+      const A = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
+      A.short = !A.old && a.short === 1; // the reply carries the short form: Activity's columns only, no players
+      // The short form's names (Code.gs shortNames_, REE-411): the live accounts as the player list serves them ({name, id,
+      // board}), so Activity names its sessions at its first draw. Read from the reply (rule D4): a script that sends none
+      // leaves Activity waiting for the player list instead (renderStats).
+      A.names = A.short && Array.isArray(a.names) ? a.names.filter(u => u && typeof u.id === 'string' && typeof u.name === 'string') : null;
+      // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
+      // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
+      // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
+      A.all = A.rows.filter(r => !winkRow(r));
+      A.rows = subjRows(A.all);
+      A.at = Date.now(); // when it was read (Recent sessions: "as of")
+      return A;
+    });
   const ga = ratingsOnly
     ? null
     : sheetRead('ans', fresh =>
-        Promise.all([
-          TOKEN
-            ? post({readAnswers: 1, lean: 1, ...(me && sy.pin ? {aname: me, apin: sy.pin} : {})}).then(j => old(j, '?answers=1'))
-            : {ok: false, error: 'token'},
-          digest,
-          // The answer log is published with the photo ratings, never before them: the pages that
-          // read it (Health, To do's Health line) take the ratings as read with it.
-          gs
-        ]).then(([a]) => {
+        logRead(first).then(A => {
           if (!fresh()) return;
-          if (a && a.me) MEID = a.me;
-          leanIn(a);
-          a = idAnswersIn(a); // the units of either form, in the one form the pages compute in (idin.js)
-          ANS = a && a.ok && a.rows ? a : {old: true, v: a && a.v, err: a && a.error, rows: [], players: {}};
-          // Every page reads the replayed subject's answers (the corals'; core.js subjRows; the sheet logs every
-          // subject's): a fish answer counts in no coral page, Health, journey or analysis. ANS.all keeps every subject's
-          // rows, never a surprise card's answer (core.js winkRow; the sheet serves none: no page, list or analysis counts one).
-          ANS.all = ANS.rows.filter(r => !winkRow(r));
-          ANS.rows = subjRows(ANS.all);
-          ANS.at = Date.now(); // when it was read (Recent sessions: "as of")
+          // The answer log is published with the photo ratings, never before them: the pages that read it (Health, To do's
+          // Health line) take the ratings as read with it. Players › Activity reads the log alone: it draws from it at once
+          // (ANS_EARLY, the same object ANS becomes) and the ratings are asked once it has drawn (ratingsGo), so they never
+          // share the line with what the first draw still waits for.
+          // When that first answer is the short form (A.short), it is Activity's alone: the whole log, the ratings and the
+          // player list are asked together once Activity has drawn, and ANS is the whole log, set with the ratings as before.
+          let whole = null;
+          if (A.short) {
+            ANS_EARLY = A;
+            logIn();
+            const wait = RATINGS_FREE ? Promise.resolve() : new Promise(f => RATINGS_WAIT.push(f));
+            whole = wait.then(() => logRead(false));
+            if (!gs && !STATS) gs = wait.then(startStats);
+          } else if (!gs && !STATS && !(A.old && ANS_EARLY && ANS_EARLY.short)) {
+            ANS_EARLY = A;
+            logIn();
+            gs = RATINGS_FREE ? startStats() : new Promise(f => RATINGS_WAIT.push(f)).then(startStats);
+          }
+          return Promise.all([whole, gs]).then(([W]) => {
+            if (!fresh()) return;
+            const was = earlyKept(),
+              got = W || A;
+            // The names the short log brought stay with the whole log until the player list is in (recentSessions).
+            if (W && !W.names && A.names) W.names = A.names;
+            ANS = got;
+            // A whole read that fails after a valid short log leaves Activity on that log (earlyKept), with a note: the page
+            // is drawn again, and the next light read's time asks again (liveArm). Any other page has the failed read as before.
+            if (!(got.old && ANS_EARLY && ANS_EARLY.short)) ANS_EARLY = null;
+            logIn();
+            // An unfolded session's summary waited for the log and the ratings ("Loading…"): drawn again now. Otherwise the page
+            // is as drawn; the live read (liveArm), which needs the complete log, is armed.
+            if (cur === 'players/activity') SOPEN.size || was || earlyKept() ? render() : liveArm();
+          });
         })
       );
   return Promise.all([ga, gs, digest]).then(() => {});
@@ -11211,7 +11336,17 @@ function liveUsers() {
 function liveArm() {
   clearTimeout(liveT);
   liveT = 0;
-  if (liveWanted()) liveT = setTimeout(liveRead, Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt))));
+  const wait = () => Math.max(0, LIVE_READ.MS - (Date.now() - Math.max(ANS.at || 0, liveAt)));
+  if (liveWanted()) liveT = setTimeout(liveRead, wait());
+  else if (earlyKept() && cur === 'players/activity' && document.visibilityState === 'visible' && TOKEN)
+    liveT = setTimeout(wholeAgain, wait());
+}
+// The whole log asked again after a failed read that left Activity on its short log (earlyKept; REE-411 e): the same read as
+// any page's (loadStats), which draws the page again, with the note gone, once it is in; a failed one leaves the note and arms again.
+function wholeAgain() {
+  liveT = 0;
+  if (!earlyKept() || cur !== 'players/activity' || SHEET_READS.ans) return;
+  loadStats().catch(() => {});
 }
 function liveRead() {
   liveT = 0;
@@ -12871,11 +13006,56 @@ function bindUsers() {
       })
   );
 }
+// The player list asked for Players › Activity once its first draw is out (REE-411 c): the page is drawn again when it is in
+// (Recent sessions names the signed-in players). One ask at a time; a list that cannot be read (USERS {err}) is an answer too.
+let ACT_USERS = false;
+// Activity can name every session it draws (REE-411): the player list is in (or could not be read), or the log brought the
+// names (the short log's, Code.gs shortNames_); a log that could not be read draws no session.
+const actNamed = () => !!USERS || !ansNow() || !!ansNow().old || !!ansNow().names;
+// The signed-in players a page names its sessions from: the player list, else the names the short log brought.
+const namesNow = () => (USERS && USERS.users) || (ansNow() && ansNow().names) || [];
+function actUsers() {
+  if (USERS || ACT_USERS) return;
+  ACT_USERS = true;
+  loadUsers().finally(() => {
+    ACT_USERS = false;
+    if (cur === 'players/activity') render();
+  });
+}
 function renderStats() {
-  status();
-  // Activity's Recent sessions and the Heatmap's player picker (admin-heatmap.js) name the signed-in players (USERS); the
-  // other views need the answer log only.
-  const named = (cur === 'players/activity' || cur === 'analyses/difficulty/heatmap') && !USERS;
+  const act = cur === 'players/activity';
+  // Activity's header (its numbers: the draft, the suggestions, the cells over the cap) follows the first draw at idle
+  // (REE-411 b); every other page draws it first, as before.
+  act ? statusIdle() : status();
+  // The Heatmap's player picker (admin-heatmap.js) names the signed-in players (USERS), the other views need the answer log
+  // only. Players › Activity draws from the log alone, as soon as it is in, before the photo ratings and the player list
+  // (REE-411 c), its sessions named from the short log's names (REE-411, actNamed).
+  if (act) {
+    if (!ansNow()) {
+      $v.innerHTML = '<p class="note">Loading…</p>';
+      loadStats(false, true);
+      logWait().then(() => cur === 'players/activity' && render());
+      return;
+    }
+    // No row is drawn without its player's name (REE-411, after #1968): the short log brings the names (A.names); a log
+    // without them (a script before the short log's names, the whole log of an older one) waits for the player list,
+    // asked now, and the page is drawn once it is in (actUsers; a list that cannot be read is an answer too).
+    if (!actNamed()) {
+      $v.innerHTML = '<p class="note">Loading…</p>';
+      actUsers();
+      return;
+    }
+    statsPlayers();
+    // Drawn: now the player list and the photo ratings, which the draw never waited for (they would share the line with the
+    // reads that did).
+    actUsers();
+    if (!ANS) setTimeout(ratingsGo, 50);
+    // The log is in whole but the ratings are not (↻ or "Leave out" forgot them, sheetAgain('stats')): no read of the log
+    // will ask for them, so ask here; an unfolded session's summary waits for them ("Loading…") and is drawn once they land.
+    else if (!STATS) loadStats(true).then(() => STATS && cur === 'players/activity' && SOPEN.size && render());
+    return;
+  }
+  const named = cur === 'analyses/difficulty/heatmap' && !USERS;
   if (!ANS || named) {
     $v.innerHTML = '<p class="note">Loading…</p>';
     Promise.all([ANS ? null : loadStats(), named ? loadUsers() : null]).then(() => {
@@ -12904,7 +13084,8 @@ const playerRows = () => (ANS.rows || []).filter(r => !goneRow(r));
 // A subject's answer rows (ANS.all holds every subject's, ANS.rows the replayed one's), a deleted account's left out: the
 // Players pages read the subject on screen's (Activity, a Journey, a session's summary; the list of players, each
 // subject's in its own columns).
-const rowsOf = (S = ASUBJ) => (ANS ? ofAns('rows:' + S.id, () => subjRows(ANS.all || ANS.rows || [], S.id).filter(r => !goneRow(r))) : []);
+const rowsOf = (S = ASUBJ) =>
+  ansNow() ? ofAns('rows:' + S.id, () => subjRows(ansNow().all || ansNow().rows || [], S.id).filter(r => !goneRow(r))) : [];
 // Recent sessions (who played last, is anyone playing now): the last RECENT.N sessions of every
 // player (sessionsOf), newest first, by name when signed in (USERS ids), else by anonymous id as on Players. Playing
 // now = its last answer less than RECENT.NOW minutes old. Modes: quiz (look-alike duels slipped into it included, as on
@@ -12953,7 +13134,7 @@ function bindSess() {
 // device's included): the last RECENT.OWN, no player column, unfolding the same.
 function recentSessions(R, o = {}) {
   const NM = Object.create(null);
-  ((USERS && USERS.users) || []).forEach(u => u.id && (NM[u.id] = u));
+  namesNow().forEach(u => u.id && (NM[u.id] = u));
   const S = sessionsOf(R)
     .sort((a, b) => b.L[b.L.length - 1][1] - a.L[a.L.length - 1][1])
     .slice(0, o.own ? RECENT.OWN : RECENT.N);
@@ -12966,6 +13147,8 @@ function recentSessions(R, o = {}) {
         .map(k => (Object.keys(c).length > 1 ? `${k} <small>${c[k]}</small>` : k))
         .join(' · ');
     },
+    // A signed-in player by name (the player list, else the short log's names: Activity never draws before one is in,
+    // actNamed), a device not signed in by its id.
     who = id =>
       NM[id]
         ? `<a href="#${esc(ASUBJ.hash)}players/list/journey/${encodeURIComponent(NM[id].name)}">${pname(NM[id].name, NM[id].board === -1)}</a>`
@@ -12973,7 +13156,7 @@ function recentSessions(R, o = {}) {
   const live = S.filter(s => isNow(s.L[s.L.length - 1][1])).length;
   return `<section class="adm-scard adm-recent${o.own ? ' adm-jwide' : ''}" data-recent><h3>${o.own ? `Sessions <small>${sessionsOf(R).length}</small>` : 'Recent sessions'}${
     live ? ` <span class="adm-ago now">${live} playing now</span>` : ''
-  } <small class="note" title="When the answers were loaded (↻ reloads)">as of ${dateText(ANS.at || Date.now(), 'hm')}</small></h3>${
+  } <small class="note" title="When the answers were loaded (↻ reloads)">as of ${dateText(ansNow().at || Date.now(), 'hm')}</small></h3>${
     S.length
       ? `<div class="adm-tscroll"><table class="adm-tbl"><thead><tr>${o.own ? '' : '<th>Player</th>'}<th>Last</th><th class="n">Answers</th><th class="n">Right</th><th title="From the first to the last answer">Length</th><th>Started</th><th>Modes</th><th></th></tr></thead><tbody>${S.map(
           s => {
@@ -12986,7 +13169,15 @@ function recentSessions(R, o = {}) {
               s.L.length
             )}</td><td>${dur(s)}</td><td>${clock(s.L[0][1])}</td><td>${modes(s)}</td><td>${open ? '▾' : '▸'}</td></tr>${
               open
-                ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${o.own ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R}) : sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)}</td></tr>`
+                ? `<tr class="adm-udet" data-sdet><td colspan="${o.own ? 7 : 8}">${
+                    o.own
+                      ? sessionSummary(s.id, s.L, o.user.anon ? '' : o.user.name, {user: o.user, all: R})
+                      : ANS && !ANS.old && USERS && STATS
+                        ? sessionSummary(s.id, s.L, NM[s.id] && NM[s.id].name)
+                        : // its summary waits for the whole log, the ratings and the player list, said (REE-411): drawn
+                          // again once they are in (loadStats, actUsers)
+                          '<p class="note">Loading…</p>'
+                  }</td></tr>`
                 : ''
             }`;
           }
@@ -13219,10 +13410,11 @@ function typedText(R) {
 function statsPlayers() {
   const log = cur === 'analyses/learning/answer-log',
     head = `<div class="adm-shead"><button type="button" class="adm-fchip plain" data-sload title="Reload the answers">↻</button></div>`;
-  if (ANS.old) {
+  const A = ansNow(); // Activity: the log read before the ratings is enough (ANS_EARLY)
+  if (A.old) {
     $v.innerHTML =
       head +
-      `<p class="warn">${ANS.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(ANS.v || '?')}: needs v4 (v5 for calibration and variety).`} <a href="https://raw.githubusercontent.com/${REPO}/main/tools/sync/Code.gs" target="_blank" rel="noopener">Code.gs</a></p>`;
+      `<p class="warn">${A.err === 'token' ? "Needs this page's GitHub token: per-player answers are admin-only (sheet v14)." : `Sheet script v${esc(A.v || '?')}: needs v4 (v5 for calibration and variety).`} <a href="https://raw.githubusercontent.com/${REPO}/main/tools/sync/Code.gs" target="_blank" rel="noopener">Code.gs</a></p>`;
     bindStats();
     return;
   }
@@ -13230,8 +13422,35 @@ function statsPlayers() {
   // A4). Another subject's units are named from its entries (fishAdmin, read once).
   if (!ASUBJ.replay && !FISHA)
     fishAdmin().then(() => (cur === 'players/activity' || cur === 'analyses/learning/answer-log') && FISHA && render());
-  const R = rowsOf(),
-    P = {};
+  const R = rowsOf();
+  // Activity needs the rows alone, for its four numbers and its two cards: the Answer log page's sets (learning curve,
+  // calibration, conditions, genera, mix-ups: a pass over every row each, 0.1-0.15 s on a phone) are left to that page
+  // (REE-411 a). Same numbers as the sets below give: players, answers, right, players whose last answer is under 7 days old.
+  if (!log) {
+    const last = Object.create(null);
+    let ok = 0;
+    R.forEach(r => {
+      if (r[4]) ok++;
+      if (!(last[r[0]] >= r[1])) last[r[0]] = r[1];
+    });
+    const ids = Object.keys(last);
+    $v.innerHTML =
+      head +
+      // The whole log's read failed after the short log drew this page (loadStats): said, as a failed read is on the other pages
+      (earlyKept()
+        ? '<p class="warn">The whole answer log could not be read: this page shows the first answers it got. It is asked again within a minute (↻ asks now).</p>'
+        : '') +
+      kpis([
+        ['Players', ids.length],
+        ['Answers', R.length],
+        ['Right', pct(ok, R.length)],
+        ['Active 7 d', ids.filter(id => Date.now() - last[id] < 7 * 864e5).length]
+      ]) +
+      (R.length ? recentSessions(R) + activityCard(R) : '<p class="note">No answers yet.</p>');
+    bindStats();
+    return;
+  }
+  const P = {};
   R.forEach(r => {
     const p = (P[r[0]] = P[r[0]] || {id: r[0], L: [], d: new Set()});
     p.L.push(r);
@@ -13248,7 +13467,7 @@ function statsPlayers() {
         ok,
         last: last.filter(r => r[4]).length / last.length,
         lv: (RAS[p.id] || [])[0],
-        sum: ANS.players[p.id],
+        sum: A.players[p.id],
         at: p.L[p.L.length - 1][1],
         ph: new Set(p.L.flatMap(r => r[6].split(' ').filter(Boolean))).size
       };
@@ -13331,12 +13550,9 @@ function statsPlayers() {
       ['Right', pct(ok, R.length)],
       ['Active 7 d', wk]
     ]) +
-    (R.length && !log ? recentSessions(R) + activityCard(R) : '') +
     (!R.length
       ? '<p class="note">No answers yet.</p>'
-      : !log
-        ? ''
-        : `
+      : `
     <div class="adm-sgrid">
     <section class="adm-scard"><h3>Learning curve</h3><div class="adm-cols">${cv.map((b, k) => `<div title="Answers ${k * blk + 1}-${(k + 1) * blk}: ${b[0]}/${b[1]}"${b[1] < 10 ? ' class="few"' : ''}><i style="height:${Math.round((100 * b[0]) / b[1])}%"></i><small>${Math.round((100 * b[0]) / b[1])}</small></div>`).join('')}</div>
       <p class="adm-axis"><span>Answer 1</span><span>${blk} per bar</span><span>${cv.length * blk}</span></p></section>
@@ -13349,7 +13565,7 @@ function statsPlayers() {
             ['New photo', pct(NW, E.length)]
           ])}
       <table class="adm-tbl"><thead><tr><th>Expected</th><th>Actual</th><th></th><th>n</th></tr></thead><tbody>${cal.map(([a, b, n, se, ok]) => `<tr><td>${pct(se, n)}</td><td>${pct(ok, n)}</td><td>${sbar(ok, n, ok / n < se / n - 0.15 ? 'bad' : '')}</td><td class="n">${n}</td></tr>`).join('')}</tbody></table>`
-        : `<p class="note">Needs answers logged by sheet script v5${ANS.v >= 5 ? '' : ` (now v${esc(ANS.v || '?')})`}.</p>`
+        : `<p class="note">Needs answers logged by sheet script v5${A.v >= 5 ? '' : ` (now v${esc(A.v || '?')})`}.</p>`
     }</section>
     <section class="adm-scard"><h3>Conditions</h3><table class="adm-tbl">${cond.map(([t, n, r]) => `<tr><td>${t}</td><td>${pct(r, n)}</td><td>${sbar(r, n)}</td><td class="n">${n}</td></tr>`).join('')}</table></section>
     <section class="adm-scard"><h3>${esc(manyWord(ASUBJ))}</h3><div class="adm-tscroll tall"><table class="adm-tbl"><thead><tr><th>Shown</th><th>Right</th><th></th><th>n</th><th title="Given wrongly">Given ✗</th>${elo ? `<th title="Median player Elo on the genus (${eloRule(ASUBJ, 'their level on it', true)})">Elo</th>` : ''}</tr></thead><tbody>
@@ -14121,7 +14337,7 @@ function loadOwnStats(S) {
       .then(r => r.json())
       .catch(() => null)
       .then(j => {
-        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j), S);
+        if (fresh()) OWNST[S.id] = ownRead(idStatsIn(j, undefined, S.id), S);
       })
   );
 }
@@ -14142,7 +14358,7 @@ function ownRasOf(S) {
       .catch(() => null)
       .then(j => {
         if (!fresh()) return;
-        const x = j && j.ok ? idStatsIn(j) : null;
+        const x = j && j.ok ? idStatsIn(j, undefined, S.id) : null;
         OWNRAS[S.id] = x && x.ras && typeof x.ras === 'object' ? {ras: x.ras, photos: x.photos || {}} : null;
         if (/^players\/list\/(journey|anon)\//.test(cur)) render();
       })
