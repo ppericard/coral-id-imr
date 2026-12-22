@@ -38,7 +38,8 @@ there at once.
 wants the break arms Next unless another already did (first come, first served). `quiz.js` `answer` asks them in this
 order: a look-alikes card (`mimArm`) or phase card (`phaseArm`), the species card (`sppArm`: the first miss on a photo of
 a species the unit's ID tips do not describe brings the unit's species side by side, once per subject and account, `TOLD`
-`spp:<subject>`, device key `spp` (a time), marked by its button, rule D6; [data.md › Species notes](data.md#species-notes);
+`spp:<subject>`, device key `spp` (a time), marked by its button, rule D6, after the first sync;
+[data.md › Species notes](data.md#species-notes);
 photo quiz and custom quiz, as the other photo cards), the Duel tab's relief card, the custom quiz's reminder; then, within the prompt
 spacing, the guest card (`guestCardArm`: the sign-in form and "Continue as guest", hard to skip) or else the one-tap
 question; then the card for every unit met

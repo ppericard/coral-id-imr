@@ -98,9 +98,11 @@ const sppBox = (g, pic) => {
 const genusPhotos = g => VIEWS.flatMap(([v]) => [...(g.views[v] || []), ...((g.more || {})[v] || [])].map(p => [v, p]));
 // The species rows of a unit's box (tax.spp), in order: {n, t, s, p, w?}. w: the unit's ID tips do not describe it.
 const sppRows = g => ((((g && g.tax) || {}).spp || {}).l || []).filter(x => x.n);
-// The row of the species a photo shows when a miss on it is warned about (w), else null. tx: the photo's taxon (app.js
-// photoTaxon: its name, sci, and the name it has now, now). Nothing for a photo with no sure species.
-const sppWarnRow = (g, tx) => (tx && tx.sci ? sppRows(g).find(x => x.w && (x.n === tx.sci || x.n === tx.now)) || null : null);
+// Whether a photo shows the species of row x. tx: the photo's taxon (app.js photoTaxon: its name, sci, and the name it
+// has now, now). False for a photo with no sure species.
+const sppIs = (x, tx) => !!(tx && tx.sci) && (x.n === tx.sci || x.n === tx.now);
+// The row of the species a photo shows when a miss on it is warned about (w), else null.
+const sppWarnRow = (g, tx) => sppRows(g).find(x => x.w && sppIs(x, tx)) || null;
 // "H. fralinae", for a species named as the box names it.
 const sppShort = n => String(n).replace(/^(\S)\S*\s+/, '$1. ');
 const SPP_COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
@@ -111,15 +113,6 @@ const SPP_COUNT = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'
 const sppWarnLine = (name, g, row, href, attr = '') => {
   const k = sppRows(g).length;
   return `<p class="vs fbline fbwarn"><b>Careful: ${name} has ${SPP_COUNT[k] || k} species that look different.</b> This is <i>${esc(sppShort(row.n))}</i>. ${spText(row.t)} <a class="linkish" href="${esc(href)}"${attr}>See both on its sheet ›</a> <small class="esrc">(${spSrc(row.s, false)})</small></p>`;
-};
-// The card of a unit's species side by side (quiz.js sppShow): each species row with its photo among the unit's own,
-// [{row, photo}] in the box's order; null unless two have one, so that a card never shows a species alone.
-const sppCardOf = g => {
-  const all = genusPhotos(g || {views: {}}).map(([, p]) => p),
-    L = sppRows(g)
-      .map(row => ({row, photo: all.find(p => p.f === row.p)}))
-      .filter(x => x.photo);
-  return L.length >= 2 ? L : null;
 };
 // A unit's card on a Learn list, for every subject (the corals' ID tips view, learn.js viewList; rule S1): its photo,
 // its name and the line under it, its ID cues (bare: no heading, no source; those are on the sheet, rule C2), then the

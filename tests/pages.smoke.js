@@ -6820,11 +6820,13 @@ async function speciesCheck(b, base) {
     p.on('pageerror', e => errs.push(e.message));
     await p.goto(base + '#coral/practice/quiz');
     await p.waitForFunction(() => window.APP_READY, null, {timeout: 30000});
-    // The photo's taxon, forced to the species the tips do not describe, for the unit that has one marked.
+    // The taxon of each photo asked (miss), forced to the species the tips do not describe, for the unit that has one
+    // marked; the unit's other photos keep their own (the card picks its other species among them).
     await p.evaluate(() => {
       const t = UNITS[SUBJ.id].taxon;
+      window.__asked = new Set();
       UNITS[SUBJ.id].taxon = (ph, n) => {
-        const r = GX(n) && sppRows(GX(n)).find(x => x.w);
+        const r = window.__asked.has(ph.f) && GX(n) && sppRows(GX(n)).find(x => x.w);
         return r ? {id: r.n, sci: r.n, common: '', now: '', rank: 'species'} : t(ph, n);
       };
     });
@@ -6835,8 +6837,9 @@ async function speciesCheck(b, base) {
         const r = await p.evaluate(() => {
           document.querySelectorAll('.unlock').forEach(x => (x.ulClose ? x.ulClose() : x.remove()));
           const t = qNow().g,
-            hel = /Heliofungia$/.test(t),
-            a = smokeAnswer(!hel);
+            hel = /Heliofungia$/.test(t);
+          if (hel) qNow().ph.forEach(f => window.__asked.add(f));
+          const a = smokeAnswer(!hel);
           return {hel, a};
         });
         if (r.hel) return r;
@@ -6887,6 +6890,7 @@ async function speciesCheck(b, base) {
         card: !!d,
         title: d ? d.querySelector('h3').textContent : '',
         figs: im.length,
+        missed: im.some(i => window.__asked.has(i.dataset.f)),
         side: r.length === 2 && Math.abs(r[0].top - r[1].top) < 2 && r[0].right <= r[1].left + 1,
         fits: !d || (d.getBoundingClientRect().right <= innerWidth + 1 && d.getBoundingClientRect().bottom <= innerHeight + 1),
         sources: !!(d && d.querySelector('.phsrc')),
@@ -6897,6 +6901,7 @@ async function speciesCheck(b, base) {
       !k.card ||
       k.title !== 'Careful: Heliofungia has two species that look different' ||
       k.figs !== 2 ||
+      !k.missed ||
       !k.side ||
       !k.fits ||
       !k.sources

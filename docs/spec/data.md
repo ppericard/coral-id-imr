@@ -128,10 +128,12 @@ The same `tax.spp` is read in the quiz, for any unit (rule S1; [decision](../dec
   decisive line (rule C3) is "Careful: X has two species that look different. This is H. y. Its line. See both on its
   sheet ›" with the row's sources named after it (the sheet has the links), instead of the pair's line or the first tip.
   The count is the box's species rows. A right answer, a species the tips describe or a unit with no `w` keeps its line.
-- **The species card** (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`, `idtips.js` `sppCardOf`): the first such miss on
+- **The species card** (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`, `sppPics`): the first such miss on
   a unit brings, at the break at Next, a card with the unit's species side by side (their photos, one enlarging on a tap,
-  their lines, the sources, the credits); only when two species rows have a photo among the unit's own. Once per subject
-  and account, whatever the unit ([cards.md](cards.md), "The break at Next").
+  their lines, the sources, the credits); only when two species have a photo to show among the unit's own. The photos
+  compare (rule P8, `comparePair`): the missed one is kept when it is as good, and where photos carry no tags those of
+  its view come first; a species row's `p` is the sheet box's photo only. Once per subject and account, whatever the
+  unit, after the visit's first sync ([cards.md](cards.md), "The break at Next").
 
 ### A photo record
 

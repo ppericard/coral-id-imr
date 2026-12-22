@@ -28,10 +28,15 @@ says in its own data which of its species its ID tips do not describe.
 - Feedback (`quiz.js` `fbLine`, `idtips.js` `sppWarnRow`, `sppWarnLine`): a miss, or "I don't know", on a photo whose sure
   species is a row marked `w` shows "Careful: X has two species that look different. This is H. y. Its line. See both on
   its sheet ›", its sources after it, in place of the decisive line. A right answer keeps its line.
-- Card (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`; `idtips.js` `sppCardOf`): the first such miss brings, at the next
+- Card (`quiz.js` `sppArm`, `sppShow`, `sppCardFor`, `sppPics`): the first such miss brings, at the next
   break, the unit's species side by side, each with its photo and line and the sources, once per subject and account
   (`TOLD` `spp:<subject>`, device key `spp`, a time, cleared at sign-out), marked by its button (rule D6). The photo quiz and
   the custom quiz only, as the other photo cards; the Lab games' feedback does not take the warning. «Once per account»
   is read literally: a second genus given the field later brings no card of its own, only the warning (a question for
-  Pierre, in the PR).
+  Pierre, in the PR). Signed in, the card waits for the visit's first sync (`sync.js` `noticesReady`), checked again at
+  Next, so that a mark made on another device is there.
+- The card's photos compare (rule P8, `core.js` `comparePair`), chosen among the unit's photos in play, one subject each
+  and no watermark (rule P3), not the box's fixed photo (`row.p`, the sheet's): the photo missed is kept when it is as
+  good as another. A coral photo carries no judged tags, so its view is the list it is in: each species' photos in the
+  missed photo's view come first (the integrator's call, easy to correct).
 - Specified in [data.md › Species notes](../spec/data.md#species-notes) and [cards.md](../spec/cards.md).

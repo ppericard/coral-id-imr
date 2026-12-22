@@ -2063,19 +2063,40 @@ function mimShow({n, p, m}, brk) {
 }
 // The species card (docs/decisions/2026-12-14-species-warning-and-card.md): the first miss on a photo of a species the
 // unit's ID tips do not describe (idtips.js sppWarnRow: its tax.spp row marked w) brings the unit's species side by side
-// at the break at Next, each with its photo and its line (idtips.js sppCardOf), whatever the unit: no code names one
-// (rule S1). Once per subject and account (Pierre: «une fois par compte»), on this device (SPPC.KEY, a time) and, signed
-// in, on the account's other devices (core.js TOLD 'spp:<subject>'), marked when its button closes it (rule D6: a card
-// left by a route change comes back). No unit id in the mark: it is no store of units (tests/idswitchcoral.test.js).
+// at the break at Next, each with its photo (sppPics) and its line, whatever the unit: no code names one (rule S1). Once
+// per subject and account (Pierre: «une fois par compte»), on this device (SPPC.KEY, a time) and, signed in, on the
+// account's other devices (core.js TOLD 'spp:<subject>'), so it waits for the visit's first sync (sync.js noticesReady);
+// marked when its button closes it (rule D6: a card left by a route change comes back). No unit id in the mark: it is no
+// store of units (tests/idswitchcoral.test.js).
 const SPPC = {KEY: 'spp'};
 const sppTok = () => `spp:${SUBJ.id}`;
 const sppSeen = () => !!store.get(subjDev(SUBJ.id, SPPC.KEY), null) || toldHas(sppTok());
-// The first photo of L (the photos shown, each with its unit: {n, p}) a card is due for: {n}, else null.
+// The card's photos for a miss on photo p of unit n, [{row, photo}] in the box's order (idtips.js sppRows): for each
+// species, one of the unit's photos of it that may show (mimPhotoOk; rule P3), chosen to compare (core.js comparePair,
+// rule P8), p kept when it is as good. A photo's view is a tag comparePair reads; where the records carry no tags (the
+// corals'), it is the list the photo is in, so each species' photos in p's view come first. null unless two species have
+// one, so that a card never shows a species alone.
+function sppPics(n, p) {
+  const g = GX(n),
+    all = genusPhotos(g),
+    view = (all.find(([, x]) => x.f === p.f) || [])[0],
+    here = x => x[0] === view,
+    A = [p, ...[...all.filter(here), ...all.filter(x => !here(x))].map(([, x]) => x)].filter(x => mimPhotoOk(x)),
+    S = sppRows(g)
+      .map(row => ({row, L: A.filter(x => sppIs(row, photoTaxon([x], n)))}))
+      .filter(x => x.L.length);
+  if (S.length < 2) return null;
+  const own = S.find(x => x.L[0].f === p.f) || S[0],
+    other = S.find(x => x !== own),
+    [a, b] = comparePair(own.L, other.L, p);
+  return S.map(x => ({row: x.row, photo: x === own ? a : x === other ? b : comparePair([a], x.L)[1]}));
+}
+// The first photo of L (the photos shown, each with its unit: {n, p}) a card is due for: {n, p}, else null.
 function sppCardFor(L, seen) {
-  if (seen()) return null;
+  if (!noticesReady() || seen()) return null;
   for (const {n, p} of L || []) {
     const g = n && p ? GX(n) : null;
-    if (g && sppWarnRow(g, photoTaxon([p], n)) && sppCardOf(g)) return {n};
+    if (g && sppWarnRow(g, photoTaxon([p], n)) && sppPics(n, p)) return {n, p};
   }
   return null;
 }
@@ -2092,9 +2113,9 @@ function sppArm(nb, cur, L, hold, miss) {
     return true;
   });
 }
-// c: {n} (sppCardFor); brk: shown at the break, so its close goes on to the next question.
-function sppShow({n}, brk) {
-  const L = sppCardOf(GX(n));
+// c: {n, p} (sppCardFor); brk: shown at the break, so its close goes on to the next question.
+function sppShow({n, p}, brk) {
+  const L = sppPics(n, p);
   if (!L) return null;
   const S = [];
   L.forEach(({row}) => row.s.forEach(s => !S.some(x => x.join('|') === s.join('|')) && S.push(s)));
