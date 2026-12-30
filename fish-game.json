@@ -1,5 +1,5 @@
 {"v":1,
-"built":"2026-12-16",
+"built":"2026-12-30",
 "about":"the fish photos Pierre put in play, hosted on R2 (tools/fish_game.py; core.js fishPhotos)",
 "photos":{
 "t01":[
@@ -7928,7 +7928,7 @@
 {"f":"fish-s256-cand-702697957","o":"383906052","src":"jpg","a":"(c) Catherine Holland, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"world","e":2,"jt":"d1g2sm1p","ar":0.96},
 {"f":"fish-s256-cand-705125294","o":"385166291","src":"jpg","a":"(c) Belinda Lees, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"world","e":2,"jt":"p1g2mm1p","auto":"cand","ar":1.33},
 {"f":"fish-s256-cand-727814371","o":"396857111","src":"jpg","a":"(c) woody832, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"world","e":2,"jt":"p1d2mm1p","auto":"cand","ar":1.34},
-{"f":"fish-s256-cand-772490180","o":"419197401","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","sp":"s256","loc":"dauin","own":true,"e":2,"jt":"p1d2ml1p","auto":"cand","ar":1.25},
+{"f":"fish-s256-cand-772490180","o":"419197401","src":"jpg","a":"(c) Pierre Pericard, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"dauin","own":true,"e":2,"jt":"p1d2ml1p","auto":"cand","ar":1.25},
 {"f":"fish-s256-cand-29331579","o":"19111150","src":"jpeg","a":"(c) Valentin Moser, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"world","e":1,"jt":"o1d1bs1jp","ph":"juvenile","auto":"cand","ar":1.33},
 {"f":"fish-s256-cand-344688019","o":"195865038","src":"jpeg","a":"(c) Slunky, some rights reserved (CC BY)","lic":"cc-by","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"ph","e":1,"jt":"o1g2bs1p","auto":"cand","ar":1.33},
 {"f":"fish-s256-cand-605653739","o":"333585521","src":"jpg","a":"no rights reserved","lic":"cc0","t":"Thalassoma lunare","ct":"Thalassoma lunare","sp":"s256","loc":"dauin","e":1,"jt":"p1g3bm1p","auto":"cand","ar":2.74},
