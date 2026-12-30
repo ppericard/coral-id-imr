@@ -147,7 +147,9 @@
         "acropora-cand-773104730": "wide",
         "acropora-cand-174425409": "medium",
         "acropora-cand-269292865": "wide",
-        "acropora-cand-580859211": "medium"
+        "acropora-cand-580859211": "medium",
+        "acropora-cand-751815488": "macro",
+        "acropora-cand-767078609": "medium"
       },
       "ok": true
     },
@@ -263,7 +265,17 @@
         "stylophora-cand-773104841": "wide",
         "stylophora-cand-344687890": "wide",
         "stylophora-cand-357894132": "medium",
-        "stylophora-cand-574575250": "wide"
+        "stylophora-cand-574575250": "wide",
+        "stylophora-cand-246527530": "medium",
+        "stylophora-cand-270751774": "wide",
+        "stylophora-cand-605683380": "wide",
+        "stylophora-cand-246527531": "wide",
+        "stylophora-cand-262211018": "wide",
+        "stylophora-cand-629067049": "wide",
+        "stylophora-cand-629067067": "medium",
+        "stylophora-cand-629067088": "medium",
+        "stylophora-cand-629067131": "medium",
+        "stylophora-cand-768697012": "medium"
       }
     },
     "Anacropora": {
@@ -313,7 +325,8 @@
         "seriatopora-cand-771874692": "medium",
         "seriatopora-cand-771874612": "medium",
         "seriatopora-cand-771874701": "medium",
-        "seriatopora-cand-175984995": "wide"
+        "seriatopora-cand-175984995": "wide",
+        "seriatopora-cand-605677882": "wide"
       }
     },
     "Porites": {
@@ -434,7 +447,9 @@
         "tubastraea-cand-270591462": "medium",
         "tubastraea-cand-270591489": "medium",
         "tubastraea-cand-574574882": "medium",
-        "tubastraea-cand-647469243": "wide"
+        "tubastraea-cand-647469243": "wide",
+        "tubastraea-cand-776333602": "macro",
+        "tubastraea-cand-254863382": "macro"
       }
     },
     "Echinopora": {
@@ -490,7 +505,8 @@
         "echinopora-cand-745206519": "medium",
         "echinopora-cand-745206599": "macro",
         "echinopora-cand-745676041": "medium",
-        "echinopora-cand-595759342": "wide"
+        "echinopora-cand-595759342": "wide",
+        "echinopora-cand-270762081": "wide"
       }
     },
     "Astreopora": {
@@ -530,7 +546,12 @@
         "astreopora-cand-57893636": "wide",
         "astreopora-cand-566693047": "medium",
         "astreopora-cand-260020757": "medium",
-        "astreopora-cand-195947110": "medium"
+        "astreopora-cand-195947110": "medium",
+        "astreopora-cand-260022038": "medium",
+        "astreopora-cand-336695524": "wide",
+        "astreopora-cand-260022300": "wide",
+        "astreopora-cand-260022315": "medium",
+        "astreopora-cand-336004909": "wide"
       }
     },
     "Galaxea": {
@@ -683,7 +704,10 @@
         "mycedium-cand-655854837": "wide",
         "mycedium-cand-362800347": "wide",
         "mycedium-cand-661767588": "wide",
-        "mycedium-cand-575793340": "wide"
+        "mycedium-cand-575793340": "wide",
+        "mycedium-cand-270766704": "wide",
+        "mycedium-cand-267660790": "wide",
+        "mycedium-cand-350565384": "wide"
       }
     },
     "Lobophyllia": {
@@ -767,7 +791,8 @@
         "lobophyllia-cand-772488942": "medium",
         "lobophyllia-cand-606685393": "wide",
         "lobophyllia-cand-611576106": "medium",
-        "lobophyllia-cand-611585369": "medium"
+        "lobophyllia-cand-611585369": "medium",
+        "lobophyllia-cand-606685459": "medium"
       }
     },
     "Pavona": {
@@ -814,7 +839,9 @@
         "pavona-cand-595593392": "wide",
         "pavona-cand-35099665": "wide",
         "pavona-cand-45053033": "wide",
-        "pavona-cand-45864914": "wide"
+        "pavona-cand-45864914": "wide",
+        "pavona-cand-270750558": "wide",
+        "pavona-cand-420729453": "wide"
       },
       "cover": "pavona-medium-746235960"
     },
@@ -854,7 +881,9 @@
         "pachyseris-cand-713091470": "medium",
         "pachyseris-cand-711360179": "wide",
         "pachyseris-cand-589699283": "wide",
-        "pachyseris-cand-410837026": "wide"
+        "pachyseris-cand-410837026": "wide",
+        "pachyseris-cand-479234994": "wide",
+        "pachyseris-cand-629109364": "wide"
       }
     },
     "Pectinia": {
@@ -970,7 +999,13 @@
         "leptoria-cand-745204369": "macro",
         "leptoria-cand-745205335": "medium",
         "leptoria-cand-461408893": "wide",
-        "leptoria-cand-353986768": "wide"
+        "leptoria-cand-353986768": "wide",
+        "leptoria-cand-269008196": "wide",
+        "leptoria-cand-768696923": "medium",
+        "leptoria-cand-492168114": "wide",
+        "leptoria-cand-343940757": "medium",
+        "leptoria-cand-343940760": "medium",
+        "leptoria-cand-343940765": "wide"
       }
     },
     "Goniopora": {
@@ -1029,7 +1064,11 @@
         "goniopora-cand-745675388": "macro",
         "goniopora-cand-172888051": "macro",
         "goniopora-cand-100917915": "medium",
-        "goniopora-cand-586123873": "medium"
+        "goniopora-cand-586123873": "medium",
+        "goniopora-cand-46724494": "wide",
+        "goniopora-cand-46724510": "macro",
+        "goniopora-cand-47505249": "wide",
+        "goniopora-cand-47505287": "macro"
       }
     },
     "Plerogyra": {
@@ -1197,7 +1236,8 @@
         "hydnophora-cand-772492797": "macro",
         "hydnophora-cand-607141593": "wide",
         "hydnophora-cand-445454407": "wide",
-        "hydnophora-cand-47820198": "medium"
+        "hydnophora-cand-47820198": "medium",
+        "hydnophora-cand-225148517": "medium"
       }
     },
     "Fungia": {
@@ -1241,7 +1281,13 @@
         "fungia-cand-633440248": "wide",
         "fungia-cand-576268809": "wide",
         "fungia-cand-466164923": "wide",
-        "fungia-cand-337151886": "wide"
+        "fungia-cand-337151886": "wide",
+        "fungia-cand-551804269": "wide",
+        "fungia-cand-551804289": "wide",
+        "fungia-cand-551804318": "wide",
+        "fungia-cand-551804325": "wide",
+        "fungia-cand-733605431": "wide",
+        "fungia-cand-733605492": "wide"
       }
     },
     "Lithophyllon": {
@@ -1268,7 +1314,9 @@
         "lithophyllon-cand-270764701": "wide",
         "lithophyllon-cand-66646142": "wide",
         "lithophyllon-cand-239672518": "wide",
-        "lithophyllon-cand-335901635": "wide"
+        "lithophyllon-cand-335901635": "wide",
+        "lithophyllon-cand-262210147": "wide",
+        "lithophyllon-cand-270762921": "wide"
       },
       "feat": {
         "macro": [
@@ -1300,7 +1348,10 @@
         "danafungia-cand-576424211": "wide",
         "danafungia-cand-685099993": "wide",
         "danafungia-cand-738673702": "macro",
-        "danafungia-cand-624456469": "wide"
+        "danafungia-cand-624456469": "wide",
+        "danafungia-cand-599428955": "wide",
+        "danafungia-cand-764729994": "wide",
+        "danafungia-cand-593301672": "wide"
       },
       "move": {
         "danafungia-medium-746236708": "macro"
@@ -1344,7 +1395,8 @@
         "ctenactis-cand-636981271": "wide",
         "ctenactis-cand-771851870": "macro",
         "ctenactis-cand-771874972": "macro",
-        "ctenactis-cand-580858994": "wide"
+        "ctenactis-cand-580858994": "wide",
+        "ctenactis-cand-269232657": "wide"
       }
     },
     "Lobactis": {
@@ -1359,7 +1411,14 @@
         "lobactis-cand-313323627": "wide",
         "lobactis-cand-317418998": "wide",
         "lobactis-cand-580511554": "wide",
-        "lobactis-cand-270610582": "wide"
+        "lobactis-cand-270610582": "wide",
+        "lobactis-cand-771341781": "wide",
+        "lobactis-cand-348034262": "wide",
+        "lobactis-cand-348034274": "wide",
+        "lobactis-cand-417519593": "wide",
+        "lobactis-cand-459569715": "wide",
+        "lobactis-cand-695340150": "wide",
+        "lobactis-cand-4511471": "wide"
       }
     },
     "Herpolitha": {
@@ -1389,7 +1448,12 @@
         "herpolitha-cand-595592341": "wide",
         "herpolitha-cand-682475584": "macro",
         "herpolitha-cand-461398536": "wide",
-        "herpolitha-cand-355639138": "macro"
+        "herpolitha-cand-355639138": "macro",
+        "herpolitha-cand-262214356": "wide",
+        "herpolitha-cand-772918193": "wide",
+        "herpolitha-cand-733605044": "wide",
+        "herpolitha-cand-733605046": "wide",
+        "herpolitha-cand-733605051": "wide"
       }
     },
     "Heliofungia": {
@@ -1599,7 +1663,10 @@
         "diploastrea-cand-713115588": "medium",
         "diploastrea-cand-47823660": "wide",
         "diploastrea-cand-257159388": "macro",
-        "diploastrea-cand-47823430": "macro"
+        "diploastrea-cand-47823430": "macro",
+        "diploastrea-cand-2683300": "medium",
+        "diploastrea-cand-335902093": "wide",
+        "diploastrea-cand-245794113": "wide"
       }
     },
     "Goniastrea": {
@@ -1676,7 +1743,9 @@
         "favites-cand-611191204": "wide",
         "favites-cand-746235315": "macro",
         "favites-cand-746235390": "macro",
-        "favites-cand-237008711": "medium"
+        "favites-cand-237008711": "medium",
+        "favites-cand-249556397": "wide",
+        "favites-cand-629117025": "wide"
       }
     },
     "Duncanopsammia": {
@@ -1717,7 +1786,10 @@
         "duncanopsammia-cand-611581829": "wide",
         "duncanopsammia-cand-611581838": "medium",
         "duncanopsammia-cand-372490894": "medium",
-        "duncanopsammia-cand-596081127": "wide"
+        "duncanopsammia-cand-596081127": "wide",
+        "duncanopsammia-cand-725108010": "medium",
+        "duncanopsammia-cand-725108021": "medium",
+        "duncanopsammia-cand-768697094": "medium"
       }
     },
     "Alveopora": {
@@ -1748,7 +1820,11 @@
         "alveopora-cand-245793919": "wide",
         "alveopora-cand-771850055": "medium",
         "alveopora-cand-771850066": "macro",
-        "alveopora-cand-239860266": "medium"
+        "alveopora-cand-239860266": "medium",
+        "alveopora-cand-611189754": "macro",
+        "alveopora-cand-611189774": "medium",
+        "alveopora-cand-764567423": "medium",
+        "alveopora-cand-764567424": "medium"
       },
       "move": {
         "alveopora-wide-161599037": "medium"
@@ -1810,7 +1886,8 @@
         "merulina-cand-771873086": "wide",
         "merulina-cand-771874807": "wide",
         "merulina-cand-771874810": "medium",
-        "merulina-cand-260014709": "wide"
+        "merulina-cand-260014709": "wide",
+        "merulina-cand-771519399": "medium"
       }
     },
     "Cyphastrea": {
@@ -1855,7 +1932,11 @@
         "cyphastrea-cand-772492751": "wide",
         "cyphastrea-cand-460472600": "medium",
         "cyphastrea-cand-772492674": "macro",
-        "cyphastrea-cand-772492714": "macro"
+        "cyphastrea-cand-772492714": "macro",
+        "cyphastrea-cand-260017388": "medium",
+        "cyphastrea-cand-598947729": "macro",
+        "cyphastrea-cand-598949987": "macro",
+        "cyphastrea-cand-734821143": "wide"
       }
     },
     "Halomitra": {
@@ -2022,7 +2103,15 @@
         "sandalolitha-cand-262216904": "wide",
         "sandalolitha-cand-262212725": "wide",
         "sandalolitha-cand-740684226": "wide",
-        "sandalolitha-cand-370734413": "macro"
+        "sandalolitha-cand-370734413": "macro",
+        "sandalolitha-cand-16345591": "wide",
+        "sandalolitha-cand-105575872": "macro",
+        "sandalolitha-cand-279976033": "wide",
+        "sandalolitha-cand-16345595": "macro",
+        "sandalolitha-cand-419880876": "macro",
+        "sandalolitha-cand-419880889": "macro",
+        "sandalolitha-cand-105575894": "macro",
+        "sandalolitha-cand-333550778": "wide"
       }
     },
     "Heliopora": {
@@ -2078,7 +2167,10 @@
         "millepora-cand-746235706": "medium",
         "millepora-cand-773104561": "macro",
         "millepora-cand-478251214": "wide",
-        "millepora-cand-45487576": "medium"
+        "millepora-cand-45487576": "medium",
+        "millepora-cand-33341470": "wide",
+        "millepora-cand-174506247": "wide",
+        "millepora-cand-254863059": "wide"
       },
       "cover": "millepora-cand-136990202"
     },
@@ -2117,7 +2209,17 @@
         "pleuractis-cand-66918185": "wide",
         "pleuractis-cand-66918196": "wide",
         "pleuractis-cand-66918168": "wide",
-        "pleuractis-cand-66917878": "wide"
+        "pleuractis-cand-66917878": "wide",
+        "pleuractis-cand-262211850": "wide",
+        "pleuractis-cand-771977706": "wide",
+        "pleuractis-cand-254862856": "wide",
+        "pleuractis-cand-163726577": "wide",
+        "pleuractis-cand-223641979": "wide",
+        "pleuractis-cand-244296658": "wide",
+        "pleuractis-cand-248783053": "wide",
+        "pleuractis-cand-256055556": "wide",
+        "pleuractis-cand-256055560": "wide",
+        "pleuractis-cand-87590679": "wide"
       }
     },
     "Oxypora": {
@@ -2178,7 +2280,9 @@
         "catalaphyllia-cand-99428379": "medium",
         "catalaphyllia-cand-216999657": "medium",
         "catalaphyllia-cand-258781685": "wide",
-        "catalaphyllia-cand-248437131": "wide"
+        "catalaphyllia-cand-248437131": "wide",
+        "catalaphyllia-cand-243481533": "medium",
+        "catalaphyllia-cand-279797325": "medium"
       }
     },
     "Cynarina": {
@@ -2246,7 +2350,8 @@
       "add": {
         "podabacia-cand-711352732": "medium",
         "podabacia-cand-711352737": "medium",
-        "podabacia-cand-682475970": "medium"
+        "podabacia-cand-682475970": "medium",
+        "podabacia-cand-472828903": "medium"
       }
     },
     "Echinophyllia": {
@@ -2261,7 +2366,8 @@
     },
     "Leptastrea": {
       "add": {
-        "leptastrea-cand-520008018": "wide"
+        "leptastrea-cand-520008018": "wide",
+        "leptastrea-cand-771850117": "wide"
       }
     },
     "Stylocoeniella": {
@@ -2275,20 +2381,24 @@
         "acanthastrea-cand-745777076": "wide",
         "acanthastrea-cand-395117496": "wide",
         "acanthastrea-cand-238331827": "wide",
-        "acanthastrea-cand-509175284": "medium"
+        "acanthastrea-cand-509175284": "medium",
+        "acanthastrea-cand-294329224": "wide"
       }
     },
     "Psammocora": {
       "add": {
         "psammocora-cand-596702830": "medium",
         "psammocora-cand-771874204": "medium",
-        "psammocora-cand-596702833": "medium"
+        "psammocora-cand-596702833": "medium",
+        "psammocora-cand-482268199": "medium",
+        "psammocora-cand-469905479": "medium"
       }
     }
   },
   "quality": {
     "acanthastrea-cand-238331827": 2,
     "acanthastrea-cand-288793989": 3,
+    "acanthastrea-cand-294329224": 3,
     "acanthastrea-cand-395117496": 2,
     "acanthastrea-cand-509175284": 2,
     "acanthastrea-cand-745777076": 3,
@@ -2350,6 +2460,8 @@
     "acropora-cand-745675159": 2,
     "acropora-cand-745675196": 2,
     "acropora-cand-745675236": 2,
+    "acropora-cand-751815488": 2,
+    "acropora-cand-767078609": 2,
     "acropora-cand-771850230": 2,
     "acropora-cand-771850243": 2,
     "acropora-cand-771850257": 2,
@@ -2423,8 +2535,12 @@
     "alveopora-cand-376513752": 2,
     "alveopora-cand-559719320": 2,
     "alveopora-cand-577327013": 2,
+    "alveopora-cand-611189754": 2,
+    "alveopora-cand-611189774": 2,
     "alveopora-cand-726168635": 2,
     "alveopora-cand-726168664": 2,
+    "alveopora-cand-764567423": 2,
+    "alveopora-cand-764567424": 2,
     "alveopora-cand-771850055": 2,
     "alveopora-cand-771850066": 2,
     "alveopora-cand-98861198": 2,
@@ -2437,12 +2553,17 @@
     "astreopora-cand-260020468": 2,
     "astreopora-cand-260020620": 3,
     "astreopora-cand-260020757": 2,
+    "astreopora-cand-260022038": 3,
+    "astreopora-cand-260022300": 2,
+    "astreopora-cand-260022315": 2,
     "astreopora-cand-269006897": 2,
     "astreopora-cand-269008516": 2,
     "astreopora-cand-269667853": 2,
     "astreopora-cand-269667868": 2,
     "astreopora-cand-270763520": 2,
     "astreopora-cand-270765251": 2,
+    "astreopora-cand-336004909": 1,
+    "astreopora-cand-336695524": 2,
     "astreopora-cand-445299203": 2,
     "astreopora-cand-465407783": 2,
     "astreopora-cand-465408369": 2,
@@ -2463,9 +2584,11 @@
     "astreopora-cf-50-06": 1,
     "astreopora-cf-50-08": 1,
     "catalaphyllia-cand-216999657": 2,
+    "catalaphyllia-cand-243481533": 2,
     "catalaphyllia-cand-248437092": 3,
     "catalaphyllia-cand-248437131": 2,
     "catalaphyllia-cand-258781685": 2,
+    "catalaphyllia-cand-279797325": 2,
     "catalaphyllia-cand-387292664": 2,
     "catalaphyllia-cand-99428379": 2,
     "caulastraea-cand-161626454": 2,
@@ -2484,6 +2607,7 @@
     "ctenactis-cand-245788405": 2,
     "ctenactis-cand-262214861": 2,
     "ctenactis-cand-262218385": 3,
+    "ctenactis-cand-269232657": 2,
     "ctenactis-cand-269392275": 3,
     "ctenactis-cand-269474432": 2,
     "ctenactis-cand-269733839": 2,
@@ -2523,6 +2647,7 @@
     "cynarina-cand-464355473": 2,
     "cyphastrea-cand-110608799": 2,
     "cyphastrea-cand-227054309": 2,
+    "cyphastrea-cand-260017388": 2,
     "cyphastrea-cand-260200746": 2,
     "cyphastrea-cand-260323772": 2,
     "cyphastrea-cand-260325316": 3,
@@ -2540,9 +2665,12 @@
     "cyphastrea-cand-566687376": 2,
     "cyphastrea-cand-566693045": 3,
     "cyphastrea-cand-566693050": 2,
+    "cyphastrea-cand-598947729": 2,
+    "cyphastrea-cand-598949987": 2,
     "cyphastrea-cand-605674065": 2,
     "cyphastrea-cand-629092635": 2,
     "cyphastrea-cand-725113802": 3,
+    "cyphastrea-cand-734821143": 2,
     "cyphastrea-cand-756299813": 2,
     "cyphastrea-cand-771874397": 2,
     "cyphastrea-cand-771874417": 3,
@@ -2563,6 +2691,8 @@
     "danafungia-cand-543419480": 2,
     "danafungia-cand-576424211": 2,
     "danafungia-cand-576424251": 3,
+    "danafungia-cand-593301672": 2,
+    "danafungia-cand-599428955": 2,
     "danafungia-cand-624456469": 2,
     "danafungia-cand-624456481": 2,
     "danafungia-cand-632674818": 2,
@@ -2570,19 +2700,23 @@
     "danafungia-cand-697670603": 2,
     "danafungia-cand-738673702": 2,
     "danafungia-cand-746237947": 2,
+    "danafungia-cand-764729994": 2,
     "diploastrea-cand-174506272": 2,
     "diploastrea-cand-181048041": 2,
     "diploastrea-cand-181048044": 2,
     "diploastrea-cand-227054368": 2,
+    "diploastrea-cand-245794113": 2,
     "diploastrea-cand-257159388": 1,
     "diploastrea-cand-260005629": 3,
     "diploastrea-cand-260005908": 2,
+    "diploastrea-cand-2683300": 3,
     "diploastrea-cand-269396106": 2,
     "diploastrea-cand-269396326": 2,
     "diploastrea-cand-269475643": 3,
     "diploastrea-cand-269731427": 3,
     "diploastrea-cand-269731529": 2,
     "diploastrea-cand-27705653": 2,
+    "diploastrea-cand-335902093": 2,
     "diploastrea-cand-437170234": 3,
     "diploastrea-cand-46349804": 2,
     "diploastrea-cand-46349808": 2,
@@ -2709,7 +2843,10 @@
     "duncanopsammia-cand-710777889": 2,
     "duncanopsammia-cand-724871517": 2,
     "duncanopsammia-cand-724871528": 2,
+    "duncanopsammia-cand-725108010": 2,
+    "duncanopsammia-cand-725108021": 2,
     "duncanopsammia-cand-749674403": 2,
+    "duncanopsammia-cand-768697094": 2,
     "duncanopsammia-cf-50-014": 1,
     "echinophyllia-cand-260006664": 3,
     "echinophyllia-cand-260044798": 2,
@@ -2720,6 +2857,7 @@
     "echinopora-cand-269515173": 3,
     "echinopora-cand-269729764": 2,
     "echinopora-cand-270608547": 2,
+    "echinopora-cand-270762081": 3,
     "echinopora-cand-270765315": 2,
     "echinopora-cand-270770345": 2,
     "echinopora-cand-352668759": 2,
@@ -2764,6 +2902,7 @@
     "favites-cand-190545677": 3,
     "favites-cand-191091838": 3,
     "favites-cand-237008711": 1,
+    "favites-cand-249556397": 2,
     "favites-cand-260008437": 2,
     "favites-cand-260370384": 2,
     "favites-cand-269006248": 3,
@@ -2778,6 +2917,7 @@
     "favites-cand-587999747": 3,
     "favites-cand-611191183": 2,
     "favites-cand-616646748": 3,
+    "favites-cand-629117025": 2,
     "favites-cand-661955774": 2,
     "favites-cand-661961296": 2,
     "favites-cand-670759570": 2,
@@ -2813,6 +2953,10 @@
     "fungia-cand-460641851": 2,
     "fungia-cand-466164923": 1,
     "fungia-cand-507701760": 2,
+    "fungia-cand-551804269": 2,
+    "fungia-cand-551804289": 2,
+    "fungia-cand-551804318": 2,
+    "fungia-cand-551804325": 2,
     "fungia-cand-558791724": 2,
     "fungia-cand-576268809": 1,
     "fungia-cand-576362380": 2,
@@ -2824,6 +2968,8 @@
     "fungia-cand-691951581": 2,
     "fungia-cand-696290010": 3,
     "fungia-cand-733605082": 2,
+    "fungia-cand-733605431": 2,
+    "fungia-cand-733605492": 2,
     "fungia-cand-746238064": 2,
     "fungia-cand-771850782": 2,
     "fungia-cand-771852295": 3,
@@ -2924,9 +3070,13 @@
     "goniopora-cand-453566014": 2,
     "goniopora-cand-454066558": 2,
     "goniopora-cand-46494036": 2,
+    "goniopora-cand-46724494": 2,
+    "goniopora-cand-46724510": 2,
     "goniopora-cand-467757096": 2,
     "goniopora-cand-467757102": 2,
     "goniopora-cand-467757143": 2,
+    "goniopora-cand-47505249": 2,
+    "goniopora-cand-47505287": 2,
     "goniopora-cand-48750732": 2,
     "goniopora-cand-487812568": 2,
     "goniopora-cand-586123873": 1,
@@ -3022,6 +3172,7 @@
     "herpolitha-cand-262212977": 3,
     "herpolitha-cand-262213483": 3,
     "herpolitha-cand-262213783": 3,
+    "herpolitha-cand-262214356": 3,
     "herpolitha-cand-270753533": 2,
     "herpolitha-cand-270755032": 2,
     "herpolitha-cand-337139898": 2,
@@ -3039,6 +3190,10 @@
     "herpolitha-cand-611198028": 1,
     "herpolitha-cand-625680247": 2,
     "herpolitha-cand-682475584": 1,
+    "herpolitha-cand-733605044": 2,
+    "herpolitha-cand-733605046": 2,
+    "herpolitha-cand-733605051": 2,
+    "herpolitha-cand-772918193": 3,
     "hydnophora-cand-245794698": 2,
     "hydnophora-cand-245794783": 2,
     "hydnophora-cand-245794927": 2,
@@ -3116,11 +3271,13 @@
     "isopora-cand-772491229": 2,
     "isopora-cand-772491385": 2,
     "leptastrea-cand-520008018": 2,
+    "leptastrea-cand-771850117": 2,
     "leptoria-cand-174331157": 2,
     "leptoria-cand-260014950": 3,
     "leptoria-cand-260018081": 3,
     "leptoria-cand-267599197": 2,
     "leptoria-cand-267603493": 2,
+    "leptoria-cand-269008196": 2,
     "leptoria-cand-269728670": 3,
     "leptoria-cand-270607486": 3,
     "leptoria-cand-330246882": 2,
@@ -3128,9 +3285,13 @@
     "leptoria-cand-336354495": 2,
     "leptoria-cand-336370402": 2,
     "leptoria-cand-336370807": 2,
+    "leptoria-cand-343940757": 2,
+    "leptoria-cand-343940760": 2,
+    "leptoria-cand-343940765": 2,
     "leptoria-cand-353986768": 1,
     "leptoria-cand-461408893": 1,
     "leptoria-cand-466229004": 3,
+    "leptoria-cand-492168114": 3,
     "leptoria-cand-595782579": 2,
     "leptoria-cand-711355630": 2,
     "leptoria-cand-711355635": 2,
@@ -3140,6 +3301,7 @@
     "leptoria-cand-745205335": 2,
     "leptoria-cand-745205356": 3,
     "leptoria-cand-745205376": 2,
+    "leptoria-cand-768696923": 2,
     "leptoseris-cand-247051276": 3,
     "leptoseris-cand-260198249": 3,
     "leptoseris-cand-260198845": 3,
@@ -3164,9 +3326,11 @@
     "lithophyllon-cand-225147856": 2,
     "lithophyllon-cand-247048928": 2,
     "lithophyllon-cand-247135106": 2,
+    "lithophyllon-cand-262210147": 3,
     "lithophyllon-cand-262219693": 3,
     "lithophyllon-cand-269391063": 3,
     "lithophyllon-cand-270611371": 3,
+    "lithophyllon-cand-270762921": 3,
     "lithophyllon-cand-270764701": 2,
     "lithophyllon-cand-270770473": 3,
     "lithophyllon-cand-335901635": 1,
@@ -3190,8 +3354,15 @@
     "lobactis-cand-270610582": 3,
     "lobactis-cand-313323627": 2,
     "lobactis-cand-317418998": 2,
+    "lobactis-cand-348034262": 2,
+    "lobactis-cand-348034274": 2,
     "lobactis-cand-357894626": 2,
+    "lobactis-cand-417519593": 2,
+    "lobactis-cand-4511471": 1,
+    "lobactis-cand-459569715": 2,
     "lobactis-cand-580511554": 2,
+    "lobactis-cand-695340150": 2,
+    "lobactis-cand-771341781": 2,
     "lobophyllia-cand-174425369": 2,
     "lobophyllia-cand-224932671": 2,
     "lobophyllia-cand-243661752": 2,
@@ -3225,6 +3396,7 @@
     "lobophyllia-cand-606685393": 1,
     "lobophyllia-cand-606685410": 2,
     "lobophyllia-cand-606685428": 2,
+    "lobophyllia-cand-606685459": 2,
     "lobophyllia-cand-609325734": 2,
     "lobophyllia-cand-609326117": 2,
     "lobophyllia-cand-609326193": 2,
@@ -3288,6 +3460,7 @@
     "merulina-cand-684021118": 2,
     "merulina-cand-745205927": 2,
     "merulina-cand-746236232": 2,
+    "merulina-cand-771519399": 2,
     "merulina-cand-771849953": 2,
     "merulina-cand-771849959": 2,
     "merulina-cand-771849961": 2,
@@ -3304,15 +3477,18 @@
     "merulina-cf-12-05": 1,
     "millepora-cand-174506184": 2,
     "millepora-cand-174506191": 2,
+    "millepora-cand-174506247": 2,
     "millepora-cand-174517931": 2,
     "millepora-cand-232103195": 3,
     "millepora-cand-245792437": 2,
     "millepora-cand-248586653": 2,
+    "millepora-cand-254863059": 2,
     "millepora-cand-258218936": 3,
     "millepora-cand-260202043": 3,
     "millepora-cand-262218218": 3,
     "millepora-cand-271269240": 2,
     "millepora-cand-307922639": 2,
+    "millepora-cand-33341470": 2,
     "millepora-cand-45487161": 2,
     "millepora-cand-45487576": 1,
     "millepora-cand-460597196": 3,
@@ -3385,10 +3561,13 @@
     "mycedium-cand-224931995": 2,
     "mycedium-cand-247610741": 2,
     "mycedium-cand-260005211": 2,
+    "mycedium-cand-267660790": 2,
     "mycedium-cand-269466828": 3,
     "mycedium-cand-269474254": 3,
     "mycedium-cand-270746517": 3,
     "mycedium-cand-270746618": 3,
+    "mycedium-cand-270766704": 3,
+    "mycedium-cand-350565384": 2,
     "mycedium-cand-362800347": 1,
     "mycedium-cand-386512341": 2,
     "mycedium-cand-39390717": 2,
@@ -3429,11 +3608,13 @@
     "pachyseris-cand-379744937": 2,
     "pachyseris-cand-39413644": 2,
     "pachyseris-cand-410837026": 1,
+    "pachyseris-cand-479234994": 2,
     "pachyseris-cand-479235371": 2,
     "pachyseris-cand-488111218": 3,
     "pachyseris-cand-488111221": 2,
     "pachyseris-cand-589699283": 1,
     "pachyseris-cand-607141022": 2,
+    "pachyseris-cand-629109364": 2,
     "pachyseris-cand-661955988": 2,
     "pachyseris-cand-661965606": 2,
     "pachyseris-cand-710949483": 3,
@@ -3449,9 +3630,11 @@
     "pavona-cand-177401237": 2,
     "pavona-cand-232102879": 2,
     "pavona-cand-260367266": 3,
+    "pavona-cand-270750558": 3,
     "pavona-cand-311709999": 2,
     "pavona-cand-35099665": 1,
     "pavona-cand-380834430": 2,
+    "pavona-cand-420729453": 2,
     "pavona-cand-445182802": 2,
     "pavona-cand-45053033": 1,
     "pavona-cand-45864914": 1,
@@ -3586,10 +3769,18 @@
     "plesiastrea-cand-270598438": 2,
     "plesiastrea-cand-772492021": 2,
     "plesiastrea-cand-772492028": 3,
+    "pleuractis-cand-163726577": 3,
     "pleuractis-cand-163726813": 2,
+    "pleuractis-cand-223641979": 2,
     "pleuractis-cand-224677807": 2,
     "pleuractis-cand-227053996": 2,
     "pleuractis-cand-230327690": 3,
+    "pleuractis-cand-244296658": 2,
+    "pleuractis-cand-248783053": 2,
+    "pleuractis-cand-254862856": 2,
+    "pleuractis-cand-256055556": 2,
+    "pleuractis-cand-256055560": 2,
+    "pleuractis-cand-262211850": 3,
     "pleuractis-cand-262212379": 3,
     "pleuractis-cand-262213200": 3,
     "pleuractis-cand-262213713": 3,
@@ -3605,6 +3796,7 @@
     "pleuractis-cand-682475658": 2,
     "pleuractis-cand-684020831": 2,
     "pleuractis-cand-693755080": 2,
+    "pleuractis-cand-771977706": 3,
     "pocillopora-cand-100930200": 2,
     "pocillopora-cand-174228876": 2,
     "pocillopora-cand-174425388": 2,
@@ -3643,6 +3835,7 @@
     "pocillopora-cand-772492479": 2,
     "pocillopora-medium-306893648": 2,
     "pocillopora-wide-374959119": 1,
+    "podabacia-cand-472828903": 3,
     "podabacia-cand-682475970": 1,
     "podabacia-cand-711352732": 2,
     "podabacia-cand-711352737": 2,
@@ -3717,18 +3910,28 @@
     "porites-cand-772491375": 3,
     "porites-cand-772491422": 2,
     "porites-cand-93260271": 3,
+    "psammocora-cand-469905479": 2,
+    "psammocora-cand-482268199": 3,
     "psammocora-cand-771874204": 2,
     "sandalolitha-cand-100220956": 2,
     "sandalolitha-cand-100220966": 2,
+    "sandalolitha-cand-105575872": 3,
+    "sandalolitha-cand-105575894": 2,
+    "sandalolitha-cand-16345591": 3,
+    "sandalolitha-cand-16345595": 2,
     "sandalolitha-cand-262212916": 3,
     "sandalolitha-cand-262215615": 3,
     "sandalolitha-cand-262216904": 3,
     "sandalolitha-cand-270761609": 3,
     "sandalolitha-cand-270761615": 2,
+    "sandalolitha-cand-279976033": 3,
+    "sandalolitha-cand-333550778": 2,
     "sandalolitha-cand-348241655": 2,
     "sandalolitha-cand-370734350": 2,
     "sandalolitha-cand-370734386": 2,
     "sandalolitha-cand-370734413": 2,
+    "sandalolitha-cand-419880876": 2,
+    "sandalolitha-cand-419880889": 2,
     "sandalolitha-cand-604391250": 2,
     "sandalolitha-cand-609334495": 2,
     "sandalolitha-cand-611197927": 2,
@@ -3749,6 +3952,7 @@
     "seriatopora-cand-580866429": 2,
     "seriatopora-cand-600516979": 1,
     "seriatopora-cand-600516986": 1,
+    "seriatopora-cand-605677882": 2,
     "seriatopora-cand-60884063": 2,
     "seriatopora-cand-654080": 2,
     "seriatopora-cand-746236532": 2,
@@ -3772,9 +3976,13 @@
     "stylophora-cand-190605585": 2,
     "stylophora-cand-246490289": 2,
     "stylophora-cand-246490407": 2,
+    "stylophora-cand-246527530": 3,
+    "stylophora-cand-246527531": 2,
+    "stylophora-cand-262211018": 2,
     "stylophora-cand-262211590": 2,
     "stylophora-cand-262217044": 3,
     "stylophora-cand-269736046": 3,
+    "stylophora-cand-270751774": 3,
     "stylophora-cand-310441722": 2,
     "stylophora-cand-335771324": 2,
     "stylophora-cand-344687890": 1,
@@ -3787,12 +3995,18 @@
     "stylophora-cand-574575250": 1,
     "stylophora-cand-600484386": 2,
     "stylophora-cand-605683373": 2,
+    "stylophora-cand-605683380": 2,
     "stylophora-cand-606690291": 2,
+    "stylophora-cand-629067049": 2,
+    "stylophora-cand-629067067": 2,
+    "stylophora-cand-629067088": 2,
+    "stylophora-cand-629067131": 2,
     "stylophora-cand-661955502": 2,
     "stylophora-cand-675216183": 2,
     "stylophora-cand-675216244": 2,
     "stylophora-cand-697840012": 2,
     "stylophora-cand-745205098": 3,
+    "stylophora-cand-768697012": 2,
     "stylophora-cand-771873198": 2,
     "stylophora-cand-771873301": 2,
     "stylophora-cand-771873303": 2,
@@ -3815,6 +4029,7 @@
     "tubastraea-cand-254723905": 2,
     "tubastraea-cand-254850194": 2,
     "tubastraea-cand-254863344": 2,
+    "tubastraea-cand-254863382": 2,
     "tubastraea-cand-257180258": 2,
     "tubastraea-cand-262125467": 2,
     "tubastraea-cand-267618191": 2,
@@ -3843,6 +4058,7 @@
     "tubastraea-cand-721148248": 2,
     "tubastraea-cand-721148270": 2,
     "tubastraea-cand-721148279": 2,
+    "tubastraea-cand-776333602": 2,
     "tubipora-cand-195919262": 2,
     "tubipora-cand-195919503": 2,
     "tubipora-cand-262128554": 2,
@@ -3897,6 +4113,7 @@
   "gf": {
     "acanthastrea-cand-238331827": "E",
     "acanthastrea-cand-288793989": "E",
+    "acanthastrea-cand-294329224": "E",
     "acanthastrea-cand-395117496": "E",
     "acanthastrea-cand-509175284": "E",
     "acanthastrea-cand-745777076": "E",
@@ -3954,6 +4171,8 @@
     "acropora-cand-745675159": "x",
     "acropora-cand-745675196": "x",
     "acropora-cand-745675236": "T",
+    "acropora-cand-751815488": "B",
+    "acropora-cand-767078609": "B",
     "acropora-cand-771850230": "B",
     "acropora-cand-771850243": "B",
     "acropora-cand-771850257": "B",
@@ -4017,8 +4236,12 @@
     "alveopora-cand-376513752": "Mp",
     "alveopora-cand-559719320": "Mp",
     "alveopora-cand-577327013": "xp",
+    "alveopora-cand-611189754": "x",
+    "alveopora-cand-611189774": "xp",
     "alveopora-cand-726168635": "xp",
     "alveopora-cand-726168664": "Mp",
+    "alveopora-cand-764567423": "xp",
+    "alveopora-cand-764567424": "xp",
     "alveopora-cand-771850055": "Mp",
     "alveopora-cand-771850066": "x",
     "alveopora-cand-98861198": "Mp",
@@ -4029,10 +4252,15 @@
     "astreopora-cand-260020468": "M",
     "astreopora-cand-260020620": "M",
     "astreopora-cand-260020757": "M",
+    "astreopora-cand-260022038": "F",
+    "astreopora-cand-260022300": "F",
+    "astreopora-cand-260022315": "F",
     "astreopora-cand-269006897": "M",
     "astreopora-cand-269008516": "M",
     "astreopora-cand-270763520": "M",
     "astreopora-cand-270765251": "M",
+    "astreopora-cand-336004909": "M",
+    "astreopora-cand-336695524": "M",
     "astreopora-cand-445299203": "M",
     "astreopora-cand-465407783": "M",
     "astreopora-cand-465408369": "M",
@@ -4047,9 +4275,11 @@
     "astreopora-cand-605698862": "M",
     "astreopora-cand-725536647": "M",
     "catalaphyllia-cand-216999657": "x",
+    "catalaphyllia-cand-243481533": "x",
     "catalaphyllia-cand-248437092": "M",
     "catalaphyllia-cand-248437131": "M",
     "catalaphyllia-cand-258781685": "x",
+    "catalaphyllia-cand-279797325": "x",
     "catalaphyllia-cand-387292664": "x",
     "catalaphyllia-cand-99428379": "x",
     "caulastraea-cand-161626454": "B",
@@ -4068,6 +4298,7 @@
     "ctenactis-cand-245788405": "U",
     "ctenactis-cand-262214861": "U",
     "ctenactis-cand-262218385": "U",
+    "ctenactis-cand-269232657": "U",
     "ctenactis-cand-269392275": "U",
     "ctenactis-cand-269474432": "U",
     "ctenactis-cand-337141165": "U",
@@ -4104,6 +4335,7 @@
     "cynarina-cand-464355473": "M",
     "cyphastrea-cand-110608799": "x",
     "cyphastrea-cand-227054309": "x",
+    "cyphastrea-cand-260017388": "E",
     "cyphastrea-cand-260200746": "E",
     "cyphastrea-cand-260323772": "M",
     "cyphastrea-cand-260325316": "M",
@@ -4119,9 +4351,12 @@
     "cyphastrea-cand-566687376": "E",
     "cyphastrea-cand-566693045": "x",
     "cyphastrea-cand-566693050": "x",
+    "cyphastrea-cand-598947729": "B",
+    "cyphastrea-cand-598949987": "B",
     "cyphastrea-cand-605674065": "M",
     "cyphastrea-cand-629092635": "E",
     "cyphastrea-cand-725113802": "S",
+    "cyphastrea-cand-734821143": "B",
     "cyphastrea-cand-756299813": "E",
     "cyphastrea-cand-771874397": "x",
     "cyphastrea-cand-771874417": "E",
@@ -4138,6 +4373,8 @@
     "danafungia-cand-543419480": "U",
     "danafungia-cand-576424211": "U",
     "danafungia-cand-576424251": "U",
+    "danafungia-cand-593301672": "U",
+    "danafungia-cand-599428955": "U",
     "danafungia-cand-624456469": "U",
     "danafungia-cand-624456481": "U",
     "danafungia-cand-632674818": "U",
@@ -4145,19 +4382,23 @@
     "danafungia-cand-697670603": "U",
     "danafungia-cand-738673702": "U",
     "danafungia-cand-746237947": "x",
+    "danafungia-cand-764729994": "U",
     "diploastrea-cand-174506272": "M",
     "diploastrea-cand-181048041": "M",
     "diploastrea-cand-181048044": "M",
     "diploastrea-cand-227054368": "M",
+    "diploastrea-cand-245794113": "M",
     "diploastrea-cand-257159388": "M",
     "diploastrea-cand-260005629": "M",
     "diploastrea-cand-260005908": "M",
+    "diploastrea-cand-2683300": "x",
     "diploastrea-cand-269396106": "M",
     "diploastrea-cand-269396326": "M",
     "diploastrea-cand-269475643": "M",
     "diploastrea-cand-269731427": "M",
     "diploastrea-cand-269731529": "M",
     "diploastrea-cand-27705653": "M",
+    "diploastrea-cand-335902093": "M",
     "diploastrea-cand-437170234": "M",
     "diploastrea-cand-46349804": "M",
     "diploastrea-cand-46349808": "M",
@@ -4281,7 +4522,10 @@
     "duncanopsammia-cand-710777889": "Bp",
     "duncanopsammia-cand-724871517": "x",
     "duncanopsammia-cand-724871528": "xp",
+    "duncanopsammia-cand-725108010": "xp",
+    "duncanopsammia-cand-725108021": "xp",
     "duncanopsammia-cand-749674403": "Ep",
+    "duncanopsammia-cand-768697094": "Fp",
     "echinophyllia-cand-260006664": "E",
     "echinophyllia-cand-260044798": "x",
     "echinophyllia-cand-260162248": "x",
@@ -4290,6 +4534,7 @@
     "echinopora-cand-269515173": "F",
     "echinopora-cand-269729764": "F",
     "echinopora-cand-270608547": "F",
+    "echinopora-cand-270762081": "F",
     "echinopora-cand-270765315": "B",
     "echinopora-cand-270770345": "E",
     "echinopora-cand-352668759": "B",
@@ -4326,6 +4571,7 @@
     "favites-cand-190545677": "M",
     "favites-cand-191091838": "M",
     "favites-cand-237008711": "M",
+    "favites-cand-249556397": "M",
     "favites-cand-260008437": "M",
     "favites-cand-260370384": "M",
     "favites-cand-269006248": "M",
@@ -4339,6 +4585,7 @@
     "favites-cand-587999747": "E",
     "favites-cand-611191183": "M",
     "favites-cand-616646748": "M",
+    "favites-cand-629117025": "E",
     "favites-cand-661955774": "M",
     "favites-cand-661961296": "M",
     "favites-cand-670759570": "M",
@@ -4373,6 +4620,10 @@
     "fungia-cand-460641851": "U",
     "fungia-cand-466164923": "U",
     "fungia-cand-507701760": "U",
+    "fungia-cand-551804269": "U",
+    "fungia-cand-551804289": "U",
+    "fungia-cand-551804318": "U",
+    "fungia-cand-551804325": "U",
     "fungia-cand-576268809": "U",
     "fungia-cand-576362380": "U",
     "fungia-cand-605666237": "U",
@@ -4383,6 +4634,8 @@
     "fungia-cand-691951581": "U",
     "fungia-cand-696290010": "U",
     "fungia-cand-733605082": "U",
+    "fungia-cand-733605431": "U",
+    "fungia-cand-733605492": "U",
     "fungia-cand-746238064": "U",
     "fungia-cand-771850782": "x",
     "fungia-cand-771852295": "U",
@@ -4473,9 +4726,13 @@
     "goniopora-cand-453566014": "x",
     "goniopora-cand-454066558": "M",
     "goniopora-cand-46494036": "x",
+    "goniopora-cand-46724494": "Mp",
+    "goniopora-cand-46724510": "x",
     "goniopora-cand-467757096": "xp",
     "goniopora-cand-467757102": "Mp",
     "goniopora-cand-467757143": "Mp",
+    "goniopora-cand-47505249": "Mp",
+    "goniopora-cand-47505287": "x",
     "goniopora-cand-48750732": "xp",
     "goniopora-cand-487812568": "xp",
     "goniopora-cand-586123873": "xp",
@@ -4563,6 +4820,7 @@
     "herpolitha-cand-262212977": "U",
     "herpolitha-cand-262213483": "U",
     "herpolitha-cand-262213783": "U",
+    "herpolitha-cand-262214356": "U",
     "herpolitha-cand-270753533": "U",
     "herpolitha-cand-270755032": "U",
     "herpolitha-cand-337139898": "U",
@@ -4577,6 +4835,10 @@
     "herpolitha-cand-600955465": "U",
     "herpolitha-cand-625680247": "U",
     "herpolitha-cand-682475584": "U",
+    "herpolitha-cand-733605044": "U",
+    "herpolitha-cand-733605046": "U",
+    "herpolitha-cand-733605051": "U",
+    "herpolitha-cand-772918193": "U",
     "hydnophora-cand-245794698": "E",
     "hydnophora-cand-245794783": "x",
     "hydnophora-cand-245794927": "E",
@@ -4654,11 +4916,13 @@
     "isopora-cand-772491229": "B",
     "isopora-cand-772491385": "B",
     "leptastrea-cand-520008018": "E",
+    "leptastrea-cand-771850117": "E",
     "leptoria-cand-174331157": "x",
     "leptoria-cand-260014950": "M",
     "leptoria-cand-260018081": "M",
     "leptoria-cand-267599197": "M",
     "leptoria-cand-267603493": "M",
+    "leptoria-cand-269008196": "M",
     "leptoria-cand-269728670": "M",
     "leptoria-cand-270607486": "M",
     "leptoria-cand-330246882": "M",
@@ -4666,9 +4930,13 @@
     "leptoria-cand-336354495": "M",
     "leptoria-cand-336370402": "M",
     "leptoria-cand-336370807": "M",
+    "leptoria-cand-343940757": "M",
+    "leptoria-cand-343940760": "M",
+    "leptoria-cand-343940765": "M",
     "leptoria-cand-353986768": "M",
     "leptoria-cand-461408893": "M",
     "leptoria-cand-466229004": "S",
+    "leptoria-cand-492168114": "M",
     "leptoria-cand-595782579": "M",
     "leptoria-cand-711355630": "M",
     "leptoria-cand-711355635": "M",
@@ -4677,6 +4945,7 @@
     "leptoria-cand-745205335": "S",
     "leptoria-cand-745205356": "S",
     "leptoria-cand-745205376": "S",
+    "leptoria-cand-768696923": "M",
     "leptoseris-cand-247051276": "F",
     "leptoseris-cand-260198249": "F",
     "leptoseris-cand-260198845": "F",
@@ -4701,8 +4970,10 @@
     "lithophyllon-cand-225147856": "U",
     "lithophyllon-cand-247048928": "U",
     "lithophyllon-cand-247135106": "U",
+    "lithophyllon-cand-262210147": "U",
     "lithophyllon-cand-262219693": "U",
     "lithophyllon-cand-270611371": "U",
+    "lithophyllon-cand-270762921": "U",
     "lithophyllon-cand-270764701": "U",
     "lithophyllon-cand-270770473": "E",
     "lithophyllon-cand-335901635": "U",
@@ -4723,8 +4994,15 @@
     "lobactis-cand-270610582": "U",
     "lobactis-cand-313323627": "U",
     "lobactis-cand-317418998": "U",
+    "lobactis-cand-348034262": "U",
+    "lobactis-cand-348034274": "U",
     "lobactis-cand-357894626": "U",
+    "lobactis-cand-417519593": "U",
+    "lobactis-cand-4511471": "U",
+    "lobactis-cand-459569715": "U",
     "lobactis-cand-580511554": "U",
+    "lobactis-cand-695340150": "U",
+    "lobactis-cand-771341781": "U",
     "lobophyllia-cand-174425369": "M",
     "lobophyllia-cand-224932671": "M",
     "lobophyllia-cand-243661752": "M",
@@ -4757,6 +5035,7 @@
     "lobophyllia-cand-606685393": "M",
     "lobophyllia-cand-606685410": "M",
     "lobophyllia-cand-606685428": "M",
+    "lobophyllia-cand-606685459": "M",
     "lobophyllia-cand-609325734": "M",
     "lobophyllia-cand-609326117": "M",
     "lobophyllia-cand-611576068": "M",
@@ -4813,6 +5092,7 @@
     "merulina-cand-662430617": "F",
     "merulina-cand-684021118": "F",
     "merulina-cand-745205927": "B",
+    "merulina-cand-771519399": "B",
     "merulina-cand-771849953": "B",
     "merulina-cand-771849959": "x",
     "merulina-cand-771849961": "B",
@@ -4828,14 +5108,17 @@
     "merulina-cand-91232487": "F",
     "millepora-cand-174506184": "F",
     "millepora-cand-174506191": "B",
+    "millepora-cand-174506247": "F",
     "millepora-cand-174517931": "F",
     "millepora-cand-232103195": "B",
     "millepora-cand-248586653": "F",
+    "millepora-cand-254863059": "B",
     "millepora-cand-258218936": "F",
     "millepora-cand-260202043": "B",
     "millepora-cand-262218218": "B",
     "millepora-cand-271269240": "B",
     "millepora-cand-307922639": "F",
+    "millepora-cand-33341470": "B",
     "millepora-cand-45487161": "B",
     "millepora-cand-45487576": "B",
     "millepora-cand-460597196": "B",
@@ -4904,10 +5187,13 @@
     "mycedium-cand-224931995": "F",
     "mycedium-cand-247610741": "F",
     "mycedium-cand-260005211": "F",
+    "mycedium-cand-267660790": "F",
     "mycedium-cand-269466828": "F",
     "mycedium-cand-269474254": "F",
     "mycedium-cand-270746517": "F",
     "mycedium-cand-270746618": "F",
+    "mycedium-cand-270766704": "F",
+    "mycedium-cand-350565384": "F",
     "mycedium-cand-362800347": "F",
     "mycedium-cand-386512341": "F",
     "mycedium-cand-39390717": "F",
@@ -4947,11 +5233,13 @@
     "pachyseris-cand-379744937": "S",
     "pachyseris-cand-39413644": "F",
     "pachyseris-cand-410837026": "F",
+    "pachyseris-cand-479234994": "F",
     "pachyseris-cand-479235371": "F",
     "pachyseris-cand-488111218": "F",
     "pachyseris-cand-488111221": "F",
     "pachyseris-cand-589699283": "S",
     "pachyseris-cand-607141022": "F",
+    "pachyseris-cand-629109364": "F",
     "pachyseris-cand-661955988": "M",
     "pachyseris-cand-661965606": "M",
     "pachyseris-cand-710949483": "S",
@@ -4966,8 +5254,10 @@
     "pavona-cand-177401237": "E",
     "pavona-cand-232102879": "F",
     "pavona-cand-260367266": "S",
+    "pavona-cand-270750558": "F",
     "pavona-cand-35099665": "E",
     "pavona-cand-380834430": "x",
+    "pavona-cand-420729453": "F",
     "pavona-cand-445182802": "M",
     "pavona-cand-45053033": "F",
     "pavona-cand-45864914": "F",
@@ -5095,10 +5385,18 @@
     "plesiastrea-cand-270598438": "M",
     "plesiastrea-cand-772492021": "M",
     "plesiastrea-cand-772492028": "M",
+    "pleuractis-cand-163726577": "U",
     "pleuractis-cand-163726813": "U",
+    "pleuractis-cand-223641979": "U",
     "pleuractis-cand-224677807": "U",
     "pleuractis-cand-227053996": "U",
     "pleuractis-cand-230327690": "U",
+    "pleuractis-cand-244296658": "U",
+    "pleuractis-cand-248783053": "U",
+    "pleuractis-cand-254862856": "U",
+    "pleuractis-cand-256055556": "U",
+    "pleuractis-cand-256055560": "U",
+    "pleuractis-cand-262211850": "U",
     "pleuractis-cand-262212379": "U",
     "pleuractis-cand-262213200": "U",
     "pleuractis-cand-262213713": "U",
@@ -5114,6 +5412,7 @@
     "pleuractis-cand-682475658": "U",
     "pleuractis-cand-684020831": "U",
     "pleuractis-cand-693755080": "U",
+    "pleuractis-cand-771977706": "U",
     "pocillopora-cand-100930200": "B",
     "pocillopora-cand-174228876": "B",
     "pocillopora-cand-174425388": "B",
@@ -5147,6 +5446,7 @@
     "pocillopora-cand-772492416": "B",
     "pocillopora-cand-772492431": "B",
     "pocillopora-cand-772492479": "B",
+    "podabacia-cand-472828903": "F",
     "podabacia-cand-711352732": "F",
     "polyphyllia-cand-606300471": "x",
     "polyphyllia-cand-606300484": "x",
@@ -5213,18 +5513,28 @@
     "porites-cand-772491375": "x",
     "porites-cand-772491422": "M",
     "porites-cand-93260271": "B",
+    "psammocora-cand-469905479": "S",
+    "psammocora-cand-482268199": "x",
     "psammocora-cand-771874204": "S",
     "sandalolitha-cand-100220956": "U",
     "sandalolitha-cand-100220966": "U",
+    "sandalolitha-cand-105575872": "U",
+    "sandalolitha-cand-105575894": "x",
+    "sandalolitha-cand-16345591": "U",
+    "sandalolitha-cand-16345595": "U",
     "sandalolitha-cand-262212916": "U",
     "sandalolitha-cand-262215615": "U",
     "sandalolitha-cand-262216904": "U",
     "sandalolitha-cand-270761609": "U",
     "sandalolitha-cand-270761615": "U",
+    "sandalolitha-cand-279976033": "U",
+    "sandalolitha-cand-333550778": "U",
     "sandalolitha-cand-348241655": "U",
     "sandalolitha-cand-370734350": "U",
     "sandalolitha-cand-370734386": "U",
     "sandalolitha-cand-370734413": "U",
+    "sandalolitha-cand-419880876": "x",
+    "sandalolitha-cand-419880889": "x",
     "sandalolitha-cand-604391250": "U",
     "sandalolitha-cand-609334495": "U",
     "sandalolitha-cand-611197927": "U",
@@ -5243,6 +5553,7 @@
     "seriatopora-cand-45384402": "B",
     "seriatopora-cand-45384419": "B",
     "seriatopora-cand-580866429": "B",
+    "seriatopora-cand-605677882": "B",
     "seriatopora-cand-60884063": "B",
     "seriatopora-cand-654080": "B",
     "seriatopora-cand-767079990": "B",
@@ -5261,9 +5572,13 @@
     "stylophora-cand-190605585": "B",
     "stylophora-cand-246490289": "B",
     "stylophora-cand-246490407": "B",
+    "stylophora-cand-246527530": "B",
+    "stylophora-cand-246527531": "B",
+    "stylophora-cand-262211018": "B",
     "stylophora-cand-262211590": "B",
     "stylophora-cand-262217044": "B",
     "stylophora-cand-269736046": "B",
+    "stylophora-cand-270751774": "B",
     "stylophora-cand-310441722": "B",
     "stylophora-cand-335771324": "B",
     "stylophora-cand-344687890": "B",
@@ -5276,10 +5591,16 @@
     "stylophora-cand-574575250": "B",
     "stylophora-cand-600484386": "B",
     "stylophora-cand-605683373": "B",
+    "stylophora-cand-605683380": "B",
+    "stylophora-cand-629067049": "B",
+    "stylophora-cand-629067067": "B",
+    "stylophora-cand-629067088": "B",
+    "stylophora-cand-629067131": "B",
     "stylophora-cand-661955502": "B",
     "stylophora-cand-675216183": "B",
     "stylophora-cand-675216244": "B",
     "stylophora-cand-697840012": "B",
+    "stylophora-cand-768697012": "B",
     "stylophora-cand-771873198": "B",
     "stylophora-cand-771873301": "B",
     "stylophora-cand-771873303": "B",
@@ -5302,6 +5623,7 @@
     "tubastraea-cand-254723905": "Mp",
     "tubastraea-cand-254850194": "x",
     "tubastraea-cand-254863344": "B",
+    "tubastraea-cand-254863382": "x",
     "tubastraea-cand-257180258": "xp",
     "tubastraea-cand-262125467": "Mp",
     "tubastraea-cand-267618191": "xp",
@@ -5330,6 +5652,7 @@
     "tubastraea-cand-721148248": "Mp",
     "tubastraea-cand-721148270": "Mp",
     "tubastraea-cand-721148279": "x",
+    "tubastraea-cand-776333602": "x",
     "tubipora-cand-195919262": "M",
     "tubipora-cand-195919503": "x",
     "tubipora-cand-262128554": "M",
@@ -5380,6 +5703,7 @@
     "zoopilus-cand-231633925": "U"
   },
   "exclude": {
+    "acanthastrea-cand-512258762": "auto",
     "acanthastrea-cand-745777128": "auto",
     "acropora-cand-269471136": "excluded",
     "acropora-cand-452562788": "auto",
@@ -5419,6 +5743,7 @@
     "duncanopsammia-cand-611582046": "excluded",
     "fimbriaphyllia-cand-255252866": "excluded",
     "fungia-cand-629914325": "auto",
+    "fungia-cand-774349064": "auto",
     "fungia-wide-445316156": "excluded",
     "goniastrea-cand-357894695": "auto",
     "goniopora-cand-596085769": "auto",
@@ -5437,6 +5762,7 @@
     "lithophyllon-cand-445317217": "auto",
     "lithophyllon-macro-746237709": "excluded",
     "lithophyllon-medium-353047722": "excluded",
+    "lobactis-cand-4511470": "auto",
     "millepora-x-175093282": "excluded",
     "millepora-x-35099053": "auto",
     "montipora-cand-541721323": "auto",
@@ -5509,6 +5835,7 @@
     "cand:acropora-cand-596687231": 1,
     "cand:acropora-cand-693917208": 1,
     "cand:acropora-cand-745206069": 1,
+    "cand:acropora-cand-751815457": 1,
     "cand:acropora-cand-772489698": 1,
     "cand:acropora-cf-2-00": 1,
     "cand:alveopora-cand-190591342": 1,
@@ -5522,8 +5849,10 @@
     "cand:astreopora-cand-269667674": 1,
     "cand:astreopora-cand-270765506": 1,
     "cand:astreopora-cand-270765530": 1,
+    "cand:astreopora-cand-445299962": 1,
     "cand:astreopora-cf-46-00": 1,
     "cand:astreopora-cf-50-07": 1,
+    "cand:catalaphyllia-cand-243481526": 1,
     "cand:catalaphyllia-cand-387292641": 1,
     "cand:caulastraea-cand-161626480": 1,
     "cand:caulastraea-cand-435990042": 1,
@@ -5540,12 +5869,14 @@
     "cand:cyphastrea-cand-357894381": 1,
     "cand:cyphastrea-cand-357894517": 1,
     "cand:cyphastrea-cand-606648846": 1,
+    "cand:cyphastrea-cand-734819375": 1,
     "cand:cyphastrea-cf-8-11": 1,
     "cand:cyphastrea-cf-8-12": 1,
     "cand:danafungia-cand-262212169": 1,
     "cand:danafungia-cand-262212262": 1,
     "cand:danafungia-cand-270598989": 1,
     "cand:danafungia-cand-352667783": 1,
+    "cand:danafungia-cand-616193646": 1,
     "cand:danafungia-cand-746236626": 1,
     "cand:danafungia-cand-746237887": 1,
     "cand:danafungia-cf-63-10": 1,
@@ -5563,6 +5894,7 @@
     "cand:diploastrea-cand-694089643": 1,
     "cand:diploastrea-cand-713115571": 1,
     "cand:diploastrea-cand-746238117": 1,
+    "cand:diploastrea-cand-764172811": 1,
     "cand:dipsastraea-cand-175359423": 1,
     "cand:dipsastraea-cand-269475283": 1,
     "cand:dipsastraea-cand-269475303": 1,
@@ -5733,6 +6065,7 @@
     "cand:lithophyllon-cand-175677841": 1,
     "cand:lithophyllon-cand-177050047": 1,
     "cand:lithophyllon-cand-227576775": 1,
+    "cand:lithophyllon-cand-262210284": 1,
     "cand:lithophyllon-cand-262219762": 1,
     "cand:lithophyllon-cand-265912736": 1,
     "cand:lithophyllon-cand-270611436": 1,
@@ -5867,6 +6200,7 @@
     "cand:plerogyra-cand-598784018": 1,
     "cand:pleuractis-cand-243913658": 1,
     "cand:pleuractis-cand-247050617": 1,
+    "cand:pleuractis-cand-262211982": 1,
     "cand:pleuractis-cand-506009729": 1,
     "cand:pleuractis-x-500556625": 1,
     "cand:pocillopora-cand-100917718": 1,
@@ -6009,6 +6343,12 @@
     }
   },
   "crop": {
+    "acanthastrea-cand-294329224": [
+      0.075,
+      0.025,
+      0.98,
+      0.97
+    ],
     "acanthastrea-cand-509175284": [
       0,
       0.2,
@@ -6117,6 +6457,12 @@
       1,
       1
     ],
+    "acropora-cand-767078609": [
+      0,
+      0.04,
+      0.875,
+      1
+    ],
     "acropora-cand-772489604": [
       0.04,
       0.06,
@@ -6152,6 +6498,18 @@
       0.05,
       0.875,
       0.875
+    ],
+    "astreopora-cand-260022300": [
+      0.075,
+      0.11,
+      1,
+      1
+    ],
+    "astreopora-cand-336695524": [
+      0.02,
+      0,
+      0.95,
+      1
     ],
     "astreopora-cand-473241285": [
       0,
@@ -6237,6 +6595,12 @@
       0.835,
       0.899
     ],
+    "cyphastrea-cand-260017388": [
+      0.1,
+      0,
+      1,
+      1
+    ],
     "cyphastrea-cand-269733591": [
       0.048,
       0,
@@ -6253,6 +6617,24 @@
       0.04,
       0,
       1,
+      1
+    ],
+    "cyphastrea-cand-598947729": [
+      0.09,
+      0.05,
+      1,
+      0.94
+    ],
+    "cyphastrea-cand-598949987": [
+      0.15,
+      0,
+      0.92,
+      0.95
+    ],
+    "cyphastrea-cand-734821143": [
+      0.015,
+      0,
+      0.9,
       1
     ],
     "cyphastrea-cand-756299813": [
@@ -6273,10 +6655,28 @@
       1,
       1
     ],
+    "danafungia-cand-593301672": [
+      0.09,
+      0.04,
+      0.915,
+      0.935
+    ],
+    "danafungia-cand-599428955": [
+      0.025,
+      0,
+      0.85,
+      0.96
+    ],
     "diploastrea-cand-269475646": [
       0.061,
       0.042,
       0.953,
+      1
+    ],
+    "diploastrea-cand-335902093": [
+      0,
+      0,
+      0.85,
       1
     ],
     "diploastrea-cand-588008512": [
@@ -6375,6 +6775,12 @@
       0.983,
       0.899
     ],
+    "echinopora-cand-270762081": [
+      0.11,
+      0,
+      0.975,
+      0.98
+    ],
     "echinopora-cand-27992810": [
       0.006,
       0.091,
@@ -6441,6 +6847,12 @@
       0.92,
       0.96
     ],
+    "favites-cand-249556397": [
+      0.05,
+      0.1,
+      0.925,
+      0.95
+    ],
     "favites-cand-269471394": [
       0.167,
       0.068,
@@ -6451,6 +6863,12 @@
       0,
       0.075,
       1,
+      1
+    ],
+    "favites-cand-629117025": [
+      0.04,
+      0.1,
+      0.965,
       1
     ],
     "fimbriaphyllia-cand-255252866": [
@@ -6470,6 +6888,12 @@
       0.05,
       0.925,
       1
+    ],
+    "fungia-cand-551804289": [
+      0.15,
+      0.15,
+      0.9,
+      0.9
     ],
     "fungia-cand-576362380": [
       0.075,
@@ -6549,6 +6973,12 @@
       0.85,
       0.975
     ],
+    "goniopora-cand-46724494": [
+      0.075,
+      0.085,
+      0.93,
+      0.965
+    ],
     "goniopora-cand-606656904": [
       0.075,
       0,
@@ -6603,6 +7033,24 @@
       0.95,
       0.988
     ],
+    "herpolitha-cand-733605046": [
+      0,
+      0.05,
+      0.95,
+      0.875
+    ],
+    "herpolitha-cand-733605051": [
+      0.13,
+      0.05,
+      0.975,
+      0.925
+    ],
+    "herpolitha-cand-772918193": [
+      0.06,
+      0.05,
+      0.975,
+      0.96
+    ],
     "hydnophora-cand-609866605": [
       0,
       0.188,
@@ -6621,6 +7069,12 @@
       1,
       1
     ],
+    "leptoria-cand-269008196": [
+      0.04,
+      0.04,
+      0.94,
+      0.93
+    ],
     "leptoria-cand-269728458": [
       0.09,
       0.08,
@@ -6632,6 +7086,18 @@
       0,
       0.939,
       1
+    ],
+    "leptoria-cand-343940765": [
+      0,
+      0,
+      0.925,
+      1
+    ],
+    "leptoria-cand-492168114": [
+      0.06,
+      0.085,
+      0.825,
+      0.94
     ],
     "leptoseris-cand-269476587": [
       0,
@@ -6693,11 +7159,29 @@
       0.875,
       0.875
     ],
+    "lobactis-cand-4511471": [
+      0.15,
+      0.2,
+      0.81,
+      0.9
+    ],
+    "lobactis-cand-459569715": [
+      0.075,
+      0.1,
+      0.94,
+      0.96
+    ],
     "lobactis-cand-580511554": [
       0.175,
       0.1,
       0.975,
       0.95
+    ],
+    "lobactis-cand-771341781": [
+      0.075,
+      0.04,
+      0.94,
+      1
     ],
     "lobophyllia-cand-174425369": [
       0.05,
@@ -6837,6 +7321,12 @@
       0.975,
       0.9
     ],
+    "lobophyllia-cand-606685459": [
+      0,
+      0,
+      0.87,
+      1
+    ],
     "lobophyllia-cand-609325734": [
       0.075,
       0.1,
@@ -6969,10 +7459,22 @@
       0.925,
       0.975
     ],
+    "millepora-cand-254863059": [
+      0,
+      0.11,
+      1,
+      1
+    ],
     "millepora-cand-262218218": [
       0,
       0.05,
       1,
+      1
+    ],
+    "millepora-cand-33341470": [
+      0,
+      0,
+      0.91,
       1
     ],
     "millepora-cand-47823094": [
@@ -7101,6 +7603,12 @@
       0.975,
       1
     ],
+    "mycedium-cand-267660790": [
+      0.06,
+      0,
+      0.96,
+      0.975
+    ],
     "mycedium-cand-269466828": [
       0.04,
       0.06,
@@ -7117,6 +7625,12 @@
       0.04,
       0.05,
       0.925,
+      1
+    ],
+    "mycedium-cand-350565384": [
+      0.05,
+      0,
+      0.99,
       1
     ],
     "mycedium-cand-386512341": [
@@ -7209,6 +7723,12 @@
       0.925,
       1
     ],
+    "pachyseris-cand-479234994": [
+      0.09,
+      0.015,
+      0.95,
+      0.985
+    ],
     "pachyseris-cand-588678495": [
       0,
       0,
@@ -7250,6 +7770,18 @@
       0.04,
       0.96,
       0.925
+    ],
+    "pavona-cand-270750558": [
+      0.065,
+      0.06,
+      0.935,
+      0.95
+    ],
+    "pavona-cand-420729453": [
+      0.05,
+      0.015,
+      0.975,
+      0.935
     ],
     "pavona-cand-445182802": [
       0.06,
@@ -7515,11 +8047,47 @@
       1,
       1
     ],
+    "pleuractis-cand-223641979": [
+      0.04,
+      0.01,
+      0.93,
+      0.87
+    ],
     "pleuractis-cand-227053996": [
       0.06,
       0.04,
       0.89,
       0.96
+    ],
+    "pleuractis-cand-244296658": [
+      0.1,
+      0.04,
+      0.89,
+      0.95
+    ],
+    "pleuractis-cand-248783053": [
+      0.06,
+      0.015,
+      0.95,
+      0.93
+    ],
+    "pleuractis-cand-254862856": [
+      0.1,
+      0.05,
+      1,
+      0.975
+    ],
+    "pleuractis-cand-256055556": [
+      0.14,
+      0.11,
+      0.94,
+      0.85
+    ],
+    "pleuractis-cand-256055560": [
+      0.06,
+      0.075,
+      0.875,
+      0.97
     ],
     "pleuractis-cand-262212379": [
       0.025,
@@ -7767,6 +8335,24 @@
       1,
       1
     ],
+    "psammocora-cand-469905479": [
+      0,
+      0.025,
+      0.925,
+      0.96
+    ],
+    "sandalolitha-cand-105575872": [
+      0,
+      0.025,
+      0.94,
+      1
+    ],
+    "sandalolitha-cand-16345591": [
+      0.125,
+      0.06,
+      0.925,
+      0.975
+    ],
     "sandalolitha-cand-262215615": [
       0,
       0.06,
@@ -7827,6 +8413,12 @@
       0.932,
       0.957
     ],
+    "seriatopora-cand-605677882": [
+      0.075,
+      0,
+      0.9,
+      1
+    ],
     "seriatopora-cand-60884063": [
       0,
       0.075,
@@ -7875,6 +8467,12 @@
       0.975,
       1
     ],
+    "stylophora-cand-270751774": [
+      0.025,
+      0.025,
+      0.96,
+      0.975
+    ],
     "stylophora-cand-335771324": [
       0.131,
       0.339,
@@ -7887,10 +8485,34 @@
       0.95,
       0.925
     ],
+    "stylophora-cand-605683380": [
+      0.095,
+      0,
+      0.93,
+      1
+    ],
     "stylophora-cand-606690291": [
       0.175,
       0,
       0.856,
+      1
+    ],
+    "stylophora-cand-629067049": [
+      0,
+      0.085,
+      1,
+      1
+    ],
+    "stylophora-cand-629067067": [
+      0,
+      0,
+      0.94,
+      1
+    ],
+    "stylophora-cand-629067131": [
+      0.05,
+      0,
+      1,
       1
     ],
     "stylophora-cand-661955502": [
@@ -7934,6 +8556,12 @@
       0,
       1,
       1
+    ],
+    "tubastraea-cand-254863382": [
+      0.06,
+      0.075,
+      0.94,
+      0.95
     ],
     "tubastraea-cand-262125467": [
       0.075,
@@ -11757,6 +12385,129 @@
       "zoopilus-cand-231633925": "ac2U",
       "zoopilus-cand-692634408": "r",
       "zoopilus-cand-692634409": "r"
+    },
+    "2026-12-23": {
+      "acanthastrea-cand-294329224": "aw3E#",
+      "acanthastrea-cand-512258762": "x",
+      "acropora-cand-751815457": "r",
+      "acropora-cand-751815488": "ac2B",
+      "acropora-cand-767078609": "am2B#",
+      "alveopora-cand-611189754": "ac2x",
+      "alveopora-cand-611189774": "am2xp",
+      "alveopora-cand-764567423": "am2xp",
+      "alveopora-cand-764567424": "am2xp",
+      "astreopora-cand-260022038": "am3F",
+      "astreopora-cand-260022300": "aw2F#",
+      "astreopora-cand-260022315": "am2F",
+      "astreopora-cand-336004909": "aw1M",
+      "astreopora-cand-336695524": "aw2M#",
+      "astreopora-cand-445299962": "r",
+      "catalaphyllia-cand-243481526": "r",
+      "catalaphyllia-cand-243481533": "am2x",
+      "catalaphyllia-cand-279797325": "am2x",
+      "ctenactis-cand-269232657": "aw2U",
+      "cyphastrea-cand-260017388": "am2E#",
+      "cyphastrea-cand-598947729": "ac2B#",
+      "cyphastrea-cand-598949987": "ac2B#",
+      "cyphastrea-cand-734819375": "r",
+      "cyphastrea-cand-734821143": "aw2B#",
+      "danafungia-cand-593301672": "aw2U#",
+      "danafungia-cand-599428955": "aw2U#",
+      "danafungia-cand-616193646": "r",
+      "danafungia-cand-764729994": "aw2U",
+      "diploastrea-cand-245794113": "aw2M",
+      "diploastrea-cand-2683300": "am3x",
+      "diploastrea-cand-335902093": "aw2M#",
+      "diploastrea-cand-764172811": "r",
+      "duncanopsammia-cand-725108010": "am2xp",
+      "duncanopsammia-cand-725108021": "am2xp",
+      "duncanopsammia-cand-768697094": "am2Fp",
+      "echinopora-cand-270762081": "aw3F#",
+      "favites-cand-249556397": "aw2M#",
+      "favites-cand-629117025": "aw2E#",
+      "fungia-cand-551804269": "aw2U",
+      "fungia-cand-551804289": "aw2U#",
+      "fungia-cand-551804318": "aw2U",
+      "fungia-cand-551804325": "aw2U",
+      "fungia-cand-733605431": "aw2U",
+      "fungia-cand-733605492": "aw2U",
+      "fungia-cand-774349064": "x",
+      "goniopora-cand-46724494": "aw2Mp#",
+      "goniopora-cand-46724510": "ac2x",
+      "goniopora-cand-47505249": "aw2Mp",
+      "goniopora-cand-47505287": "ac2x",
+      "herpolitha-cand-262214356": "aw3U",
+      "herpolitha-cand-733605044": "aw2U",
+      "herpolitha-cand-733605046": "aw2U#",
+      "herpolitha-cand-733605051": "aw2U#",
+      "herpolitha-cand-772918193": "aw3U#",
+      "hydnophora-cand-225148517": "!am1x",
+      "leptastrea-cand-771850117": "aw2E",
+      "leptoria-cand-269008196": "aw2M#",
+      "leptoria-cand-343940757": "am2M",
+      "leptoria-cand-343940760": "am2M",
+      "leptoria-cand-343940765": "aw2M#",
+      "leptoria-cand-492168114": "aw3M#",
+      "leptoria-cand-768696923": "am2M",
+      "lithophyllon-cand-262210147": "aw3U",
+      "lithophyllon-cand-262210284": "r",
+      "lithophyllon-cand-270762921": "aw3U",
+      "lobactis-cand-348034262": "aw2U",
+      "lobactis-cand-348034274": "aw2U",
+      "lobactis-cand-417519593": "aw2U",
+      "lobactis-cand-4511470": "x",
+      "lobactis-cand-4511471": "aw1U#",
+      "lobactis-cand-459569715": "aw2U#",
+      "lobactis-cand-695340150": "aw2U",
+      "lobactis-cand-771341781": "aw2U#",
+      "lobophyllia-cand-269473779": "?r",
+      "lobophyllia-cand-606685459": "am2M#",
+      "merulina-cand-771519399": "am2B",
+      "millepora-cand-174506247": "aw2F",
+      "millepora-cand-254863059": "aw2B#",
+      "millepora-cand-33341470": "aw2B#",
+      "mycedium-cand-267660790": "aw2F#",
+      "mycedium-cand-270766704": "aw3F",
+      "mycedium-cand-350565384": "aw2F#",
+      "pachyseris-cand-479234994": "aw2F#",
+      "pachyseris-cand-629109364": "aw2F",
+      "pavona-cand-270750558": "aw3F#",
+      "pavona-cand-420729453": "aw2F#",
+      "pleuractis-cand-163726577": "aw3U",
+      "pleuractis-cand-223641979": "aw2U#",
+      "pleuractis-cand-244296658": "aw2U#",
+      "pleuractis-cand-248783053": "aw2U#",
+      "pleuractis-cand-254862856": "aw2U#",
+      "pleuractis-cand-256055556": "aw2U#",
+      "pleuractis-cand-256055560": "aw2U#",
+      "pleuractis-cand-262211850": "aw3U",
+      "pleuractis-cand-262211982": "r",
+      "pleuractis-cand-771977706": "aw3U",
+      "pleuractis-cand-87590679": "!aw2U",
+      "podabacia-cand-472828903": "am3F",
+      "psammocora-cand-469905479": "am2S#",
+      "psammocora-cand-482268199": "am3x",
+      "sandalolitha-cand-105575872": "ac3U#",
+      "sandalolitha-cand-105575894": "ac2x",
+      "sandalolitha-cand-16345591": "aw3U#",
+      "sandalolitha-cand-16345595": "ac2U",
+      "sandalolitha-cand-279976033": "aw3U",
+      "sandalolitha-cand-333550778": "aw2U",
+      "sandalolitha-cand-419880876": "ac2x",
+      "sandalolitha-cand-419880889": "ac2x",
+      "seriatopora-cand-605677882": "aw2B#",
+      "stylophora-cand-246527530": "am3B",
+      "stylophora-cand-246527531": "aw2B",
+      "stylophora-cand-262211018": "aw2B",
+      "stylophora-cand-270751774": "aw3B#",
+      "stylophora-cand-605683380": "aw2B#",
+      "stylophora-cand-629067049": "aw2B#",
+      "stylophora-cand-629067067": "am2B#",
+      "stylophora-cand-629067088": "am2B",
+      "stylophora-cand-629067131": "am2B#",
+      "stylophora-cand-768697012": "am2B",
+      "tubastraea-cand-254863382": "ac2x#",
+      "tubastraea-cand-776333602": "ac2x"
     }
   },
   "fish": {
